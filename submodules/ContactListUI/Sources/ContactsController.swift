@@ -132,14 +132,14 @@ public class ContactsController: ViewController {
         }
     }
     
-    private let sortButton: SortHeaderButton
+//    private let sortButton: SortHeaderButton
     
     public init(context: AccountContext) {
         self.context = context
         
         self.presentationData = context.sharedContext.currentPresentationData.with { $0 }
         
-        self.sortButton = SortHeaderButton(presentationData: self.presentationData)
+//        self.sortButton = SortHeaderButton(presentationData: self.presentationData)
         
         //super.init(navigationBarPresentationData: NavigationBarPresentationData(presentationData: self.presentationData))
         super.init(navigationBarPresentationData: nil)
@@ -163,14 +163,14 @@ public class ContactsController: ViewController {
         if !self.presentationData.reduceMotion {
             self.tabBarItem.animationName = "TabContacts"
         }
-        
-        self.navigationItem.backBarButtonItem = UIBarButtonItem(title: self.presentationData.strings.Common_Back, style: .plain, target: nil, action: nil)
-        
-        self.navigationItem.leftBarButtonItem = UIBarButtonItem(customDisplayNode: self.sortButton)
-        self.navigationItem.leftBarButtonItem?.accessibilityLabel = self.presentationData.strings.Contacts_Sort
-        self.navigationItem.rightBarButtonItem = UIBarButtonItem(image: PresentationResourcesRootController.navigationAddIcon(self.presentationData.theme), style: .plain, target: self, action: #selector(self.addPressed))
-        self.navigationItem.rightBarButtonItem?.accessibilityLabel = self.presentationData.strings.Contacts_VoiceOver_AddContact
-        
+//        
+//        self.navigationItem.backBarButtonItem = UIBarButtonItem(title: self.presentationData.strings.Common_Back, style: .plain, target: nil, action: nil)
+//        
+//        self.navigationItem.leftBarButtonItem = UIBarButtonItem(customDisplayNode: self.sortButton)
+//        self.navigationItem.leftBarButtonItem?.accessibilityLabel = self.presentationData.strings.Contacts_Sort
+//        self.navigationItem.rightBarButtonItem = UIBarButtonItem(image: PresentationResourcesRootController.navigationAddIcon(self.presentationData.theme), style: .plain, target: self, action: #selector(self.addPressed))
+//        self.navigationItem.rightBarButtonItem?.accessibilityLabel = self.presentationData.strings.Contacts_VoiceOver_AddContact
+//        
         self.scrollToTop = { [weak self] in
             if let strongSelf = self {
                 strongSelf.contactsNode.scrollToTop()
@@ -225,7 +225,7 @@ public class ContactsController: ViewController {
             })
         }
         
-        self.sortButton.addTarget(self, action: #selector(self.sortPressed), forControlEvents: .touchUpInside)
+//        self.sortButton.addTarget(self, action: #selector(self.sortPressed), forControlEvents: .touchUpInside)
     }
     
     required public init(coder aDecoder: NSCoder) {
@@ -240,9 +240,9 @@ public class ContactsController: ViewController {
     }
     
     private func updateThemeAndStrings() {
-        self.sortButton.update(theme: self.presentationData.theme, strings: self.presentationData.strings)
+//        self.sortButton.update(theme: self.presentationData.theme, strings: self.presentationData.strings)
         self.statusBar.statusBarStyle = self.presentationData.theme.rootController.statusBarStyle.style
-        self.navigationBar?.updatePresentationData(NavigationBarPresentationData(presentationData: self.presentationData))
+//        self.navigationBar?.updatePresentationData(NavigationBarPresentationData(presentationData: self.presentationData))
         
         self.title = self.presentationData.strings.Contacts_Title
         self.tabBarItem.title = self.presentationData.strings.Contacts_Title
@@ -251,11 +251,11 @@ public class ContactsController: ViewController {
         } else {
             self.tabBarItem.animationName = nil
         }
-        self.navigationItem.backBarButtonItem = UIBarButtonItem(title: self.presentationData.strings.Common_Back, style: .plain, target: nil, action: nil)
-        if self.navigationItem.rightBarButtonItem != nil {
-            self.navigationItem.rightBarButtonItem = UIBarButtonItem(image: PresentationResourcesRootController.navigationAddIcon(self.presentationData.theme), style: .plain, target: self, action: #selector(self.addPressed))
-            self.navigationItem.rightBarButtonItem?.accessibilityLabel = self.presentationData.strings.Contacts_VoiceOver_AddContact
-        }
+//        self.navigationItem.backBarButtonItem = UIBarButtonItem(title: self.presentationData.strings.Common_Back, style: .plain, target: nil, action: nil)
+//        if self.navigationItem.rightBarButtonItem != nil {
+//            self.navigationItem.rightBarButtonItem = UIBarButtonItem(image: PresentationResourcesRootController.navigationAddIcon(self.presentationData.theme), style: .plain, target: self, action: #selector(self.addPressed))
+//            self.navigationItem.rightBarButtonItem?.accessibilityLabel = self.presentationData.strings.Contacts_VoiceOver_AddContact
+//        }
     }
     
     override public func loadDisplayNode() {
@@ -280,7 +280,7 @@ public class ContactsController: ViewController {
         |> take(1)
         |> map { _ -> Bool in true })
         
-        self.contactsNode.navigationBar = self.navigationBar
+//        self.contactsNode.navigationBar = self.navigationBar
         
         let openPeer: (ContactListPeer, Bool) -> Void = { [weak self] peer, fromSearch in
             if let strongSelf = self {
@@ -303,7 +303,7 @@ public class ContactsController: ViewController {
                                 }
                             }))
                         }
-                    case let .deviceContact(id, _):
+                    case let .deviceContact(id, _): // 可以通过搜索搜出本地通讯录中的用户,点击会有邀请加入telegram的页面弹出
                         let _ = ((strongSelf.context.sharedContext.contactDataManager?.extendedData(stableId: id) ?? .single(nil))
                         |> take(1)
                         |> deliverOnMainQueue).start(next: { value in
@@ -482,11 +482,12 @@ public class ContactsController: ViewController {
                 })
             }
         }
-        
-        self.sortButton.contextAction = { [weak self] sourceNode, gesture in
-            self?.presentSortMenu(sourceView: sourceNode.view, gesture: gesture)
-        }
-        
+//        
+//        // 点击排序按钮时的行为
+//        self.sortButton.contextAction = { [weak self] sourceNode, gesture in
+//            self?.presentSortMenu(sourceView: sourceNode.view, gesture: gesture)
+//        }
+//        
         let previousToolbarValue = Atomic<Toolbar?>(value: nil)
         self.selectionDisposable = (self.contactsNode.contactListNode.selectionStateSignal
         |> deliverOnMainQueue).start(next: { [weak self] state in
@@ -513,7 +514,7 @@ public class ContactsController: ViewController {
         
         self.displayNodeDidLoad()
     }
-    
+    // toolBar的中间按钮被点击时的行为,是通过重写toolbarActionSelected方法实现的
     override public func toolbarActionSelected(action: ToolbarActionOption) {
         guard case .middle = action, let selectionState = self.contactsNode.contactListNode.selectionState else {
             return
@@ -575,10 +576,10 @@ public class ContactsController: ViewController {
             }
         }
     }
-    
-    @objc private func sortPressed() {
-        self.sortButton.contextAction?(self.sortButton.containerNode, nil)
-    }
+//    
+//    @objc private func sortPressed() {
+//        self.sortButton.contextAction?(self.sortButton.containerNode, nil)
+//    }
     
     private func activateSearch() {
         if let searchContentNode = self.searchContentNode() {
@@ -595,9 +596,12 @@ public class ContactsController: ViewController {
     }
     
     func presentSortMenu(sourceView: UIView, gesture: ContextGesture?) {
+        // 更新排序方式的闭包
         let updateSortOrder: (ContactsSortOrder) -> Void = { [weak self] sortOrder in
             if let strongSelf = self {
+                // 更新signal
                 strongSelf.sortOrderPromise.set(.single(sortOrder))
+                // 持久化到数据库
                 let _ = updateContactSettingsInteractively(accountManager: strongSelf.context.sharedContext.accountManager, { current -> ContactSynchronizationSettings in
                     var updated = current
                     updated.sortOrder = sortOrder

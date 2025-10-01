@@ -233,9 +233,12 @@ struct ScrolledToMessageId: Equatable {
 public final class ChatControllerImpl: TelegramBaseController, ChatController, GalleryHiddenMediaTarget, UIDropInteractionDelegate {
     var validLayout: ContainerViewLayout?
     
+    // 给使用者一个机会获取父控制器
     public weak var parentController: ViewController?
+    // 给使用者自定义导航栏的机会
     public weak var customNavigationController: NavigationController?
 
+    // 参数传入
     let currentChatListFilter: Int32?
     let chatNavigationStack: [ChatNavigationStackItem]
     let customChatNavigationStack: [EnginePeer.Id]?
@@ -243,6 +246,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     public var peekActions: ChatControllerPeekActions = .standard
     var didSetup3dTouch: Bool = false
     
+    // 参数传入
     let context: AccountContext
     public let chatLocation: ChatLocation
     public let subject: ChatControllerSubject?
@@ -268,7 +272,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
 
     let wallpaperReady = Promise<Bool>()
     let presentationReady = Promise<Bool>()
-    
+
+    // 页面状态管理
     var presentationInterfaceState: ChatPresentationInterfaceState
     let presentationInterfaceStatePromise: ValuePromise<ChatPresentationInterfaceState>
     public var presentationInterfaceStateSignal: Signal<Any, NoError> {
@@ -282,6 +287,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     let chatThemeEmoticonPromise = Promise<String?>()
     let chatWallpaperPromise = Promise<TelegramWallpaper?>()
     
+    // 导航栏元素
     var chatTitleView: ChatTitleView?
     var leftNavigationButton: ChatNavigationButton?
     var rightNavigationButton: ChatNavigationButton?
@@ -302,7 +308,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     let galleryPresentationContext = PresentationContext()
 
     let chatBackgroundNode: WallpaperBackgroundNode
+    // 聊天面板交互
     public private(set) var controllerInteraction: ChatControllerInteraction?
+    // 输入面板交互
     var interfaceInteraction: ChatPanelInterfaceInteraction?
     
     let messageContextDisposable = MetaDisposable()
@@ -356,6 +364,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     
     var resolveUrlDisposable: MetaDisposable?
     
+    // 更多状态
     var contextQueryStates: [ChatPresentationInputQueryKind: (ChatPresentationInputQuery, Disposable)] = [:]
     var searchQuerySuggestionState: (ChatPresentationInputQuery?, Disposable)?
     var urlPreviewQueryState: (UrlPreviewState?, Disposable)?
@@ -365,6 +374,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     
     var shakeFeedback: HapticFeedback?
     
+    // 语音录制相关
     var recordingModeFeedback: HapticFeedback?
     var recorderFeedback: HapticFeedback?
     var audioRecorderValue: ManagedAudioRecorder?
@@ -372,6 +382,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     var audioRecorderDisposable: Disposable?
     var audioRecorderStatusDisposable: Disposable?
     
+    // 视频录制相关
     var videoRecorderValue: VideoMessageCameraScreen?
     var videoRecorder = Promise<VideoMessageCameraScreen?>()
     var videoRecorderDisposable: Disposable?
@@ -404,6 +415,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     
     var searchDisposable: MetaDisposable?
     
+    // 消息跳转记录的栈
     var historyNavigationStack = ChatHistoryNavigationStack()
     
     public let canReadHistory = ValuePromise<Bool>(true, ignoreRepeated: true)
@@ -488,6 +500,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     
     weak var slowmodeTooltipController: ChatSlowmodeHintController?
     
+    // 上下文控制器
     weak var currentContextController: ContextController?
     public var visibleContextController: ViewController? {
         return self.currentContextController
@@ -7385,6 +7398,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         })
     }
     
+    // 核心节点在这里
     var chatDisplayNode: ChatControllerNode {
         get {
             return super.displayNode as! ChatControllerNode

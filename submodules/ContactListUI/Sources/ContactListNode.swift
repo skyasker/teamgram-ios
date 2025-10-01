@@ -125,10 +125,13 @@ private enum ContactListNodeEntry: Comparable, Identifiable {
     func item(context: AccountContext, presentationData: PresentationData, interaction: ContactListNodeInteraction, isSearch: Bool) -> ListViewItem {
         switch self {
             case let .search(theme, strings):
+                Logger.shared.log("ContactsListNode", "创建搜索条")
+                // 有独立的包 ChatListSearchItem
                 return ChatListSearchItem(theme: theme, placeholder: strings.Contacts_SearchLabel, activate: {
                     interaction.activateSearch()
                 })
             case let .sort(_, strings, sortOrder):
+                Logger.shared.log("ContactsListNode", "创建排序条")
                 var text = strings.Contacts_SortedByName
                 if case .presence = sortOrder {
                     text = strings.Contacts_SortedByPresence
@@ -136,14 +139,17 @@ private enum ContactListNodeEntry: Comparable, Identifiable {
                 return ContactListActionItem(presentationData: ItemListPresentationData(presentationData), title: text, icon: .inline(dropDownIcon, .right), highlight: .alpha, accessible: false, header: nil, action: {
             })
             case let .permissionInfo(_, title, text, suppressed):
+                Logger.shared.log("ContactsListNode", "创建权限提示条")
                 return InfoListItem(presentationData: ItemListPresentationData(presentationData), title: title, text: .plain(text), style: .plain, closeAction: suppressed ? nil : {
                     interaction.suppressWarning()
                 })
             case let .permissionEnable(_, text):
+                Logger.shared.log("ContactsListNode", "创建权限开启条")
                 return ContactListActionItem(presentationData: ItemListPresentationData(presentationData), title: text, icon: .none, header: nil, action: {
                     interaction.authorize()
                 })
             case let .option(_, option, header, _, _):
+                Logger.shared.log("ContactsListNode", "创建选项条 \(option.title)")
                 let style: ContactListActionItem.Style
                 let height: ContactListActionItem.Height
                 switch option.style {
@@ -156,6 +162,7 @@ private enum ContactListNodeEntry: Comparable, Identifiable {
                 }
                 return ContactListActionItem(presentationData: ItemListPresentationData(presentationData), title: option.title, subtitle: option.subtitle, icon: option.icon, style: style, height: height, clearHighlightAutomatically: option.clearHighlightAutomatically, header: header, action: option.action)
             case let .peer(_, peer, presence, header, selection, _, strings, dateTimeFormat, nameSortOrder, nameDisplayOrder, displayCallIcons, hasMoreButton, enabled, storyData, requiresPremiumForMessaging, customSubtitle):
+                Logger.shared.log("ContactsListNode", "创建联系人条")
                 var status: ContactsPeerItemStatus
                 let itemPeer: ContactsPeerItemPeer
                 var isContextActionEnabled = false
@@ -948,10 +955,12 @@ public struct ContactListNodeGroupSelectionState: Equatable {
 public final class ContactListNode: ASDisplayNode {
     private let context: AccountContext
     private var presentation: ContactListPresentation?
+    // 枚举,定义带AccountContext中
     private let filters: [ContactListFilter]
     private let onlyWriteable: Bool
     
     public let listNode: ListView
+    // 在Display中
     private var indexNode: CollectionIndexNode
     private var indexSections: [String]?
     
@@ -964,9 +973,11 @@ public final class ContactListNode: ASDisplayNode {
     }
     private var didSetReady = false
     
+    // 应该是数据源
     private let contactPeersViewPromise = Promise<(EngineContactList, EnginePeer?, [EnginePeer.Id: Bool], [EnginePeer.Id: PeerStoryStats])>()
     let storySubscriptions = Promise<EngineStorySubscriptions?>(nil)
     
+    // 选择相关,多选之后只有删除
     private let selectionStatePromise = Promise<ContactListNodeGroupSelectionState?>(nil)
     private var selectionStateValue: ContactListNodeGroupSelectionState? {
         didSet {
@@ -1009,7 +1020,7 @@ public final class ContactListNode: ASDisplayNode {
             self.pendingRemovalPeerIdsPromise.set(self.pendingRemovalPeerIds)
         }
     }
-    
+    // 操作
     private var interaction: ContactListNodeInteraction?
     
     private var enableUpdatesValue = false
@@ -1106,6 +1117,7 @@ public final class ContactListNode: ASDisplayNode {
         }
     }
     
+    // 一大波回调
     public var contentOffsetChanged: ((ListViewVisibleContentOffset) -> Void)?
     public var contentScrollingEnded: ((ListView) -> Bool)?
     
@@ -1119,6 +1131,8 @@ public final class ContactListNode: ASDisplayNode {
     private let contextAction: ((EnginePeer, ASDisplayNode, ContextGesture?, CGPoint?, Bool) -> Void)?
     public var openStories: ((EnginePeer, ASDisplayNode) -> Void)?
     
+
+    // 数据源
     private let previousEntries = Atomic<[ContactListNodeEntry]?>(value: nil)
     private let disposable = MetaDisposable()
     
@@ -1126,6 +1140,7 @@ public final class ContactListNode: ASDisplayNode {
     private var presentationDataDisposable: Disposable?
     private let presentationDataPromise: Promise<PresentationData>
     
+    // 在TelegramPermissionUI中
     private var authorizationNode: PermissionContentNode
     private let displayPermissionPlaceholder: Bool
     
@@ -1327,6 +1342,7 @@ public final class ContactListNode: ASDisplayNode {
         
         transition = presentation
         |> mapToSignal { presentation in
+            Logger.shared.log("ContactsListNode", "样式 \(presentation)")
             var generateSections = false
             var includeChatList = false
             var displayTopPeers: ContactListPresentation.TopPeers = .none

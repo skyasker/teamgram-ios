@@ -48,15 +48,17 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     let contactListNode: ContactListNode
     
     private let context: AccountContext
+    // 在 SearchUI 中定义
     private(set) var searchDisplayController: SearchDisplayController?
     private var isSearchDisplayControllerActive: Bool = false
     private var storiesUnlocked: Bool = false
     
     private var containerLayout: (ContainerViewLayout, CGFloat)?
     
-    var navigationBar: NavigationBar?
+//    var navigationBar: NavigationBar?
     let navigationBarView = ComponentView<Empty>()
     
+    // 在controller中设置的回调
     var requestDeactivateSearch: (() -> Void)?
     var requestOpenPeerFromSearch: ((ContactListPeer) -> Void)?
     var requestOpenDisabledPeerFromSearch: ((EnginePeer, ChatListDisabledPeerReason) -> Void)?
@@ -69,7 +71,8 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     private var presentationData: PresentationData
     private var presentationDataDisposable: Disposable?
     private let stringsPromise = Promise<PresentationStrings>()
-        
+    
+    // 引用上级控制器
     weak var controller: ContactsController?
     
     private var initialScrollingOffset: CGFloat?
@@ -120,10 +123,12 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             return UITracingLayerView()
         })
         
+        // 已经是一个ASDisplayNode，所以不需要再设置view
         self.backgroundColor = self.presentationData.theme.chatList.backgroundColor
         
         self.addSubnode(self.contactListNode)
         
+        // 监听主题变化
         self.presentationDataDisposable = (context.sharedContext.presentationData
         |> deliverOnMainQueue).start(next: { [weak self] presentationData in
             if let strongSelf = self {
@@ -345,7 +350,7 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         
         let navigationBarSize = self.navigationBarView.update(
             transition: ComponentTransition(transition),
-            component: AnyComponent(ChatListNavigationBar(
+            component: AnyComponent(ChatListNavigationBar( // 在 TelegramUI/Components/ChatListHeaderComponent 包中
                 context: self.context,
                 theme: self.presentationData.theme,
                 strings: self.presentationData.strings,
@@ -469,7 +474,8 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         
         self.isSearchDisplayControllerActive = true
         self.storiesUnlocked = false
-        
+        // SearchDisplayController 在SearchUI包中定义
+        // ContactsSearchContainerNode 在ContactListUI包中定义
         self.searchDisplayController = SearchDisplayController(presentationData: self.presentationData, mode: .list, contentNode: ContactsSearchContainerNode(context: self.context, onlyWriteable: false, categories: [.cloudContacts, .global, .deviceContacts], addContact: { [weak self] phoneNumber in
             if let requestAddContact = self?.requestAddContact {
                 requestAddContact(phoneNumber)

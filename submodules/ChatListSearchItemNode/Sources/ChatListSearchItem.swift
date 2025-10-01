@@ -76,6 +76,8 @@ public class ChatListSearchItem: ListViewItem {
 }
 
 public class ChatListSearchItemNode: ListViewItemNode {
+
+    // 有独立的包 SearchBarNode
     public let searchBarNode: SearchBarPlaceholderNode
     private var disabledOverlay: ASDisplayNode?
     public var placeholder: String?

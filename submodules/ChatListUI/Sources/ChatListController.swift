@@ -84,25 +84,32 @@ private final class ContextControllerContentSourceImpl: ContextControllerContent
     }
 }
 
+// TelegramBaseController 是个类,他有个独立的包
+// ChatListController是个接口,在AccountContext包里
 public class ChatListControllerImpl: TelegramBaseController, ChatListController {
     private var validLayout: ContainerViewLayout?
     
-    public let context: AccountContext
+    public let context: AccountContext // 是个接口, 有对应的实现 AccountContextImpl
     private let controlsHistoryPreload: Bool
     private let hideNetworkActivityStatus: Bool
     
+    // 是个接口,在TelegramUI/Components/AnimationCache 定义
     private let animationCache: AnimationCache
+    // 是个接口,在TelegramUI/Components/MultiAnimationRenderer 定义
     private let animationRenderer: MultiAnimationRenderer
     
+    // 是个枚举,在AccountContext包中定义, chatList forum savedMessagesChats
     public let location: ChatListControllerLocation
     public let previewing: Bool
     
     let openMessageFromSearchDisposable: MetaDisposable = MetaDisposable()
     
+    // 最重要的 ControllerNode
     private var chatListDisplayNode: ChatListControllerNode {
         return super.displayNode as! ChatListControllerNode
     }
     
+    // 是个类,就在当前文件中
     fileprivate private(set) var primaryContext: ChatListLocationContext?
     private let primaryInfoReady = Promise<Bool>()
     private let mainReady = Promise<Bool>()
@@ -136,6 +143,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     private let dismissAutoarchiveDisposable = MetaDisposable()
     private var didSuggestAutoarchive = false
     
+    // 是个类,在TelegramPresentationData包
     private var presentationData: PresentationData
     private let presentationDataValue = Promise<PresentationData>()
     private var presentationDataDisposable: Disposable?
@@ -147,8 +155,11 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     
     private let isReorderingTabsValue = ValuePromise<Bool>(false)
     
+    // Display中定义
     let tabsNode: SparseNode
+    // 有个对应文件 ChatListFilterTabContainerNode,就在当前包
     private let tabContainerNode: ChatListFilterTabContainerNode
+    // 类,和ChatListFilterTabContainerNode在同一文件
     private var tabContainerData: ([ChatListFilterTabEntry], Bool, Int32?)?
     var hasTabs: Bool {
         if let tabContainerData = self.tabContainerData {
@@ -166,6 +177,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     private var clearUnseenDownloadsTimer: SwiftSignalKit.Timer?
     
     private(set) var isPremium: Bool = false
+    // 结构体,定义在AccountContext包中
     private(set) var storyPostingAvailability: StoriesConfiguration.PostingAvailability = .disabled
     private var storiesPostingAvailabilityDisposable: Disposable?
     private let storyPostingAvailabilityValue = ValuePromise<StoriesConfiguration.PostingAvailability>(.disabled)
@@ -174,6 +186,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     
     private weak var emojiStatusSelectionController: ViewController?
     
+    // 在TelegramCore中
     private var forumChannelTracker: ForumChannelTopics?
     
     private let selectAddMemberDisposable = MetaDisposable()
@@ -185,6 +198,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     
     private var powerSavingMonitoringDisposable: Disposable?
     
+    // 在TelegramCore/TelegramEngine中
     private var rawStoryArchiveSubscriptions: EngineStorySubscriptions?
     private var storyArchiveSubscriptionsDisposable: Disposable?
     
@@ -216,6 +230,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     
     var currentTooltipUpdateTimer: Foundation.Timer?
     
+    // 在TelegramUI/Components/FullScreenEffectView 包
     private var fullScreenEffectView: RippleEffectView?
     
     public override func updateNavigationCustomData(_ data: Any?, progress: CGFloat, transition: ContainedViewLayoutTransition) {
@@ -238,6 +253,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         self.animationCache = context.animationCache
         self.animationRenderer = context.animationRenderer
         
+        // 是个枚举
         let groupCallPanelSource: GroupCallPanelSource
         switch self.location {
         case .chatList:
@@ -252,13 +268,13 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         self.tabContainerNode = ChatListFilterTabContainerNode(context: context)
         self.tabsNode.addSubnode(self.tabContainerNode)
                 
+        // 这个是初始化 TelegramBaseController
         super.init(context: context, navigationBarPresentationData: nil, mediaAccessoryPanelVisibility: .always, locationBroadcastPanelSource: .summary, groupCallPanelSource: groupCallPanelSource)
-        
+        // TelegramBaseController的属性
         self.accessoryPanelContainer = ASDisplayNode()
         
         self.tabBarItemContextActionType = .always
         self.automaticallyControlPresentationContextLayout = false
-        
         self.statusBar.statusBarStyle = self.presentationData.theme.rootController.statusBarStyle.style
         
         let title: String
@@ -299,7 +315,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         if !previewing {
             switch self.location {
             case let .chatList(groupId):
-                if groupId == .root {
+                if groupId == .root { // 根视图
                     self.tabBarItem.title = self.presentationData.strings.DialogList_Title
                     
                     let icon: UIImage?
@@ -316,16 +332,20 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                         self.tabBarItem.animationOffset = CGPoint(x: 0.0, y: UIScreenPixel)
                     }
                     
+                    // 编辑按钮
                     self.primaryContext?.leftButton = AnyComponentWithIdentity(id: "edit", component: AnyComponent(NavigationButtonComponent(
                         content: .text(title: self.presentationData.strings.Common_Edit, isBold: false),
                         pressed: { [weak self] _ in
+                            // 编辑按钮处理函数
                             self?.editPressed()
                         }
                     )))
                     
+                    // 创建按钮
                     self.primaryContext?.rightButton = AnyComponentWithIdentity(id: "compose", component: AnyComponent(NavigationButtonComponent(
                         content: .icon(imageName: "Chat List/ComposeIcon"),
                         pressed: { [weak self] _ in
+                            // 创建按钮处理函数
                             self?.composePressed()
                         }
                     )))
@@ -333,7 +353,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                     //let backBarButtonItem = UIBarButtonItem(title: self.presentationData.strings.DialogList_Title, style: .plain, target: nil, action: nil)
                     //backBarButtonItem.accessibilityLabel = self.presentationData.strings.Common_Back
                     //self.navigationItem.backBarButtonItem = backBarButtonItem
-                } else {
+                } else { // 归档视图
                     switch self.location {
                     case .chatList:
                         self.primaryContext?.rightButton = AnyComponentWithIdentity(id: "edit", component: AnyComponent(NavigationButtonComponent(
@@ -347,7 +367,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                     case .savedMessagesChats:
                         break
                     }
-                    
+                    // 返回按钮
                     let backBarButtonItem = UIBarButtonItem(title: self.presentationData.strings.Common_Back, style: .plain, target: nil, action: nil)
                     backBarButtonItem.accessibilityLabel = self.presentationData.strings.Common_Back
                     self.navigationItem.backBarButtonItem = backBarButtonItem
@@ -359,12 +379,15 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             }
         }
         
+        // 回到顶部回调函数
         self.scrollToTop = { [weak self] in
             if let strongSelf = self {
                 strongSelf.chatListDisplayNode.willScrollToTop()
                 strongSelf.chatListDisplayNode.scrollToTop()
             }
         }
+        
+        // 点击tabBar按钮回到顶部
         self.scrollToTopWithTabBar = { [weak self] in
             guard let strongSelf = self else {
                 return
@@ -381,6 +404,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                     let isFirstFilter = strongSelf.chatListDisplayNode.effectiveContainerNode.currentItemNode.chatListFilter == strongSelf.chatListDisplayNode.mainContainerNode.availableFilters.first?.filter
                     
                     if offset <= ChatListNavigationBar.searchScrollHeight + 1.0 && strongSelf.chatListDisplayNode.inlineStackContainerNode != nil {
+                        // 退出inlineStack
                         strongSelf.setInlineChatList(location: nil)
                     } else if offset <= ChatListNavigationBar.searchScrollHeight + 1.0 && !isFirstFilter {
                         let firstFilter = strongSelf.chatListDisplayNode.effectiveContainerNode.availableFilters.first ?? .all
@@ -408,6 +432,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             }
         }
         
+        // 导航按钮未读数监听
         self.badgeDisposable = (combineLatest(renderedTotalUnreadCount(accountManager: context.sharedContext.accountManager, engine: context.engine), self.presentationDataValue.get()) |> deliverOnMainQueue).startStrict(next: { [weak self] count, presentationData in
             if let strongSelf = self {
                 if count.0 == 0 {
@@ -6401,9 +6426,9 @@ private final class ChatListLocationContext {
         if let rightButton = self.rightButton {
             result.append(rightButton)
         }
-        if let storyButton = self.storyButton {
-            result.append(storyButton)
-        }
+        // if let storyButton = self.storyButton {
+        //     result.append(storyButton)
+        // }
         if let proxyButton = self.proxyButton {
             result.append(proxyButton)
         }

@@ -68,7 +68,10 @@ public final class AuthorizationSequenceController: NavigationController, ASAuth
         self.presentationData = presentationData
         self.openUrl = openUrl
         self.authorizationCompleted = authorizationCompleted
-        
+
+        print("初始化 AuthorizationSequenceController")       
+        dump(self.otherAccountPhoneNumbers)
+
         let navigationStatusBar: NavigationStatusBarStyle
         switch presentationData.theme.rootController.statusBarStyle {
         case .black:

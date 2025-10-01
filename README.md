@@ -38,9 +38,15 @@ openssl rand -hex 8
 ```
 python3 build-system/Make/Make.py \
     --cacheDir="/Users/xsun/x/apple/teamgram-ios/tmp/telegram-bazel-cache" \
+    --help
+
+python3 build-system/Make/Make.py \
+    --cacheDir="/Users/xsun/x/apple/teamgram-ios/tmp/telegram-bazel-cache" \
     generateProject \
     --configurationPath=build-system/template_minimal_development_configuration.json \
     --xcodeManagedCodesigning
+
+
 
 python3 build-system/Make/Make.py \
     --cacheDir="/Users/xsun/x/apple/teamgram-ios/tmp/telegram-bazel-cache" \
@@ -60,6 +66,15 @@ python3 build-system/Make/Make.py \
     generateProject \
     --configurationPath=configuration_from_step_1.json \
     --codesigningInformationPath=directory_from_step_2
+
+
+python3 build-system/Make/Make.py \
+    --cacheDir="$HOME/telegram-bazel-cache" \
+    generateProject \
+    --configurationPath=/Users/xsun/x/apple/teamgram-ios/build-system/appstore-configuration.json \
+    --codesigningInformationPath=/Users/xsun/x/apple/teamgram-ios/build-system/fake-codesigning \
+    --disableExtensions
+
 ```
 
 ## IPA
@@ -74,6 +89,27 @@ python3 build-system/Make/Make.py \
     --codesigningInformationPath=...see previous section... \
     --buildNumber=100001 \
     --configuration=release_arm64
+
+
+python3 build-system/Make/Make.py \
+    --cacheDir="$HOME/telegram-bazel-cache" \
+    build \
+    --configurationPath=/Users/xsun/x/apple/teamgram-ios/build-system/appstore-configuration.json \
+    --codesigningInformationPath=/Users/xsun/x/apple/teamgram-ios/build-system/fake-codesigning \
+    --buildNumber=100001 \
+    --configuration=release_arm64
+    
+
+// xcode manager 
+python3 build-system/Make/Make.py \
+    --cacheDir="$HOME/telegram-bazel-cache" \
+    build \
+    --configurationPath=/Users/xsun/x/apple/teamgram-ios/build-system/appstore-configuration.json \
+    --xcodeManagedCodesigning \
+    --buildNumber=100001 \
+    --configuration=release_arm64
+
+
 ```
 
 # FAQ

@@ -827,6 +827,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         
         if let navigationBar = self.navigationBar {
             self.contentContainerNode.contentNode.addSubnode(navigationBar)
+            navigationBar.backgroundColor = .green
         }
         
         self.inputPanelContainerNode.expansionUpdated = { [weak self] transition in
@@ -1139,6 +1140,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             case .inline:
                 statusBar.statusBarStyle = .Ignore
             }
+            statusBar.backgroundColor = .red
         }
         
         let isSecret = self.chatPresentationInterfaceState.copyProtectionEnabled || self.chatLocation.peerId?.namespace == Namespaces.Peer.SecretChat || self.chatLocation.peerId?.isVerificationCodes == true
@@ -1308,7 +1310,8 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 self.overlayNavigationBar = nil
             }
         }
-        
+        // self.navigationBar?.isHidden = true
+
         var dismissedInputByDragging = false
         if let (validLayout, _) = self.validLayout {
             var wasDraggingKeyboard = false
@@ -1660,7 +1663,8 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             dismissedSecondaryInputPanelNode = self.secondaryInputPanelNode
             self.secondaryInputPanelNode = nil
         }
-        
+        self.inputPanelClippingNode.backgroundColor = .green
+
         var accessoryPanelSize: CGSize?
         var immediatelyLayoutAccessoryPanelAndAnimateAppearance = false
         if let accessoryPanelNode = accessoryPanelForChatPresentationIntefaceState(self.chatPresentationInterfaceState, context: self.context, currentPanel: self.accessoryPanelNode, chatControllerInteraction: self.controllerInteraction, interfaceInteraction: self.interfaceInteraction) {

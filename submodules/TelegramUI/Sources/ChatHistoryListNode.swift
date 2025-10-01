@@ -47,23 +47,24 @@ struct ChatTopVisibleMessageRange: Equatable {
 
 private let historyMessageCount: Int = 44
 
+// 视图滚动类型
 enum ChatHistoryViewScrollPosition {
     case unread(index: MessageIndex)
     case positionRestoration(index: MessageIndex, relativeOffset: CGFloat)
     case index(subject: MessageHistoryScrollToSubject, position: ListViewScrollPosition, directionHint: ListViewScrollToItemDirectionHint, animated: Bool, highlight: Bool, displayLink: Bool, setupReply: Bool)
 }
-
+// 视图更新类型
 enum ChatHistoryViewUpdateType {
     case Initial(fadeIn: Bool)
     case Generic(type: ViewUpdateType)
 }
-
+// 初始的已读状态数据
 public struct ChatHistoryCombinedInitialReadStateData {
     public let unreadCount: Int32
     public let totalState: ChatListTotalUnreadState?
     public let notificationSettings: PeerNotificationSettings?
 }
-
+// 初始数据
 public struct ChatHistoryCombinedInitialData {
     var initialData: InitialMessageHistoryData?
     var buttonKeyboardMessage: Message?
@@ -77,6 +78,7 @@ enum ChatHistoryViewUpdate {
     case HistoryView(view: MessageHistoryView, type: ChatHistoryViewUpdateType, scrollPosition: ChatHistoryViewScrollPosition?, flashIndicators: Bool, originalScrollPosition: ChatHistoryViewScrollPosition?, initialData: ChatHistoryCombinedInitialData, id: Int32)
 }
 
+// 历史消息视图的核心状态
 struct ChatHistoryView {
     let originalView: MessageHistoryView
     let filteredEntries: [ChatHistoryEntry]
@@ -534,6 +536,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
     private var chatHistoryLocationValue: ChatHistoryLocationInput? {
         didSet {
             if let chatHistoryLocationValue = self.chatHistoryLocationValue, chatHistoryLocationValue != oldValue {
+                print("--------chatHistoryLocationValueChanged \(chatHistoryLocationValue)")
                 chatHistoryLocationPromise.set(chatHistoryLocationValue)
             }
         }
@@ -1006,6 +1009,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         self.chatHistoryLocationPromise.set(self.chatHistoryLocationValue!)
         
         self.generalScrollDirectionUpdated = { [weak self] direction in
+            print("--------generalScrollDirectionUpdated \(direction)")
             guard let strongSelf = self else {
                 return
             }
@@ -1021,6 +1025,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         }
         
         self.displayedItemRangeChanged = { [weak self] displayedRange, opaqueTransactionState in
+            print("--------displayedItemRangeChanged \(displayedRange)")
             if let strongSelf = self, let transactionState = opaqueTransactionState as? ChatHistoryTransactionOpaqueState {
                 strongSelf.processDisplayedItemRangeChanged(displayedRange: displayedRange, transactionState: transactionState)
             }
@@ -1030,6 +1035,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             guard let strongSelf = self else {
                 return
             }
+            print("--------refreshDisplayedItemRangeTimer")
             strongSelf.updateVisibleItemRange(force: true)
         }, queue: .mainQueue())
         self.refreshDisplayedItemRangeTimer?.start()
@@ -1037,6 +1043,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         self.beginPresentationDataManagement(updated: updatedPresentationData.signal)
         
         self.visibleContentOffsetChanged = { [weak self] offset in
+            print("--------visibleContentOffsetChanged \(offset)")
             if let strongSelf = self {
                 strongSelf.contentPositionChanged(offset)
                 
@@ -1136,6 +1143,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         }).startStrict()
         
         self.beganInteractiveDragging = { [weak self] _ in
+            print("--------beganInteractiveDragging")
             self?.isInteractivelyScrollingValue = true
             self?.isInteractivelyScrollingPromise.set(true)
             self?.beganDragging?()
@@ -1143,6 +1151,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         }
 
         self.endedInteractiveDragging = { [weak self] _ in
+            print("--------endedInteractiveDragging")
             guard let strongSelf = self else {
                 return
             }
@@ -1176,6 +1185,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         }
         
         self.didEndScrolling = { [weak self] _ in
+            print("--------didEndScrolling")
             guard let strongSelf = self else {
                 return
             }
@@ -1194,6 +1204,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         
         let selectionRecognizer = ChatHistoryListSelectionRecognizer(target: self, action: #selector(self.selectionPanGesture(_:)))
         selectionRecognizer.shouldBegin = { [weak self] in
+            print("--------selectionRecognizer.shouldBegin")
             guard let strongSelf = self else {
                 return false
             }
@@ -1220,6 +1231,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
     }
     
     public func updateTag(tag: HistoryViewInputTag?) {
+        print("--------updateTag \(String(describing: tag))")
         if self.tag == tag {
             return
         }
@@ -1824,8 +1836,12 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             }
             
             let initialData: ChatHistoryCombinedInitialData?
+            
+            print(">>>>>>>>>ChatHistoryNode - received update \(update.0) with version \(update.1) (current \(self?.currentViewVersion.with({ $0 }) ?? -1))")
+            
             switch update.0 {
             case let .Loading(combinedInitialData, type):
+                print(">>>>>>>>>ChatHistoryNode - loading \(type)")
                 if case .Generic(.FillHole) = type {
                     applyHole()
                     return
@@ -1917,6 +1933,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                 }
                 return
             case let .HistoryView(view, type, scrollPosition, flashIndicators, originalScrollPosition, data, id):
+                print(">>>>>>>>>ChatHistoryNode - history view")
                 if case .Generic(.FillHole) = type {
                     applyHole()
                     return

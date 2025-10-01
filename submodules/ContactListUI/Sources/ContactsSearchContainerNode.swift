@@ -52,6 +52,7 @@ private enum ContactListSearchEntryId: Hashable {
 }
 
 private enum ContactListSearchEntry: Comparable, Identifiable {
+    // 当搜索关键字是电话号码时，增加添加联系人按钮
     case addContact(PresentationTheme, PresentationStrings, String)
     case peer(Int, PresentationTheme, PresentationStrings, ContactListPeer, EnginePeer.Presence?, ContactListSearchGroup, Bool, Bool)
     
@@ -127,10 +128,12 @@ private enum ContactListSearchEntry: Comparable, Identifiable {
     func item(context: AccountContext, presentationData: PresentationData, nameSortOrder: PresentationPersonNameOrder, nameDisplayOrder: PresentationPersonNameOrder, timeFormat: PresentationDateTimeFormat, addContact: ((String) -> Void)?, openPeer: @escaping (ContactListPeer) -> Void, openDisabledPeer: @escaping (EnginePeer, ChatListDisabledPeerReason) -> Void, contextAction: ((EnginePeer, ASDisplayNode, ContextGesture?, CGPoint?) -> Void)?) -> ListViewItem {
         switch self {
             case let .addContact(theme, strings, phoneNumber):
+                Logger.shared.log("ContactListSearchContainerNode", "ContactsAddItem")
                 return ContactsAddItem(context: context, theme: theme, strings: strings, phoneNumber: phoneNumber, header: ChatListSearchItemHeader(type: .phoneNumber, theme: theme, strings: strings, actionTitle: nil, action: nil), action: {
                     addContact?(phoneNumber)
                 })
             case let .peer(_, theme, strings, peer, presence, group, enabled, requiresPremiumForMessaging):
+                Logger.shared.log("ContactListSearchContainerNode", "ContactsPeerItem")
                 let header: ListViewItemHeader
                 let status: ContactsPeerItemStatus
                 switch group {
@@ -212,25 +215,33 @@ public struct ContactsSearchCategories: OptionSet {
 
 public final class ContactsSearchContainerNode: SearchDisplayControllerContentNode {
     private let context: AccountContext
+
+    // 一大波回调
     private let addContact: ((String) -> Void)?
     private let openPeer: (ContactListPeer) -> Void
     private let openDisabledPeer: (EnginePeer, ChatListDisabledPeerReason) -> Void
     private let contextAction: ((EnginePeer, ASDisplayNode, ContextGesture?, CGPoint?) -> Void)?
     
+    // 这是一个遮罩层
     private let dimNode: ASDisplayNode
+    // 搜索结果
     public let listNode: ListView
     
+    // 空结果的标题、文本和动画
     private let emptyResultsTitleNode: ImmediateTextNode
     private let emptyResultsTextNode: ImmediateTextNode
     private let emptyResultsAnimationNode: AnimatedStickerNode
     private var emptyResultsAnimationSize: CGSize = CGSize()
     
+    // 搜索关键字
     private let searchQuery = Promise<String?>()
     private let searchDisposable = MetaDisposable()
     
+    // 样式
     private var presentationData: PresentationData
     private let themeAndStringsPromise: Promise<(PresentationTheme, PresentationStrings)>
     
+    // 布局相关
     private var containerViewLayout: (ContainerViewLayout, CGFloat)?
     private var enqueuedTransitions: [ContactListSearchContainerTransition] = []
     
@@ -558,6 +569,7 @@ public final class ContactsSearchContainerNode: SearchDisplayControllerContentNo
         
         let previousSearchItems = Atomic<[ContactListSearchEntry]>(value: [])
         
+        // 监听搜索结果的并进行重新渲染
         self.searchDisposable.set((searchItems
         |> deliverOnMainQueue).start(next: { [weak self] items, query in
             if let strongSelf = self {
@@ -570,7 +582,7 @@ public final class ContactsSearchContainerNode: SearchDisplayControllerContentNo
                         originalAddContact(phoneNumber)
                     }
                 }
-                
+                // 还是由外部函数构造的Transition
                 let transition = contactListSearchContainerPreparedRecentTransition(from: previousItems, to: items ?? [], isSearching: items != nil, emptyResults: items?.isEmpty ?? false, query: query, context: context, presentationData: strongSelf.presentationData, nameSortOrder: strongSelf.presentationData.nameSortOrder, nameDisplayOrder: strongSelf.presentationData.nameDisplayOrder, timeFormat: strongSelf.presentationData.dateTimeFormat, addContact: addContact, openPeer: { peer in
                     self?.listNode.clearHighlightAnimated(true)
                     self?.openPeer(peer)
@@ -600,13 +612,16 @@ public final class ContactsSearchContainerNode: SearchDisplayControllerContentNo
             self.listNode.transaction(deleteIndices: [], insertIndicesAndItems: [], updateIndicesAndItems: [], options: [.Synchronous, .LowLatency], scrollToItem: ListViewScrollToItem(index: 0, position: .top(0.0), animated: true, curve: .Default(duration: nil), directionHint: .Up), updateSizeAndInsets: nil, stationaryItemRange: nil, updateOpaqueState: nil, completion: { _ in })
         }
     }
-    
+
+    // 节点加载完成回调
     override public func didLoad() {
         super.didLoad()
         
+        // 在didLoad中绑定事件
         self.dimNode.view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.dimTapGesture(_:))))
     }
     
+    // 样式更新事件
     override public func updatePresentationData(_ presentationData: PresentationData) {
         super.updatePresentationData(presentationData)
         
@@ -615,6 +630,7 @@ public final class ContactsSearchContainerNode: SearchDisplayControllerContentNo
         self.listNode.backgroundColor = self.presentationData.theme.list.plainBackgroundColor
     }
     
+    // 搜索关键字更新事件,在这里设置搜索关键字的Signal
     override public func searchTextUpdated(text: String) {
         if text.isEmpty {
             self.searchQuery.set(.single(nil))
@@ -623,6 +639,7 @@ public final class ContactsSearchContainerNode: SearchDisplayControllerContentNo
         }
     }
     
+    // 布局更新事件
     override public func containerLayoutUpdated(_ layout: ContainerViewLayout, navigationBarHeight: CGFloat, transition: ContainedViewLayoutTransition) {
         super.containerLayoutUpdated(layout, navigationBarHeight: navigationBarHeight, transition: transition)
         
@@ -706,6 +723,7 @@ public final class ContactsSearchContainerNode: SearchDisplayControllerContentNo
         }
     }
     
+    // 点击遮罩层时触发的事件
     @objc private func dimTapGesture(_ recognizer: UITapGestureRecognizer) {
         if case .ended = recognizer.state {
             self.cancel?()

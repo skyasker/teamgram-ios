@@ -23,6 +23,7 @@ import StoryPeerListComponent
 
 public enum ChatListContainerNodeFilter: Equatable {
     case all
+    // 在TelegramEngine中定义的枚举
     case filter(ChatListFilter)
     
     public var id: ChatListFilterTabEntryId {
@@ -65,7 +66,8 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
     
     private let animationCache: AnimationCache
     private let animationRenderer: MultiAnimationRenderer
-    
+
+    // 会话分组,每个分组对应一个节点
     private var itemNodes: [ChatListFilterTabEntryId: ChatListContainerItemNode] = [:]
     private var pendingItemNode: (ChatListFilterTabEntryId, ChatListContainerItemNode, Disposable)?
     private(set) var availableFilters: [ChatListContainerNodeFilter] = [.all] {
@@ -397,6 +399,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         }
     }
     
+    // 一大波回调
     public var activateSearch: (() -> Void)?
     var presentAlert: ((String) -> Void)?
     var present: ((ViewController) -> Void)?
@@ -591,9 +594,9 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
                     let cameraIsAlreadyOpened = self.controller?.hasStoryCameraTransition ?? false
                     if selectedIndex <= 0 && translation.x > 0.0 {
                         transitionFraction = 0.0
-                        self.controller?.storyCameraPanGestureChanged(transitionFraction: translation.x / layout.size.width)
-                    } else if translation.x <= 0.0 && cameraIsAlreadyOpened {
-                        self.controller?.storyCameraPanGestureChanged(transitionFraction: 0.0)
+                    //     self.controller?.storyCameraPanGestureChanged(transitionFraction: translation.x / layout.size.width)
+                    // } else if translation.x <= 0.0 && cameraIsAlreadyOpened {
+                    //     self.controller?.storyCameraPanGestureChanged(transitionFraction: 0.0)
                     }
                     
                     if cameraIsAlreadyOpened {
