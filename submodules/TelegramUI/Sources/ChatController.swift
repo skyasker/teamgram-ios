@@ -25,7 +25,6 @@ import ComposePollUI
 import AlertUI
 import PresentationDataUtils
 import UndoUI
-import TelegramCallsUI
 import TelegramNotices
 import GameUI
 import ScreenCaptureDetection
@@ -81,6 +80,12 @@ import TextNodeWithEntities
 import EntityKeyboard
 import ChatTitleView
 import EmojiStatusComponent
+
+// Stubs for removed call-related functions
+private func callRatingController(sharedContext: SharedAccountContext, account: Account, callId: CallId, userInitiated: Bool, isVideo: Bool, present: @escaping (ViewController, ViewControllerPresentationAnimation) -> Void, push: @escaping (ViewController) -> Void) -> ViewController {
+    // Call functionality removed
+    return ViewController(navigationBarPresentationData: nil)
+}
 import ChatTimerScreen
 import MediaPasteboardUI
 import ChatListHeaderComponent

@@ -6,7 +6,6 @@ import TelegramCore
 import SwiftSignalKit
 import Display
 import TelegramPresentationData
-import TelegramCallsUI
 import TelegramUIPreferences
 import AccountContext
 import DeviceLocationManager
@@ -29,6 +28,43 @@ import PremiumUI
 import StickerPackPreviewUI
 import ChatControllerInteraction
 import ChatPresentationInterfaceState
+
+// Stubs for removed call-related types
+public class CallStatusBarNodeImpl: CallStatusBarNode {
+    public override func update(size: CGSize) {
+        // Call functionality removed
+    }
+}
+
+public class CallController: ViewController {
+}
+
+public class VoiceChatController: ViewController {
+    public var currentOverlayController: ViewController?
+    public weak var parentNavigationController: NavigationController?
+}
+
+public class MediaStreamComponentController: NSObject {
+}
+
+public class AccountGroupCallContextCacheImpl: AccountGroupCallContextCache {
+}
+
+public class PresentationCallManagerImpl {
+    public init() {}
+
+    public var hasActiveCall: Bool {
+        return false
+    }
+
+    public static var voipMaxLayer: Int32 {
+        return 0
+    }
+
+    public static func voipVersions(includeExperimental: Bool, includeReference: Bool) -> [(version: Int, supportsVideo: Bool)] {
+        return []
+    }
+}
 import StorageUsageScreen
 import DebugSettingsUI
 import MediaPickerUI
@@ -163,6 +199,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     public let mediaManager: MediaManager
     public let contactDataManager: DeviceContactDataManager?
     public let locationManager: DeviceLocationManager?
+    // 通话功能已移除，callManager 始终为 nil
     public var callManager: PresentationCallManager?
     let hasInAppPurchases: Bool
 
@@ -778,213 +815,8 @@ public final class SharedAccountContextImpl: SharedAccountContext {
             }
         })
 
-        if let mainWindow = mainWindow, applicationBindings.isMainApp {
-            let callManager = PresentationCallManagerImpl(accountManager: self.accountManager, getDeviceAccessData: {
-                return (self.currentPresentationData.with { $0 }, { [weak self] c, a in
-                    self?.presentGlobalController(c, a)
-                }, {
-                    applicationBindings.openSettings()
-                })
-            }, isMediaPlaying: { [weak self] in
-                guard let strongSelf = self else {
-                    return false
-                }
-                var result = false
-                let _ = (strongSelf.mediaManager.globalMediaPlayerState
-                |> take(1)
-                |> deliverOnMainQueue).start(next: { state in
-                    if let (_, playbackState, _) = state, case let .state(value) = playbackState, case .playing = value.status.status {
-                        result = true
-                    }
-                })
-                return result
-            }, resumeMediaPlayback: { [weak self] in
-                guard let strongSelf = self else {
-                    return
-                }
-                strongSelf.mediaManager.playlistControl(.playback(.play), type: nil)
-            }, audioSession: self.mediaManager.audioSession, activeAccounts: self.activeAccountContexts |> map { _, accounts, _ in
-                return Array(accounts.map({ $0.1 }))
-            })
-            self.callManager = callManager
-
-            self.callDisposable = (callManager.currentCallSignal
-            |> deliverOnMainQueue).start(next: { [weak self] call in
-                guard let self else {
-                    return
-                }
-
-                if let call {
-                    self.updateCurrentCall(call: .call(call))
-                } else if let current = self.currentCall, case .call = current {
-                    self.updateCurrentCall(call: nil)
-                }
-
-                /*if call !== self.call {
-                    let previousCall = self.call
-                    self.call = call
-
-                    self.callController?.dismiss()
-                    self.callController = nil
-                    self.hasOngoingCall.set(false)
-                    self.callState.set(.single(nil))
-
-                    if let previousCall, let groupCallController = self.groupCallController {
-                        var matches = false
-                        switch groupCallController.call {
-                        case let .conferenceSource(conferenceSource):
-                            if conferenceSource === previousCall {
-                                matches = true
-                            }
-                        case let .group(groupCall):
-                            if (groupCall as? PresentationGroupCallImpl)?.upgradedConferenceCall === previousCall {
-                                matches = true
-                            }
-                        }
-
-                        if matches {
-                            self.groupCallController = nil
-                            groupCallController.dismiss(closing: true, manual: false)
-                        }
-                    }
-
-                    self.notificationController?.setBlocking(nil)
-
-                    self.callPeerDisposable?.dispose()
-                    self.callPeerDisposable = nil
-                    self.callIsConferenceDisposable?.dispose()
-                    self.callIsConferenceDisposable = nil
-
-                    if let call {
-                        self.hasOngoingCall.set(true)
-                        setNotificationCall(call)
-
-                        self.callIsConferenceDisposable = (call.conferenceState
-                        |> filter { $0 != nil }
-                        |> take(1)
-                        |> deliverOnMainQueue).startStrict(next: { [weak self] _ in
-                            guard let self else {
-                                return
-                            }
-                            guard let call = self.call else {
-                                return
-                            }
-                            guard let callController = self.callController, callController.call === call else {
-                                if self.callController == nil, call.conferenceStateValue != nil {
-                                    self.presentControllerWithCurrentCall()
-                                    self.notificationController?.setBlocking(nil)
-                                }
-                                return
-                            }
-                            if call.conferenceStateValue != nil {
-                                self.presentControllerWithCurrentCall()
-                            }
-                        })
-
-                        if call.isOutgoing {
-                            self.presentControllerWithCurrentCall()
-                        } else {
-                            if !call.isIntegratedWithCallKit {
-                                self.callPeerDisposable?.dispose()
-                                self.callPeerDisposable = (call.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: call.peerId))
-                                |> deliverOnMainQueue).startStrict(next: { [weak self, weak call] peer in
-                                    guard let self, let call, let peer else {
-                                        return
-                                    }
-                                    if self.call !== call {
-                                        return
-                                    }
-
-                                    let presentationData = self.currentPresentationData.with { $0 }
-                                    self.notificationController?.setBlocking(ChatCallNotificationItem(context: call.context, strings: presentationData.strings, nameDisplayOrder: presentationData.nameDisplayOrder, peer: peer, isVideo: call.isVideo, action: { [weak call] answerAction in
-                                        guard let call else {
-                                            return
-                                        }
-                                        if answerAction {
-                                            call.answer()
-                                        } else {
-                                            call.rejectBusy()
-                                        }
-                                    }))
-                                })
-                            }
-
-                            self.awaitingCallConnectionDisposable = (call.state
-                            |> filter { state in
-                                switch state.state {
-                                case .ringing:
-                                    return false
-                                case .terminating, .terminated:
-                                    return false
-                                default:
-                                    return true
-                                }
-                            }
-                            |> take(1)
-                            |> deliverOnMainQueue).start(next: { [weak self] _ in
-                                guard let self else {
-                                    return
-                                }
-                                self.notificationController?.setBlocking(nil)
-                                self.presentControllerWithCurrentCall()
-
-                                self.callPeerDisposable?.dispose()
-                                self.callPeerDisposable = nil
-                            })
-                        }
-                    } else {
-                        self.callState.set(.single(nil))
-                        self.hasOngoingCall.set(false)
-                        self.awaitingCallConnectionDisposable?.dispose()
-                        self.awaitingCallConnectionDisposable = nil
-                        setNotificationCall(nil)
-                    }
-                }*/
-            })
-
-            self.groupCallDisposable = (callManager.currentGroupCallSignal
-            |> deliverOnMainQueue).start(next: { [weak self] call in
-                guard let self else {
-                    return
-                }
-
-                if let call {
-                    self.updateCurrentCall(call: .group(call))
-                } else if let current = self.currentCall, case .group = current {
-                    self.updateCurrentCall(call: nil)
-                }
-            })
-
-            mainWindow.inCallNavigate = { [weak self] in
-                guard let self else {
-                    return
-                }
-                if let callController = self.callController {
-                    mainWindow.hostView.containerView.endEditing(true)
-                    if callController.view.superview == nil {
-                        if useFlatModalCallsPresentation(context: callController.call.context) {
-                            (mainWindow.viewController as? NavigationController)?.pushViewController(callController)
-                        } else {
-                            mainWindow.present(callController, on: .calls)
-                        }
-                    } else {
-                        callController.expandFromPipIfPossible()
-                    }
-                } else if let groupCallController = self.groupCallController {
-                    mainWindow.hostView.containerView.endEditing(true)
-                    if groupCallController.view.superview == nil {
-                        (mainWindow.viewController as? NavigationController)?.pushViewController(groupCallController)
-                    }
-                } else if let streamController = self.streamController {
-                    mainWindow.hostView.containerView.endEditing(true)
-                    if streamController.view.superview == nil {
-                        (mainWindow.viewController as? NavigationController)?.pushViewController(streamController)
-                    }
-                }
-            }
-        } else {
-            self.callManager = nil
-        }
+        // Call functionality removed - callManager is always nil
+        self.callManager = nil
 
         let immediateHasOngoingCallValue = self.immediateHasOngoingCallValue
         self.hasOngoingCallDisposable = self.hasOngoingCall.get().start(next: { value in
@@ -1122,324 +954,11 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     private func updateCurrentCall(call: PresentationCurrentCall?) {
-        if self.currentCall == call {
-            return
-        }
-
-        if let currentCall = self.currentCall {
-            if case .call = currentCall {
-                self.callPeerDisposable?.dispose()
-                self.callPeerDisposable = nil
-
-                self.awaitingCallConnectionDisposable?.dispose()
-                self.awaitingCallConnectionDisposable = nil
-
-                self.notificationController?.setBlocking(nil)
-            }
-        }
-
-        self.currentCall = call
-
-        let beginDisplayingCallStatusBar = Promise<Void>()
-
-        var shouldResetGroupCallOnScreen = true
-
-        var transitioningToConferenceCallController: CallController?
-        if let call, case let .group(groupCall) = call, case let .conferenceSource(conferenceSource) = groupCall, let callController = self.callController, callController.call === conferenceSource {
-            transitioningToConferenceCallController = callController
-            if callController.navigationPresentation != .flatModal {
-                callController.dismissWithoutAnimation()
-            }
-            self.callController = nil
-            shouldResetGroupCallOnScreen = false
-        }
-
-        if let callController = self.callController {
-            self.callController = nil
-            callController.dismiss()
-        }
-        if let groupCallController = self.groupCallController {
-            if case let .group(groupCall) = call, case let .group(groupCall) = groupCall, let conferenceSourceId = groupCall.conferenceSource {
-                if case let .conferenceSource(conferenceSource) = groupCallController.call, conferenceSource.internalId == conferenceSourceId {
-                    groupCallController.updateCall(call: .group(groupCall))
-
-                    self.updateInCallStatusBarData(hasGroupCallOnScreen: self.hasGroupCallOnScreenValue)
-
-                    return
-                }
-            }
-
-            self.groupCallController = nil
-            groupCallController.dismiss()
-        }
-        if let streamController = self.streamController {
-            self.streamController = nil
-            streamController.dismiss()
-        }
-
-        if shouldResetGroupCallOnScreen {
-            self.hasGroupCallOnScreenPromise.set(.single(false))
-        }
-
-        self.callStateDisposable?.dispose()
-        self.callStateDisposable = nil
-
-        if case let .call(call) = call {
-            let callController = CallController(sharedContext: self, account: call.context.account, call: call, easyDebugAccess: !GlobalExperimentalSettings.isAppStoreBuild)
-            self.callController = callController
-            let thisCallIsOnScreenPromise = ValuePromise<Bool>(false, ignoreRepeated: true)
-            callController.restoreUIForPictureInPicture = { [weak self, weak callController] completion in
-                guard let self, let callController else {
-                    completion(false)
-                    return
-                }
-                if callController.window == nil {
-                    if useFlatModalCallsPresentation(context: callController.call.context) {
-                        (self.mainWindow?.viewController as? NavigationController)?.pushViewController(callController)
-                    } else {
-                        self.mainWindow?.present(callController, on: .calls)
-                    }
-                }
-                completion(true)
-            }
-            callController.onViewDidAppear = {
-                thisCallIsOnScreenPromise.set(true)
-            }
-            callController.onViewDidDisappear = {
-                thisCallIsOnScreenPromise.set(false)
-            }
-
-            if call.isOutgoing {
-                self.mainWindow?.hostView.containerView.endEditing(true)
-
-                thisCallIsOnScreenPromise.set(true)
-                self.hasGroupCallOnScreenPromise.set(thisCallIsOnScreenPromise.get())
-
-                if useFlatModalCallsPresentation(context: callController.call.context) {
-                    (self.mainWindow?.viewController as? NavigationController)?.pushViewController(callController)
-                } else {
-                    self.mainWindow?.present(callController, on: .calls)
-                }
-            } else {
-                self.hasGroupCallOnScreenPromise.set(thisCallIsOnScreenPromise.get())
-
-                if !call.isIntegratedWithCallKit {
-                    self.callPeerDisposable = (call.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: call.peerId))
-                    |> deliverOnMainQueue).startStrict(next: { [weak self, weak call] peer in
-                        guard let self, let call, let peer else {
-                            return
-                        }
-                        if self.currentCall != .call(call) {
-                            return
-                        }
-
-                        let presentationData = self.currentPresentationData.with({ $0 })
-                        self.notificationController?.setBlocking(ChatCallNotificationItem(
-                            context: call.context,
-                            strings: presentationData.strings,
-                            nameDisplayOrder: presentationData.nameDisplayOrder,
-                            peer: peer,
-                            isVideo: call.isVideo,
-                            action: { [weak call] answerAction in
-                                guard let call else {
-                                    return
-                                }
-                                if answerAction {
-                                    self.notificationController?.setBlocking(nil)
-                                    call.answer()
-                                } else {
-                                    self.notificationController?.setBlocking(nil)
-                                    call.rejectBusy()
-                                }
-                            }
-                        ))
-                    })
-                }
-
-                self.awaitingCallConnectionDisposable = (call.state
-                |> filter { state in
-                    switch state.state {
-                    case .ringing:
-                        return false
-                    case .terminating, .terminated:
-                        return false
-                    default:
-                        return true
-                    }
-                }
-                |> take(1)
-                |> deliverOnMainQueue).start(next: { [weak self, weak callController] _ in
-                    guard let self, let callController, self.callController === callController else {
-                        return
-                    }
-                    self.notificationController?.setBlocking(nil)
-
-                    self.callPeerDisposable?.dispose()
-                    self.callPeerDisposable = nil
-
-                    thisCallIsOnScreenPromise.set(true)
-                    if useFlatModalCallsPresentation(context: callController.call.context) {
-                        (self.mainWindow?.viewController as? NavigationController)?.pushViewController(callController)
-                    } else {
-                        self.mainWindow?.present(callController, on: .calls)
-                    }
-                })
-            }
-
-            beginDisplayingCallStatusBar.set(call.state
-            |> filter { state in
-                switch state.state {
-                case .ringing:
-                    return false
-                case .terminating, .terminated:
-                    return false
-                default:
-                    return true
-                }
-            }
-            |> take(1)
-            |> map { _ -> Void in
-                return Void()
-            })
-        }
-
-        var groupCallIsStream = false
-        if case let .group(groupCall) = call, case let .group(value) = groupCall {
-            groupCallIsStream = value.isStream
-        }
-
-        if case let .group(groupCall) = call, !groupCallIsStream {
-            let _ = (makeVoiceChatControllerInitialData(sharedContext: self, accountContext: groupCall.accountContext, call: groupCall)
-            |> deliverOnMainQueue).start(next: { [weak self, weak transitioningToConferenceCallController] initialData in
-                guard let self else {
-                    return
-                }
-                guard let navigationController = self.mainWindow?.viewController as? NavigationController else {
-                    return
-                }
-
-                let thisCallIsOnScreenPromise = ValuePromise<Bool>(false, ignoreRepeated: true)
-
-                let groupCallController = makeVoiceChatController(sharedContext: self, accountContext: groupCall.accountContext, call: groupCall, initialData: initialData, sourceCallController: transitioningToConferenceCallController)
-                groupCallController.onViewDidAppear = {
-                    thisCallIsOnScreenPromise.set(true)
-                }
-                groupCallController.onViewDidDisappear = {
-                    thisCallIsOnScreenPromise.set(false)
-                }
-                groupCallController.navigationPresentation = .flatModal
-                groupCallController.parentNavigationController = navigationController
-                self.groupCallController = groupCallController
-
-                self.mainWindow?.hostView.containerView.endEditing(true)
-
-                thisCallIsOnScreenPromise.set(true)
-                self.hasGroupCallOnScreenPromise.set(thisCallIsOnScreenPromise.get())
-                beginDisplayingCallStatusBar.set(.single(Void()))
-
-                if let transitioningToConferenceCallController {
-                    transitioningToConferenceCallController.onViewDidAppear = nil
-                    transitioningToConferenceCallController.onViewDidDisappear = nil
-                }
-
-                if let transitioningToConferenceCallController {
-                    var viewControllers = navigationController.viewControllers
-                    if let index = viewControllers.firstIndex(where: { $0 === transitioningToConferenceCallController }) {
-                        viewControllers.insert(groupCallController, at: index)
-                        navigationController.setViewControllers(viewControllers, animated: false)
-                        #if DEBUG
-                        assert(viewControllers[index + 1] === transitioningToConferenceCallController)
-                        #endif
-                        viewControllers.removeAll(where: { $0 === transitioningToConferenceCallController })
-                        navigationController.setViewControllers(viewControllers, animated: false)
-                    } else {
-                        navigationController.pushViewController(groupCallController)
-                    }
-                } else {
-                    navigationController.pushViewController(groupCallController)
-                }
-            })
-        }
-
-        if case let .group(groupCall) = call, case let .group(group) = groupCall, groupCallIsStream {
-            if let navigationController = self.mainWindow?.viewController as? NavigationController {
-                let streamController = MediaStreamComponentController(call: group)
-                streamController.navigationPresentation = .flatModal
-                streamController.parentNavigationController = navigationController
-
-                let thisCallIsOnScreenPromise = ValuePromise<Bool>(false, ignoreRepeated: true)
-                streamController.onViewDidAppear = {
-                    thisCallIsOnScreenPromise.set(true)
-                }
-                streamController.onViewDidDisappear = {
-                    thisCallIsOnScreenPromise.set(false)
-                }
-
-                self.streamController = streamController
-
-                self.mainWindow?.hostView.containerView.endEditing(true)
-
-                thisCallIsOnScreenPromise.set(true)
-                self.hasGroupCallOnScreenPromise.set(thisCallIsOnScreenPromise.get())
-                beginDisplayingCallStatusBar.set(.single(Void()))
-
-                navigationController.pushViewController(streamController)
-            }
-        }
-
-        if self.currentCall != nil {
-            self.callStateDisposable = (combineLatest(queue: .mainQueue(),
-                self.hasGroupCallOnScreenPromise.get(),
-                beginDisplayingCallStatusBar.get()
-            )
-            |> deliverOnMainQueue).startStrict(next: { [weak self] hasGroupCallOnScreen, _ in
-                guard let self else {
-                    return
-                }
-                self.hasGroupCallOnScreenValue = hasGroupCallOnScreen
-                self.updateInCallStatusBarData(hasGroupCallOnScreen: hasGroupCallOnScreen)
-            })
-        } else {
-            self.hasGroupCallOnScreenValue = false
-            self.currentCallStatusBarNode = nil
-            if let navigationController = self.mainWindow?.viewController as? NavigationController {
-                navigationController.setForceInCallStatusBar(nil)
-            }
-        }
+        // Call UI functionality removed - this is a no-op now
     }
 
     private func updateInCallStatusBarData(hasGroupCallOnScreen: Bool) {
-        var statusBarContent: CallStatusBarNodeImpl.Content?
-        if !hasGroupCallOnScreen, let currentCall = self.currentCall {
-            switch currentCall {
-            case let .call(call):
-                statusBarContent = .call(self, call.context.account, call)
-            case let .group(groupCall):
-                switch groupCall {
-                case let .conferenceSource(conferenceSource):
-                    statusBarContent = .call(self, conferenceSource.context.account, conferenceSource)
-                case let .group(groupCall):
-                    statusBarContent = .groupCall(self, groupCall.account, groupCall)
-                }
-            }
-        }
-
-        var resolvedCallStatusBarNode: CallStatusBarNodeImpl?
-        if let statusBarContent {
-            if let current = self.currentCallStatusBarNode {
-                resolvedCallStatusBarNode = current
-            } else {
-                resolvedCallStatusBarNode = CallStatusBarNodeImpl()
-                self.currentCallStatusBarNode = resolvedCallStatusBarNode
-            }
-            resolvedCallStatusBarNode?.update(content: statusBarContent)
-        } else {
-            self.currentCallStatusBarNode = nil
-        }
-
-        if let navigationController = self.mainWindow?.viewController as? NavigationController {
-            navigationController.setForceInCallStatusBar(resolvedCallStatusBarNode)
-        }
+        // Call functionality removed
     }
 
     private func presentControllerWithCurrentCall() {
@@ -1792,30 +1311,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func navigateToCurrentCall() {
-        guard let mainWindow = self.mainWindow else {
-            return
-        }
-        if let callController = self.callController {
-            if callController.isNodeLoaded && callController.view.superview == nil {
-                mainWindow.hostView.containerView.endEditing(true)
-
-                if useFlatModalCallsPresentation(context: callController.call.context) {
-                    (mainWindow.viewController as? NavigationController)?.pushViewController(callController)
-                } else {
-                    mainWindow.present(callController, on: .calls)
-                }
-            }
-        } else if let groupCallController = self.groupCallController {
-            if groupCallController.isNodeLoaded && groupCallController.view.superview == nil {
-                mainWindow.hostView.containerView.endEditing(true)
-                (mainWindow.viewController as? NavigationController)?.pushViewController(groupCallController)
-            }
-        } else if let streamController = self.streamController {
-            if streamController.isNodeLoaded && streamController.view.superview == nil {
-                mainWindow.hostView.containerView.endEditing(true)
-                (mainWindow.viewController as? NavigationController)?.pushViewController(streamController)
-            }
-        }
+        // Call functionality removed - this is a no-op now
     }
 
     public func accountUserInterfaceInUse(_ id: AccountRecordId) -> Signal<Bool, NoError> {

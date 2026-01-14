@@ -24,7 +24,6 @@ import SettingsUI
 import AppLock
 import AccountUtils
 import ContextUI
-import TelegramCallsUI
 import AuthorizationUI
 import ChatListUI
 import StoryContainerScreen

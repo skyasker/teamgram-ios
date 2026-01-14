@@ -8,7 +8,6 @@ import SwiftSignalKit
 import TelegramPresentationData
 import AccountContext
 import ContactListUI
-import CallListUI
 import ChatListUI
 import SettingsUI
 import AppBundle
@@ -24,6 +23,23 @@ import LegacyMediaPickerUI
 import LegacyCamera
 import AvatarNode
 import LocalMediaResources
+
+// Stub for removed CallListController
+public enum ChatListControllerMode {
+    case navigation
+    case modal
+    case tab
+}
+
+public class CallListController: ViewController {
+    public init(context: AccountContext, mode: ChatListControllerMode) {
+        super.init(navigationBarPresentationData: nil)
+    }
+
+    @objc required init(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}
 import ImageCompression
 import TextFormat
 import MediaEditor

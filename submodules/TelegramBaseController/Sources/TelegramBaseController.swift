@@ -11,8 +11,18 @@ import UniversalMediaPlayer
 import AccountContext
 import OverlayStatusController
 import PresentationDataUtils
-import TelegramCallsUI
 import UndoUI
+
+// Stub for VoiceChatOverlayController (functionality removed)
+public class VoiceChatOverlayController: ViewController {
+    public func updateVisibility() {
+        // Call functionality removed
+    }
+}
+
+// Stub for VoiceChatJoinScreen (functionality removed)
+public class VoiceChatJoinScreen: ViewController {
+}
 
 public enum MediaAccessoryPanelVisibility {
     case none
@@ -24,6 +34,52 @@ public enum LocationBroadcastPanelSource {
     case none
     case summary
     case peer(PeerId)
+}
+
+// Stub types for Group Call (functionality removed)
+public enum GroupCallPanelSource {
+    case none
+    case all
+    case peer(PeerId)
+}
+
+public struct GroupCallInfo {
+    public var id: Int64
+    public var accessHash: Int64
+    public var title: String?
+    public var scheduleTimestamp: Int32?
+    public var subscribedToScheduled: Bool
+    public var isStream: Bool
+
+    public init(id: Int64, accessHash: Int64, title: String?, scheduleTimestamp: Int32?, subscribedToScheduled: Bool, isStream: Bool) {
+        self.id = id
+        self.accessHash = accessHash
+        self.title = title
+        self.scheduleTimestamp = scheduleTimestamp
+        self.subscribedToScheduled = subscribedToScheduled
+        self.isStream = isStream
+    }
+}
+
+// GroupCallPanelData is no longer actively used - call functionality removed
+public struct GroupCallPanelData {
+    public var info: GroupCallInfo
+    public var participantCount: Int
+    public var scheduleTimestamp: Int32?
+    public var isStream: Bool
+
+    public init(info: GroupCallInfo, participantCount: Int, scheduleTimestamp: Int32?, isStream: Bool) {
+        self.info = info
+        self.participantCount = participantCount
+        self.scheduleTimestamp = scheduleTimestamp
+        self.isStream = isStream
+    }
+}
+
+public class GroupCallNavigationAccessoryPanel: ASDisplayNode {
+    public init(context: AccountContext, presentationData: PresentationData, tapAction: @escaping () -> Void) {
+        super.init()
+    }
 }
 
 private func presentLiveLocationController(context: AccountContext, peerId: PeerId, controller: ViewController) {
@@ -253,113 +309,17 @@ open class TelegramBaseController: ViewController, KeyShortcutResponder {
             }
         }
         
-        if let callManager = context.sharedContext.callManager {
-            switch groupCallPanelSource {
-            case .none, .all:
-                break
-            case let .peer(peerId):
-                let currentGroupCall: Signal<PresentationGroupCall?, NoError> = callManager.currentGroupCallSignal
-                |> distinctUntilChanged(isEqual: { lhs, rhs in
-                    return lhs == rhs
-                })
-                |> map { call -> PresentationGroupCall? in
-                    guard case let .group(call) = call else {
-                        return nil
-                    }
-                    guard call.peerId == peerId && call.account.peerId == context.account.peerId else {
-                        return nil
-                    }
-                    return call
-                }
-                
-                let availableGroupCall: Signal<GroupCallPanelData?, NoError>
-                if case let .peer(peerId) = groupCallPanelSource {
-                    availableGroupCall = context.account.viewTracker.peerView(peerId)
-                    |> map { peerView -> (CachedChannelData.ActiveCall?, EnginePeer?) in
-                        let peer = peerView.peers[peerId].flatMap(EnginePeer.init)
-                        if let cachedData = peerView.cachedData as? CachedChannelData {
-                            return (cachedData.activeCall, peer)
-                        } else if let cachedData = peerView.cachedData as? CachedGroupData {
-                            return (cachedData.activeCall, peer)
-                        } else {
-                            return (nil, peer)
-                        }
-                    }
-                    |> distinctUntilChanged(isEqual: { lhs, rhs in
-                        if lhs.0 != rhs.0 {
-                            return false
-                        }
-                        return true
-                    })
-                    |> mapToSignal { activeCall, peer -> Signal<GroupCallPanelData?, NoError> in
-                        guard let activeCall = activeCall else {
-                            return .single(nil)
-                        }
-
-                        var isChannel = false
-                        if let peer = peer, case let .channel(channel) = peer, case .broadcast = channel.info {
-                            isChannel = true
-                        }
-                        
-                        return Signal { [weak context] subscriber in
-                            guard let context = context, let callContextCache = context.cachedGroupCallContexts as? AccountGroupCallContextCacheImpl else {
-                                return EmptyDisposable
-                            }
-                            
-                            let disposable = MetaDisposable()
-                            
-                            callContextCache.impl.syncWith { impl in
-                                let callContext = impl.get(account: context.account, engine: context.engine, peerId: peerId, isChannel: isChannel, call: EngineGroupCallDescription(activeCall))
-                                disposable.set((callContext.context.panelData
-                                |> deliverOnMainQueue).start(next: { panelData in
-                                    callContext.keep()
-                                    var updatedPanelData = panelData
-                                    if let panelData {
-                                        var updatedInfo = panelData.info
-                                        updatedInfo.subscribedToScheduled = activeCall.subscribedToScheduled
-                                        updatedPanelData = panelData.withInfo(updatedInfo)
-                                    }
-                                    subscriber.putNext(updatedPanelData)
-                                }))
-                            }
-                            
-                            return ActionDisposable {
-                                disposable.dispose()
-                            }
-                        }
-                        |> runOn(.mainQueue())
-                    }
-                } else {
-                    availableGroupCall = .single(nil)
-                }
-                
-                let previousCurrentGroupCall = Atomic<PresentationGroupCall?>(value: nil)
-                self.currentGroupCallDisposable = combineLatest(queue: .mainQueue(), availableGroupCall, currentGroupCall).start(next: { [weak self] availableState, currentGroupCall in
-                    guard let strongSelf = self else {
-                        return
-                    }
-                    
-                    let previousCurrentGroupCall = previousCurrentGroupCall.swap(currentGroupCall)
-                    
-                    let panelData: GroupCallPanelData?
-                    if previousCurrentGroupCall != nil && currentGroupCall == nil && availableState?.participantCount == 1 {
-                        panelData = nil
-                    } else {
-                        panelData = currentGroupCall != nil || (availableState?.participantCount == 0 && availableState?.info.scheduleTimestamp == nil && availableState?.info.isStream == false) ? nil : availableState
-                    }
-                    
-                    let wasEmpty = strongSelf.groupCallPanelData == nil
-                    strongSelf.groupCallPanelData = panelData
-                    let isEmpty = strongSelf.groupCallPanelData == nil
-                    if wasEmpty != isEmpty {
-                        strongSelf.requestLayout(transition: .animated(duration: 0.4, curve: .spring))
-                    } else if let groupCallPanelData = strongSelf.groupCallPanelData {
-                        strongSelf.groupCallAccessoryPanel?.update(data: groupCallPanelData)
-                    }
-                })
-            }
+        // 通话功能已移除，群组通话面板逻辑跳过
+        switch groupCallPanelSource {
+        case .none, .all:
+            break
+        case .peer:
+            // 通话功能已移除，不显示群组通话面板
+            break
         }
-        
+        // 群组通话面板已移除
+        self.groupCallPanelData = nil
+
         self.presentationDataDisposable = (self.updatedPresentationData.1
         |> deliverOnMainQueue).start(next: { [weak self] presentationData in
             if let strongSelf = self {
@@ -371,7 +331,7 @@ open class TelegramBaseController: ViewController, KeyShortcutResponder {
                 if previousTheme !== presentationData.theme || previousStrings !== presentationData.strings {
                     strongSelf.mediaAccessoryPanel?.0.containerNode.updatePresentationData(presentationData)
                     strongSelf.locationBroadcastAccessoryPanel?.updatePresentationData(presentationData)
-                    strongSelf.groupCallAccessoryPanel?.updatePresentationData(presentationData)
+                    // groupCallAccessoryPanel has been removed
                 }
             }
         })
@@ -442,12 +402,14 @@ open class TelegramBaseController: ViewController, KeyShortcutResponder {
             panelStartY = navigationHeight.isZero ? (-negativeHeight) : (navigationHeight + additionalHeight + UIScreenPixel)
         }
         
+        // Group call panel code removed - call functionality has been removed
+        /*
         if let groupCallPanelData = self.groupCallPanelData {
             let panelHeight: CGFloat = 50.0
             let panelFrame = CGRect(origin: CGPoint(x: 0.0, y: panelStartY), size: CGSize(width: layout.size.width, height: panelHeight))
             additionalHeight += panelHeight
             panelStartY += panelHeight
-            
+
             let groupCallAccessoryPanel: GroupCallNavigationAccessoryPanel
             if let current = self.groupCallAccessoryPanel {
                 groupCallAccessoryPanel = current
@@ -470,7 +432,7 @@ open class TelegramBaseController: ViewController, KeyShortcutResponder {
                     }
                     if groupCallPanelData.info.scheduleTimestamp != nil && !groupCallPanelData.info.subscribedToScheduled {
                         let _ = self.context.engine.calls.toggleScheduledGroupCallSubscription(peerId: groupCallPanelData.peerId, callId: groupCallPanelData.info.id, accessHash: groupCallPanelData.info.accessHash, subscribe: true).startStandalone()
-                        
+
                         let controller = UndoOverlayController(
                             presentationData: presentationData,
                             content: .universal(
@@ -505,7 +467,7 @@ open class TelegramBaseController: ViewController, KeyShortcutResponder {
                 }
                 self.groupCallAccessoryPanel = groupCallAccessoryPanel
                 groupCallAccessoryPanel.frame = panelFrame
-                
+
                 groupCallAccessoryPanel.update(data: groupCallPanelData)
                 groupCallAccessoryPanel.updateLayout(size: panelFrame.size, leftInset: layout.safeInsets.left, rightInset: layout.safeInsets.right, isHidden: !self.displayNavigationBar, transition: .immediate)
                 if transition.isAnimated {
@@ -522,7 +484,8 @@ open class TelegramBaseController: ViewController, KeyShortcutResponder {
                 groupCallAccessoryPanel.removeFromSupernode()
             }
         }
-        
+        */
+
         if let locationBroadcastPeers = self.locationBroadcastPeers, let locationBroadcastMode = self.locationBroadcastMode {
             let panelHeight = MediaNavigationAccessoryHeaderNode.minimizedHeight
             let panelFrame = CGRect(origin: CGPoint(x: 0.0, y: panelStartY), size: CGSize(width: layout.size.width, height: panelHeight))
@@ -984,87 +947,9 @@ open class TelegramBaseController: ViewController, KeyShortcutResponder {
             }
         })]
     }
-    
+
+    // 通话功能已移除，joinGroupCall 为空实现
     open func joinGroupCall(peerId: PeerId, invite: String?, activeCall: EngineGroupCallDescription) {
-        let context = self.context
-        let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
-        
-        self.view.endEditing(true)
-        
-        self.context.joinGroupCall(peerId: peerId, invite: invite, requestJoinAsPeerId: { completion in
-            let currentAccountPeer = context.account.postbox.loadedPeerWithId(context.account.peerId)
-            |> map { peer in
-                return [FoundPeer(peer: peer, subscribers: nil)]
-            }
-            
-            let _ = (combineLatest(
-                currentAccountPeer,
-                context.engine.calls.cachedGroupCallDisplayAsAvailablePeers(peerId: peerId),
-                context.engine.data.get(TelegramEngine.EngineData.Item.Peer.CallJoinAsPeerId(id: peerId))
-            )
-            |> map { currentAccountPeer, availablePeers, callJoinAsPeerId -> ([FoundPeer], EnginePeer.Id?) in
-                var result = currentAccountPeer
-                result.append(contentsOf: availablePeers)
-                return (result, callJoinAsPeerId)
-            }
-            |> take(1)
-            |> deliverOnMainQueue).start(next: { [weak self] peers, callJoinAsPeerId in
-                guard let strongSelf = self else {
-                    return
-                }
-                
-                let defaultJoinAsPeerId: PeerId? = callJoinAsPeerId
-                                
-                if peers.count == 1, let peer = peers.first {
-                    completion(peer.peer.id)
-                } else {
-                    if let defaultJoinAsPeerId = defaultJoinAsPeerId {
-                        completion(defaultJoinAsPeerId)
-                    } else {
-                        let controller = ActionSheetController(presentationData: presentationData)
-                        let dismissAction: () -> Void = { [weak controller] in
-                            controller?.dismissAnimated()
-                        }
-                        
-                        var items: [ActionSheetItem] = []
-                        var isGroup = false
-                        for peer in peers {
-                            if peer.peer is TelegramGroup {
-                                isGroup = true
-                                break
-                            } else if let peer = peer.peer as? TelegramChannel, case .group = peer.info {
-                                isGroup = true
-                                break
-                            }
-                        }
-                            
-                        items.append(VoiceChatAccountHeaderActionSheetItem(title: presentationData.strings.VoiceChat_SelectAccount, text: isGroup ? presentationData.strings.VoiceChat_DisplayAsInfoGroup : presentationData.strings.VoiceChat_DisplayAsInfo))
-                        for peer in peers {
-                            var subtitle: String?
-                            if peer.peer.id.namespace == Namespaces.Peer.CloudUser {
-                                subtitle = presentationData.strings.VoiceChat_PersonalAccount
-                            } else if let subscribers = peer.subscribers {
-                                if let peer = peer.peer as? TelegramChannel, case .broadcast = peer.info {
-                                    subtitle = strongSelf.presentationData.strings.Conversation_StatusSubscribers(subscribers)
-                                } else {
-                                    subtitle = strongSelf.presentationData.strings.Conversation_StatusMembers(subscribers)
-                                }
-                            }
-                            
-                            items.append(VoiceChatPeerActionSheetItem(context: context, peer: EnginePeer(peer.peer), title: EnginePeer(peer.peer).displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder), subtitle: subtitle ?? "", action: {
-                                dismissAction()
-                                completion(peer.peer.id)
-                            }))
-                        }
-                        
-                        controller.setItemGroups([
-                            ActionSheetItemGroup(items: items),
-                            ActionSheetItemGroup(items: [ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, action: { dismissAction() })])
-                        ])
-                        strongSelf.present(controller, in: .window(.root))
-                    }
-                }
-            })
-        }, activeCall: activeCall)
+        // Call functionality removed
     }
 }

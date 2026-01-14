@@ -22,7 +22,6 @@ import AppBundle
 import LocalizedPeerData
 import TelegramIntents
 import TooltipUI
-import TelegramCallsUI
 import StickerResources
 import PasswordSetupUI
 import FetchManagerImpl

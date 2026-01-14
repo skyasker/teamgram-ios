@@ -9,8 +9,6 @@ import PushKit
 import AsyncDisplayKit
 import TelegramUIPreferences
 import TelegramPresentationData
-import TelegramCallsUI
-import TelegramVoip
 import BuildConfig
 import BuildConfigExtra
 import DeviceCheck
@@ -48,6 +46,19 @@ import RecaptchaEnterprise
 import AppCenter
 import AppCenterCrashes
 #endif
+
+// Stub for removed call-related types
+public class ReflectorBenchmark {
+    public struct Results {
+        public var bandwidthBytesPerSecond: Double
+        public var expectedBandwidthBytesPerSecond: Double
+        public var averageDelay: Double
+    }
+
+    public init(address: String, port: Int) {}
+
+    public func start(completion: @escaping (Results) -> Void) {}
+}
 
 private let handleVoipNotifications = false
 
@@ -540,8 +551,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         print("自动锁定时间获取完成")
 
         print("开始初始化网络参数")
-        let networkArguments = NetworkInitializationArguments(apiId: apiId, apiHash: apiHash, languagesCategory: languagesCategory, appVersion: appVersion, voipMaxLayer: PresentationCallManagerImpl.voipMaxLayer, voipVersions: PresentationCallManagerImpl.voipVersions(includeExperimental: true, includeReference: false).map { version, supportsVideo -> CallSessionManagerImplementationVersion in
-            CallSessionManagerImplementationVersion(version: version, supportsVideo: supportsVideo)
+        let networkArguments = NetworkInitializationArguments(apiId: apiId, apiHash: apiHash, languagesCategory: languagesCategory, appVersion: appVersion, voipMaxLayer: PresentationCallManagerImpl.voipMaxLayer, voipVersions: PresentationCallManagerImpl.voipVersions(includeExperimental: true, includeReference: false).map { version, supportsVideo -> TelegramCore.CallSessionManagerImplementationVersion in
+            TelegramCore.CallSessionManagerImplementationVersion(version: String(version), supportsVideo: supportsVideo)
         }, appData: self.regularDeviceToken.get()
         |> map { token in
             let tokenEnvironment: String
@@ -797,10 +808,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         self.window?.makeKeyAndVisible()
 
         Logger.shared.log("App \(self.episodeId)", "设置音频会话活跃状态信号")
-        var hasActiveCalls: Signal<Bool, NoError> = .single(false)
-        if CallKitIntegration.isAvailable, let callKitIntegration = CallKitIntegration.shared {
-            hasActiveCalls = callKitIntegration.hasActiveCalls
-        }
+        // 通话功能已移除，hasActiveCalls 始终为 false
+        let hasActiveCalls: Signal<Bool, NoError> = .single(false)
         // 设置音频会话活跃状态信号
         // 结合两个信号源：
         // 1. hasActiveCalls - 是否有活跃的通话
@@ -1255,7 +1264,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         }
         // sharedApplicationContext
         self.sharedContextPromise.set(sharedContextSignal
-        |> mapToSignal { sharedApplicationContext, loggingSettings -> Signal<SharedApplicationContext, NoError> in
+        |> mapToSignal { (sharedApplicationContext: SharedApplicationContext, loggingSettings: LoggingSettings) -> Signal<SharedApplicationContext, NoError> in
             Logger.shared.logToFile = loggingSettings.logToFile
             Logger.shared.logToConsole = loggingSettings.logToConsole
             Logger.shared.redactSensitiveData = loggingSettings.redactSensitiveData
@@ -2304,111 +2313,21 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             decryptedPayloadAndAccountId = (payloadJson, accountId)
         }
 
-        guard let (payloadJson, accountId) = decryptedPayloadAndAccountId else {
+        guard let (payloadJson, _) = decryptedPayloadAndAccountId else {
             Logger.shared.log("App \(self.episodeId) PushRegistry", "decryptedPayloadAndAccountId is nil")
             completion()
             return
         }
 
-        guard var updateString = payloadJson["updates"] as? String else {
+        // 通话功能已移除，忽略通话推送
+        guard let _ = payloadJson["updates"] as? String else {
             Logger.shared.log("App \(self.episodeId) PushRegistry", "updates is nil")
             completion()
             return
         }
 
-        updateString = updateString.replacingOccurrences(of: "-", with: "+")
-        updateString = updateString.replacingOccurrences(of: "_", with: "/")
-        while updateString.count % 4 != 0 {
-            updateString.append("=")
-        }
-        guard let updateData = Data(base64Encoded: updateString) else {
-            Logger.shared.log("App \(self.episodeId) PushRegistry", "Couldn't decode updateData")
-            completion()
-            return
-        }
-        guard let callUpdate = AccountStateManager.extractIncomingCallUpdate(data: updateData) else {
-            Logger.shared.log("App \(self.episodeId) PushRegistry", "Couldn't extract call update")
-            completion()
-            return
-        }
-        guard let callKitIntegration = CallKitIntegration.shared else {
-            Logger.shared.log("App \(self.episodeId) PushRegistry", "CallKitIntegration is not available")
-            completion()
-            return
-        }
-
-        let phoneNumber = payloadJson["phoneNumber"] as? String
-
-        callKitIntegration.reportIncomingCall(
-            uuid: CallSessionManager.getStableIncomingUUID(stableId: callUpdate.callId),
-            stableId: callUpdate.callId,
-            handle: "\(callUpdate.peer.id.id._internalGetInt64Value())",
-            phoneNumber: phoneNumber.flatMap(formatPhoneNumber),
-            isVideo: callUpdate.isVideo,
-            displayTitle: callUpdate.peer.debugDisplayTitle,
-            completion: { error in
-                if let error = error {
-                    if error.domain == "com.apple.CallKit.error.incomingcall" && (error.code == -3 || error.code == 3) {
-                        Logger.shared.log("PresentationCall", "reportIncomingCall device in DND mode")
-                    } else {
-                        Logger.shared.log("PresentationCall", "reportIncomingCall error \(error)")
-                        /*Queue.mainQueue().async {
-                            if let strongSelf = self {
-                                strongSelf.callSessionManager.drop(internalId: strongSelf.internalId, reason: .hangUp, debugLog: .single(nil))
-                            }
-                        }*/
-                    }
-                }
-            }
-        )
-
-        let _ = (self.sharedContextPromise.get()
-        |> take(1)
-        |> deliverOnMainQueue).start(next: { sharedApplicationContext in
-            let _ = (sharedApplicationContext.sharedContext.activeAccountContexts
-            |> take(1)
-            |> deliverOnMainQueue).start(next: { activeAccounts in
-                var processed = false
-                for (_, context, _) in activeAccounts.accounts {
-                    if context.account.id == accountId {
-                        context.account.stateManager.processIncomingCallUpdate(data: updateData, completion: { _ in
-                        })
-
-                        //callUpdate.callId
-                        let disposable = MetaDisposable()
-                        self.watchedCallsDisposables.add(disposable)
-
-                        disposable.set((context.account.callSessionManager.callState(internalId: CallSessionManager.getStableIncomingUUID(stableId: callUpdate.callId))
-                        |> deliverOnMainQueue).start(next: { state in
-                            switch state.state {
-                            case .terminated:
-                                callKitIntegration.dropCall(uuid: CallSessionManager.getStableIncomingUUID(stableId: callUpdate.callId))
-                            default:
-                                break
-                            }
-                        }))
-
-                        processed = true
-
-                        break
-                    }
-                }
-
-                if !processed {
-                    callKitIntegration.dropCall(uuid: CallSessionManager.getStableIncomingUUID(stableId: callUpdate.callId))
-                }
-            })
-
-            sharedApplicationContext.wakeupManager.allowBackgroundTimeExtension(timeout: 2.0)
-
-            if case PKPushType.voIP = type {
-                Logger.shared.log("App \(self.episodeId) PushRegistry", "pushRegistry payload: \(payload.dictionaryPayload)")
-                sharedApplicationContext.notificationManager.addNotification(payload.dictionaryPayload)
-            }
-        })
-
-        Logger.shared.log("App \(self.episodeId) PushRegistry", "Invoking completion handler")
-
+        // 通话功能已移除，直接完成推送处理
+        Logger.shared.log("App \(self.episodeId) PushRegistry", "Call functionality removed, ignoring call push")
         completion()
     }
 
@@ -2487,106 +2406,11 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
 
     func application(_ application: UIApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void) -> Bool {
         if #available(iOS 10.0, *) {
-            var startCallContacts: [INPerson]?
-            var isVideo = false
-            if let startCallIntent = userActivity.interaction?.intent as? SupportedStartCallIntent {
-                startCallContacts = startCallIntent.contacts
-                isVideo = false
-            } else if let startCallIntent = userActivity.interaction?.intent as? SupportedStartVideoCallIntent {
-                startCallContacts = startCallIntent.contacts
-                isVideo = true
-            }
-
-            if let startCallContacts = startCallContacts {
-                let startCall: (PeerId) -> Void = { peerId in
-                    self.startCallWhenReady(accountId: nil, peerId: peerId, isVideo: isVideo)
-                }
-
-                func cleanPhoneNumber(_ text: String) -> String {
-                    var result = ""
-                    for c in text {
-                        if c == "+" {
-                            if result.isEmpty {
-                                result += String(c)
-                            }
-                        } else if c >= "0" && c <= "9" {
-                            result += String(c)
-                        }
-                    }
-                    return result
-                }
-
-                func matchPhoneNumbers(_ lhs: String, _ rhs: String) -> Bool {
-                    if lhs.count < 10 && lhs.count == rhs.count {
-                        return lhs == rhs
-                    } else if lhs.count >= 10 && rhs.count >= 10 && lhs.suffix(10) == rhs.suffix(10) {
-                        return true
-                    } else {
-                        return false
-                    }
-                }
-
-                if let contact = startCallContacts.first {
-                    let contactByIdentifier: Signal<EnginePeer?, NoError>
-                    if let context = self.contextValue?.context, let contactIdentifier = contact.contactIdentifier {
-                        contactByIdentifier = context.engine.contacts.findPeerByLocalContactIdentifier(identifier: contactIdentifier)
-                    } else {
-                        contactByIdentifier = .single(nil)
-                    }
-
-                    let _ = (contactByIdentifier |> deliverOnMainQueue).start(next: { peerByContact in
-                        var processed = false
-                        if let peerByContact = peerByContact {
-                            startCall(peerByContact.id)
-                            processed = true
-                        } else if let handle = contact.customIdentifier, handle.hasPrefix("tg2") {
-                            let string = handle.suffix(from: handle.index(handle.startIndex, offsetBy: 2))
-                            if let value = Int64(string) {
-                                startCall(PeerId(value))
-                                processed = true
-                            }
-                        }
-                        if !processed, let handle = contact.personHandle, let value = handle.value {
-                            switch handle.type {
-                                case .unknown:
-                                    if let value = Int64(value) {
-                                        startCall(PeerId(value))
-                                        processed = true
-                                    }
-                                case .phoneNumber:
-                                    let phoneNumber = cleanPhoneNumber(value)
-                                    if !phoneNumber.isEmpty {
-                                        guard let context = self.contextValue?.context else {
-                                            return
-                                        }
-                                        let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Contacts.List(includePresences: false))
-                                        |> map { contactList -> PeerId? in
-                                            var result: PeerId?
-                                            for peer in contactList.peers {
-                                                if case let .user(peer) = peer, let peerPhoneNumber = peer.phone {
-                                                    if matchPhoneNumbers(phoneNumber, peerPhoneNumber) {
-                                                        result = peer.id
-                                                        break
-                                                    }
-                                                }
-                                            }
-                                            return result
-                                        }
-                                        |> deliverOnMainQueue).start(next: { peerId in
-                                            if let peerId = peerId {
-                                                startCall(peerId)
-                                            }
-                                        })
-                                        processed = true
-                                    }
-                                default:
-                                    break
-                            }
-                        }
-                    })
-
-                    return true
-                }
+            // 通话功能已移除，忽略通话相关的Intents
+            if userActivity.interaction?.intent is SupportedStartCallIntent {
+                return true
+            } else if userActivity.interaction?.intent is SupportedStartVideoCallIntent {
+                return true
             } else if let sendMessageIntent = userActivity.interaction?.intent as? INSendMessageIntent {
                 if let contact = sendMessageIntent.recipients?.first, let handle = contact.customIdentifier, handle.hasPrefix("tg2") {
                     let string = handle.suffix(from: handle.index(handle.startIndex, offsetBy: 2))
@@ -2702,28 +2526,6 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         |> deliverOnMainQueue).start(next: { context in
             context.openNotificationSettings()
         })
-    }
-
-    private func startCallWhenReady(accountId: AccountRecordId?, peerId: PeerId, isVideo: Bool) {
-        let signal = self.sharedContextPromise.get()
-        |> take(1)
-        |> mapToSignal { sharedApplicationContext -> Signal<AuthorizedApplicationContext, NoError> in
-            if let accountId = accountId {
-                sharedApplicationContext.sharedContext.switchToAccount(id: accountId)
-                return self.authorizedContext()
-                |> filter { context in
-                    context.context.account.id == accountId
-                }
-                |> take(1)
-            } else {
-                return self.authorizedContext()
-                |> take(1)
-            }
-        }
-        self.openChatWhenReadyDisposable.set((signal
-        |> deliverOnMainQueue).start(next: { context in
-            context.startCall(peerId: peerId, isVideo: isVideo)
-        }))
     }
 
     private func openChatWhenReady(accountId: AccountRecordId?, peerId: PeerId, threadId: Int64?, messageId: MessageId? = nil, activateInput: Bool = false, storyId: StoryId?, openAppIfAny: Bool = false) {

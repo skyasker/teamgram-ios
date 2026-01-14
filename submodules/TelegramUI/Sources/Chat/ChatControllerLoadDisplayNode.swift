@@ -25,7 +25,6 @@ import ComposePollUI
 import AlertUI
 import PresentationDataUtils
 import UndoUI
-import TelegramCallsUI
 import TelegramNotices
 import GameUI
 import ScreenCaptureDetection
@@ -4829,22 +4828,9 @@ extension ChatControllerImpl {
             }
         }
         
-        let hasActiveCalls: Signal<Bool, NoError>
-        if let callManager = self.context.sharedContext.callManager as? PresentationCallManagerImpl {
-            hasActiveCalls = callManager.hasActiveCalls
-            
-            self.hasActiveGroupCallDisposable = ((callManager.currentGroupCallSignal
-            |> map { call -> Bool in
-                return call != nil
-            }) |> deliverOnMainQueue).startStrict(next: { [weak self] hasActiveGroupCall in
-                self?.updateChatPresentationInterfaceState(animated: true, interactive: false, { state in
-                    return state.updatedHasActiveGroupCall(hasActiveGroupCall)
-                })
-            })
-        } else {
-            hasActiveCalls = .single(false)
-        }
-        
+        // 通话功能已移除，hasActiveCalls 始终为 false
+        let hasActiveCalls: Signal<Bool, NoError> = .single(false)
+
         let shouldBeActive = combineLatest(self.context.sharedContext.mediaManager.audioSession.isPlaybackActive() |> deliverOnMainQueue, self.chatDisplayNode.historyNode.hasVisiblePlayableItemNodes, hasActiveCalls)
         |> mapToSignal { [weak self] isPlaybackActive, hasVisiblePlayableItemNodes, hasActiveCalls -> Signal<Bool, NoError> in
             if hasVisiblePlayableItemNodes && !isPlaybackActive && !hasActiveCalls {

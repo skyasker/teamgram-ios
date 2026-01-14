@@ -5,12 +5,10 @@ import SwiftSignalKit
 import Postbox
 import TelegramCore
 import TelegramUIPreferences
-import TelegramCallsUI
 import OverlayStatusController
 import AccountContext
 import PassportUI
 import LocalAuth
-import CallListUI
 import ChatListUI
 import NotificationSoundSelectionUI
 import PresentationDataUtils
@@ -366,15 +364,15 @@ private func storiesSearchableItems(context: AccountContext) -> [SettingsSearcha
     return result
 }
 
-
+/*
 private func callSearchableItems(context: AccountContext) -> [SettingsSearchableItem] {
     let icon: SettingsSearchableItemIcon = .calls
     let strings = context.sharedContext.currentPresentationData.with { $0 }.strings
-    
+
     let presentCallSettings: (AccountContext, (SettingsSearchableItemPresentation, ViewController?) -> Void) -> Void = { context, present in
         present(.push, CallListController(context: context, mode: .navigation))
     }
-    
+
     return [
         SettingsSearchableItem(id: .calls(0), title: strings.CallSettings_RecentCalls, alternate: synonyms(strings.SettingsSearch_Synonyms_Calls_Title), icon: icon, breadcrumbs: [], present: { context, _, present in
             presentCallSettings(context, present)
@@ -384,6 +382,7 @@ private func callSearchableItems(context: AccountContext) -> [SettingsSearchable
         })
     ]
 }
+*/
 
 private func stickerSearchableItems(context: AccountContext, archivedStickerPacks: [ArchivedStickerPackItem]?) -> [SettingsSearchableItem] {
     let icon: SettingsSearchableItemIcon = .stickers
@@ -601,7 +600,7 @@ private func privacySearchableItems(context: AccountContext, privacySettings: Ac
                     current = info.giftsAutoSave
             }
 
-            present(.push, selectivePrivacySettingsController(context: context, kind: kind, current: current, callSettings: callSettings != nil ? (info.voiceCallsP2P, callSettings!.0) : nil, voipConfiguration: callSettings?.1, callIntegrationAvailable: CallKitIntegration.isAvailable, updated: { updated, updatedCallSettings, _, _ in
+            present(.push, selectivePrivacySettingsController(context: context, kind: kind, current: current, callSettings: callSettings != nil ? (info.voiceCallsP2P, callSettings!.0) : nil, voipConfiguration: callSettings?.1, callIntegrationAvailable: false, updated: { updated, updatedCallSettings, _, _ in
                     if let (_, updatedCallSettings) = updatedCallSettings  {
                         let _ = updateVoiceCallSettingsSettingsInteractively(accountManager: context.sharedContext.accountManager, { _ in
                             return updatedCallSettings
@@ -1007,10 +1006,13 @@ func settingsSearchableItems(context: AccountContext, notificationExceptionsList
         
         let devicesItems = devicesSearchableItems(context: context, activeSessionsContext: activeSessionsContext, webSessionsContext: activeWebSessionsContext)
         allItems.append(contentsOf: devicesItems)
-        
+
+        // Call settings removed
+        /*
         let callItems = callSearchableItems(context: context)
         allItems.append(contentsOf: callItems)
-        
+        */
+
         let chatFolders = SettingsSearchableItem(id: .chatFolders(0), title: strings.Settings_ChatFolders, alternate: synonyms(strings.SettingsSearch_Synonyms_ChatFolders), icon: .chatFolders, breadcrumbs: [], present: { context, _, present in
             present(.push, chatListFilterPresetListController(context: context, mode: .default))
         })

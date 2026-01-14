@@ -25,7 +25,6 @@ import ComposePollUI
 import AlertUI
 import PresentationDataUtils
 import UndoUI
-import TelegramCallsUI
 import TelegramNotices
 import GameUI
 import ScreenCaptureDetection

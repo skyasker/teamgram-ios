@@ -3,7 +3,6 @@ import UIKit
 import SwiftSignalKit
 import Postbox
 import TelegramCore
-import TelegramCallsUI
 import AccountContext
 
 private struct AccountTasks {
@@ -134,27 +133,13 @@ public final class SharedWakeupManager {
                     return hasActiveMedia && hasActiveAudioSession
                 }
                 |> distinctUntilChanged
-                
-                let hasActiveCalls = (callManager?.currentCallSignal ?? .single(nil))
-                |> map { call in
-                    return call?.context.account.id == account.id
-                }
-                |> distinctUntilChanged
-                
-                let hasActiveGroupCalls = (callManager?.currentGroupCallSignal ?? .single(nil))
-                |> map { call -> Bool in
-                    guard let call else {
-                        return false
-                    }
-                    switch call {
-                    case let .conferenceSource(conferenceSource):
-                        return conferenceSource.context.account.id == account.id
-                    case let .group(groupCall):
-                        return groupCall.accountContext.account.id == account.id
-                    }
-                }
-                |> distinctUntilChanged
-                
+
+                // 通话功能已移除，hasActiveCalls 始终为 false
+                let hasActiveCalls: Signal<Bool, NoError> = .single(false)
+
+                // 通话功能已移除，hasActiveGroupCalls 始终为 false
+                let hasActiveGroupCalls: Signal<Bool, NoError> = .single(false)
+
                 let isPlayingBackgroundActiveCall = combineLatest(queue: .mainQueue(), hasActiveCalls, hasActiveGroupCalls, hasActiveAudioSession)
                 |> map { hasActiveCalls, hasActiveGroupCalls, hasActiveAudioSession -> Bool in
                     return (hasActiveCalls || hasActiveGroupCalls) && hasActiveAudioSession
@@ -300,22 +285,17 @@ public final class SharedWakeupManager {
     
     func checkTasks() {
         var hasTasksForBackgroundExtension = false
-        
-        var hasActiveCalls = false
+
         var hasPendingMessages = false
         for (_, _, tasks) in self.accountsAndTasks {
-            if tasks.activeCalls {
-                hasActiveCalls = true
-                break
-            }
             if tasks.importantTasks.contains(.pendingMessages) {
                 hasPendingMessages = true
             }
         }
-        
+
         var endTaskAfterTransactionsComplete: UIBackgroundTaskIdentifier?
-        
-        if self.inForeground || self.hasActiveAudioSession || hasActiveCalls {
+
+        if self.inForeground || self.hasActiveAudioSession {
             if let (completion, timer) = self.currentExternalCompletion {
                 self.currentExternalCompletion = nil
                 completion()

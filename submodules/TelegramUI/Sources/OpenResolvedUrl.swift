@@ -20,7 +20,6 @@ import SettingsUI
 import UrlHandling
 import ShareController
 import ChatInterfaceState
-import TelegramCallsUI
 import UndoUI
 import ImportStickerPackUI
 import PeerInfoUI
@@ -35,6 +34,17 @@ import WallpaperGalleryScreen
 import TelegramStringFormatting
 import TextFormat
 import BrowserUI
+
+// Stub for removed call-related types
+public class VoiceChatJoinScreen: ViewController {
+    public init(context: AccountContext, peerId: PeerId, invite: String?, join: @escaping (Any?) -> Void) {
+        super.init(navigationBarPresentationData: nil)
+    }
+
+    @objc required init(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}
 
 private func defaultNavigationForPeerId(_ peerId: PeerId?, navigation: ChatControllerInteractionNavigateToPeer) -> ChatControllerInteractionNavigateToPeer {
     if case .default = navigation {
@@ -770,12 +780,9 @@ func openResolvedUrlImpl(
                 }
                 dismissInput()
                 if let navigationController = navigationController {
-                    context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: .peer(peer), completion: { chatController in
-                        guard let chatController = chatController as? ChatControllerImpl else {
-                            return
-                        }
-                        navigationController.currentWindow?.present(VoiceChatJoinScreen(context: context, peerId: peerId, invite: invite, join: { [weak chatController] call in
-                            chatController?.joinGroupCall(peerId: peerId, invite: invite, activeCall: EngineGroupCallDescription(call))
+                    context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: .peer(peer), completion: { _ in
+                        navigationController.currentWindow?.present(VoiceChatJoinScreen(context: context, peerId: peerId, invite: invite, join: { _ in
+                            // Call functionality removed - join action is no-op
                         }), on: .root, blockInteraction: false, completion: {})
                     }))
                 }

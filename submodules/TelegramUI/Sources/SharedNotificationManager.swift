@@ -6,7 +6,6 @@ import Postbox
 import TelegramCore
 import TelegramPresentationData
 import TelegramUIPreferences
-import TelegramCallsUI
 import AccountContext
 
 private final class PollStateContext {

@@ -11,9 +11,15 @@ import ChatPresentationInterfaceState
 import ChatInterfaceState
 import TelegramNotices
 import PresentationDataUtils
-import TelegramCallsUI
 import AttachmentUI
 import WebUI
+
+// Stub for removed call-related types
+public class VoiceChatOverlayController: ViewController {
+    public func updateVisibility() {
+        // Call functionality removed
+    }
+}
 
 func updateChatPresentationInterfaceStateImpl(
     selfController: ChatControllerImpl,

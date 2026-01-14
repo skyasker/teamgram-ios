@@ -7,7 +7,6 @@ import Display
 import UIKit
 import SwiftSignalKit
 import MobileCoreServices
-import TelegramVoip
 import OverlayStatusController
 import AccountContext
 import ContextUI
@@ -24,6 +23,15 @@ import AvatarNode
 import AdUI
 import TelegramNotices
 import ReactionListContextMenuContent
+
+// Stubs for removed call-related functions
+private func callLogNameForId(id: Int64, account: Account) -> String? {
+    return nil
+}
+
+private func callLogsPath(account: Account) -> String {
+    return ""
+}
 import TelegramUIPreferences
 import TranslateUI
 import DebugSettingsUI

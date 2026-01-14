@@ -39,7 +39,6 @@ import StatisticsUI
 import StickerResources
 import SettingsUI
 import ChatListUI
-import CallListUI
 import AccountUtils
 import PassportUI
 import DeviceAccess
@@ -50,13 +49,11 @@ import PeerInfoUI
 import ListMessageItem
 import GalleryData
 import ChatInterfaceState
-import TelegramVoip
 import InviteLinksUI
 import UndoUI
 import MediaResources
 import HashtagSearchUI
 import ActionSheetPeerItem
-import TelegramCallsUI
 import PeerInfoAvatarListNode
 import PasswordSetupUI
 import CalendarMessageScreen
@@ -8546,22 +8543,14 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 completion(peer.peer.id)
             } else {
                 var items: [ContextMenuItem] = []
-                
-                var isGroup = false
-                for peer in peers {
-                    if peer.peer is TelegramGroup {
-                        isGroup = true
-                        break
-                    } else if let peer = peer.peer as? TelegramChannel, case .group = peer.info {
-                        isGroup = true
-                        break
-                    }
-                }
-                
+
+                // Voice chat functionality removed - display as item removed
+                /*
                 items.append(.custom(VoiceChatInfoContextItem(text: isGroup ? strongSelf.presentationData.strings.VoiceChat_DisplayAsInfoGroup : strongSelf.presentationData.strings.VoiceChat_DisplayAsInfo, icon: { theme in
                     return generateTintedImage(image: UIImage(bundleImageName: "Call/Context Menu/Accounts"), color: theme.actionSheet.primaryTextColor)
                 }), true))
-                
+                */
+
                 for peer in peers {
                     var subtitle: String?
                     if peer.peer.id.namespace == Namespaces.Peer.CloudUser {
@@ -10208,7 +10197,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 }
             })
         case .recentCalls:
-            push(CallListController(context: context, mode: .navigation))
+            // Call functionality removed
+            break
         case .devices:
             let _ = (self.activeSessionsContextAndCount.get()
             |> take(1)

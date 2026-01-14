@@ -11,8 +11,6 @@ import LiveLocationManager
 import TemporaryCachedPeerDataManager
 import PhoneNumberFormat
 import TelegramUIPreferences
-import TelegramVoip
-import TelegramCallsUI
 import TelegramBaseController
 import AsyncDisplayKit
 import PresentationDataUtils
@@ -307,7 +305,11 @@ public final class AccountContextImpl: AccountContext {
         self.account.stateManager.starsContext = self.starsContext
         
         self.peersNearbyManager = nil
-        
+
+        // Call functionality removed - using stub implementation
+        /*
+        self.cachedGroupCallContexts = AccountGroupCallContextCacheImpl()
+        */
         self.cachedGroupCallContexts = AccountGroupCallContextCacheImpl()
         
         let cacheStorageBox = self.account.postbox.mediaBox.cacheStorageBox
@@ -377,11 +379,14 @@ public final class AccountContextImpl: AccountContext {
                 }
             })
         }
-        
+
+        // Call functionality removed - voip versions not needed
+        /*
         account.callSessionManager.updateVersions(versions: PresentationCallManagerImpl.voipVersions(includeExperimental: true, includeReference: true).map { version, supportsVideo -> CallSessionManagerImplementationVersion in
             CallSessionManagerImplementationVersion(version: version, supportsVideo: supportsVideo)
         })
-        
+        */
+
         self.animatedEmojiStickersDisposable = (self.engine.stickers.loadedStickerPack(reference: .animatedEmoji, forceActualized: false)
         |> map { animatedEmoji -> [String: [StickerPackItem]] in
             var animatedEmojiStickers: [String: [StickerPackItem]] = [:]
