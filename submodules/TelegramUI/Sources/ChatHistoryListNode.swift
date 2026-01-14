@@ -1043,7 +1043,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         self.beginPresentationDataManagement(updated: updatedPresentationData.signal)
         
         self.visibleContentOffsetChanged = { [weak self] offset in
-            print("--------visibleContentOffsetChanged \(offset)")
+//            print("--------visibleContentOffsetChanged \(offset)")
             if let strongSelf = self {
                 strongSelf.contentPositionChanged(offset)
                 

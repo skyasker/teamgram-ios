@@ -1620,22 +1620,22 @@ public final class StoryPeerListComponent: Component {
                 }
                 self.titleView.image = image
             }
-            
-            if let storySubscriptions = component.storySubscriptions, let hasMoreToken = storySubscriptions.hasMoreToken {
-                if self.requestedLoadMoreToken != hasMoreToken {
-                    self.requestedLoadMoreToken = hasMoreToken
-                    
-                    if component.useHiddenList {
-                        if let storySubscriptionsContext = component.context.account.hiddenStorySubscriptionsContext {
-                            storySubscriptionsContext.loadMore()
-                        }
-                    } else {
-                        if let storySubscriptionsContext = component.context.account.filteredStorySubscriptionsContext {
-                            storySubscriptionsContext.loadMore()
-                        }
-                    }
-                }
-            }
+//            @xsun 注释了下面内容
+//            if let storySubscriptions = component.storySubscriptions, let hasMoreToken = storySubscriptions.hasMoreToken {
+//                if self.requestedLoadMoreToken != hasMoreToken {
+//                    self.requestedLoadMoreToken = hasMoreToken
+//                    
+//                    if component.useHiddenList {
+//                        if let storySubscriptionsContext = component.context.account.hiddenStorySubscriptionsContext {
+//                            storySubscriptionsContext.loadMore()
+//                        }
+//                    } else {
+//                        if let storySubscriptionsContext = component.context.account.filteredStorySubscriptionsContext {
+//                            storySubscriptionsContext.loadMore()
+//                        }
+//                    }
+//                }
+//            }
             
             self.collapsedButton.isUserInteractionEnabled = !component.unlocked
             

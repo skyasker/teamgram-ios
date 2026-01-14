@@ -535,7 +535,7 @@ private final class PeerInfoPendingPane {
         ensureRectVisible: @escaping (UIView, CGRect) -> Void,
         externalDataUpdated: @escaping (ContainedViewLayoutTransition) -> Void
     ) {
-        var captureProtected = data.peer?.isCopyProtectionEnabled ?? false
+        let captureProtected = data.peer?.isCopyProtectionEnabled ?? false
         let paneNode: PeerInfoPaneNode
         switch key {
         case .gifts:
@@ -560,27 +560,27 @@ private final class PeerInfoPendingPane {
                 }
             }
             
-            var listContext: StoryListContext?
-            var scope: PeerInfoStoryPaneNode.Scope = .peer(id: peerId, isSaved: false, isArchived: key == .storyArchive)
-            switch key {
-            case .storyArchive:
-                listContext = data.storyArchiveListContext
-            case .botPreview:
-                listContext = data.botPreviewStoryListContext
-                scope = .botPreview(id: peerId)
-                
-                if let peer = data.peer {
-                    if let user = peer as? TelegramUser, let botInfo = user.botInfo, botInfo.flags.contains(.canEdit) {
-                        canManage = true
-                    }
-                }
-                
-                captureProtected = false
-            default:
-                listContext = data.storyListContext
-            }
+//            var listContext: StoryListContext?
+            let scope: PeerInfoStoryPaneNode.Scope = .peer(id: peerId, isSaved: false, isArchived: key == .storyArchive)
+//            switch key {
+//            case .storyArchive:
+//                listContext = data.storyArchiveListContext
+//            case .botPreview:
+//                listContext = data.botPreviewStoryListContext
+//                scope = .botPreview(id: peerId)
+//                
+//                if let peer = data.peer {
+//                    if let user = peer as? TelegramUser, let botInfo = user.botInfo, botInfo.flags.contains(.canEdit) {
+//                        canManage = true
+//                    }
+//                }
+//                
+//                captureProtected = false
+//            default:
+//                listContext = data.storyListContext
+//            }
             
-            let visualPaneNode = PeerInfoStoryPaneNode(context: context, scope: scope, captureProtected: captureProtected, isProfileEmbedded: true, canManageStories: canManage, navigationController: chatControllerInteraction.navigationController, listContext: listContext)
+            let visualPaneNode = PeerInfoStoryPaneNode(context: context, scope: scope, captureProtected: captureProtected, isProfileEmbedded: true, canManageStories: canManage, navigationController: chatControllerInteraction.navigationController, listContext: nil)
             paneNode = visualPaneNode
             visualPaneNode.openCurrentDate = {
                 openMediaCalendar()
@@ -1023,12 +1023,19 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
         
 //        transition.updateAlpha(node: self.additionalBackgroundNode, alpha: 1.0 - expansionFraction)
         
-        self.backgroundColor = presentationData.theme.list.plainBackgroundColor
-        self.coveringBackgroundNode.updateColor(color: presentationData.theme.rootController.navigationBar.opaqueBackgroundColor, transition: .immediate)
-        self.separatorNode.backgroundColor = presentationData.theme.list.itemBlocksSeparatorColor
-        self.additionalBackgroundNode.backgroundColor = presentationData.theme.list.itemBlocksBackgroundColor
-        self.tabsSeparatorNode.backgroundColor = presentationData.theme.list.itemBlocksSeparatorColor
+        // @xsun
+//        self.backgroundColor = presentationData.theme.list.plainBackgroundColor
+//        self.coveringBackgroundNode.updateColor(color: presentationData.theme.rootController.navigationBar.opaqueBackgroundColor, transition: .immediate)
+//        self.separatorNode.backgroundColor = presentationData.theme.list.itemBlocksSeparatorColor
+//        self.additionalBackgroundNode.backgroundColor = presentationData.theme.list.itemBlocksBackgroundColor
+//        self.tabsSeparatorNode.backgroundColor = presentationData.theme.list.itemBlocksSeparatorColor
 
+        self.backgroundColor = .cyan
+        self.coveringBackgroundNode.updateColor(color: .blue, transition: .immediate)
+        self.separatorNode.backgroundColor = .brown
+        self.additionalBackgroundNode.backgroundColor = .darkGray
+        self.tabsSeparatorNode.backgroundColor = .green
+        
         let isScrollingLockedAtTop = expansionFraction < 1.0 - CGFloat.ulpOfOne
 
         let tabsHeight: CGFloat = 48.0

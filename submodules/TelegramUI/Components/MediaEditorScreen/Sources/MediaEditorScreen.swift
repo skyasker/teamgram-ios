@@ -6498,7 +6498,9 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         self.displayNode.view.addInteraction(dropInteraction)
         
         Queue.mainQueue().after(0.4) {
-            self.adminedChannels.set(.single([]) |> then(self.context.engine.peers.channelsForStories()))
+//            @xsun
+//            self.adminedChannels.set(.single([]) |> then(self.context.engine.peers.channelsForStories()))
+            self.adminedChannels.set(.single([]))
             self.closeFriends.set(self.context.engine.data.get(TelegramEngine.EngineData.Item.Contacts.CloseFriends()))
         }
     }

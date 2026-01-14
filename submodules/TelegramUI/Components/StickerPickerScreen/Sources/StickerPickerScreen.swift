@@ -59,7 +59,9 @@ private final class StickerSelectionComponent: Component {
         self.topInset = topInset
         self.bottomInset = bottomInset
         self.content = content
-        self.backgroundColor = backgroundColor
+//        @xsun 红色
+//        self.backgroundColor = backgroundColor
+        self.backgroundColor = .red
         self.separatorColor = separatorColor
         self.getController = getController
     }
@@ -430,6 +432,7 @@ private final class StickerSelectionComponent: Component {
     }
 }
 
+// 媒体编辑器的贴纸选择器
 public class StickerPickerScreen: ViewController {
     final class Node: ViewControllerTracingNode, ASScrollViewDelegate, ASGestureRecognizerDelegate {
         private var presentationData: PresentationData

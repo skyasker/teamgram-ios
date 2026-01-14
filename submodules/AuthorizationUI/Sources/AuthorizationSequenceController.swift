@@ -1184,6 +1184,7 @@ public final class AuthorizationSequenceController: NavigationController, ASAuth
     }
     
     private func updateState(state: InnerState) {
+        print("登录状态 \(state)")
         switch state {
         case .authorized:
             self.authorizationCompleted()

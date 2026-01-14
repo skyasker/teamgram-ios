@@ -1851,7 +1851,7 @@ public func channelStatsController(
     let withdrawalDisposable = MetaDisposable()
     actionsDisposable.add(withdrawalDisposable)
     
-    let storiesPromise = Promise<StoryListContext.State?>()
+//    let storiesPromise = Promise<StoryListContext.State?>()
             
     let statsContext = ChannelStatsContext(postbox: context.account.postbox, network: context.account.network, peerId: peerId)
     let dataSignal: Signal<ChannelStats?, NoError> = statsContext.state
@@ -2116,16 +2116,16 @@ public func channelStatsController(
     }
     messagesPromise.set(.single(nil) |> then(messageView))
     
-    let storyList = PeerStoryListContext(account: context.account, peerId: peerId, isArchived: false)
-    storyList.loadMore()
-    storiesPromise.set(
-        .single(nil) 
-        |> then(
-            storyList.state
-            |> map(Optional.init)
-        )
-    )
-    
+//    let storyList = PeerStoryListContext(account: context.account, peerId: peerId, isArchived: false)
+//    storyList.loadMore()
+//    storiesPromise.set(
+//        .single(nil) 
+//        |> then(
+//            storyList.state
+//            |> map(Optional.init)
+//        )
+//    )
+//    
     let peer = Promise<EnginePeer?>()
     peer.set(context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)))
     
@@ -2147,7 +2147,7 @@ public func channelStatsController(
         peer.get(),
         dataPromise.get(),
         messagesPromise.get(),
-        storiesPromise.get(),
+//        storiesPromise.get(),
         boostDataPromise.get(),
         boostsContext.state,
         giftsContext.state,
@@ -2159,7 +2159,7 @@ public func channelStatsController(
         longLoadingSignal
     )
     |> deliverOnMainQueue
-    |> map { presentationData, state, peer, data, messageView, stories, boostData, boostersState, giftsState, revenueState, revenueTransactions, starsState, starsTransactions, peerData, longLoading -> (ItemListControllerState, (ItemListNodeState, Any)) in
+    |> map { presentationData, state, peer, data, messageView,  boostData, boostersState, giftsState, revenueState, revenueTransactions, starsState, starsTransactions, peerData, longLoading -> (ItemListControllerState, (ItemListNodeState, Any)) in
         let (canViewStats, adsRestricted, _, _) = peerData
         var canViewRevenue = peerData.2
         var canViewStarsRevenue = peerData.3
@@ -2281,14 +2281,14 @@ public func channelStatsController(
         }
         
         let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: title, leftNavigationButton: leftNavigationButton, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back), animateChanges: true)
-        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: channelStatsControllerEntries(presentationData: presentationData, state: state, peer: peer, data: data, messages: messages, stories: stories, interactions: interactions, boostData: boostData, boostersState: boostersState, giftsState: giftsState, giveawayAvailable: premiumConfiguration.giveawayGiftsPurchaseAvailable, isGroup: isGroup, boostsOnly: boostsOnly, revenueState: revenueState?.stats, revenueTransactions: revenueTransactions, starsState: starsState?.stats, starsTransactions: starsTransactions, adsRestricted: adsRestricted, premiumConfiguration: premiumConfiguration, monetizationConfiguration: monetizationConfiguration, canViewRevenue: canViewRevenue, canViewStarsRevenue: canViewStarsRevenue, canJoinRefPrograms: canJoinRefPrograms), style: .blocks, emptyStateItem: emptyStateItem, headerItem: headerItem, crossfadeState: previous == nil, animateChanges: false)
+        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: channelStatsControllerEntries(presentationData: presentationData, state: state, peer: peer, data: data, messages: messages, stories: nil, interactions: interactions, boostData: boostData, boostersState: boostersState, giftsState: giftsState, giveawayAvailable: premiumConfiguration.giveawayGiftsPurchaseAvailable, isGroup: isGroup, boostsOnly: boostsOnly, revenueState: revenueState?.stats, revenueTransactions: revenueTransactions, starsState: starsState?.stats, starsTransactions: starsTransactions, adsRestricted: adsRestricted, premiumConfiguration: premiumConfiguration, monetizationConfiguration: monetizationConfiguration, canViewRevenue: canViewRevenue, canViewStarsRevenue: canViewStarsRevenue, canJoinRefPrograms: canJoinRefPrograms), style: .blocks, emptyStateItem: emptyStateItem, headerItem: headerItem, crossfadeState: previous == nil, animateChanges: false)
         
         return (controllerState, (listState, arguments))
     }
     |> afterDisposed {
         actionsDisposable.dispose()
         let _ = statsContext.state
-        let _ = storyList.state
+//        let _ = storyList.state
         let _ = revenueContext.state
         let _ = starsContext.state
     }

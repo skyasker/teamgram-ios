@@ -480,6 +480,9 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
         
         super.init()
         
+//        @xsun 新增下面一行，粉色
+        self.view.backgroundColor = UIColor.systemPink
+        
         self.currentInputData = self.processInputData(inputData: self.currentInputData)
         
         self.topBackgroundExtension = 34.0

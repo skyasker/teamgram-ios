@@ -1000,35 +1000,35 @@ private func settingsItems(data: PeerInfoScreenData?, context: AccountContext, p
             interaction.openSettings(.premium)
         }))
     }
-    if let starsState = data.starsState {
-        if !isPremiumDisabled || starsState.balance > StarsAmount.zero {
-            let balanceText: NSAttributedString
-            if starsState.balance > StarsAmount.zero {
-                let formattedLabel = formatStarsAmountText(starsState.balance, dateTimeFormat: presentationData.dateTimeFormat)
-                let smallLabelFont = Font.regular(floor(presentationData.listsFontSize.itemListBaseFontSize / 17.0 * 13.0))
-                let labelFont = Font.regular(presentationData.listsFontSize.itemListBaseFontSize)
-                let labelColor = presentationData.theme.list.itemSecondaryTextColor
-                balanceText = tonAmountAttributedString(formattedLabel, integralFont: labelFont, fractionalFont: smallLabelFont, color: labelColor, decimalSeparator: presentationData.dateTimeFormat.decimalSeparator)
-            } else {
-                balanceText = NSAttributedString()
-            }
-            items[.payment]!.append(PeerInfoScreenDisclosureItem(id: 102, label: .attributedText(balanceText), text: presentationData.strings.Settings_Stars, icon: PresentationResourcesSettings.stars, action: {
-                interaction.openSettings(.stars)
-            }))
-        }
-    }
-    if !isPremiumDisabled || context.isPremium {
-        items[.payment]!.append(PeerInfoScreenDisclosureItem(id: 103, label: .text(""), additionalBadgeLabel: presentationData.strings.Settings_New, text: presentationData.strings.Settings_Business, icon: PresentationResourcesSettings.business, action: {
-            interaction.openSettings(.businessSetup)
-        }))
-    }
-    if let starsState = data.starsState {
-        if !isPremiumDisabled || starsState.balance > StarsAmount.zero {
-            items[.payment]!.append(PeerInfoScreenDisclosureItem(id: 104, label: .text(""), text: presentationData.strings.Settings_SendGift, icon: PresentationResourcesSettings.premiumGift, action: {
-                interaction.openSettings(.premiumGift)
-            }))
-        }
-    }
+//    if let starsState = data.starsState {
+//        if !isPremiumDisabled || starsState.balance > StarsAmount.zero {
+//            let balanceText: NSAttributedString
+//            if starsState.balance > StarsAmount.zero {
+//                let formattedLabel = formatStarsAmountText(starsState.balance, dateTimeFormat: presentationData.dateTimeFormat)
+//                let smallLabelFont = Font.regular(floor(presentationData.listsFontSize.itemListBaseFontSize / 17.0 * 13.0))
+//                let labelFont = Font.regular(presentationData.listsFontSize.itemListBaseFontSize)
+//                let labelColor = presentationData.theme.list.itemSecondaryTextColor
+//                balanceText = tonAmountAttributedString(formattedLabel, integralFont: labelFont, fractionalFont: smallLabelFont, color: labelColor, decimalSeparator: presentationData.dateTimeFormat.decimalSeparator)
+//            } else {
+//                balanceText = NSAttributedString()
+//            }
+//            items[.payment]!.append(PeerInfoScreenDisclosureItem(id: 102, label: .attributedText(balanceText), text: presentationData.strings.Settings_Stars, icon: PresentationResourcesSettings.stars, action: {
+//                interaction.openSettings(.stars)
+//            }))
+//        }
+//    }
+//    if !isPremiumDisabled || context.isPremium {
+//        items[.payment]!.append(PeerInfoScreenDisclosureItem(id: 103, label: .text(""), additionalBadgeLabel: presentationData.strings.Settings_New, text: presentationData.strings.Settings_Business, icon: PresentationResourcesSettings.business, action: {
+//            interaction.openSettings(.businessSetup)
+//        }))
+//    }
+//    if let starsState = data.starsState {
+//        if !isPremiumDisabled || starsState.balance > StarsAmount.zero {
+//            items[.payment]!.append(PeerInfoScreenDisclosureItem(id: 104, label: .text(""), text: presentationData.strings.Settings_SendGift, icon: PresentationResourcesSettings.premiumGift, action: {
+//                interaction.openSettings(.premiumGift)
+//            }))
+//        }
+//    }
     
     if let settings = data.globalSettings {
         if settings.hasPassport {
@@ -2887,10 +2887,12 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
     private var boostStatus: ChannelBoostStatus?
     private var boostStatusDisposable: Disposable?
     
-    private var expiringStoryList: PeerExpiringStoryListContext?
-    private var expiringStoryListState: PeerExpiringStoryListContext.State?
-    private var expiringStoryListDisposable: Disposable?
-    private var storyUploadProgressDisposable: Disposable?
+//    @xsun 注释了下面4行
+//    private var expiringStoryList: PeerExpiringStoryListContext?
+//    private var expiringStoryListState: PeerExpiringStoryListContext.State?
+//    private var expiringStoryListDisposable: Disposable?
+//    private var storyUploadProgressDisposable: Disposable?
+    
     private var postingAvailabilityDisposable: Disposable?
     
     private let storiesReady = ValuePromise<Bool>(true, ignoreRepeated: true)
@@ -3980,12 +3982,13 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 }
                 return
             }
-            
-            if !gallery, let expiringStoryListState = strongSelf.expiringStoryListState, !expiringStoryListState.items.isEmpty {
-                strongSelf.openStories(fromAvatar: true)
-                
-                return
-            }
+
+//            @xsun 注释了下面
+//            if !gallery, let expiringStoryListState = strongSelf.expiringStoryListState, !expiringStoryListState.items.isEmpty {
+//                strongSelf.openStories(fromAvatar: true)
+//                
+//                return
+//            }
             
             guard peer.smallProfileImage != nil else {
                 return
@@ -4956,81 +4959,81 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         if peerId.namespace == Namespaces.Peer.CloudUser {
             let _ = context.engine.peers.requestRecommendedBots(peerId: peerId, forceUpdate: true).startStandalone()
         }
-        
-        if peerId.namespace == Namespaces.Peer.CloudChannel || peerId.namespace == Namespaces.Peer.CloudUser {
-            self.storiesReady.set(false)
-            let expiringStoryList = PeerExpiringStoryListContext(account: context.account, peerId: peerId)
-            self.expiringStoryList = expiringStoryList
-            self.storyUploadProgressDisposable = (
-                combineLatest(
-                    queue: Queue.mainQueue(),
-                    context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
-                    |> distinctUntilChanged,
-                    context.engine.messages.allStoriesUploadProgress()
-                    |> map { value -> Float? in
-                        return value[peerId]
-                    }
-                    |> distinctUntilChanged
-            )).startStrict(next: { [weak self] peer, value in
-                guard let self else {
-                    return
-                }
-                var mappedValue = value
-                if let value {
-                    mappedValue = max(0.027, value)
-                }
-                
-                if self.headerNode.avatarListNode.avatarContainerNode.storyProgress != mappedValue {
-                    self.headerNode.avatarListNode.avatarContainerNode.storyProgress = mappedValue
-                    self.headerNode.avatarListNode.avatarContainerNode.updateStoryView(transition: .immediate, theme: self.presentationData.theme, peer: peer?._asPeer())
-                }
-            })
-            self.expiringStoryListDisposable = (combineLatest(queue: .mainQueue(),
-                context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)),
-                expiringStoryList.state
-            )
-            |> deliverOnMainQueue).startStrict(next: { [weak self] peer, state in
-                guard let self, let peer else {
-                    return
-                }
-                self.expiringStoryListState = state
-                if state.items.isEmpty {
-                    self.headerNode.avatarListNode.avatarContainerNode.storyData = nil
-                    self.headerNode.avatarListNode.listContainerNode.storyParams = nil
-                } else {
-                    let totalCount = state.items.count
-                    var unseenCount = 0
-                    for item in state.items {
-                        if item.id > state.maxReadId {
-                            unseenCount += 1
-                        }
-                    }
-                    
-                    self.headerNode.avatarListNode.avatarContainerNode.storyData = (totalCount, unseenCount, state.hasUnseenCloseFriends && peer.id != self.context.account.peerId)
-                    self.headerNode.avatarListNode.listContainerNode.storyParams = (peer, state.items.prefix(3).compactMap { item -> EngineStoryItem? in
-                        switch item {
-                        case let .item(item):
-                            return item
-                        case .placeholder:
-                            return nil
-                        }
-                    }, state.items.count, state.hasUnseen, state.hasUnseenCloseFriends)
-                }
-                
-                self.storiesReady.set(true)
-                
-                self.requestLayout(animated: false)
-                
-                if self.headerNode.avatarListNode.openStories == nil {
-                    self.headerNode.avatarListNode.openStories = { [weak self] in
-                        guard let self else {
-                            return
-                        }
-                        self.openStories(fromAvatar: false)
-                    }
-                }
-            })
-        }
+//        @xsun 注释了下面
+//        if peerId.namespace == Namespaces.Peer.CloudChannel || peerId.namespace == Namespaces.Peer.CloudUser {
+//            self.storiesReady.set(false)
+//            let expiringStoryList = PeerExpiringStoryListContext(account: context.account, peerId: peerId)
+//            self.expiringStoryList = expiringStoryList
+//            self.storyUploadProgressDisposable = (
+//                combineLatest(
+//                    queue: Queue.mainQueue(),
+//                    context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
+//                    |> distinctUntilChanged,
+//                    context.engine.messages.allStoriesUploadProgress()
+//                    |> map { value -> Float? in
+//                        return value[peerId]
+//                    }
+//                    |> distinctUntilChanged
+//            )).startStrict(next: { [weak self] peer, value in
+//                guard let self else {
+//                    return
+//                }
+//                var mappedValue = value
+//                if let value {
+//                    mappedValue = max(0.027, value)
+//                }
+//                
+//                if self.headerNode.avatarListNode.avatarContainerNode.storyProgress != mappedValue {
+//                    self.headerNode.avatarListNode.avatarContainerNode.storyProgress = mappedValue
+//                    self.headerNode.avatarListNode.avatarContainerNode.updateStoryView(transition: .immediate, theme: self.presentationData.theme, peer: peer?._asPeer())
+//                }
+//            })
+//            self.expiringStoryListDisposable = (combineLatest(queue: .mainQueue(),
+//                context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)),
+//                expiringStoryList.state
+//            )
+//            |> deliverOnMainQueue).startStrict(next: { [weak self] peer, state in
+//                guard let self, let peer else {
+//                    return
+//                }
+//                self.expiringStoryListState = state
+//                if state.items.isEmpty {
+//                    self.headerNode.avatarListNode.avatarContainerNode.storyData = nil
+//                    self.headerNode.avatarListNode.listContainerNode.storyParams = nil
+//                } else {
+//                    let totalCount = state.items.count
+//                    var unseenCount = 0
+//                    for item in state.items {
+//                        if item.id > state.maxReadId {
+//                            unseenCount += 1
+//                        }
+//                    }
+//                    
+//                    self.headerNode.avatarListNode.avatarContainerNode.storyData = (totalCount, unseenCount, state.hasUnseenCloseFriends && peer.id != self.context.account.peerId)
+//                    self.headerNode.avatarListNode.listContainerNode.storyParams = (peer, state.items.prefix(3).compactMap { item -> EngineStoryItem? in
+//                        switch item {
+//                        case let .item(item):
+//                            return item
+//                        case .placeholder:
+//                            return nil
+//                        }
+//                    }, state.items.count, state.hasUnseen, state.hasUnseenCloseFriends)
+//                }
+//                
+//                self.storiesReady.set(true)
+//                
+//                self.requestLayout(animated: false)
+//                
+//                if self.headerNode.avatarListNode.openStories == nil {
+//                    self.headerNode.avatarListNode.openStories = { [weak self] in
+//                        guard let self else {
+//                            return
+//                        }
+//                        self.openStories(fromAvatar: false)
+//                    }
+//                }
+//            })
+//        }
     }
     
     deinit {
@@ -5055,9 +5058,10 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         self.forumTopicNotificationExceptionsDisposable?.dispose()
         self.translationStateDisposable?.dispose()
         self.copyProtectionTooltipController?.dismiss()
-        self.expiringStoryListDisposable?.dispose()
+//        @xsun 注释了下面两行
+//        self.expiringStoryListDisposable?.dispose()
+//        self.storyUploadProgressDisposable?.dispose()
         self.postingAvailabilityDisposable?.dispose()
-        self.storyUploadProgressDisposable?.dispose()
         self.updateAvatarDisposable.dispose()
         self.joinChannelDisposable.dispose()
         self.boostStatusDisposable?.dispose()
@@ -5260,136 +5264,137 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             }
         }
     }
-    
-    private func openStories(fromAvatar: Bool) {
-        guard let controller = self.controller else {
-            return
-        }
-        if let expiringStoryList = self.expiringStoryList, let expiringStoryListState = self.expiringStoryListState, !expiringStoryListState.items.isEmpty {
-            if fromAvatar {
-                StoryContainerScreen.openPeerStories(context: self.context, peerId: self.peerId, parentController: controller, avatarNode: self.headerNode.avatarListNode.avatarContainerNode.avatarNode)
-                return
-            }
-            
-            let _ = expiringStoryList
-            let storyContent = StoryContentContextImpl(context: self.context, isHidden: false, focusedPeerId: self.peerId, singlePeer: true)
-            let _ = (storyContent.state
-            |> take(1)
-            |> deliverOnMainQueue).startStandalone(next: { [weak self] storyContentState in
-                guard let self else {
-                    return
-                }
-                var transitionIn: StoryContainerScreen.TransitionIn?
-                
-                if fromAvatar {
-                    let transitionView = self.headerNode.avatarListNode.avatarContainerNode.avatarNode.view
-                    transitionIn = StoryContainerScreen.TransitionIn(
-                        sourceView: transitionView,
-                        sourceRect: transitionView.bounds,
-                        sourceCornerRadius: transitionView.bounds.height * 0.5,
-                        sourceIsAvatar: true
-                    )
-                    self.headerNode.avatarListNode.avatarContainerNode.avatarNode.isHidden = true
-                } else if let (expandedStorySetIndicatorTransitionView, subRect) = self.headerNode.avatarListNode.listContainerNode.expandedStorySetIndicatorTransitionView {
-                    transitionIn = StoryContainerScreen.TransitionIn(
-                        sourceView: expandedStorySetIndicatorTransitionView,
-                        sourceRect: subRect,
-                        sourceCornerRadius: expandedStorySetIndicatorTransitionView.bounds.height * 0.5,
-                        sourceIsAvatar: false
-                    )
-                    expandedStorySetIndicatorTransitionView.isHidden = true
-                }
-                
-                let storyContainerScreen = StoryContainerScreen(
-                    context: self.context,
-                    content: storyContent,
-                    transitionIn: transitionIn,
-                    transitionOut: { [weak self] peerId, _ in
-                        guard let self else {
-                            return nil
-                        }
-                        if !fromAvatar {
-                            self.headerNode.avatarListNode.avatarContainerNode.avatarNode.isHidden = false
-                            
-                            if let (expandedStorySetIndicatorTransitionView, subRect) = self.headerNode.avatarListNode.listContainerNode.expandedStorySetIndicatorTransitionView {
-                                return StoryContainerScreen.TransitionOut(
-                                    destinationView: expandedStorySetIndicatorTransitionView,
-                                    transitionView: StoryContainerScreen.TransitionView(
-                                        makeView: { [weak expandedStorySetIndicatorTransitionView] in
-                                            let parentView = UIView()
-                                            if let copyView = expandedStorySetIndicatorTransitionView?.snapshotContentTree(unhide: true) {
-                                                copyView.layer.anchorPoint = CGPoint()
-                                                parentView.addSubview(copyView)
-                                            }
-                                            return parentView
-                                        },
-                                        updateView: { copyView, state, transition in
-                                            guard let view = copyView.subviews.first else {
-                                                return
-                                            }
-                                            let size = state.sourceSize.interpolate(to: state.destinationSize, amount: state.progress)
-                                            transition.setPosition(view: view, position: CGPoint(x: 0.0, y: 0.0))
-                                            transition.setScale(view: view, scale: size.width / state.destinationSize.width)
-                                        },
-                                        insertCloneTransitionView: nil
-                                    ),
-                                    destinationRect: subRect,
-                                    destinationCornerRadius: expandedStorySetIndicatorTransitionView.bounds.height * 0.5,
-                                    destinationIsAvatar: false,
-                                    completed: { [weak self] in
-                                        guard let self else {
-                                            return
-                                        }
-                                        
-                                        if let (expandedStorySetIndicatorTransitionView, _) = self.headerNode.avatarListNode.listContainerNode.expandedStorySetIndicatorTransitionView {
-                                            expandedStorySetIndicatorTransitionView.isHidden = false
-                                        }
-                                    }
-                                )
-                            }
-                            
-                            return nil
-                        }
-                        
-                        let transitionView = self.headerNode.avatarListNode.avatarContainerNode.avatarNode.view
-                        return StoryContainerScreen.TransitionOut(
-                            destinationView: transitionView,
-                            transitionView: StoryContainerScreen.TransitionView(
-                                makeView: { [weak transitionView] in
-                                    let parentView = UIView()
-                                    if let copyView = transitionView?.snapshotContentTree(unhide: true) {
-                                        parentView.addSubview(copyView)
-                                    }
-                                    return parentView
-                                },
-                                updateView: { copyView, state, transition in
-                                    guard let view = copyView.subviews.first else {
-                                        return
-                                    }
-                                    let size = state.sourceSize.interpolate(to: state.destinationSize, amount: state.progress)
-                                    transition.setPosition(view: view, position: CGPoint(x: size.width * 0.5, y: size.height * 0.5))
-                                    transition.setScale(view: view, scale: size.width / state.destinationSize.width)
-                                },
-                                insertCloneTransitionView: nil
-                            ),
-                            destinationRect: transitionView.bounds,
-                            destinationCornerRadius: transitionView.bounds.height * 0.5,
-                            destinationIsAvatar: true,
-                            completed: { [weak self] in
-                                guard let self else {
-                                    return
-                                }
-                                self.headerNode.avatarListNode.avatarContainerNode.avatarNode.isHidden = false
-                            }
-                        )
-                    }
-                )
-                self.controller?.push(storyContainerScreen)
-            })
-            
-            return
-        }
-    }
+
+//    @xsun 注释了下面
+//    private func openStories(fromAvatar: Bool) {
+//        guard let controller = self.controller else {
+//            return
+//        }
+//        if let expiringStoryList = self.expiringStoryList, let expiringStoryListState = self.expiringStoryListState, !expiringStoryListState.items.isEmpty {
+//            if fromAvatar {
+//                StoryContainerScreen.openPeerStories(context: self.context, peerId: self.peerId, parentController: controller, avatarNode: self.headerNode.avatarListNode.avatarContainerNode.avatarNode)
+//                return
+//            }
+//            
+//            let _ = expiringStoryList
+//            let storyContent = StoryContentContextImpl(context: self.context, isHidden: false, focusedPeerId: self.peerId, singlePeer: true)
+//            let _ = (storyContent.state
+//            |> take(1)
+//            |> deliverOnMainQueue).startStandalone(next: { [weak self] storyContentState in
+//                guard let self else {
+//                    return
+//                }
+//                var transitionIn: StoryContainerScreen.TransitionIn?
+//                
+//                if fromAvatar {
+//                    let transitionView = self.headerNode.avatarListNode.avatarContainerNode.avatarNode.view
+//                    transitionIn = StoryContainerScreen.TransitionIn(
+//                        sourceView: transitionView,
+//                        sourceRect: transitionView.bounds,
+//                        sourceCornerRadius: transitionView.bounds.height * 0.5,
+//                        sourceIsAvatar: true
+//                    )
+//                    self.headerNode.avatarListNode.avatarContainerNode.avatarNode.isHidden = true
+//                } else if let (expandedStorySetIndicatorTransitionView, subRect) = self.headerNode.avatarListNode.listContainerNode.expandedStorySetIndicatorTransitionView {
+//                    transitionIn = StoryContainerScreen.TransitionIn(
+//                        sourceView: expandedStorySetIndicatorTransitionView,
+//                        sourceRect: subRect,
+//                        sourceCornerRadius: expandedStorySetIndicatorTransitionView.bounds.height * 0.5,
+//                        sourceIsAvatar: false
+//                    )
+//                    expandedStorySetIndicatorTransitionView.isHidden = true
+//                }
+//                
+//                let storyContainerScreen = StoryContainerScreen(
+//                    context: self.context,
+//                    content: storyContent,
+//                    transitionIn: transitionIn,
+//                    transitionOut: { [weak self] peerId, _ in
+//                        guard let self else {
+//                            return nil
+//                        }
+//                        if !fromAvatar {
+//                            self.headerNode.avatarListNode.avatarContainerNode.avatarNode.isHidden = false
+//                            
+//                            if let (expandedStorySetIndicatorTransitionView, subRect) = self.headerNode.avatarListNode.listContainerNode.expandedStorySetIndicatorTransitionView {
+//                                return StoryContainerScreen.TransitionOut(
+//                                    destinationView: expandedStorySetIndicatorTransitionView,
+//                                    transitionView: StoryContainerScreen.TransitionView(
+//                                        makeView: { [weak expandedStorySetIndicatorTransitionView] in
+//                                            let parentView = UIView()
+//                                            if let copyView = expandedStorySetIndicatorTransitionView?.snapshotContentTree(unhide: true) {
+//                                                copyView.layer.anchorPoint = CGPoint()
+//                                                parentView.addSubview(copyView)
+//                                            }
+//                                            return parentView
+//                                        },
+//                                        updateView: { copyView, state, transition in
+//                                            guard let view = copyView.subviews.first else {
+//                                                return
+//                                            }
+//                                            let size = state.sourceSize.interpolate(to: state.destinationSize, amount: state.progress)
+//                                            transition.setPosition(view: view, position: CGPoint(x: 0.0, y: 0.0))
+//                                            transition.setScale(view: view, scale: size.width / state.destinationSize.width)
+//                                        },
+//                                        insertCloneTransitionView: nil
+//                                    ),
+//                                    destinationRect: subRect,
+//                                    destinationCornerRadius: expandedStorySetIndicatorTransitionView.bounds.height * 0.5,
+//                                    destinationIsAvatar: false,
+//                                    completed: { [weak self] in
+//                                        guard let self else {
+//                                            return
+//                                        }
+//                                        
+//                                        if let (expandedStorySetIndicatorTransitionView, _) = self.headerNode.avatarListNode.listContainerNode.expandedStorySetIndicatorTransitionView {
+//                                            expandedStorySetIndicatorTransitionView.isHidden = false
+//                                        }
+//                                    }
+//                                )
+//                            }
+//                            
+//                            return nil
+//                        }
+//                        
+//                        let transitionView = self.headerNode.avatarListNode.avatarContainerNode.avatarNode.view
+//                        return StoryContainerScreen.TransitionOut(
+//                            destinationView: transitionView,
+//                            transitionView: StoryContainerScreen.TransitionView(
+//                                makeView: { [weak transitionView] in
+//                                    let parentView = UIView()
+//                                    if let copyView = transitionView?.snapshotContentTree(unhide: true) {
+//                                        parentView.addSubview(copyView)
+//                                    }
+//                                    return parentView
+//                                },
+//                                updateView: { copyView, state, transition in
+//                                    guard let view = copyView.subviews.first else {
+//                                        return
+//                                    }
+//                                    let size = state.sourceSize.interpolate(to: state.destinationSize, amount: state.progress)
+//                                    transition.setPosition(view: view, position: CGPoint(x: size.width * 0.5, y: size.height * 0.5))
+//                                    transition.setScale(view: view, scale: size.width / state.destinationSize.width)
+//                                },
+//                                insertCloneTransitionView: nil
+//                            ),
+//                            destinationRect: transitionView.bounds,
+//                            destinationCornerRadius: transitionView.bounds.height * 0.5,
+//                            destinationIsAvatar: true,
+//                            completed: { [weak self] in
+//                                guard let self else {
+//                                    return
+//                                }
+//                                self.headerNode.avatarListNode.avatarContainerNode.avatarNode.isHidden = false
+//                            }
+//                        )
+//                    }
+//                )
+//                self.controller?.push(storyContainerScreen)
+//            })
+//            
+//            return
+//        }
+//    }
     
     private func openMessage(id: MessageId) -> Bool {
         guard let controller = self.controller, let navigationController = controller.navigationController as? NavigationController else {

@@ -67,6 +67,9 @@ enum PeerInfoHeaderTextFieldNodeKey: Equatable {
     case description
 }
 
+//有两个实现
+//1. PeerInfoHeaderMultiLineTextFieldNode
+//2. PeerInfoHeaderSingleLineTextFieldNode
 protocol PeerInfoHeaderTextFieldNode: ASDisplayNode {
     var text: String { get }
     
@@ -599,7 +602,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         let avatarFrame = CGRect(origin: CGPoint(x: floor((width - avatarSize) / 2.0), y: statusBarHeight + 22.0), size: CGSize(width: avatarSize, height: avatarSize))
         
         self.backgroundNode.updateColor(color: presentationData.theme.rootController.navigationBar.blurredBackgroundColor, transition: .immediate)
-
+        
         let headerBackgroundColor: UIColor = presentationData.theme.list.blocksBackgroundColor
         
         let regularNavigationContentsAccentColor: UIColor = peer?.profileColor != nil ? .white : presentationData.theme.list.itemAccentColor
@@ -741,6 +744,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 self.avatarListNode.animateAvatarCollapse(transition: transition)
             }
             self.avatarClippingNode.clipsToBounds = false
+//            @xsun 增加了一行
+//            self.avatarClippingNode.backgroundColor = .blue
         } else {
             let backgroundTransitionStepDistance: CGFloat = 50.0
             var backgroundTransitionDistance: CGFloat = navigationHeight + panelWithAvatarHeight - backgroundTransitionStepDistance
@@ -771,6 +776,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             effectiveSeparatorAlpha = innerBackgroundTransitionFraction
             
             self.avatarClippingNode.clipsToBounds = true
+//            @xsun 增加了一行
+//            self.avatarClippingNode.backgroundColor = .blue
         }
         
         if state.isEditing {
