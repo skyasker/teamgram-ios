@@ -1593,99 +1593,6 @@ ios_extension(
 )
 
 plist_fragment(
-    name = "BroadcastUploadInfoPlist",
-    extension = "plist",
-    template = 
-    """
-    <key>CFBundleDevelopmentRegion</key>
-    <string>en</string>
-    <key>CFBundleIdentifier</key>
-    <string>{telegram_bundle_id}.BroadcastUpload</string>
-    <key>CFBundleName</key>
-    <string>Telegram</string>
-    <key>CFBundlePackageType</key>
-    <string>XPC!</string>
-    <key>NSExtension</key>
-    <dict>
-        <key>NSExtensionPointIdentifier</key>
-        <string>com.apple.broadcast-services-upload</string>
-        <key>NSExtensionPrincipalClass</key>
-        <string>BroadcastUploadSampleHandler</string>
-        <key>RPBroadcastProcessMode</key>
-        <string>RPBroadcastProcessModeSampleBuffer</string>
-    </dict>
-    """.format(
-        telegram_bundle_id = telegram_bundle_id,
-    )
-)
-
-swift_library(
-    name = "BroadcastUploadExtensionLib",
-    module_name = "BroadcastUploadExtensionLib",
-    srcs = glob([
-        "BroadcastUpload/**/*.swift",
-    ]),
-    copts = [
-        "-warnings-as-errors",
-    ],
-    deps = [
-        "//submodules/TelegramUI:TelegramUI",
-        "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
-        "//submodules/BuildConfig:BuildConfig",
-        "//submodules/WidgetItems:WidgetItems",
-        "//submodules/BroadcastUploadHelpers:BroadcastUploadHelpers",
-    ],
-)
-
-'''genrule(
-    name = "SetMinOsVersionBroadcastUploadExtension",
-    cmd_bash =
-"""
-    name=BroadcastUploadExtension.appex
-    cat $(location PatchMinOSVersion.source.sh) | sed -e "s/<<<MIN_OS_VERSION>>>/11\\.0/g" | sed -e "s/<<<NAME>>>/$$name/g" > $(location SetMinOsVersionBroadcastUploadExtension.sh)
-""",
-    srcs = [
-        "PatchMinOSVersion.source.sh",
-    ],
-    outs = [
-        "SetMinOsVersionBroadcastUploadExtension.sh",
-    ],
-    executable = True,
-    visibility = [
-        "//visibility:public",
-    ]
-)'''
-
-ios_extension(
-    name = "BroadcastUploadExtension",
-    bundle_id = "{telegram_bundle_id}.BroadcastUpload".format(
-        telegram_bundle_id = telegram_bundle_id,
-    ),
-    families = [
-        "iphone",
-        "ipad",
-    ],
-    infoplists = [
-        ":BroadcastUploadInfoPlist",
-        ":VersionInfoPlist",
-        ":RequiredDeviceCapabilitiesPlist",
-        ":BuildNumberInfoPlist",
-        ":AppNameInfoPlist",
-    ],
-    minimum_os_version = minimum_os_version, # maintain the same minimum OS version across extensions
-    #ipa_post_processor = ":SetMinOsVersionBroadcastUploadExtension",
-    provisioning_profile = select({
-        ":disableProvisioningProfilesSetting": None,
-        "//conditions:default": "@build_configuration//provisioning:BroadcastUpload.mobileprovision",
-    }),
-    deps = [":BroadcastUploadExtensionLib"],
-    frameworks = [
-        ":TelegramUIFramework",
-        ":SwiftSignalKitFramework",
-    ],
-)
-
-plist_fragment(
     name = "NotificationServiceInfoPlist",
     extension = "plist",
     template = 
@@ -1982,7 +1889,6 @@ ios_application(
             ":NotificationServiceExtension" + notificationServiceExtensionVersion,
             ":IntentsExtension",
             ":WidgetExtension",
-            ":BroadcastUploadExtension",
         ],
     }),
     watch_application = select({
