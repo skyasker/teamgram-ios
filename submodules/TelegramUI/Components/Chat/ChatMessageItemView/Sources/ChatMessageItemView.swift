@@ -9,6 +9,7 @@ import LocalizedPeerData
 import ContextUI
 import ChatListUI
 import TelegramPresentationData
+import PresentationDataUtils
 import SwiftSignalKit
 import ChatControllerInteraction
 import ChatMessageItemCommon
@@ -806,6 +807,15 @@ open class ChatMessageItemView: ListViewItemNode, ChatMessageItemNodeProtocol {
     
     open func performMessageButtonAction(button: ReplyMarkupButton) {
         if let item = self.item {
+            switch button.action {
+            case .callback, .switchInline, .requestPhone, .requestMap, .payment, .openWebApp, .openWebView, .urlAuth:
+                let text = item.presentationData.strings.Conversation_UnsupportedMediaPlaceholder
+                let controller = textAlertController(context: item.context, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: item.presentationData.strings.Common_OK, action: {})])
+                item.controllerInteraction.presentController(controller, nil)
+                return
+            default:
+                break
+            }
             switch button.action {
                 case .text:
                     item.controllerInteraction.sendMessage(button.title)

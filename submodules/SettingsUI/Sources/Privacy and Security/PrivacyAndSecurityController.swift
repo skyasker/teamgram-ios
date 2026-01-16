@@ -14,7 +14,6 @@ import LocalAuth
 import AppBundle
 import PasswordSetupUI
 import UndoUI
-import PremiumUI
 import AuthorizationUI
 import AuthenticationServices
 import ChatTimerScreen

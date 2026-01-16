@@ -2046,14 +2046,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     }
 }
 
-func shouldDisplayStoriesInChatListHeader(storySubscriptions: EngineStorySubscriptions, isHidden: Bool) -> Bool {
-    if !storySubscriptions.items.isEmpty {
-        return true
-    }
-    if !isHidden, let accountItem = storySubscriptions.accountItem {
-        if accountItem.hasPending || accountItem.storyCount != 0 {
-            return true
-        }
-    }
+func shouldDisplayStoriesInChatListHeader(storySubscriptions _: EngineStorySubscriptions, isHidden _: Bool) -> Bool {
+    // Stories are removed; never show the story header.
     return false
 }

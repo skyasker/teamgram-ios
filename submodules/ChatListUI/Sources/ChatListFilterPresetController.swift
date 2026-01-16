@@ -12,7 +12,7 @@ import ItemListPeerItem
 import ItemListPeerActionItem
 import AvatarNode
 import ChatListFilterSettingsHeaderItem
-import PremiumUI
+import AlertUI
 import InviteLinksUI
 import QrCodeUI
 import ContextUI
@@ -221,6 +221,14 @@ private extension ChatListFilterCategoryIcon {
             self = .archived
         }
     }
+}
+
+private func presentUnsupportedAlert(context: AccountContext, present: (ViewController) -> Void) {
+    let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+    let controller = textAlertController(context: context, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [
+        TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
+    ])
+    present(controller)
 }
 
 private enum ChatListFilterRevealedItemId: Equatable {
@@ -674,9 +682,11 @@ private func chatListFilterPresetControllerEntries(context: AccountContext, pres
         resolvedColor = context.peerNameColors.getChatFolderTag(tagColor, dark: presentationData.theme.overallDarkAppearance)
     }
     
-    entries.append(.tagColorHeader(name: state.name, color: resolvedColor, isPremium: isPremium))
-    entries.append(.tagColor(colors: context.peerNameColors, currentColor: tagColor, isPremium: isPremium))
-    entries.append(.tagColorFooter)
+    if isPremium {
+        entries.append(.tagColorHeader(name: state.name, color: resolvedColor, isPremium: isPremium))
+        entries.append(.tagColor(colors: context.peerNameColors, currentColor: tagColor, isPremium: isPremium))
+        entries.append(.tagColorFooter)
+    }
     
     var hasLinks = false
     if let inviteLinks, !inviteLinks.isEmpty {
@@ -778,7 +788,7 @@ private func internalChatListFilterAddChatsController(context: AccountContext, f
         }
     }
     
-    var pushImpl: ((ViewController) -> Void)?
+    var presentUnsupported: (() -> Void)?
     
     let controller = context.sharedContext.makeContactMultiselectionController(ContactMultiselectionControllerParams(context: context, mode: .chatSelection(ContactMultiselectionControllerMode.ChatSelection(
         title: presentationData.strings.ChatListFolder_IncludeChatsTitle,
@@ -787,31 +797,20 @@ private func internalChatListFilterAddChatsController(context: AccountContext, f
         additionalCategories: ContactMultiselectionControllerAdditionalCategories(categories: additionalCategories, selectedCategories: selectedCategories),
         chatListFilters: allFilters
     )), filters: [], alwaysEnabled: true, limit: isPremium ? premiumLimit : limit, reachedLimit: { count in
-        if count >= premiumLimit {
-            let limitController = PremiumLimitScreen(context: context, subject: .chatsPerFolder, count: min(premiumLimit, count), action: {
-                return true
-            })
-            pushImpl?(limitController)
-            return
-        } else if count >= limit && !isPremium {
-            var replaceImpl: ((ViewController) -> Void)?
-            let limitController = PremiumLimitScreen(context: context, subject: .chatsPerFolder, count: count, action: {
-                let introController = PremiumIntroScreen(context: context, source: .chatsPerFolder)
-                replaceImpl?(introController)
-                return true
-            })
-            replaceImpl = { [weak limitController] c in
-                limitController?.replace(with: c)
-            }
-            pushImpl?(limitController)
-            
+        if count >= premiumLimit || (count >= limit && !isPremium) {
+            presentUnsupported?()
             return
         }
     }))
     controller.navigationPresentation = .modal
     
-    pushImpl = { [weak controller] c in
-        controller?.push(c)
+    presentUnsupported = { [weak controller] in
+        guard let controller else {
+            return
+        }
+        presentUnsupportedAlert(context: context, present: { c in
+            controller.present(c, in: .window(.root))
+        })
     }
     
     let _ = (controller.result
@@ -1585,31 +1584,18 @@ func chatListFilterPresetController(context: AccountContext, currentPreset initi
                 stateWithPeers |> take(1),
                 updatedCurrentPreset |> take(1)
             ).start(next: { result, state, currentPreset in
-                let (accountPeer, limits, premiumLimits) = result
-                let isPremium = accountPeer?.isPremium ?? false
+                let (_, limits, premiumLimits) = result
+                let isPremium = false
                 
                 let (_, currentIncludePeers, _) = state
 
                 let limit = limits.maxFolderChatsCount
                 let premiumLimit = premiumLimits.maxFolderChatsCount
                 
-                if currentIncludePeers.count >= premiumLimit {
-                    let controller = PremiumLimitScreen(context: context, subject: .chatsPerFolder, count: Int32(currentIncludePeers.count), action: {
-                        return true
+                if currentIncludePeers.count >= premiumLimit || (currentIncludePeers.count >= limit && !isPremium) {
+                    presentUnsupportedAlert(context: context, present: { c in
+                        presentControllerImpl?(c, nil)
                     })
-                    pushControllerImpl?(controller)
-                    return
-                } else if currentIncludePeers.count >= limit && !isPremium {
-                    var replaceImpl: ((ViewController) -> Void)?
-                    let controller = PremiumLimitScreen(context: context, subject: .chatsPerFolder, count: Int32(currentIncludePeers.count), action: {
-                        let controller = PremiumIntroScreen(context: context, source: .chatsPerFolder)
-                        replaceImpl?(controller)
-                        return true
-                    })
-                    replaceImpl = { [weak controller] c in
-                        controller?.replace(with: c)
-                    }
-                    pushControllerImpl?(controller)
                     return
                 }
                 
@@ -1972,15 +1958,9 @@ func chatListFilterPresetController(context: AccountContext, currentPreset initi
             }
         },
         openTagColorPremium: {
-            var replaceImpl: ((ViewController) -> Void)?
-            let controller = context.sharedContext.makePremiumDemoController(context: context, subject: .folderTags, forceDark: false, action: {
-                let controller = context.sharedContext.makePremiumIntroController(context: context, source: .folderTags, forceDark: false, dismissed: nil)
-                replaceImpl?(controller)
-            }, dismissed: nil)
-            replaceImpl = { [weak controller] c in
-                controller?.replace(with: c)
-            }
-            pushControllerImpl?(controller)
+            presentUnsupportedAlert(context: context, present: { c in
+                presentControllerImpl?(c, nil)
+            })
         }
     )
         
@@ -2063,7 +2043,7 @@ func chatListFilterPresetController(context: AccountContext, currentPreset initi
     |> map { presentationData, stateWithPeers, peerView, premiumLimits, sharedLinks, currentPreset -> (ItemListControllerState, (ItemListNodeState, Any)) in
         let (state, includePeers, excludePeers) = stateWithPeers
         
-        let isPremium = peerView.peers[peerView.peerId]?.isPremium ?? false
+        let isPremium = false
         
         let leftNavigationButton = ItemListNavigationButton(content: .text(presentationData.strings.Common_Cancel), style: .regular, enabled: true, action: {
             if let attemptNavigationImpl {
@@ -2316,37 +2296,25 @@ func openCreateChatListFolderLink(context: AccountContext, folderId: Int32, chec
                     switch error {
                     case .generic:
                         text = presentationData.strings.ChatListFilter_CreateLinkUnknownError
-                    case let .sharedFolderLimitExceeded(limit, _):
-                        let limitController = context.sharedContext.makePremiumLimitController(context: context, subject: .membershipInSharedFolders, count: limit, forceDark: false, cancel: {}, action: {
-                            pushPremiumController(PremiumIntroScreen(context: context, source: .membershipInSharedFolders))
-                            return true
+                    case .sharedFolderLimitExceeded(_, _):
+                        presentUnsupportedAlert(context: context, present: { c in
+                            presentController(c)
                         })
-                        pushController(limitController)
-                        
                         return
-                    case let .limitExceeded(limit, _):
-                        let limitController = context.sharedContext.makePremiumLimitController(context: context, subject: .linksPerSharedFolder, count: limit, forceDark: false, cancel: {}, action: {
-                            pushPremiumController(PremiumIntroScreen(context: context, source: .linksPerSharedFolder))
-                            return true
+                    case .limitExceeded(_, _):
+                        presentUnsupportedAlert(context: context, present: { c in
+                            presentController(c)
                         })
-                        pushController(limitController)
-                        
                         return
-                    case let .tooManyChannels(limit, _):
-                        let limitController = context.sharedContext.makePremiumLimitController(context: context, subject: .linksPerSharedFolder, count: limit, forceDark: false, cancel: {}, action: {
-                            pushPremiumController(PremiumIntroScreen(context: context, source: .groupsAndChannels))
-                            return true
+                    case .tooManyChannels(_, _):
+                        presentUnsupportedAlert(context: context, present: { c in
+                            presentController(c)
                         })
-                        pushController(limitController)
-                        
                         return
-                    case let .tooManyChannelsInAccount(limit, _):
-                        let limitController = context.sharedContext.makePremiumLimitController(context: context, subject: .channels, count: limit, forceDark: false, cancel: {}, action: {
-                            pushPremiumController(PremiumIntroScreen(context: context, source: .groupsAndChannels))
-                            return true
+                    case .tooManyChannelsInAccount(_, _):
+                        presentUnsupportedAlert(context: context, present: { c in
+                            presentController(c)
                         })
-                        pushController(limitController)
-                        
                         return
                     case .someUserTooManyChannels:
                         text = presentationData.strings.ChatListFilter_CreateLinkErrorSomeoneHasChannelLimit

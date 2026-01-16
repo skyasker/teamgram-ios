@@ -4,12 +4,13 @@ import Display
 import SwiftSignalKit
 import TelegramCore
 import TelegramPresentationData
+import PresentationDataUtils
 import TelegramUIPreferences
 import ItemListUI
 import AccountContext
 import ItemListPeerActionItem
 import ChatListFilterSettingsHeaderItem
-import PremiumUI
+import AlertUI
 import UndoUI
 import ChatFolderLinkPreviewScreen
 
@@ -66,6 +67,14 @@ private func stringForUserCount(_ peers: [EnginePeer.Id: SelectivePrivacyPeer], 
         }
         return strings.UserCount(Int32(result))
     }
+}
+
+private func presentUnsupportedAlert(context: AccountContext, present: (ViewController) -> Void) {
+    let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+    let controller = textAlertController(context: context, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [
+        TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
+    ])
+    present(controller)
 }
 
 private enum ChatListFilterPresetListEntryStableId: Hashable {
@@ -306,8 +315,10 @@ private func chatListFilterPresetListControllerEntries(presentationData: Present
         }
     }
     
-    entries.append(.displayTags(effectiveDisplayTags))
-    entries.append(.displayTagsFooter)
+    if isPremium {
+        entries.append(.displayTags(effectiveDisplayTags))
+        entries.append(.displayTagsFooter)
+    }
     
     return entries
 }
@@ -353,8 +364,8 @@ public func chatListFilterPresetListController(context: AccountContext, mode: Ch
             ),
             filtersWithCounts.get() |> take(1)
         ).start(next: { result, filters in
-            let (accountPeer, limits, premiumLimits) = result
-            let isPremium = accountPeer?.isPremium ?? false
+            let (_, limits, premiumLimits) = result
+            let isPremium = false
             
             let filters = filters.filter { filter in
                 if case .allChats = filter.0 {
@@ -365,23 +376,10 @@ public func chatListFilterPresetListController(context: AccountContext, mode: Ch
             
             let limit = limits.maxFoldersCount
             let premiumLimit = premiumLimits.maxFoldersCount
-            if filters.count >= premiumLimit {
-                let controller = PremiumLimitScreen(context: context, subject: .folders, count: Int32(filters.count), action: {
-                    return true
+            if filters.count >= premiumLimit || (filters.count >= limit && !isPremium) {
+                presentUnsupportedAlert(context: context, present: { c in
+                    presentControllerImpl?(c)
                 })
-                pushControllerImpl?(controller)
-                return
-            } else if filters.count >= limit && !isPremium {
-                var replaceImpl: ((ViewController) -> Void)?
-                let controller = PremiumLimitScreen(context: context, subject: .folders, count: Int32(filters.count), action: {
-                    let controller = PremiumIntroScreen(context: context, source: .folders)
-                    replaceImpl?(controller)
-                    return true
-                })
-                replaceImpl = { [weak controller] c in
-                    controller?.replace(with: c)
-                }
-                pushControllerImpl?(controller)
                 return
             }
             let _ = (context.engine.peers.updateChatListFiltersInteractively { filters in
@@ -405,8 +403,8 @@ public func chatListFilterPresetListController(context: AccountContext, mode: Ch
             ),
             filtersWithCounts.get() |> take(1)
         ).start(next: { result, filters in
-            let (accountPeer, limits, premiumLimits) = result
-            let isPremium = accountPeer?.isPremium ?? false
+            let (_, limits, premiumLimits) = result
+            let isPremium = false
             
             let filters = filters.filter { filter in
                 if case .allChats = filter.0 {
@@ -417,23 +415,10 @@ public func chatListFilterPresetListController(context: AccountContext, mode: Ch
             
             let limit = limits.maxFoldersCount
             let premiumLimit = premiumLimits.maxFoldersCount
-            if filters.count >= premiumLimit {
-                let controller = PremiumLimitScreen(context: context, subject: .folders, count: Int32(filters.count), action: {
-                    return true
+            if filters.count >= premiumLimit || (filters.count >= limit && !isPremium) {
+                presentUnsupportedAlert(context: context, present: { c in
+                    presentControllerImpl?(c)
                 })
-                pushControllerImpl?(controller)
-                return
-            } else if filters.count >= limit && !isPremium {
-                var replaceImpl: ((ViewController) -> Void)?
-                let controller = PremiumLimitScreen(context: context, subject: .folders, count: Int32(filters.count), action: {
-                    let controller = PremiumIntroScreen(context: context, source: .folders)
-                    replaceImpl?(controller)
-                    return true
-                })
-                replaceImpl = { [weak controller] c in
-                    controller?.replace(with: c)
-                }
-                pushControllerImpl?(controller)
                 return
             }
             pushControllerImpl?(chatListFilterPresetController(context: context, currentPreset: nil, updated: { _ in }))
@@ -558,15 +543,9 @@ public func chatListFilterPresetListController(context: AccountContext, mode: Ch
     }, updateDisplayTags: { value in
         context.engine.peers.updateChatListFiltersDisplayTags(isEnabled: value)
     }, updateDisplayTagsLocked: {
-        var replaceImpl: ((ViewController) -> Void)?
-        let controller = context.sharedContext.makePremiumDemoController(context: context, subject: .folderTags, forceDark: false, action: {
-            let controller = context.sharedContext.makePremiumIntroController(context: context, source: .folderTags, forceDark: false, dismissed: nil)
-            replaceImpl?(controller)
-        }, dismissed: nil)
-        replaceImpl = { [weak controller] c in
-            controller?.replace(with: c)
-        }
-        pushControllerImpl?(controller)
+        presentUnsupportedAlert(context: context, present: { c in
+            presentControllerImpl?(c)
+        })
     })
         
     let featuredFilters = context.account.postbox.preferencesView(keys: [PreferencesKeys.chatListFiltersFeaturedState])
@@ -602,7 +581,7 @@ public func chatListFilterPresetListController(context: AccountContext, mode: Ch
         )
     )
     |> map { presentationData, state, filtersWithCountsValue, preferences, updatedFilterOrderValue, suggestedFilters, peer, allLimits, displayTags -> (ItemListControllerState, (ItemListNodeState, Any)) in
-        let isPremium = peer?.isPremium ?? false
+        let isPremium = false
         let limits = allLimits.0
         let premiumLimits = allLimits.1
         
@@ -780,14 +759,16 @@ public func chatListFilterPresetListController(context: AccountContext, mode: Ch
             context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
         )
         |> deliverOnMainQueue).start(next: { order, peer in
-            let isPremium = peer?.isPremium ?? false
+            let isPremium = false
             if !isPremium, let order = order, order.first != 0 {
                 updatedFilterOrder.set(.single(previousOrder))
 
                 let presentationData = context.sharedContext.currentPresentationData.with { $0 }
                 presentControllerImpl?(UndoOverlayController(presentationData: presentationData, content: .universal(animation: "anim_reorder", scale: 0.05, colors: [:], title: nil, text: presentationData.strings.ChatListFolderSettings_SubscribeToMoveAll, customUndoText: presentationData.strings.ChatListFolderSettings_SubscribeToMoveAllAction, timeout: nil), elevatedLayout: false, animateInAsReplacement: false, action: { action in
                     if case .undo = action {
-                        pushControllerImpl?(PremiumIntroScreen(context: context, source: .folders))
+                        presentUnsupportedAlert(context: context, present: { c in
+                            presentControllerImpl?(c)
+                        })
                     }
                     return false })
                 )

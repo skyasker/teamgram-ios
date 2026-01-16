@@ -171,6 +171,9 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
     guard var parsedUrl = parsedUrlValue else {
         return
     }
+    let showUnsupported: () -> Void = {
+        context.sharedContext.presentGlobalController(textAlertController(context: context, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
+    }
     
     if let host = parsedUrl.host?.lowercased() {
         if host == "itunes.apple.com" {
@@ -209,21 +212,15 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             if let navigationController = navigationController {
                                 context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: .peer(peer), subject: subject, updateTextInputState: !peer.id.isGroupOrChannel ? textInputState : nil, peekData: peekData))
                             }
-                        case let .withBotStartPayload(payload):
+                        case .withBotStartPayload:
                             context.sharedContext.applicationBindings.dismissNativeController()
-                            if let navigationController = navigationController {
-                                context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: .peer(peer), botStart: payload))
-                            }
-                        case let .withAttachBot(attachBotStart):
+                            showUnsupported()
+                        case .withAttachBot:
                             context.sharedContext.applicationBindings.dismissNativeController()
-                            if let navigationController = navigationController {
-                                context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: .peer(peer), attachBotStart: attachBotStart))
-                            }
-                        case let .withBotApp(botAppStart):
+                            showUnsupported()
+                        case .withBotApp:
                             context.sharedContext.applicationBindings.dismissNativeController()
-                            if let navigationController = navigationController {
-                                context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: .peer(peer), botAppStart: botAppStart))
-                            }
+                            showUnsupported()
                         default:
                             break
                     }
@@ -331,21 +328,8 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                         }
                     }
                 } else if parsedUrl.host == "invoice" {
-                    if let components = URLComponents(string: "/?" + query) {
-                        var slug: String?
-                        if let queryItems = components.queryItems {
-                            for queryItem in queryItems {
-                                if let value = queryItem.value {
-                                    if queryItem.name == "slug" {
-                                        slug = value
-                                    }
-                                }
-                            }
-                        }
-                        if let slug = slug {
-                            convertedUrl = "https://teamgram.me/invoice/\(slug)"
-                        }
-                    }
+                    showUnsupported()
+                    return
                 } else if parsedUrl.host == "setlanguage" {
                     if let components = URLComponents(string: "/?" + query) {
                         var lang: String?

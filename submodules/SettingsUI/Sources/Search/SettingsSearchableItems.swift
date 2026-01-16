@@ -17,9 +17,7 @@ import AccountUtils
 import InstantPageCache
 import NotificationPeerExceptionController
 import QrCodeUI
-import PremiumUI
 import StorageUsageScreen
-import PeerInfoStoryGridScreen
 import WallpaperGridScreen
 
 enum SettingsSearchableItemIcon {
@@ -270,98 +268,12 @@ private func devicesSearchableItems(context: AccountContext, activeSessionsConte
     return result
 }
 
-private func premiumSearchableItems(context: AccountContext) -> [SettingsSearchableItem] {
-    let icon: SettingsSearchableItemIcon = .premium
-    let strings = context.sharedContext.currentPresentationData.with { $0 }.strings
-    
-    var result: [SettingsSearchableItem] = []
-        
-    result.append(SettingsSearchableItem(id: .premium(0), title: strings.Settings_Premium, alternate: synonyms(strings.SettingsSearch_Synonyms_Premium), icon: icon, breadcrumbs: [], present: { context, _, present in
-        present(.push, PremiumIntroScreen(context: context, source: .settings, modal: false))
-    }))
-    
-    let presentDemo: (PremiumDemoScreen.Subject, (SettingsSearchableItemPresentation, ViewController?) -> Void) -> Void = { subject, present in
-        var replaceImpl: ((ViewController) -> Void)?
-        let controller = PremiumDemoScreen(context: context, subject: subject, action: {
-            let controller = PremiumIntroScreen(context: context, source: .settings, modal: false)
-            replaceImpl?(controller)
-        })
-        replaceImpl = { [weak controller] c in
-            controller?.replace(with: c)
-        }
-        present(.push, controller)
-    }
-    
-    result.append(SettingsSearchableItem(id: .premium(1), title: strings.Premium_DoubledLimits, alternate: synonyms(strings.SettingsSearch_Synonyms_Premium_DoubledLimits), icon: icon, breadcrumbs: [strings.Settings_Premium], present: { _, _, present in
-        presentDemo(.doubleLimits, present)
-    }))
-    
-    result.append(SettingsSearchableItem(id: .premium(2), title: strings.Premium_UploadSize, alternate: synonyms(strings.SettingsSearch_Synonyms_Premium_UploadSize), icon: icon, breadcrumbs: [strings.Settings_Premium], present: { context, _, present in
-        presentDemo(.moreUpload, present)
-    }))
-    
-    result.append(SettingsSearchableItem(id: .premium(3), title: strings.Premium_FasterSpeed, alternate: synonyms(strings.SettingsSearch_Synonyms_Premium_FasterSpeed), icon: icon, breadcrumbs: [strings.Settings_Premium], present: { context, _, present in
-        presentDemo(.fasterDownload, present)
-    }))
-    
-    result.append(SettingsSearchableItem(id: .premium(4), title: strings.Premium_VoiceToText, alternate: synonyms(strings.SettingsSearch_Synonyms_Premium_VoiceToText), icon: icon, breadcrumbs: [strings.Settings_Premium], present: { context, _, present in
-        presentDemo(.voiceToText, present)
-    }))
-    
-    result.append(SettingsSearchableItem(id: .premium(5), title: strings.Premium_NoAds, alternate: synonyms(strings.SettingsSearch_Synonyms_Premium_NoAds), icon: icon, breadcrumbs: [strings.Settings_Premium], present: { context, _, present in
-        presentDemo(.noAds, present)
-    }))
-    
-    result.append(SettingsSearchableItem(id: .premium(6), title: strings.Premium_EmojiStatus, alternate: synonyms(strings.SettingsSearch_Synonyms_Premium_EmojiStatus), icon: icon, breadcrumbs: [strings.Settings_Premium], present: { context, _, present in
-        presentDemo(.emojiStatus, present)
-    }))
-    
-    result.append(SettingsSearchableItem(id: .premium(7), title: strings.Premium_Reactions, alternate: synonyms(strings.SettingsSearch_Synonyms_Premium_Reactions), icon: icon, breadcrumbs: [strings.Settings_Premium], present: { context, _, present in
-        presentDemo(.uniqueReactions, present)
-    }))
-    
-    result.append(SettingsSearchableItem(id: .premium(8), title: strings.Premium_Stickers, alternate: synonyms(strings.SettingsSearch_Synonyms_Premium_Stickers), icon: icon, breadcrumbs: [strings.Settings_Premium], present: { context, _, present in
-        presentDemo(.premiumStickers, present)
-    }))
-    
-    result.append(SettingsSearchableItem(id: .premium(9), title: strings.Premium_AnimatedEmoji, alternate: synonyms(strings.SettingsSearch_Synonyms_Premium_AnimatedEmoji), icon: icon, breadcrumbs: [strings.Settings_Premium], present: { context, _, present in
-        presentDemo(.animatedEmoji, present)
-    }))
-    
-    result.append(SettingsSearchableItem(id: .premium(10), title: strings.Premium_ChatManagement, alternate: synonyms(strings.SettingsSearch_Synonyms_Premium_ChatManagement), icon: icon, breadcrumbs: [strings.Settings_Premium], present: { context, _, present in
-        presentDemo(.advancedChatManagement, present)
-    }))
-    
-    result.append(SettingsSearchableItem(id: .premium(11), title: strings.Premium_Badge, alternate: synonyms(strings.SettingsSearch_Synonyms_Premium_Badge), icon: icon, breadcrumbs: [strings.Settings_Premium], present: { context, _, present in
-        presentDemo(.profileBadge, present)
-    }))
-    
-    result.append(SettingsSearchableItem(id: .premium(12), title: strings.Premium_Avatar, alternate: synonyms(strings.SettingsSearch_Synonyms_Premium_Avatar), icon: icon, breadcrumbs: [strings.Settings_Premium], present: { context, _, present in
-        presentDemo(.animatedUserpics, present)
-    }))
-    
-    result.append(SettingsSearchableItem(id: .premium(13), title: strings.Premium_AppIcon, alternate: synonyms(strings.SettingsSearch_Synonyms_Premium_AppIcon), icon: icon, breadcrumbs: [strings.Settings_Premium], present: { context, _, present in
-        presentDemo(.appIcons, present)
-    }))
-    
-    return result
+private func premiumSearchableItems(context _: AccountContext) -> [SettingsSearchableItem] {
+    return []
 }
 
-private func storiesSearchableItems(context: AccountContext) -> [SettingsSearchableItem] {
-    let icon: SettingsSearchableItemIcon = .stories
-    let strings = context.sharedContext.currentPresentationData.with { $0 }.strings
-    
-    var result: [SettingsSearchableItem] = []
-        
-    result.append(SettingsSearchableItem(id: .stories(0), title: strings.Settings_MyStories, alternate: synonyms(strings.SettingsSearch_Synonyms_Premium), icon: icon, breadcrumbs: [], present: { context, _, present in
-        present(.push, PeerInfoStoryGridScreen(context: context, peerId: context.account.peerId, scope: .saved))
-    }))
-    
-    result.append(SettingsSearchableItem(id: .stories(1), title: strings.Settings_StoriesArchive, alternate: synonyms(strings.SettingsSearch_Synonyms_Premium), icon: icon, breadcrumbs: [], present: { context, _, present in
-        present(.push, PeerInfoStoryGridScreen(context: context, peerId: context.account.peerId, scope: .archive))
-    }))
-   
-    return result
+private func storiesSearchableItems(context _: AccountContext) -> [SettingsSearchableItem] {
+    return []
 }
 
 /*

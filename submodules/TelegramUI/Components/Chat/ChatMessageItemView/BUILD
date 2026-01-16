@@ -19,6 +19,7 @@ swift_library(
         "//submodules/ContextUI",
         "//submodules/ChatListUI",
         "//submodules/TelegramPresentationData",
+        "//submodules/PresentationDataUtils",
         "//submodules/SSignalKit/SwiftSignalKit",
         "//submodules/TelegramUI/Components/ChatControllerInteraction",
         "//submodules/TelegramUI/Components/Chat/ChatMessageItemCommon",

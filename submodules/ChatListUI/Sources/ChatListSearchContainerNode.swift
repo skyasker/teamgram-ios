@@ -33,9 +33,8 @@ import Postbox
 import TelegramAnimatedStickerNode
 import AnimationCache
 import MultiAnimationRenderer
-import PremiumUI
 import AvatarNode
-import StoryContainerScreen
+import AlertUI
 
 private enum ChatListTokenId: Int32 {
     case archive
@@ -278,20 +277,14 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
             } else {
                 return nil
             }
-        }, openStories: { [weak self] peerId, sourceNode in
+        }, openStories: { [weak self] _, _ in
             guard let self else {
                 return
             }
-            guard let parentController = parentController() else {
-                return
-            }
-            StoryContainerScreen.openPeerStories(
-                context: context,
-                peerId: peerId,
-                parentController: parentController,
-                avatarNode: sourceNode as? AvatarNode,
-                sharedProgressDisposable: self.sharedOpenStoryDisposable
-            )
+            let controller = textAlertController(context: context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+            ])
+            self.present?(controller, nil)
         }, switchToFilter: { [weak self] filter in
             guard let self else {
                 return
@@ -1045,18 +1038,11 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
                                 f(.default)
                                 return
                             }
-                            
-                            let context = strongSelf.context
-                            var replaceImpl: ((ViewController) -> Void)?
-                            let controller = PremiumDemoScreen(context: context, subject: .fasterDownload, action: {
-                                let controller = PremiumIntroScreen(context: context, source: .fasterDownload)
-                                replaceImpl?(controller)
-                            })
-                            replaceImpl = { [weak controller] c in
-                                controller?.replace(with: c)
-                            }
-                            strongSelf.navigationController?.pushViewController(controller, animated: false, completion: {})
-                                                                                    
+
+                            let controller = textAlertController(context: strongSelf.context, title: nil, text: strongSelf.presentationData.strings.Theme_Unsupported, actions: [
+                                TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})
+                            ])
+                            strongSelf.present?(controller, nil)
                             f(.default)
                         })))
                         items.append(.separator)

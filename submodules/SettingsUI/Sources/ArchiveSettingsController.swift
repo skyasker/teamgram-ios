@@ -148,9 +148,6 @@ public func archiveSettingsController(context: AccountContext) -> ViewController
     
     updateDisposable.set(context.engine.privacy.requestAccountPrivacySettings().start())
     
-    var presentUndoImpl: ((UndoOverlayContent) -> Void)?
-    var presentPremiumImpl: (() -> Void)?
-    
     let arguments = ArchiveSettingsControllerArguments(
         updateUnmuted: { value in
             let _ = context.engine.privacy.updateAccountKeepArchivedUnmuted(value: value).start()
@@ -161,11 +158,6 @@ public func archiveSettingsController(context: AccountContext) -> ViewController
         updateUnknown: { value in
             if let value {
                 let _ = context.engine.privacy.updateAccountAutoArchiveChats(value: value).start()
-            } else {
-                let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                presentUndoImpl?(.premiumPaywall(title: nil, text: presentationData.strings.ArchiveSettings_TooltipPremiumRequired, customUndoText: nil, timeout: nil, linkAction: { _ in
-                    presentPremiumImpl?()
-                }))
             }
         }
     )
@@ -194,23 +186,5 @@ public func archiveSettingsController(context: AccountContext) -> ViewController
     
     let controller = ItemListController(context: context, state: signal)
     controller.navigationPresentation = .modal
-    
-    presentUndoImpl = { [weak controller] content in
-        guard let controller else {
-            return
-        }
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-        controller.present(UndoOverlayController(presentationData: presentationData, content: content, elevatedLayout: false, action: { _ in
-            return false
-        }), in: .current)
-    }
-    presentPremiumImpl = { [weak controller] in
-        guard let controller else {
-            return
-        }
-        let premiumController = context.sharedContext.makePremiumIntroController(context: context, source: .settings, forceDark: false, dismissed: nil)
-        controller.push(premiumController)
-    }
-    
     return controller
 }

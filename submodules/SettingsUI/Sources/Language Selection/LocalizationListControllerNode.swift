@@ -16,7 +16,6 @@ import SearchUI
 import UndoUI
 import TelegramUIPreferences
 import TranslateUI
-import PremiumUI
 
 private enum LanguageListSection: ItemListSectionId {
     case translate
@@ -589,15 +588,6 @@ final class LocalizationListControllerNode: ViewControllerTracingNode {
                     strongSelf.push(translationSettingsController(context: strongSelf.context))
                 }
             }, selectLocalization: { [weak self] info in self?.selectLocalization(info) }, setItemWithRevealedOptions: setItemWithRevealedOptions, removeItem: removeItem, showPremiumInfo: {
-                var replaceImpl: ((ViewController) -> Void)?
-                let controller = PremiumDemoScreen(context: context, subject: .translation, action: {
-                    let controller = PremiumIntroScreen(context: context, source: .translation)
-                    replaceImpl?(controller)
-                })
-                replaceImpl = { [weak controller] c in
-                    controller?.replace(with: c)
-                }
-                strongSelf.push(controller)
             }, firstTime: previousEntriesAndPresentationData == nil, isLoading: entries.isEmpty, forceUpdate: previousEntriesAndPresentationData?.1 !== presentationData.theme || previousEntriesAndPresentationData?.2 !== presentationData.strings, animated: (previousEntriesAndPresentationData?.0.count ?? 0) != entries.count, crossfade: (previousState == nil || previousState!.availableOfficialLocalizations.isEmpty) != localizationListState.availableOfficialLocalizations.isEmpty)
             strongSelf.enqueueTransition(transition)
         })

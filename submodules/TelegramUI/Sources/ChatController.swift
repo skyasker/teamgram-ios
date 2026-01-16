@@ -73,7 +73,6 @@ import Pasteboard
 import ChatSendMessageActionUI
 import ChatTextLinkEditUI
 import WebUI
-import PremiumUI
 import ImageTransparency
 import StickerPackPreviewUI
 import TextNodeWithEntities
@@ -96,7 +95,6 @@ import StorageUsageScreen
 import AvatarEditorScreen
 import ChatScheduleTimeController
 import ICloudResources
-import StoryContainerScreen
 import MoreHeaderButton
 import VolumeButtons
 import ChatAvatarNavigationNode
@@ -1032,10 +1030,14 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         }
                     }
                     disposable.set((signal
-                    |> deliverOnMainQueue).startStrict(next: { [weak self] info in
-                        if let self, let info {
-                            self.displayGiveawayStatusInfo(messageId: message.id, giveawayInfo: info)
+                    |> deliverOnMainQueue).startStrict(next: { [weak self] _ in
+                        guard let self else {
+                            return
                         }
+                        let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                            TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+                        ])
+                        self.present(controller, in: .window(.root))
                     }))
                     
                     return true
@@ -1054,78 +1056,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         case let .photoUpdated(image):
                             openMessageByAction = image != nil
                         case .groupPhoneCall, .inviteToGroupPhoneCall:
-                            if let activeCall = self.presentationInterfaceState.activeGroupCallInfo?.activeCall {
-                                self.joinGroupCall(peerId: message.id.peerId, invite: nil, activeCall: EngineGroupCallDescription(id: activeCall.id, accessHash: activeCall.accessHash, title: activeCall.title, scheduleTimestamp: activeCall.scheduleTimestamp, subscribedToScheduled: activeCall.subscribedToScheduled, isStream: activeCall.isStream))
-                            } else {
-                                var canManageGroupCalls = false
-                                if let channel = self.presentationInterfaceState.renderedPeer?.chatMainPeer as? TelegramChannel {
-                                    if channel.flags.contains(.isCreator) || channel.hasPermission(.manageCalls) {
-                                        canManageGroupCalls = true
-                                    }
-                                } else if let group = self.presentationInterfaceState.renderedPeer?.chatMainPeer as? TelegramGroup {
-                                    if case .creator = group.role {
-                                        canManageGroupCalls = true
-                                    } else if case let .admin(rights, _) = group.role {
-                                        if rights.rights.contains(.canManageCalls) {
-                                            canManageGroupCalls = true
-                                        }
-                                    }
-                                }
-                                
-                                if canManageGroupCalls {
-                                    let text: String
-                                    if let channel = self.presentationInterfaceState.renderedPeer?.chatMainPeer as? TelegramChannel, case .broadcast = channel.info {
-                                        text = self.presentationData.strings.LiveStream_CreateNewVoiceChatText
-                                    } else {
-                                        text = self.presentationData.strings.VoiceChat_CreateNewVoiceChatText
-                                    }
-                                    self.present(textAlertController(context: self.context, updatedPresentationData: self.updatedPresentationData, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: self.presentationData.strings.VoiceChat_CreateNewVoiceChatStartNow, action: { [weak self] in
-                                        if let self {
-                                            var dismissStatus: (() -> Void)?
-                                            let statusController = OverlayStatusController(theme: self.presentationData.theme, type: .loading(cancelled: {
-                                                dismissStatus?()
-                                            }))
-                                            dismissStatus = { [weak self, weak statusController] in
-                                                self?.createVoiceChatDisposable.set(nil)
-                                                statusController?.dismiss()
-                                            }
-                                            self.present(statusController, in: .window(.root))
-                                            self.createVoiceChatDisposable.set((self.context.engine.calls.createGroupCall(peerId: message.id.peerId, title: nil, scheduleDate: nil, isExternalStream: false)
-                                            |> deliverOnMainQueue).startStrict(next: { [weak self] info in
-                                                guard let self else {
-                                                    return
-                                                }
-                                                self.joinGroupCall(peerId: message.id.peerId, invite: nil, activeCall: EngineGroupCallDescription(id: info.id, accessHash: info.accessHash, title: info.title, scheduleTimestamp: info.scheduleTimestamp, subscribedToScheduled: info.subscribedToScheduled, isStream: info.isStream))
-                                            }, error: { [weak self] error in
-                                                dismissStatus?()
-                                                
-                                                guard let self else {
-                                                    return
-                                                }
-                                            
-                                                let text: String
-                                                switch error {
-                                                case .generic, .scheduledTooLate:
-                                                    text = self.presentationData.strings.Login_UnknownError
-                                                case .anonymousNotAllowed:
-                                                    if let channel = message.peers[message.id.peerId] as? TelegramChannel, case .broadcast = channel.info {
-                                                        text = self.presentationData.strings.LiveStream_AnonymousDisabledAlertText
-                                                    } else {
-                                                        text = self.presentationData.strings.VoiceChat_AnonymousDisabledAlertText
-                                                    }
-                                                }
-                                                self.present(textAlertController(context: self.context, updatedPresentationData: self.updatedPresentationData, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})]), in: .window(.root))
-                                            }, completed: {
-                                                dismissStatus?()
-                                            }))
-                                        }
-                                    }), TextAlertAction(type: .genericAction, title: self.presentationData.strings.VoiceChat_CreateNewVoiceChatSchedule, action: { [weak self] in
-                                        if let self {
-                                            self.context.scheduleGroupCall(peerId: message.id.peerId, parentController: self)
-                                        }
-                                    }), TextAlertAction(type: .genericAction, title: self.presentationData.strings.Common_Cancel, action: {})], actionLayout: .vertical), in: .window(.root))
-                                }
-                            }
+                            let controller = textAlertController(context: self.context, updatedPresentationData: self.updatedPresentationData, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+                            ])
+                            self.present(controller, in: .window(.root))
                             return true
                         case .messageAutoremoveTimeoutUpdated:
                             var canSetupAutoremoveTimeout = false
@@ -1149,18 +1083,11 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                             if canSetupAutoremoveTimeout {
                                 self.presentAutoremoveSetup()
                             }
-                        case let .paymentSent(currency, _, _, _, _):
-                            if currency == "XTR" {
-                                let _ = (context.engine.payments.requestBotPaymentReceipt(messageId: message.id)
-                                |> deliverOnMainQueue).start(next: { [weak self] receipt in
-                                    guard let self else {
-                                        return
-                                    }
-                                    self.push(self.context.sharedContext.makeStarsReceiptScreen(context: self.context, receipt: receipt))
-                                })
-                            } else {
-                                self.present(BotReceiptController(context: self.context, messageId: message.id), in: .window(.root), with: ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
-                            }
+                        case .paymentSent:
+                            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+                            ])
+                            self.present(controller, in: .window(.root))
                             return true
                         case .setChatTheme:
                             self.presentThemeSelection()
@@ -1220,34 +1147,11 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                             }
                             self.push(wallpaperPreviewController)
                             return true
-                        case let .giftPremium(_, _, duration, _, _, _, _):
-                            self.chatDisplayNode.dismissInput()
-                            let fromPeerId: PeerId = message.author?.id == self.context.account.peerId ? self.context.account.peerId : message.id.peerId
-                            let toPeerId: PeerId = message.author?.id == self.context.account.peerId ? message.id.peerId : self.context.account.peerId
-                            let controller = PremiumIntroScreen(context: self.context, source: .gift(from: fromPeerId, to: toPeerId, duration: duration, giftCode: nil))
-                            self.push(controller)
-                            return true
-                        case .starGift, .starGiftUnique:
-                            let controller = self.context.sharedContext.makeGiftViewScreen(context: self.context, message: EngineMessage(message), shareStory: { [weak self] uniqueGift in
-                                Queue.mainQueue().after(0.15) {
-                                    if let self {
-                                        let controller = self.context.sharedContext.makeStorySharingScreen(context: self.context, subject: .gift(uniqueGift), parentController: self)
-                                        self.push(controller)
-                                    }
-                                }
-                            })
-                            self.push(controller)
-                            return true
-                        case .giftStars:
-                            let controller = self.context.sharedContext.makeStarsGiftScreen(context: self.context, message: EngineMessage(message))
-                            self.push(controller)
-                            return true
-                        case let .giftCode(slug, _, _, _, _, _, _, _, _, _, _):
-                            self.openResolved(result: .premiumGiftCode(slug: slug), sourceMessageId: message.id, progress: params.progress)
-                            return true
-                        case .prizeStars:
-                            let controller = self.context.sharedContext.makeStarsGiftScreen(context: self.context, message: EngineMessage(message))
-                            self.push(controller)
+                        case .giftPremium, .starGift, .starGiftUnique, .giftStars, .giftCode, .prizeStars:
+                            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+                            ])
+                            self.present(controller, in: .window(.root))
                             return true
                         case let .suggestedProfilePhoto(image):
                             self.chatDisplayNode.dismissInput()
@@ -1689,150 +1593,11 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     }
                     
                     if case .stars = chosenReaction {
-                        if strongSelf.selectPollOptionFeedback == nil {
-                            strongSelf.selectPollOptionFeedback = HapticFeedback()
-                        }
-                        strongSelf.selectPollOptionFeedback?.tap()
-                        
-                        itemNode.awaitingAppliedReaction = (chosenReaction, { [weak itemNode] in
-                            guard let strongSelf = self else {
-                                return
-                            }
-                            if let itemNode = itemNode, let item = itemNode.item, let availableReactions = item.associatedData.availableReactions, let targetView = itemNode.targetReactionView(value: chosenReaction) {
-                                var reactionItem: ReactionItem?
-                                
-                                switch chosenReaction {
-                                case .builtin, .stars:
-                                    for reaction in availableReactions.reactions {
-                                        guard let centerAnimation = reaction.centerAnimation else {
-                                            continue
-                                        }
-                                        guard let aroundAnimation = reaction.aroundAnimation else {
-                                            continue
-                                        }
-                                        if reaction.value == chosenReaction {
-                                            reactionItem = ReactionItem(
-                                                reaction: ReactionItem.Reaction(rawValue: reaction.value),
-                                                appearAnimation: reaction.appearAnimation,
-                                                stillAnimation: reaction.selectAnimation,
-                                                listAnimation: centerAnimation,
-                                                largeListAnimation: reaction.activateAnimation,
-                                                applicationAnimation: aroundAnimation,
-                                                largeApplicationAnimation: reaction.effectAnimation,
-                                                isCustom: false
-                                            )
-                                            break
-                                        }
-                                    }
-                                case let .custom(fileId):
-                                    if let itemFile = item.message.associatedMedia[MediaId(namespace: Namespaces.Media.CloudFile, id: fileId)] as? TelegramMediaFile {
-                                        let itemFile = TelegramMediaFile.Accessor(itemFile)
-                                        reactionItem = ReactionItem(
-                                            reaction: ReactionItem.Reaction(rawValue: chosenReaction),
-                                            appearAnimation: itemFile,
-                                            stillAnimation: itemFile,
-                                            listAnimation: itemFile,
-                                            largeListAnimation: itemFile,
-                                            applicationAnimation: nil,
-                                            largeApplicationAnimation: nil,
-                                            isCustom: true
-                                        )
-                                    }
-                                }
-                                
-                                if let reactionItem = reactionItem {
-                                    let standaloneReactionAnimation = StandaloneReactionAnimation(genericReactionEffect: strongSelf.chatDisplayNode.historyNode.takeGenericReactionEffect())
-                                    
-                                    strongSelf.chatDisplayNode.messageTransitionNode.addMessageStandaloneReactionAnimation(messageId: item.message.id, standaloneReactionAnimation: standaloneReactionAnimation)
-                                    
-                                    strongSelf.chatDisplayNode.addSubnode(standaloneReactionAnimation)
-                                    standaloneReactionAnimation.frame = strongSelf.chatDisplayNode.bounds
-                                    standaloneReactionAnimation.animateReactionSelection(
-                                        context: strongSelf.context,
-                                        theme: strongSelf.presentationData.theme,
-                                        animationCache: strongSelf.controllerInteraction!.presentationContext.animationCache,
-                                        reaction: reactionItem,
-                                        avatarPeers: [],
-                                        playHaptic: false,
-                                        isLarge: false,
-                                        targetView: targetView,
-                                        addStandaloneReactionAnimation: { standaloneReactionAnimation in
-                                            guard let strongSelf = self else {
-                                                return
-                                            }
-                                            strongSelf.chatDisplayNode.messageTransitionNode.addMessageStandaloneReactionAnimation(messageId: item.message.id, standaloneReactionAnimation: standaloneReactionAnimation)
-                                            standaloneReactionAnimation.frame = strongSelf.chatDisplayNode.bounds
-                                            strongSelf.chatDisplayNode.addSubnode(standaloneReactionAnimation)
-                                        },
-                                        onHit: { [weak itemNode] in
-                                            guard let strongSelf = self else {
-                                                return
-                                            }
-                                            if let itemNode = itemNode, let targetView = itemNode.targetReactionView(value: chosenReaction), strongSelf.context.sharedContext.energyUsageSettings.fullTranslucency {
-                                                strongSelf.chatDisplayNode.wrappingNode.triggerRipple(at: targetView.convert(targetView.bounds.center, to: strongSelf.chatDisplayNode.view))
-                                            }
-                                        },
-                                        completion: { [weak standaloneReactionAnimation] in
-                                            standaloneReactionAnimation?.removeFromSupernode()
-                                        }
-                                    )
-                                }
-                            }
-                        })
-                        
-                        guard let starsContext = strongSelf.context.starsContext else {
-                            return
-                        }
-                        guard let peerId = strongSelf.chatLocation.peerId else {
-                            return
-                        }
-                        let _ = (combineLatest(
-                            starsContext.state,
-                            strongSelf.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.ReactionSettings(id: peerId))
-                        )
-                        |> take(1)
-                        |> deliverOnMainQueue).start(next: { [weak strongSelf] state, reactionSettings in
-                            guard let strongSelf, let balance = state?.balance else {
-                                return
-                            }
-                            
-                            if case let .known(reactionSettings) = reactionSettings, let starsAllowed = reactionSettings.starsAllowed, !starsAllowed {
-                                if let peer = strongSelf.presentationInterfaceState.renderedPeer?.chatMainPeer {
-                                    strongSelf.present(standardTextAlertController(theme: AlertControllerTheme(presentationData: strongSelf.presentationData), title: nil, text: strongSelf.presentationData.strings.Chat_ToastStarsReactionsDisabled(peer.debugDisplayTitle).string, actions: [
-                                        TextAlertAction(type: .genericAction, title: strongSelf.presentationData.strings.Common_OK, action: {})
-                                    ]), in: .window(.root))
-                                }
-                                return
-                            }
-                            
-                            if balance < StarsAmount(value: 1, nanos: 0) {
-                                let _ = (strongSelf.context.engine.payments.starsTopUpOptions()
-                                |> take(1)
-                                |> deliverOnMainQueue).startStandalone(next: { [weak strongSelf] options in
-                                    guard let strongSelf, let peerId = strongSelf.chatLocation.peerId else {
-                                        return
-                                    }
-                                    guard let starsContext = strongSelf.context.starsContext else {
-                                        return
-                                    }
-                                    
-                                    let purchaseScreen = strongSelf.context.sharedContext.makeStarsPurchaseScreen(context: strongSelf.context, starsContext: starsContext, options: options, purpose: .reactions(peerId: peerId, requiredStars: 1), completion: { result in
-                                        let _ = result
-                                    })
-                                    strongSelf.push(purchaseScreen)
-                                })
-                                
-                                return
-                            }
-                            
-                            let _ = (strongSelf.context.engine.messages.sendStarsReaction(id: message.id, count: 1, privacy: nil)
-                            |> deliverOnMainQueue).startStandalone(next: { privacy in
-                                guard let strongSelf = self else {
-                                    return
-                                }
-                                strongSelf.displayOrUpdateSendStarsUndo(messageId: message.id, count: 1, privacy: privacy)
-                            })
-                        })
+                        let controller = textAlertController(context: strongSelf.context, title: nil, text: strongSelf.presentationData.strings.Theme_Unsupported, actions: [
+                            TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})
+                        ])
+                        strongSelf.present(controller, in: .window(.root))
+                        return
                     } else {
                         var removedReaction: MessageReaction.Reaction?
                         var messageAlreadyHasThisReaction = false
@@ -1993,30 +1758,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         }
                         
                         if !strongSelf.presentationInterfaceState.isPremium && mappedUpdatedReactions.count > strongSelf.context.userLimits.maxReactionsPerMessage {
-                            let _ = (ApplicationSpecificNotice.incrementMultipleReactionsSuggestion(accountManager: strongSelf.context.sharedContext.accountManager)
-                                     |> deliverOnMainQueue).startStandalone(next: { [weak self] count in
-                                guard let self else {
-                                    return
-                                }
-                                if count < 1 {
-                                    let context = self.context
-                                    let controller = UndoOverlayController(
-                                        presentationData: self.presentationData,
-                                        content: .premiumPaywall(title: nil, text: self.presentationData.strings.Chat_Reactions_MultiplePremiumTooltip, customUndoText: nil, timeout: nil, linkAction: nil),
-                                        elevatedLayout: false,
-                                        action: { [weak self] action in
-                                            if case .info = action {
-                                                if let self {
-                                                    let controller = context.sharedContext.makePremiumIntroController(context: context, source: .reactions, forceDark: false, dismissed: nil)
-                                                    self.push(controller)
-                                                }
-                                            }
-                                            return true
-                                        }
-                                    )
-                                    self.present(controller, in: .current)
-                                }
-                            })
+                            let controller = textAlertController(context: strongSelf.context, title: nil, text: strongSelf.presentationData.strings.Theme_Unsupported, actions: [
+                                TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})
+                            ])
+                            strongSelf.present(controller, in: .window(.root))
                         }
                         
                         let _ = updateMessageReactionsInteractively(account: strongSelf.context.account, messageIds: [message.id], reactions: mappedUpdatedReactions, isLarge: false, storeAsRecentlyUsed: false).startStandalone()
@@ -2853,166 +2598,26 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             return self?.chatDisplayNode
         }, presentGlobalOverlayController: { [weak self] controller, arguments in
             self?.presentInGlobalOverlay(controller, with: arguments)
-        }, callPeer: { [weak self] peerId, isVideo in
-            if let strongSelf = self {
-                let _ = strongSelf.presentVoiceMessageDiscardAlert(action: {
-                    strongSelf.commitPurposefulAction()
-                    
-                    let _ = (context.account.viewTracker.peerView(peerId)
-                    |> take(1)
-                    |> map { view -> Peer? in
-                        return peerViewMainPeer(view)
-                    }
-                    |> deliverOnMainQueue).startStandalone(next: { peer in
-                        guard let peer = peer else {
-                            return
-                        }
-                        
-                        if let cachedUserData = strongSelf.peerView?.cachedData as? CachedUserData, cachedUserData.callsPrivate {
-                            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                            
-                            strongSelf.present(textAlertController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, title: presentationData.strings.Call_ConnectionErrorTitle, text: presentationData.strings.Call_PrivacyErrorMessage(EnginePeer(peer).compactDisplayTitle).string, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), in: .window(.root))
-                            return
-                        }
-                        
-                        context.requestCall(peerId: peer.id, isVideo: isVideo, completion: {})
-                    })
-                })
+        }, callPeer: { [weak self] _, _ in
+            guard let strongSelf = self else {
+                return
             }
+            let controller = textAlertController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, title: nil, text: strongSelf.presentationData.strings.Theme_Unsupported, actions: [
+                TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})
+            ])
+            strongSelf.present(controller, in: .window(.root))
         }, longTap: { [weak self] action, params in
             if let self {
                 self.openLinkLongTap(action, params: params)
             }
-        }, openCheckoutOrReceipt: { [weak self] messageId, params in
+        }, openCheckoutOrReceipt: { [weak self] _, _ in
             guard let strongSelf = self else {
                 return
             }
-            strongSelf.commitPurposefulAction()
-            
-            var isScheduledMessages = false
-            if case .scheduledMessages = strongSelf.presentationInterfaceState.subject {
-                isScheduledMessages = true
-            }
-            
-            guard !isScheduledMessages else {
-                strongSelf.present(textAlertController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, title: nil, text: strongSelf.presentationData.strings.ScheduledMessages_BotActionUnavailable, actions: [TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})]), in: .window(.root))
-                return
-            }
-            
-            let _ = (strongSelf.context.engine.data.get(TelegramEngine.EngineData.Item.Messages.Message(id: messageId))
-            |> deliverOnMainQueue).startStandalone(next: { message in
-                guard let strongSelf = self, let message else {
-                    return
-                }
-                
-                for media in message.media {
-                    if let paidContent = media as? TelegramMediaPaidContent {
-                        let progressSignal = Signal<Never, NoError> { _ in
-                            params?.progress?.set(.single(true))
-                            return ActionDisposable {
-                                params?.progress?.set(.single(false))
-                            }
-                        }
-                        |> runOn(Queue.mainQueue())
-                        |> delay(0.25, queue: Queue.mainQueue())
-                        let progressDisposable = progressSignal.startStrict()
-                        
-                        strongSelf.chatDisplayNode.dismissInput()
-                        let inputData = Promise<BotCheckoutController.InputData?>()
-                        inputData.set(BotCheckoutController.InputData.fetch(context: strongSelf.context, source: .message(message.id))
-                        |> map(Optional.init)
-                        |> `catch` { _ -> Signal<BotCheckoutController.InputData?, NoError> in
-                            return .single(nil)
-                        })
-                        if let starsContext = strongSelf.context.starsContext {
-                            let starsInputData = combineLatest(
-                                inputData.get(),
-                                starsContext.state
-                            )
-                            |> map { data, state -> (StarsContext.State, BotPaymentForm, EnginePeer?, EnginePeer?)? in
-                                if let data, let state {
-                                    return (state, data.form, data.botPeer, message.forwardInfo?.sourceMessageId == nil ? message.author : nil)
-                                } else {
-                                    return nil
-                                }
-                            }
-                            let _ = (starsInputData |> filter { $0 != nil } |> take(1) |> deliverOnMainQueue).start(next: { [weak self] _ in
-                                guard let strongSelf = self, let extendedMedia = paidContent.extendedMedia.first, case let .preview(dimensions, immediateThumbnailData, _) = extendedMedia else {
-                                    return
-                                }
-                                var messageId = messageId
-                                if let sourceMessageId = message.forwardInfo?.sourceMessageId {
-                                    messageId = sourceMessageId
-                                }
-                                let invoice = TelegramMediaInvoice(title: "", description: "", photo: nil, receiptMessageId: nil, currency: "XTR", totalAmount: paidContent.amount, startParam: "", extendedMedia: .preview(dimensions: dimensions, immediateThumbnailData: immediateThumbnailData, videoDuration: nil), subscriptionPeriod: nil, flags: [], version: 0)
-                                let controller = strongSelf.context.sharedContext.makeStarsTransferScreen(context: strongSelf.context, starsContext: starsContext, invoice: invoice, source: .message(messageId), extendedMedia: paidContent.extendedMedia, inputData: starsInputData, completion: { _ in })
-                                strongSelf.push(controller)
-                                
-                                progressDisposable.dispose()
-                            })
-                        }
-                    } else if let invoice = media as? TelegramMediaInvoice {
-                        strongSelf.chatDisplayNode.dismissInput()
-                        if let receiptMessageId = invoice.receiptMessageId {
-                            if invoice.currency == "XTR" {
-                                let _ = (strongSelf.context.engine.payments.requestBotPaymentReceipt(messageId: receiptMessageId)
-                                |> deliverOnMainQueue).start(next: { [weak self] receipt in
-                                    guard let strongSelf = self else {
-                                        return
-                                    }
-                                    strongSelf.push(strongSelf.context.sharedContext.makeStarsReceiptScreen(context: strongSelf.context, receipt: receipt))
-                                })
-                            } else {
-                                strongSelf.present(BotReceiptController(context: strongSelf.context, messageId: receiptMessageId), in: .window(.root), with: ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
-                            }
-                        } else {
-                            let inputData = Promise<BotCheckoutController.InputData?>()
-                            inputData.set(BotCheckoutController.InputData.fetch(context: strongSelf.context, source: .message(message.id))
-                            |> map(Optional.init)
-                            |> `catch` { _ -> Signal<BotCheckoutController.InputData?, NoError> in
-                                return .single(nil)
-                            })
-                            if invoice.currency == "XTR", let starsContext = strongSelf.context.starsContext {
-                                let starsInputData = combineLatest(
-                                    inputData.get(),
-                                    starsContext.state
-                                )
-                                |> map { data, state -> (StarsContext.State, BotPaymentForm, EnginePeer?, EnginePeer?)? in
-                                    if let data, let state {
-                                        return (state, data.form, data.botPeer, nil)
-                                    } else {
-                                        return nil
-                                    }
-                                }
-                                let _ = (starsInputData |> filter { $0 != nil } |> take(1) |> deliverOnMainQueue).start(next: { [weak self] _ in
-                                    guard let strongSelf = self else {
-                                        return
-                                    }
-                                    let controller = strongSelf.context.sharedContext.makeStarsTransferScreen(context: strongSelf.context, starsContext: starsContext, invoice: invoice, source: .message(messageId), extendedMedia: [], inputData: starsInputData, completion: { _ in })
-                                    strongSelf.push(controller)
-                                })
-                            } else {
-                                strongSelf.present(BotCheckoutController(context: strongSelf.context, invoice: invoice, source: .message(messageId), inputData: inputData, completed: { currencyValue, receiptMessageId in
-                                    guard let strongSelf = self else {
-                                        return
-                                    }
-                                    strongSelf.present(UndoOverlayController(presentationData: strongSelf.presentationData, content: .paymentSent(currencyValue: currencyValue, itemTitle: invoice.title), elevatedLayout: false, action: { action in
-                                        guard let strongSelf = self, let receiptMessageId = receiptMessageId else {
-                                            return false
-                                        }
-                                        
-                                        if case .info = action {
-                                            strongSelf.present(BotReceiptController(context: strongSelf.context, messageId: receiptMessageId), in: .window(.root), with: ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
-                                            return true
-                                        }
-                                        return false
-                                    }), in: .current)
-                                }), in: .window(.root), with: ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
-                            }
-                        }
-                    }
-                }
-            })
+            let controller = textAlertController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, title: nil, text: strongSelf.presentationData.strings.Theme_Unsupported, actions: [
+                TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})
+            ])
+            strongSelf.present(controller, in: .window(.root))
         }, openSearch: {
         }, setupReply: { [weak self] messageId in
             self?.interfaceInteraction?.setupReplyMessage(messageId, { _, f in f() })
@@ -4375,36 +3980,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             guard let self else {
                 return
             }
-            if self.context.isPremium {
-                self.present(UndoOverlayController(presentationData: self.presentationData, content: .actionSucceeded(title: nil, text: self.presentationData.strings.ReportAd_Hidden, cancel: nil, destructive: false), elevatedLayout: false, action: { _ in
-                    return true
-                }), in: .current)
-                
-                var adOpaqueId: Data?
-                self.chatDisplayNode.historyNode.forEachVisibleMessageItemNode { itemView in
-                    if let adAttribute = itemView.item?.message.adAttribute {
-                        adOpaqueId = adAttribute.opaqueId
-                    }
-                }
-                if adOpaqueId == nil, let panelMessage = self.chatDisplayNode.adPanelNode?.message, let adAttribute = panelMessage.adAttribute {
-                    adOpaqueId = adAttribute.opaqueId
-                }
-                let _ = self.context.engine.accountData.updateAdMessagesEnabled(enabled: false).start()
-                if let adOpaqueId {
-                    self.removeAd(opaqueId: adOpaqueId)
-                }
-            } else {
-                let context = self.context
-                var replaceImpl: ((ViewController) -> Void)?
-                let controller = context.sharedContext.makePremiumDemoController(context: context, subject: .noAds, forceDark: false, action: {
-                    let controller = context.sharedContext.makePremiumIntroController(context: context, source: .ads, forceDark: false, dismissed: nil)
-                    replaceImpl?(controller)
-                }, dismissed: nil)
-                replaceImpl = { [weak controller] c in
-                    controller?.replace(with: c)
-                }
-                self.push(controller)
-            }
+            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+            ])
+            self.present(controller, in: .window(.root))
         }, openAdsInfo: { [weak self] in
             guard let self else {
                 return
@@ -4414,103 +3993,18 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             guard let self else {
                 return
             }
-            let disposable: MetaDisposable
-            if let current = self.giveawayStatusDisposable {
-                disposable = current
-            } else {
-                disposable = MetaDisposable()
-                self.giveawayStatusDisposable = disposable
-            }
-            disposable.set((self.context.engine.payments.premiumGiveawayInfo(peerId: messageId.peerId, messageId: messageId)
-            |> deliverOnMainQueue).start(next: { [weak self] info in
-                guard let self, let info else {
-                    return
-                }
-                let content: UndoOverlayContent
-                switch info {
-                case let .ongoing(_, status):
-                    switch status {
-                    case .notAllowed:
-                        content = .info(title: nil, text: self.presentationData.strings.Chat_Giveaway_Toast_NotAllowed, timeout: nil, customUndoText: self.presentationData.strings.Chat_Giveaway_Toast_LearnMore)
-                    case .participating:
-                        content = .succeed(text: self.presentationData.strings.Chat_Giveaway_Toast_Participating, timeout: nil, customUndoText: self.presentationData.strings.Chat_Giveaway_Toast_LearnMore)
-                    case .notQualified:
-                        content = .info(title: nil, text: self.presentationData.strings.Chat_Giveaway_Toast_NotQualified, timeout: nil, customUndoText: self.presentationData.strings.Chat_Giveaway_Toast_LearnMore)
-                    case .almostOver:
-                        content = .info(title: nil, text: self.presentationData.strings.Chat_Giveaway_Toast_AlmostOver, timeout: nil, customUndoText: self.presentationData.strings.Chat_Giveaway_Toast_LearnMore)
-                    }
-                    case .finished:
-                        content = .info(title: nil, text: self.presentationData.strings.Chat_Giveaway_Toast_Ended, timeout: nil, customUndoText: self.presentationData.strings.Chat_Giveaway_Toast_LearnMore)
-                }
-                let controller = UndoOverlayController(presentationData: self.presentationData, content: content, elevatedLayout: false, position: .bottom, animateInAsReplacement: false, action: { [weak self] action in
-                    if case .undo = action, let self {
-                        self.displayGiveawayStatusInfo(messageId: messageId, giveawayInfo: info)
-                        return true
-                    }
-                    return false
-                })
-                self.present(controller, in: .current)
-                
-            }))
+            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+            ])
+            self.present(controller, in: .window(.root))
         }, openPremiumStatusInfo: { [weak self] peerId, sourceView, peerStatus, nameColor in
             guard let self else {
                 return
             }
-            
-            let context = self.context
-            let source: Signal<PremiumSource, NoError>
-            if let peerStatus {
-                source = context.engine.stickers.resolveInlineStickers(fileIds: [peerStatus])
-                |> mapToSignal { files in
-                    if let file = files[peerStatus] {
-                        var reference: StickerPackReference?
-                        for attribute in file.attributes {
-                            if case let .CustomEmoji(_, _, _, packReference) = attribute, let packReference = packReference {
-                                reference = packReference
-                                break
-                            }
-                        }
-                        
-                        if let reference {
-                            return context.engine.stickers.loadedStickerPack(reference: reference, forceActualized: false)
-                            |> filter { result in
-                                if case .result = result {
-                                    return true
-                                } else {
-                                    return false
-                                }
-                            }
-                            |> take(1)
-                            |> mapToSignal { result -> Signal<PremiumSource, NoError> in
-                                if case let .result(_, items, _) = result {
-                                    return .single(.emojiStatus(peerId, peerStatus, items.first?.file._parse(), result))
-                                } else {
-                                    return .single(.emojiStatus(peerId, peerStatus, nil, nil))
-                                }
-                            }
-                        } else {
-                            return .single(.emojiStatus(peerId, peerStatus, nil, nil))
-                        }
-                    } else {
-                        return .single(.emojiStatus(peerId, peerStatus, nil, nil))
-                    }
-                }
-            } else {
-                source = .single(.profile(peerId))
-            }
-            
-            let _ = (source
-            |> deliverOnMainQueue).startStandalone(next: { [weak self] source in
-                guard let self else {
-                    return
-                }
-                let controller = PremiumIntroScreen(context: self.context, source: source)
-                controller.sourceView = sourceView
-                controller.containerView = self.navigationController?.view
-                controller.animationColor = self.context.peerNameColors.get(nameColor, dark: self.presentationData.theme.overallDarkAppearance).main
-                self.push(controller)
-            })
-            
+            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+            ])
+            self.present(controller, in: .window(.root))
         }, openRecommendedChannelContextMenu: { [weak self] peer, sourceView, gesture in
             guard let self else {
                 return
@@ -4572,26 +4066,14 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 self?.canReadHistory.set(true)
             }
             self.presentInGlobalOverlay(contextController)
-        }, openGroupBoostInfo: { [weak self] userId, count in
-            guard let self, let peerId = self.chatLocation.peerId else {
+        }, openGroupBoostInfo: { [weak self] _, _ in
+            guard let self else {
                 return
             }
-            let _ = combineLatest(queue: Queue.mainQueue(),
-                context.engine.peers.getChannelBoostStatus(peerId: peerId),
-                context.engine.peers.getMyBoostStatus()
-            ).startStandalone(next: { [weak self] boostStatus, myBoostStatus in
-                guard let self, let boostStatus, let myBoostStatus else {
-                    return
-                }
-                let boostController = PremiumBoostLevelsScreen(
-                    context: self.context,
-                    peerId: peerId,
-                    mode: userId.flatMap { .user(mode: .groupPeer($0, count)) } ?? .user(mode: .current),
-                    status: boostStatus,
-                    myBoostStatus: myBoostStatus
-                )
-                self.push(boostController)
-            })
+            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+            ])
+            self.present(controller, in: .window(.root))
         }, openStickerEditor: { [weak self] in
             guard let self else {
                 return
@@ -4615,56 +4097,30 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 return
             }
             self.openEditMessageFactCheck(messageId: messageId)
-        }, sendGift: { [weak self] peerId in
+        }, sendGift: { [weak self] _ in
             guard let self else {
                 return
             }
-            let _ = (self.context.engine.payments.premiumGiftCodeOptions(peerId: nil, onlyCached: true)
-            |> filter { !$0.isEmpty }
-            |> deliverOnMainQueue).start(next: { [weak self] giftOptions in
-                guard let self else {
-                    return
-                }
-                let premiumOptions = giftOptions.filter { $0.users == 1 }.map { CachedPremiumGiftOption(months: $0.months, currency: $0.currency, amount: $0.amount, botUrl: "", storeProductId: $0.storeProductId) }
-                
-                var hasBirthday = false
-                if let cachedUserData = self.peerView?.cachedData as? CachedUserData {
-                    hasBirthday = hasBirthdayToday(cachedData: cachedUserData)
-                }
-                let controller = self.context.sharedContext.makeGiftOptionsController(context: context, peerId: peerId, premiumOptions: premiumOptions, hasBirthday: hasBirthday, completion: nil)
-                self.push(controller)
-            })
-        }, openUniqueGift: { [weak self] slug in
+            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+            ])
+            self.present(controller, in: .window(.root))
+        }, openUniqueGift: { [weak self] _ in
             guard let self else {
                 return
             }
-            self.openUrl("https://teamgram.me/nft/\(slug)", concealed: false)
+            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+            ])
+            self.present(controller, in: .window(.root))
         }, openMessageFeeException: { [weak self] in
-            guard let self, let peer = self.presentationInterfaceState.renderedPeer?.peer.flatMap(EnginePeer.init) else {
+            guard let self else {
                 return
             }
-            
-            let _ = (self.context.engine.peers.getPaidMessagesRevenue(peerId: peer.id)
-            |> deliverOnMainQueue).start(next: { [weak self] revenue in
-                guard let self else {
-                    return
-                }
-                let controller = chatMessageRemovePaymentAlertController(
-                    context: self.context,
-                    presentationData: self.presentationData,
-                    updatedPresentationData: self.updatedPresentationData,
-                    peer: peer,
-                    amount: (revenue?.value ?? 0) > 0 ? revenue : nil,
-                    navigationController: self.navigationController as? NavigationController,
-                    completion: { [weak self] refund in
-                        guard let self else {
-                            return
-                        }
-                        let _ = self.context.engine.peers.addNoPaidMessagesException(peerId: peer.id, refundCharged: refund).start()
-                    }
-                )
-                self.present(controller, in: .window(.root))
-            })
+            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+            ])
+            self.present(controller, in: .window(.root))
         }, requestMessageUpdate: { [weak self] id, scroll in
             if let self {
                 self.chatDisplayNode.historyNode.requestMessageUpdate(id, andScrollToItem: scroll)
@@ -4678,110 +4134,14 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             self?.chatDisplayNode.dismissTextInput()
         }, scrollToMessageId: { [weak self] index in
             self?.chatDisplayNode.historyNode.scrollToMessage(index: index)
-        }, navigateToStory: { [weak self] message, storyId in
+        }, navigateToStory: { [weak self] _, _ in
             guard let self else {
                 return
             }
-            if let story = message.associatedStories[storyId], story.data.isEmpty {
-                self.present(UndoOverlayController(presentationData: self.presentationData, content:  .universal(animation: "story_expired", scale: 0.066, colors: [:], title: nil, text: self.presentationData.strings.Story_TooltipExpired, customUndoText: nil, timeout: nil), elevatedLayout: false, action: { _ in return true }), in: .current)
-                return
-            }
-            
-            let storyContent = SingleStoryContentContextImpl(context: self.context, storyId: storyId, readGlobally: true)
-            let _ = (storyContent.state
-            |> take(1)
-            |> deliverOnMainQueue).startStandalone(next: { [weak self] _ in
-                guard let self else {
-                    return
-                }
-                
-                var transitionIn: StoryContainerScreen.TransitionIn?
-                for i in 0 ..< 2 {
-                    if transitionIn != nil {
-                        break
-                    }
-                    self.chatDisplayNode.historyNode.forEachItemNode { itemNode in
-                        if let itemNode = itemNode as? ChatMessageItemView {
-                            if i == 0 {
-                                if itemNode.item?.message.id != message.id {
-                                    return
-                                }
-                            }
-                            
-                            if let result = itemNode.targetForStoryTransition(id: storyId) {
-                                transitionIn = StoryContainerScreen.TransitionIn(
-                                    sourceView: result,
-                                    sourceRect: result.bounds,
-                                    sourceCornerRadius: 6.0,
-                                    sourceIsAvatar: false
-                                )
-                            }
-                        }
-                    }
-                }
-                
-                let storyContainerScreen = StoryContainerScreen(
-                    context: self.context,
-                    content: storyContent,
-                    transitionIn: transitionIn,
-                    transitionOut: { [weak self] peerId, storyIdValue in
-                        guard let self, let storyIdId = storyIdValue.base as? Int32 else {
-                            return nil
-                        }
-                        let storyId = StoryId(peerId: peerId, id: storyIdId)
-                        
-                        var transitionOut: StoryContainerScreen.TransitionOut?
-                        for i in 0 ..< 2 {
-                            if transitionOut != nil {
-                                break
-                            }
-                            self.chatDisplayNode.historyNode.forEachItemNode { itemNode in
-                                if let itemNode = itemNode as? ChatMessageItemView {
-                                    if i == 0 {
-                                        if itemNode.item?.message.id != message.id {
-                                            return
-                                        }
-                                    }
-                                    
-                                    if let result = itemNode.targetForStoryTransition(id: storyId) {
-                                        result.isHidden = true
-                                        transitionOut = StoryContainerScreen.TransitionOut(
-                                            destinationView: result,
-                                            transitionView: StoryContainerScreen.TransitionView(
-                                                makeView: { [weak result] in
-                                                    let parentView = UIView()
-                                                    if let copyView = result?.snapshotContentTree(unhide: true) {
-                                                        parentView.addSubview(copyView)
-                                                    }
-                                                    return parentView
-                                                },
-                                                updateView: { copyView, state, transition in
-                                                    guard let view = copyView.subviews.first else {
-                                                        return
-                                                    }
-                                                    let size = state.sourceSize.interpolate(to: state.destinationSize, amount: state.progress)
-                                                    transition.setPosition(view: view, position: CGPoint(x: size.width * 0.5, y: size.height * 0.5))
-                                                    transition.setScale(view: view, scale: size.width / state.destinationSize.width)
-                                                },
-                                                insertCloneTransitionView: nil
-                                            ),
-                                            destinationRect: result.bounds,
-                                            destinationCornerRadius: 2.0,
-                                            destinationIsAvatar: false,
-                                            completed: { [weak result] in
-                                                result?.isHidden = false
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        
-                        return transitionOut
-                    }
-                )
-                self.push(storyContainerScreen)
-            })
+            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+            ])
+            self.present(controller, in: .window(.root))
         }, attemptedNavigationToPrivateQuote: { [weak self] peer in
             guard let self else {
                 return
@@ -5598,25 +4958,17 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                                 }
                                 strongSelf.chatInfoNavigationButton?.buttonItem.accessibilityLabel = presentationInterfaceState.strings.Conversation_ContextMenuOpenProfile
                                 
-                                strongSelf.storyStats = peerView.storyStats
+                                strongSelf.storyStats = nil
                                 if let avatarNode = strongSelf.avatarNode {
-                                    avatarNode.avatarNode.setStoryStats(storyStats: peerView.storyStats.flatMap { storyStats -> AvatarNode.StoryStats? in
-                                        if storyStats.totalCount == 0 {
-                                            return nil
-                                        }
-                                        if storyStats.unseenCount == 0 {
-                                            return nil
-                                        }
-                                        return AvatarNode.StoryStats(
-                                            totalCount: storyStats.totalCount,
-                                            unseenCount: storyStats.unseenCount,
-                                            hasUnseenCloseFriendsItems: storyStats.hasUnseenCloseFriends
-                                        )
-                                    }, presentationParams: AvatarNode.StoryPresentationParams(
-                                        colors: AvatarNode.Colors(theme: strongSelf.presentationData.theme),
-                                        lineWidth: 1.5,
-                                        inactiveLineWidth: 1.5
-                                    ), transition: .immediate)
+                                    avatarNode.avatarNode.setStoryStats(
+                                        storyStats: nil,
+                                        presentationParams: AvatarNode.StoryPresentationParams(
+                                            colors: AvatarNode.Colors(theme: strongSelf.presentationData.theme),
+                                            lineWidth: 1.5,
+                                            inactiveLineWidth: 1.5
+                                        ),
+                                        transition: .immediate
+                                    )
                                 }
                             }
                         }
@@ -9136,93 +8488,11 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     }
     
     func displayPremiumStickerTooltip(file: TelegramMediaFile, message: Message) {
-        let premiumConfiguration = PremiumConfiguration.with(appConfiguration: self.context.currentAppConfiguration.with { $0 })
-        guard !premiumConfiguration.isPremiumDisabled else {
-            return
-        }
-        
-        let currentOverlayController: UndoOverlayController? = self.dismissAllUndoControllers()
-        
-        if let currentOverlayController = currentOverlayController {
-            if case .sticker = currentOverlayController.content {
-                return
-            }
-            currentOverlayController.dismissWithCommitAction()
-        }
-        
-        var stickerPackReference: StickerPackReference?
-        for attribute in file.attributes {
-            if case let .Sticker(_, packReference, _) = attribute, let packReference = packReference {
-                stickerPackReference = packReference
-                break
-            }
-        }
-        
-        if let stickerPackReference = stickerPackReference {
-            let _ = (self.context.engine.stickers.loadedStickerPack(reference: stickerPackReference, forceActualized: false)
-            |> deliverOnMainQueue).startStandalone(next: { [weak self] stickerPack in
-                if let strongSelf = self, case let .result(info, _, _) = stickerPack {
-                    strongSelf.present(UndoOverlayController(presentationData: strongSelf.presentationData, content: .sticker(context: strongSelf.context, file: file, loop: true, title: info.title, text: strongSelf.presentationData.strings.Stickers_PremiumPackInfoText, undoText: strongSelf.presentationData.strings.Stickers_PremiumPackView, customAction: nil), elevatedLayout: false, action: { [weak self] action in
-                        if let strongSelf = self, action == .undo {
-                            let _ = strongSelf.controllerInteraction?.openMessage(message, OpenMessageParams(mode: .default))
-                        }
-                        return false
-                    }), in: .current)
-                }
-            })
-        }
+        return
     }
     
     func displayEmojiPackTooltip(file: TelegramMediaFile, message: Message) {
-        let premiumConfiguration = PremiumConfiguration.with(appConfiguration: self.context.currentAppConfiguration.with { $0 })
-        guard !premiumConfiguration.isPremiumDisabled else {
-            return
-        }
-                
-        var currentOverlayController: UndoOverlayController?
-        
-        self.window?.forEachController({ controller in
-            if let controller = controller as? UndoOverlayController {
-                currentOverlayController = controller
-            }
-        })
-        self.forEachController({ controller in
-            if let controller = controller as? UndoOverlayController {
-                currentOverlayController = controller
-            }
-            return true
-        })
-        
-        if let currentOverlayController = currentOverlayController {
-            if case .sticker = currentOverlayController.content {
-                return
-            }
-            currentOverlayController.dismissWithCommitAction()
-        }
-        
-        var stickerPackReference: StickerPackReference?
-        for attribute in file.attributes {
-            if case let .CustomEmoji(_, _, _, packReference) = attribute {
-                stickerPackReference = packReference
-                break
-            }
-        }
-        
-        if let stickerPackReference = stickerPackReference {
-            self.presentEmojiList(references: [stickerPackReference], previewIconFile: file)
-            
-            /*let _ = (self.context.engine.stickers.loadedStickerPack(reference: stickerPackReference, forceActualized: false)
-            |> deliverOnMainQueue).startStandalone(next: { [weak self] stickerPack in
-                if let strongSelf = self, case let .result(info, _, _) = stickerPack {
-                    strongSelf.present(UndoOverlayController(presentationData: strongSelf.presentationData, content: .sticker(context: strongSelf.context, file: file, loop: true, title: nil, text: strongSelf.presentationData.strings.Stickers_EmojiPackInfoText(info.title).string, undoText: strongSelf.presentationData.strings.Stickers_PremiumPackView, customAction: nil), elevatedLayout: false, action: { [weak self] action in
-                        if let strongSelf = self, action == .undo {
-                            strongSelf.presentEmojiList(references: [stickerPackReference])
-                        }
-                        return false
-                    }), in: .current)
-                }
-            })*/
-        }
+        return
     }
     
     func displayDiceTooltip(dice: TelegramMediaDice) {
@@ -9745,9 +9015,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     }
     
     func openStories(peerId: EnginePeer.Id, avatarHeaderNode: ChatMessageAvatarHeaderNodeImpl?, avatarNode: AvatarNode?) {
-        if let avatarNode = avatarHeaderNode?.avatarNode ?? avatarNode {
-            StoryContainerScreen.openPeerStories(context: self.context, peerId: peerId, parentController: self, avatarNode: avatarNode)
-        }
+        let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+            TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+        ])
+        self.present(controller, in: .window(.root))
     }
     
     func openPeerMention(_ name: String, navigation: ChatControllerInteractionNavigateToPeer = .default, sourceMessageId: MessageId? = nil, progress: Promise<Bool>? = nil) {
@@ -11201,17 +10472,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     }
     
     func displayGiveawayStatusInfo(messageId: EngineMessage.Id, giveawayInfo: PremiumGiveawayInfo) {
-        presentGiveawayInfoController(context: self.context, updatedPresentationData: self.updatedPresentationData, messageId: messageId, giveawayInfo: giveawayInfo, present: { [weak self] c in
-            guard let self else {
-                return
-            }
-            self.present(c, in: .window(.root))
-        }, openLink: { [weak self] slug in
-            guard let self else {
-                return
-            }
-            self.openResolved(result: .premiumGiftCode(slug: slug), sourceMessageId: messageId)
-        })
+        let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+            TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+        ])
+        self.present(controller, in: .window(.root))
     }
     
     public func transferScrollingVelocity(_ velocity: CGFloat) {

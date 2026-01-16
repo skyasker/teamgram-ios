@@ -28,7 +28,6 @@ import FetchManagerImpl
 import ComponentFlow
 import LottieAnimationComponent
 import ProgressIndicatorComponent
-import PremiumUI
 import ConfettiEffect
 import AnimationCache
 import MultiAnimationRenderer
@@ -44,9 +43,7 @@ import ChatListHeaderComponent
 import ChatListTitleView
 import InviteLinksUI
 import ChatFolderLinkPreviewScreen
-import StoryContainerScreen
 import FullScreenEffectView
-import PeerInfoStoryGridScreen
 import ArchiveInfoScreen
 import BirthdayPickerScreen
 import OldChannelsController
@@ -1293,13 +1290,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             guard let self else {
                 return
             }
-            let context = self.context
-            let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-            let url = premiumConfiguration.subscriptionManagementUrl
-            guard !url.isEmpty else {
-                return
-            }
-            context.sharedContext.openExternalUrl(context: context, urlContext: .generic, url: url, forceExternal: !url.hasPrefix("tg2://") && !url.contains("?start="), presentationData: context.sharedContext.currentPresentationData.with({$0}), navigationController: self.navigationController as? NavigationController, dismissInput: {})
+            self.presentUnsupportedAlert()
         }
         
         self.chatListDisplayNode.requestOpenMessageFromSearch = { [weak self] peer, threadId, messageId, deactivateOnAction in
@@ -1559,24 +1550,14 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             }
         }
         
-        self.chatListDisplayNode.mainContainerNode.openStories = { [weak self] subject, itemNode in
+        self.chatListDisplayNode.mainContainerNode.openStories = { [weak self] _, _ in
             guard let self else {
                 return
             }
-            guard let itemNode = itemNode as? ChatListItemNode else {
-                return
-            }
-            
-            if let storyPeerListView = self.chatListHeaderView()?.storyPeerListView() {
-                storyPeerListView.cancelLoadingItem()
-            }
-            
-            switch subject {
-            case .archive:
-                StoryContainerScreen.openArchivedStories(context: self.context, parentController: self, avatarNode: itemNode.avatarNode, sharedProgressDisposable: self.sharedOpenStoryProgressDisposable)
-            case let .peer(peerId):
-                StoryContainerScreen.openPeerStories(context: self.context, peerId: peerId, parentController: self, avatarNode: itemNode.avatarNode, sharedProgressDisposable: self.sharedOpenStoryProgressDisposable)
-            }
+            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+            ])
+            self.present(controller, in: .window(.root))
         }
         
         self.chatListDisplayNode.peerContextAction = { [weak self] peer, source, node, gesture, location in
@@ -1614,17 +1595,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 return
             }
             if isDisabled {
-                let context = strongSelf.context
-                var replaceImpl: ((ViewController) -> Void)?
-                let controller = PremiumLimitScreen(context: context, subject: .folders, count: strongSelf.tabContainerNode.filtersCount, action: {
-                    let controller = PremiumIntroScreen(context: context, source: .folders)
-                    replaceImpl?(controller)
-                    return true
-                })
-                replaceImpl = { [weak controller] c in
-                    controller?.replace(with: c)
-                }
-                strongSelf.push(controller)
+                strongSelf.presentUnsupportedAlert()
             } else {
                 strongSelf.selectTab(id: id)
             }
@@ -1636,22 +1607,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             }
         }
         self.tabContainerNode.presentPremiumTip = { [weak self] in
-            if let strongSelf = self {
-                strongSelf.present(UndoOverlayController(presentationData: strongSelf.presentationData, content: .universal(animation: "anim_reorder", scale: 0.05, colors: [:], title: nil, text: strongSelf.presentationData.strings.ChatListFolderSettings_SubscribeToMoveAll, customUndoText: strongSelf.presentationData.strings.ChatListFolderSettings_SubscribeToMoveAllAction, timeout: nil), elevatedLayout: false, position: .top, animateInAsReplacement: false, action: { action in
-                    if case .undo = action {
-                        let context = strongSelf.context
-                        var replaceImpl: ((ViewController) -> Void)?
-                        let controller = PremiumDemoScreen(context: context, subject: .advancedChatManagement, action: {
-                            let controller = PremiumIntroScreen(context: context, source: .folders)
-                            replaceImpl?(controller)
-                        })
-                        replaceImpl = { [weak controller] c in
-                            controller?.replace(with: c)
-                        }
-                        strongSelf.push(controller)
-                    }
-                    return false }), in: .current)
-            }
+            self?.presentUnsupportedAlert()
         }
         
         let tabContextGesture: (Int32?, ContextExtractedContentContainingNode, ContextGesture, Bool, Bool) -> Void = { [weak self] id, sourceNode, gesture, keepInPlace, isDisabled in
@@ -1730,17 +1686,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                                 return
                             }
                             if isDisabled {
-                                let context = strongSelf.context
-                                var replaceImpl: ((ViewController) -> Void)?
-                                let controller = PremiumLimitScreen(context: context, subject: .folders, count: strongSelf.tabContainerNode.filtersCount, action: {
-                                    let controller = PremiumIntroScreen(context: context, source: .folders)
-                                    replaceImpl?(controller)
-                                    return true
-                                })
-                                replaceImpl = { [weak controller] c in
-                                    controller?.replace(with: c)
-                                }
-                                strongSelf.push(controller)
+                                strongSelf.presentUnsupportedAlert()
                             } else {
                                 let _ = (strongSelf.context.engine.peers.currentChatListFilters()
                                 |> deliverOnMainQueue).startStandalone(next: { presetList in
@@ -1774,17 +1720,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                                 }
                                 
                                 if isDisabled {
-                                    let context = strongSelf.context
-                                    var replaceImpl: ((ViewController) -> Void)?
-                                    let controller = PremiumLimitScreen(context: context, subject: .folders, count: strongSelf.tabContainerNode.filtersCount, action: {
-                                        let controller = PremiumIntroScreen(context: context, source: .folders)
-                                        replaceImpl?(controller)
-                                        return true
-                                    })
-                                    replaceImpl = { [weak controller] c in
-                                        controller?.replace(with: c)
-                                    }
-                                    strongSelf.push(controller)
+                                    strongSelf.presentUnsupportedAlert()
                                 } else {
                                     let _ = combineLatest(
                                         queue: Queue.mainQueue(),
@@ -1801,30 +1737,18 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                                         var found = false
                                         for filter in presetList {
                                             if filter.id == id, case let .filter(_, _, _, data) = filter {
-                                                let (accountPeer, limits, premiumLimits) = result
-                                                let isPremium = accountPeer?.isPremium ?? false
+                                                let (_, limits, premiumLimits) = result
+                                                let isPremium = false
                                                 
                                                 let limit = limits.maxFolderChatsCount
                                                 let premiumLimit = premiumLimits.maxFolderChatsCount
                                                 
                                                 if data.includePeers.peers.count >= premiumLimit {
-                                                    let controller = PremiumLimitScreen(context: strongSelf.context, subject: .chatsPerFolder, count: Int32(data.includePeers.peers.count), action: {
-                                                        return true
-                                                    })
-                                                    strongSelf.push(controller)
+                                                    strongSelf.presentUnsupportedAlert()
                                                     f(.dismissWithoutContent)
                                                     return
                                                 } else if data.includePeers.peers.count >= limit && !isPremium {
-                                                    var replaceImpl: ((ViewController) -> Void)?
-                                                    let controller = PremiumLimitScreen(context: strongSelf.context, subject: .chatsPerFolder, count: Int32(data.includePeers.peers.count), action: {
-                                                        let controller = PremiumIntroScreen(context: strongSelf.context, source: .chatsPerFolder)
-                                                        replaceImpl?(controller)
-                                                        return true
-                                                    })
-                                                    replaceImpl = { [weak controller] c in
-                                                        controller?.replace(with: c)
-                                                    }
-                                                    strongSelf.push(controller)
+                                                    strongSelf.presentUnsupportedAlert()
                                                     f(.dismissWithoutContent)
                                                     return
                                                 }
@@ -2038,188 +1962,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         self.displayNodeDidLoad()
         
         if case .chatList = self.location {
-            let automaticDownloadNetworkType = context.account.networkType
-            |> map { type -> MediaAutoDownloadNetworkType in
-                switch type {
-                    case .none, .wifi:
-                        return .wifi
-                    case .cellular:
-                        return .cellular
-                }
-            }
-            |> distinctUntilChanged
-            
-            let preferHighQualityStories: Signal<Bool, NoError> = combineLatest(
-                context.sharedContext.automaticMediaDownloadSettings
-                |> map { settings in
-                    return settings.highQualityStories
-                }
-                |> distinctUntilChanged,
-                context.engine.data.subscribe(
-                    TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId)
-                )
-            )
-            |> map { setting, peer -> Bool in
-                let isPremium = peer?.isPremium ?? false
-                return setting && isPremium
-            }
-            |> distinctUntilChanged
-            
-            self.preloadStorySubscriptionsDisposable = (combineLatest(queue: .mainQueue(),
-                self.context.engine.messages.preloadStorySubscriptions(isHidden: self.location == .chatList(groupId: .archive), preferHighQuality: preferHighQualityStories),
-                self.context.sharedContext.automaticMediaDownloadSettings,
-                automaticDownloadNetworkType
-            )
-            |> deliverOnMainQueue).startStrict(next: { [weak self] resources, automaticMediaDownloadSettings, automaticDownloadNetworkType in
-                guard let self else {
-                    return
-                }
-                
-                var autodownloadEnabled = true
-                if !shouldDownloadMediaAutomatically(settings: automaticMediaDownloadSettings, peerType: .contact, networkType: automaticDownloadNetworkType, authorPeerId: nil, contactsPeerIds: [], media: nil, isStory: true) {
-                    autodownloadEnabled = false
-                }
-                
-                var resources = resources
-                if !autodownloadEnabled {
-                    resources.removeAll()
-                }
-                
-                var validIds: [MediaId] = []
-                for (_, info) in resources.sorted(by: { $0.value.priority < $1.value.priority }) {
-                    if let mediaId = info.media.id {
-                        validIds.append(mediaId)
-                        if self.preloadStoryResourceDisposables[mediaId] == nil {
-                            self.preloadStoryResourceDisposables[mediaId] = preloadStoryMedia(context: self.context, info: info).startStrict()
-                        }
-                    }
-                }
-                
-                var removeIds: [MediaId] = []
-                for (id, disposable) in self.preloadStoryResourceDisposables {
-                    if !validIds.contains(id) {
-                        removeIds.append(id)
-                        disposable.dispose()
-                    }
-                }
-                for id in removeIds {
-                    self.preloadStoryResourceDisposables.removeValue(forKey: id)
-                }
-            })
-            
-            if self.previewing {
-                self.storiesReady.set(.single(true))
-            } else {
-                self.storySubscriptionsDisposable = (self.context.engine.messages.storySubscriptions(isHidden: self.location == .chatList(groupId: .archive))
-                |> deliverOnMainQueue).startStrict(next: { [weak self] rawStorySubscriptions in
-                    guard let self else {
-                        return
-                    }
-                    
-                    self.rawStorySubscriptions = rawStorySubscriptions
-                    var items: [EngineStorySubscriptions.Item] = []
-                    if self.shouldFixStorySubscriptionOrder {
-                        for peerId in self.fixedStorySubscriptionOrder {
-                            if let item = rawStorySubscriptions.items.first(where: { $0.peer.id == peerId }) {
-                                items.append(item)
-                            }
-                        }
-                    }
-                    for item in rawStorySubscriptions.items {
-                        if !items.contains(where: { $0.peer.id == item.peer.id }) {
-                            items.append(item)
-                        }
-                    }
-                    self.orderedStorySubscriptions = EngineStorySubscriptions(
-                        accountItem: rawStorySubscriptions.accountItem,
-                        items: items,
-                        hasMoreToken: rawStorySubscriptions.hasMoreToken
-                    )
-                    self.fixedStorySubscriptionOrder = items.map(\.peer.id)
-                    
-                    let transition: ContainedViewLayoutTransition
-                    if self.didAppear {
-                        transition = .animated(duration: 0.4, curve: .spring)
-                    } else {
-                        transition = .immediate
-                    }
-                    
-                    self.chatListDisplayNode.temporaryContentOffsetChangeTransition = transition
-                    self.requestLayout(transition: transition)
-                    self.chatListDisplayNode.temporaryContentOffsetChangeTransition = nil
-                    
-                    if !shouldDisplayStoriesInChatListHeader(storySubscriptions: rawStorySubscriptions, isHidden: self.location == .chatList(groupId: .archive)) {
-                        self.chatListDisplayNode.scrollToTopIfStoriesAreExpanded()
-                    }
-                    
-                    self.storiesReady.set(.single(true))
-                    
-                    Queue.mainQueue().after(1.0, { [weak self] in
-                        guard let self else {
-                            return
-                        }
-                        self.maybeDisplayStoryTooltip()
-                    })
-                })
-                self.storyProgressDisposable = (self.context.engine.messages.allStoriesUploadProgress()
-                |> deliverOnMainQueue).startStrict(next: { [weak self] progress in
-                    guard let self else {
-                        return
-                    }
-                    self.updateStoryUploadProgress(progress)
-                })
-                
-                if case .chatList(.root) = self.location {
-                    self.storyArchiveSubscriptionsDisposable = (self.context.engine.messages.storySubscriptions(isHidden: true)
-                    |> deliverOnMainQueue).startStrict(next: { [weak self] rawStoryArchiveSubscriptions in
-                        guard let self else {
-                            return
-                        }
-                        
-                        self.rawStoryArchiveSubscriptions = rawStoryArchiveSubscriptions
-                        
-                        let archiveStoryState: ChatListNodeState.StoryState?
-                        if rawStoryArchiveSubscriptions.items.isEmpty {
-                            archiveStoryState = nil
-                        } else {
-                            var unseenCount = 0
-                            for item in rawStoryArchiveSubscriptions.items {
-                                if item.hasUnseen {
-                                    unseenCount += 1
-                                }
-                            }
-                            let hasUnseenCloseFriends = rawStoryArchiveSubscriptions.items.contains(where: { $0.hasUnseenCloseFriends })
-                            archiveStoryState = ChatListNodeState.StoryState(
-                                stats: EngineChatList.StoryStats(
-                                    totalCount: rawStoryArchiveSubscriptions.items.count,
-                                    unseenCount: unseenCount,
-                                    hasUnseenCloseFriends: hasUnseenCloseFriends
-                                ),
-                                hasUnseenCloseFriends: hasUnseenCloseFriends
-                            )
-                        }
-                        
-                        self.chatListDisplayNode.mainContainerNode.currentItemNode.updateState { chatListState in
-                            var chatListState = chatListState
-                            
-                            chatListState.archiveStoryState = archiveStoryState
-                            
-                            return chatListState
-                        }
-                        
-                        self.storiesReady.set(.single(true))
-                        
-                        Queue.mainQueue().after(1.0, { [weak self] in
-                            guard let self else {
-                                return
-                            }
-                            self.maybeDisplayStoryTooltip()
-                        })
-                        
-                        self.hasPendingStoriesPromise.set(rawStoryArchiveSubscriptions.accountItem?.hasPending ?? false)
-                    })
-                }
-            }
+            self.storiesReady.set(.single(true))
         }
     }
     
@@ -2370,17 +2113,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             guard let strongSelf = self else {
                 return
             }
-            let context = strongSelf.context
-            var replaceImpl: ((ViewController) -> Void)?
-            let controller = PremiumLimitScreen(context: context, subject: .folders, count: strongSelf.tabContainerNode.filtersCount, action: {
-                let controller = PremiumIntroScreen(context: context, source: .folders)
-                replaceImpl?(controller)
-                return true
-            })
-            replaceImpl = { [weak controller] c in
-                controller?.replace(with: c)
-            }
-            strongSelf.push(controller)
+            strongSelf.presentUnsupportedAlert()
         }
         
         guard case .chatList(.root) = self.location else {
@@ -2809,147 +2542,11 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     }
     
     private weak var storyCameraTooltip: TooltipScreen?
-    fileprivate func openStoryCamera(fromList: Bool) {
-        var reachedCountLimit = false
-        var premiumNeeded = false
-        var hasActiveCall = false
-        var hasActiveGroupCall = false
-        
-        let storiesCountLimit = self.context.userLimits.maxExpiringStoriesCount
-        var storiesCount = 0
-        if let rawStorySubscriptions = self.rawStorySubscriptions, let accountItem = rawStorySubscriptions.accountItem {
-            storiesCount = accountItem.storyCount
-            if accountItem.storyCount >= self.context.userLimits.maxExpiringStoriesCount {
-                reachedCountLimit = true
-            }
-        }
-        
-        switch self.storyPostingAvailability {
-        case .premium:
-            if !self.isPremium {
-                premiumNeeded = true
-            }
-        case .disabled:
-            return
-        default:
-            break
-        }
-        
-        if let callManager = self.context.sharedContext.callManager {
-            if callManager.hasActiveGroupCall {
-                hasActiveGroupCall = true
-            } else if callManager.hasActiveCall {
-                hasActiveCall = true
-            }
-        }
-        
-        if reachedCountLimit {
-            let context = self.context
-            var replaceImpl: ((ViewController) -> Void)?
-            let controller = PremiumLimitScreen(context: context, subject: .expiringStories, count: Int32(storiesCount), action: {
-                let controller = PremiumIntroScreen(context: context, source: .stories)
-                replaceImpl?(controller)
-                return true
-            })
-            replaceImpl = { [weak controller] c in
-                controller?.replace(with: c)
-            }
-            if let navigationController = context.sharedContext.mainWindow?.viewController as? NavigationController {
-                navigationController.pushViewController(controller)
-            }
-            return
-        }
-        
-        if premiumNeeded || hasActiveCall || hasActiveGroupCall {
-            if let storyCameraTooltip = self.storyCameraTooltip {
-                self.storyCameraTooltip = nil
-                storyCameraTooltip.dismiss()
-            }
-            if let componentView = self.chatListHeaderView() {
-                var sourceFrame: CGRect?
-                if fromList {
-                    if let (transitionView, _) = componentView.storyPeerListView()?.transitionViewForItem(peerId: self.context.account.peerId) {
-                        if storiesCount == 0 {
-                            sourceFrame = transitionView.convert(transitionView.bounds, to: nil).offsetBy(dx: 18.0 - UIScreenPixel, dy: 1.0)
-                        } else {
-                            sourceFrame = transitionView.convert(transitionView.bounds, to: nil).offsetBy(dx: 0.0, dy: 5.0)
-                        }
-                    }
-                } else {
-                    if let rightButtonView = componentView.rightButtonViews["story"] {
-                        sourceFrame = rightButtonView.convert(rightButtonView.bounds, to: nil).offsetBy(dx: 5.0, dy: -8.0)
-                    }
-                }
-                if let sourceFrame {
-                    let context = self.context
-                    let location = CGRect(origin: CGPoint(x: sourceFrame.midX, y: sourceFrame.maxY), size: CGSize())
-                    
-                    let text: String
-                    if premiumNeeded {
-                        text = self.presentationData.strings.StoryFeed_TooltipPremiumPostingLimited
-                    } else if reachedCountLimit {
-                        let valueText = self.presentationData.strings.StoryFeed_TooltipStoryLimitValue(Int32(storiesCountLimit))
-                        text = self.presentationData.strings.StoryFeed_TooltipStoryLimit(valueText).string
-                    } else if hasActiveCall {
-                        text = self.presentationData.strings.StoryFeed_TooltipPostingDuringCall
-                    } else if hasActiveGroupCall {
-                        text = self.presentationData.strings.StoryFeed_TooltipPostingDuringGroupCall
-                    } else {
-                        text = ""
-                    }
-                    
-                    let tooltipController = TooltipScreen(
-                        context: context,
-                        account: context.account,
-                        sharedContext: context.sharedContext,
-                        text: .markdown(text: text),
-                        style: .customBlur(UIColor(rgb: 0x2a2a2a), 2.0),
-                        icon: .none,
-                        location: .point(location, .top),
-                        shouldDismissOnTouch: { [weak self] point, containerFrame in
-                            if containerFrame.contains(point), premiumNeeded {
-                                let controller = context.sharedContext.makePremiumIntroController(context: context, source: .stories, forceDark: false, dismissed: nil)
-                                self?.push(controller)
-                                return .dismiss(consume: true)
-                            } else {
-                                return .dismiss(consume: false)
-                            }
-                        }
-                    )
-                    self.storyCameraTooltip = tooltipController
-                    self.present(tooltipController, in: .window(.root))
-                }
-            }
-            return
-        }
-   
-        var cameraTransitionIn: StoryCameraTransitionIn?
-        if let componentView = self.chatListHeaderView() {
-            if fromList {
-                if let (transitionView, _) = componentView.storyPeerListView()?.transitionViewForItem(peerId: self.context.account.peerId) {
-                    cameraTransitionIn = StoryCameraTransitionIn(
-                        sourceView: transitionView,
-                        sourceRect: transitionView.bounds,
-                        sourceCornerRadius: transitionView.bounds.height * 0.5
-                    )
-                }
-            } else {
-                if let rightButtonView = componentView.rightButtonViews["story"] {
-                    cameraTransitionIn = StoryCameraTransitionIn(
-                        sourceView: rightButtonView,
-                        sourceRect: rightButtonView.bounds,
-                        sourceCornerRadius: rightButtonView.bounds.height * 0.5
-                    )
-                }
-            }
-        }
-        
-        if let rootController = self.context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface {
-            let coordinator = rootController.openStoryCamera(customTarget: nil, transitionIn: cameraTransitionIn, transitionedIn: {}, transitionOut: self.storyCameraTransitionOut())
-            coordinator?.animateIn()
-        }
+    fileprivate func openStoryCamera(fromList _: Bool) {
+        // Stories are removed; show unsupported when invoked.
+        self.presentUnsupportedAlert()
     }
-    
+
     public func storyCameraTransitionOut() -> (Stories.PendingTarget?, Bool) -> StoryCameraTransitionOut? {
         return { [weak self] target, isArchived in
             guard let self, let target else {
@@ -2992,38 +2589,29 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         }
         
         if case .chatList = self.location, let componentView = self.chatListHeaderView() {
-            componentView.storyPeerAction = { [weak self] peer in
+            componentView.storyPeerAction = { [weak self] _ in
                 guard let self else {
                     return
                 }
-                
-                guard let peer else {
-                    self.chatListDisplayNode.scrollToStories(animated: true)
-                    return
-                }
-                
-                if peer.id == self.context.account.peerId {
-                    if let rawStorySubscriptions = self.rawStorySubscriptions {
-                        var openCamera = false
-                        if let accountItem = rawStorySubscriptions.accountItem {
-                            openCamera = accountItem.storyCount == 0 && !accountItem.hasPending
-                        } else {
-                            openCamera = true
-                        }
-                        
-                        if openCamera {
-                            self.openStoryCamera(fromList: true)
-                            return
-                        }
-                    }
-                }
-                
-                self.openStories(peerId: peer.id)
+                let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                    TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+                ])
+                self.present(controller, in: .window(.root))
             }
             
             componentView.storyContextPeerAction = { [weak self] sourceNode, gesture, peer in
                 guard let self else {
                     return
+                }
+                
+                let presentUnsupported: () -> Void = { [weak self] in
+                    guard let self else {
+                        return
+                    }
+                    let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                        TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+                    ])
+                    self.present(controller, in: .window(.root))
                 }
                 
                 let _ = (self.context.engine.data.get(
@@ -3045,50 +2633,34 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                     if peer.id == self.context.account.peerId {
                         items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.StoryFeed_ContextAddStory, icon: { theme in
                             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Add"), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] c, _ in
+                        }, action: { c, _ in
                             c?.dismiss(completion: {
-                                guard let self else {
-                                    return
-                                }
-                                
-                                self.openStoryCamera(fromList: true)
+                                presentUnsupported()
                             })
                         })))
                         
                         items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.StoryFeed_ContextSavedStories, icon: { theme in
                             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Stories"), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] c, _ in
+                        }, action: { c, _ in
                             c?.dismiss(completion: {
-                                guard let self else {
-                                    return
-                                }
-                                
-                                self.push(PeerInfoStoryGridScreen(context: self.context, peerId: self.context.account.peerId, scope: .saved))
+                                presentUnsupported()
                             })
                         })))
                         
                         items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.StoryFeed_ContextArchivedStories, icon: { theme in
                             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Archive"), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] c, _ in
+                        }, action: { c, _ in
                             c?.dismiss(completion: {
-                                guard let self else {
-                                    return
-                                }
-                                
-                                self.push(PeerInfoStoryGridScreen(context: self.context, peerId: self.context.account.peerId, scope: .archive))
+                                presentUnsupported()
                             })
                         })))
                     } else if case let .channel(channel) = peer {
                         if channel.hasPermission(.postStories) {
                             items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.StoryFeed_ContextAddStory, icon: { theme in
                                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Add"), color: theme.contextMenu.primaryColor)
-                            }, action: { [weak self] c, _ in
+                            }, action: { c, _ in
                                 c?.dismiss(completion: {
-                                    guard let self else {
-                                        return
-                                    }
-                                    
-                                    self.openStoryCamera(fromList: true)
+                                    presentUnsupported()
                                 })
                             })))
                         }
@@ -3259,20 +2831,10 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                             guard let self else {
                                 return
                             }
-                            if self.context.isPremium {
-                                self.requestStealthMode(openStory: { [weak self] presentTooltip in
-                                    guard let self else {
-                                        return
-                                    }
-                                    self.openStories(peerId: peer.id, completion: { storyController in
-                                        presentTooltip(storyController)
-                                    })
-                                })
-                            } else {
-                                self.presentStealthModeUpgrade(action: { [weak self] in
-                                    self?.presentUpgradeStoriesScreen()
-                                })
-                            }
+                            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+                            ])
+                            self.present(controller, in: .window(.root))
                         })))
                         
                         let hideText: String
@@ -3823,8 +3385,8 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 return
             }
             
-            let isPremium = peerView.peers[peerView.peerId]?.isPremium
-            strongSelf.isPremium = isPremium ?? false
+            let isPremium: Bool? = false
+            strongSelf.isPremium = false
             
             let (_, items) = countAndFilterItems
             var filterItems: [ChatListFilterTabEntry] = []
@@ -4108,244 +3670,18 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     }
     
     public func openStoriesFromNotification(peerId: EnginePeer.Id, storyId: Int32) {
-        let presentationData = self.presentationData
-        let progressSignal = Signal<Never, NoError> { [weak self] subscriber in
-            let controller = OverlayStatusController(theme: presentationData.theme, type: .loading(cancelled: nil))
-            self?.present(controller, in: .window(.root))
-            return ActionDisposable { [weak controller] in
-                Queue.mainQueue().async() {
-                    controller?.dismiss()
-                }
-            }
-        }
-        |> runOn(Queue.mainQueue())
-        |> delay(0.8, queue: Queue.mainQueue())
-        let progressDisposable = progressSignal.start()
-        
-        let signal: Signal<Never, NoError> = self.context.engine.messages.peerStoriesAreReady(
-            id: peerId,
-            minId: storyId
-        )
-        |> filter { $0 }
-        |> deliverOnMainQueue
-        |> timeout(5.0, queue: .mainQueue(), alternate: .single(false))
-        |> take(1)
-        |> ignoreValues
-        |> afterDisposed {
-            Queue.mainQueue().async {
-                progressDisposable.dispose()
-            }
-        }
-        
-        self.sharedOpenStoryProgressDisposable.set((signal |> deliverOnMainQueue).startStrict(completed: { [weak self] in
-            guard let self else {
-                return
-            }
-            StoryContainerScreen.openPeerStoriesCustom(
-                context: self.context,
-                peerId: peerId,
-                focusOnId: storyId,
-                isHidden: false,
-                singlePeer: true,
-                parentController: self,
-                transitionIn: {
-                    return nil
-                },
-                transitionOut: { _ in
-                    return nil
-                },
-                setFocusedItem: { _ in
-                },
-                setProgress: { [weak self] signal in
-                    guard let self else {
-                        return
-                    }
-                    self.sharedOpenStoryProgressDisposable.set(signal.startStrict())
-                }
-            )
-        }))
+        self.presentUnsupportedAlert()
     }
     
     public func openStories(peerId: EnginePeer.Id) {
-        self.openStories(peerId: peerId, completion: { _ in })
+        self.presentUnsupportedAlert()
     }
     
-    public func openStories(peerId: EnginePeer.Id, completion: @escaping (StoryContainerScreen) -> Void = { _ in }) {
-        if let navigationBarView = self.chatListDisplayNode.navigationBarView.view as? ChatListNavigationBar.View {
-            if navigationBarView.storiesUnlocked {
-                self.shouldFixStorySubscriptionOrder = true
-            }
-        }
-        
-        if peerId != self.context.account.peerId {
-            if let navigationBarView = self.chatListDisplayNode.navigationBarView.view as? ChatListNavigationBar.View {
-                if navigationBarView.storiesUnlocked {
-                    if let componentView = self.chatListHeaderView(), let storyPeerListView = componentView.storyPeerListView() {
-                        let _ = storyPeerListView
-                        
-                        var initialOrder: [EnginePeer.Id] = []
-                        if let orderedStorySubscriptions = self.orderedStorySubscriptions {
-                            if let accountItem = orderedStorySubscriptions.accountItem {
-                                if accountItem.hasPending || accountItem.storyCount != 0 {
-                                    initialOrder.append(self.context.account.peerId)
-                                }
-                            }
-                            for item in orderedStorySubscriptions.items {
-                                initialOrder.append(item.peer.id)
-                            }
-                        }
-                        
-                        StoryContainerScreen.openPeerStoriesCustom(
-                            context: self.context,
-                            peerId: peerId,
-                            isHidden: self.location == .chatList(groupId: .archive),
-                            initialOrder: initialOrder,
-                            singlePeer: false,
-                            parentController: self,
-                            transitionIn: { [weak self] in
-                                guard let self else {
-                                    return nil
-                                }
-                                var transitionIn: StoryContainerScreen.TransitionIn?
-                                if let navigationBarView = self.chatListDisplayNode.navigationBarView.view as? ChatListNavigationBar.View {
-                                    if navigationBarView.storiesUnlocked {
-                                        if let componentView = self.chatListHeaderView() {
-                                            if let (transitionView, _) = componentView.storyPeerListView()?.transitionViewForItem(peerId: peerId) {
-                                                transitionIn = StoryContainerScreen.TransitionIn(
-                                                    sourceView: transitionView,
-                                                    sourceRect: transitionView.bounds,
-                                                    sourceCornerRadius: transitionView.bounds.height * 0.5,
-                                                    sourceIsAvatar: true
-                                                )
-                                                
-                                                Queue.mainQueue().after(0.3, { [weak self] in
-                                                    guard let self else {
-                                                        return
-                                                    }
-                                                    
-                                                    self.chatListDisplayNode.mainContainerNode.currentItemNode.scroller.panGestureRecognizer.state = .cancelled
-                                                })
-                                            }
-                                        }
-                                    }
-                                }
-                                return transitionIn
-                            },
-                            transitionOut: { [weak self] peerId in
-                                guard let self else {
-                                    return nil
-                                }
-                                
-                                if let navigationBarView = self.chatListDisplayNode.navigationBarView.view as? ChatListNavigationBar.View {
-                                    if navigationBarView.storiesUnlocked {
-                                        self.scrollToStories()
-                                        
-                                        if let componentView = self.chatListHeaderView() {
-                                            if let (transitionView, transitionContentView) = componentView.storyPeerListView()?.transitionViewForItem(peerId: peerId) {
-                                                return StoryContainerScreen.TransitionOut(
-                                                    destinationView: transitionView,
-                                                    transitionView: transitionContentView,
-                                                    destinationRect: transitionView.bounds,
-                                                    destinationCornerRadius: transitionView.bounds.height * 0.5,
-                                                    destinationIsAvatar: true,
-                                                    completed: {}
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                                
-                                return nil
-                            },
-                            setFocusedItem: { [weak self] focusedItem in
-                                guard let self else {
-                                    return
-                                }
-                                if let componentView = self.chatListHeaderView() {
-                                    componentView.storyPeerListView()?.setPreviewedItem(signal: focusedItem)
-                                }
-                            },
-                            setProgress: { [weak self] signal in
-                                guard let self else {
-                                    return
-                                }
-                                if let componentView = self.chatListHeaderView() {
-                                    self.sharedOpenStoryProgressDisposable.set(nil)
-                                    componentView.storyPeerListView()?.setLoadingItem(peerId: peerId, signal: signal)
-                                }
-                            },
-                            completion: completion
-                        )
-                        
-                        return
-                    }
-                }
-            }
-        }
-        
-        let storyContent = StoryContentContextImpl(context: self.context, isHidden: self.location == .chatList(groupId: .archive), focusedPeerId: peerId, singlePeer: false, fixedOrder: self.fixedStorySubscriptionOrder)
-        let _ = (storyContent.state
-        |> take(1)
-        |> deliverOnMainQueue).startStandalone(next: { [weak self] storyContentState in
-            guard let self else {
-                return
-            }
-            
-            if peerId == self.context.account.peerId, storyContentState.slice == nil {
-                self.openStoryCamera(fromList: true)
-                return
-            }
-            
-            var transitionIn: StoryContainerScreen.TransitionIn?
-            if let navigationBarView = self.chatListDisplayNode.navigationBarView.view as? ChatListNavigationBar.View {
-                if navigationBarView.storiesUnlocked {
-                    if let componentView = self.chatListHeaderView() {
-                        if let (transitionView, _) = componentView.storyPeerListView()?.transitionViewForItem(peerId: peerId) {
-                            transitionIn = StoryContainerScreen.TransitionIn(
-                                sourceView: transitionView,
-                                sourceRect: transitionView.bounds,
-                                sourceCornerRadius: transitionView.bounds.height * 0.5,
-                                sourceIsAvatar: true
-                            )
-                        }
-                    }
-                }
-            }
-            
-            let storyContainerScreen = StoryContainerScreen(
-                context: self.context,
-                content: storyContent,
-                transitionIn: transitionIn,
-                transitionOut: { [weak self] peerId, _ in
-                    guard let self else {
-                        return nil
-                    }
-                    
-                    if let navigationBarView = self.chatListDisplayNode.navigationBarView.view as? ChatListNavigationBar.View {
-                        if navigationBarView.storiesUnlocked {
-                            if let componentView = self.chatListHeaderView() {
-                                if let (transitionView, transitionContentView) = componentView.storyPeerListView()?.transitionViewForItem(peerId: peerId) {
-                                    return StoryContainerScreen.TransitionOut(
-                                        destinationView: transitionView,
-                                        transitionView: transitionContentView,
-                                        destinationRect: transitionView.bounds,
-                                        destinationCornerRadius: transitionView.bounds.height * 0.5,
-                                        destinationIsAvatar: true,
-                                        completed: {}
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    
-                    return nil
-                }
-            )
-            if let componentView = self.chatListHeaderView() {
-                componentView.storyPeerListView()?.setPreviewedItem(signal: storyContainerScreen.focusedItem)
-            }
-            self.push(storyContainerScreen)
-        })
+    private func presentUnsupportedAlert() {
+        let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+            TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+        ])
+        self.present(controller, in: .window(.root))
     }
     
     private func askForFilterRemoval(id: Int32) {
@@ -5979,8 +5315,8 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 return
             }
             
-            let (accountPeer, limits, _) = result
-            let isPremium = accountPeer?.isPremium ?? false
+            let (_, limits, _) = result
+            let isPremium = false
             
             let _ = strongSelf.context.engine.peers.markChatListFeaturedFiltersAsSeen().startStandalone()
             let (_, filterItems) = filterItemsAndTotalCount
@@ -6058,19 +5394,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                             return
                         }
                         if isDisabled {
-                            let context = strongSelf.context
-                            var replaceImpl: ((ViewController) -> Void)?
-                            let controller = PremiumLimitScreen(context: context, subject: .folders, count: strongSelf.tabContainerNode.filtersCount, action: {
-                                let controller = PremiumIntroScreen(context: context, source: .folders)
-                                replaceImpl?(controller)
-                                return true
-                            })
-                            replaceImpl = { [weak controller] c in
-                                controller?.replace(with: c)
-                            }
-                            if let navigationController = strongSelf.context.sharedContext.mainWindow?.viewController as? NavigationController {
-                                navigationController.pushViewController(controller)
-                            }
+                            strongSelf.presentUnsupportedAlert()
                         } else {
                             strongSelf.selectTab(id: .filter(id))
                         }
@@ -6316,14 +5640,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     }
     
     var isStoryPostingAvailable: Bool {
-        switch self.storyPostingAvailability {
-        case .enabled:
-            return true
-        case .premium:
-            return self.isPremium
-        case .disabled:
-            return false
-        }
+        return false
     }
 }
 

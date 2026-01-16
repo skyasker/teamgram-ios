@@ -10,7 +10,6 @@ import ItemListUI
 import PresentationDataUtils
 import AccountContext
 import UndoUI
-import PremiumUI
 import MessagePriceItem
 
 private final class IncomingMessagePrivacyScreenArguments {
@@ -225,7 +224,6 @@ public func incomingMessagePrivacyScreen(context: AccountContext, value: GlobalP
     let configuration = StarsSubscriptionConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
     
     var presentControllerImpl: ((ViewController, ViewControllerPresentationArguments?) -> Void)?
-    var presentInCurrentControllerImpl: ((ViewController) -> Void)?
     var pushControllerImpl: ((ViewController) -> Void)?
     var dismissImpl: (() -> Void)?
     
@@ -252,18 +250,8 @@ public func incomingMessagePrivacyScreen(context: AccountContext, value: GlobalP
             }
         },
         disabledValuePressed: {
-            presentInCurrentControllerImpl?(UndoOverlayController(presentationData: presentationData, content: .premiumPaywall(title: presentationData.strings.Privacy_Messages_PremiumToast_Title, text: presentationData.strings.Privacy_Messages_PremiumToast_Text, customUndoText: presentationData.strings.Privacy_Messages_PremiumToast_Action, timeout: nil, linkAction: { _ in
-            }), elevatedLayout: false, action: { action in
-                if case .undo = action {
-                    let controller = PremiumIntroScreen(context: context, source: .settings)
-                    pushControllerImpl?(controller)
-                }
-                return false
-            }))
         },
         infoLinkAction: {
-            let controller = PremiumIntroScreen(context: context, source: .settings)
-            pushControllerImpl?(controller)
         },
         openExceptions: {
             var peerIds: [EnginePeer.Id: SelectivePrivacyPeer] = [:]
@@ -356,15 +344,6 @@ public func incomingMessagePrivacyScreen(context: AccountContext, value: GlobalP
             }
         },
         openPremiumInfo: {
-            var replaceImpl: ((ViewController) -> Void)?
-            let controller = context.sharedContext.makePremiumDemoController(context: context, subject: .messagePrivacy, forceDark: false, action: {
-                let controller = context.sharedContext.makePremiumIntroController(context: context, source: .paidMessages, forceDark: false, dismissed: nil)
-                replaceImpl?(controller)
-            }, dismissed: nil)
-            replaceImpl = { [weak controller] c in
-                controller?.replace(with: c)
-            }
-            pushControllerImpl?(controller)
         }
     )
     
@@ -414,19 +393,6 @@ public func incomingMessagePrivacyScreen(context: AccountContext, value: GlobalP
             return
         }
         controller.present(c, in: .window(.root), with: p)
-    }
-    presentInCurrentControllerImpl = { [weak controller] c in
-        guard let controller else {
-            return
-        }
-        
-        controller.forEachController { c in
-            if let c = c as? UndoOverlayController {
-                c.dismiss()
-            }
-            return true
-        }
-        controller.present(c, in: .current, with: nil)
     }
     pushControllerImpl = { [weak controller] c in
         controller?.push(c)

@@ -14,6 +14,8 @@ import TelegramCore
 import BundleIconComponent
 import ContextUI
 import SwiftSignalKit
+import AlertUI
+import PresentationDataUtils
 
 private final class ChatManagingBotTitlePanelComponent: Component {
     let context: AccountContext
@@ -295,86 +297,28 @@ final class ChatManagingBotTitlePanelNode: ChatTitleAccessoryPanelNode {
         
         items.append(.action(ContextMenuActionItem(text: strings.Chat_BusinessBotPanel_Menu_RemoveBot, textColor: .destructive, icon: { theme in
             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Clear"), color: theme.contextMenu.destructiveColor)
-        }, action: { [weak self] _, a in
-            a(.default)
+        }, action: { [weak self] (_: ContextControllerProtocol?, dismiss: @escaping (ContextMenuActionResult) -> Void) in
+            dismiss(.default)
             
             guard let self else {
                 return
             }
             self.context.engine.peers.removeChatManagingBot(chatId: chatPeerId)
         })))
-        if let url = managingBot.settingsUrl {
+        if managingBot.settingsUrl != nil {
             items.append(.action(ContextMenuActionItem(text: strings.Chat_BusinessBotPanel_Menu_ManageBot, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Settings"), color: theme.contextMenu.primaryColor)
-            }, action: { [weak self] _, a in
-                a(.default)
+            }, action: { [weak self] (_: ContextControllerProtocol?, dismiss: @escaping (ContextMenuActionResult) -> Void) in
+                dismiss(.default)
                 
                 guard let self else {
                     return
                 }
-                let _ = (self.context.sharedContext.resolveUrl(context: self.context, peerId: nil, url: url, skipUrlAuth: false)
-                |> deliverOnMainQueue).start(next: { [weak self] result in
-                    guard let self else {
-                        return
-                    }
-                    guard let chatController = interfaceInteraction.chatController() else {
-                        return
-                    }
-                    self.context.sharedContext.openResolvedUrl(
-                        result,
-                        context: self.context,
-                        urlContext: .generic,
-                        navigationController: chatController.navigationController as? NavigationController,
-                        forceExternal: false,
-                        forceUpdate: false,
-                        openPeer: { [weak self] peer, navigation in
-                            guard let self, let chatController = interfaceInteraction.chatController() else {
-                                return
-                            }
-                            guard let navigationController = chatController.navigationController as? NavigationController else {
-                                return
-                            }
-                            switch navigation {
-                            case let .chat(_, subject, peekData):
-                                self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: self.context, chatLocation: .peer(peer), subject: subject, peekData: peekData))
-                            case let .withBotStartPayload(botStart):
-                                self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: self.context, chatLocation: .peer(peer), botStart: botStart, keepStack: .always))
-                            case let .withAttachBot(attachBotStart):
-                                self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: self.context, chatLocation: .peer(peer), attachBotStart: attachBotStart))
-                            case let .withBotApp(botAppStart):
-                                self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: self.context, chatLocation: .peer(peer), botAppStart: botAppStart))
-                            case .info:
-                                let _ = (self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peer.id))
-                                |> deliverOnMainQueue).start(next: { [weak self] peer in
-                                    guard let self, let peer, let chatController = interfaceInteraction.chatController() else {
-                                        return
-                                    }
-                                    guard let navigationController = chatController.navigationController as? NavigationController else {
-                                        return
-                                    }
-                                    if let controller = self.context.sharedContext.makePeerInfoController(context: self.context, updatedPresentationData: nil, peer: peer._asPeer(), mode: .generic, avatarInitiallyExpanded: false, fromChat: false, requestsContext: nil) {
-                                        navigationController.pushViewController(controller)
-                                    }
-                                })
-                            default:
-                                break
-                            }
-                        },
-                        sendFile: nil,
-                        sendSticker: nil,
-                        sendEmoji: nil,
-                        requestMessageActionUrlAuth: nil,
-                        joinVoiceChat: nil,
-                        present: { [weak chatController] c, a in
-                            chatController?.present(c, in: .window(.root), with: a)
-                        },
-                        dismissInput: {
-                        },
-                        contentContext: nil,
-                        progress: nil,
-                        completion: nil
-                    )
-                })
+                let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
+                let controller = textAlertController(context: self.context, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [
+                    TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
+                ])
+                self.context.sharedContext.applicationBindings.getWindowHost()?.present(controller, on: .root, blockInteraction: false, completion: {})
             })))
         }
         

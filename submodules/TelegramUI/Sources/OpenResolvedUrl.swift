@@ -24,27 +24,12 @@ import UndoUI
 import ImportStickerPackUI
 import PeerInfoUI
 import Markdown
-import WebUI
-import BotPaymentsUI
-import PremiumUI
 import AuthorizationUI
 import ChatFolderLinkPreviewScreen
-import StoryContainerScreen
 import WallpaperGalleryScreen
 import TelegramStringFormatting
 import TextFormat
 import BrowserUI
-
-// Stub for removed call-related types
-public class VoiceChatJoinScreen: ViewController {
-    public init(context: AccountContext, peerId: PeerId, invite: String?, join: @escaping (Any?) -> Void) {
-        super.init(navigationBarPresentationData: nil)
-    }
-
-    @objc required init(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-}
 
 private func defaultNavigationForPeerId(_ peerId: PeerId?, navigation: ChatControllerInteractionNavigateToPeer) -> ChatControllerInteractionNavigateToPeer {
     if case .default = navigation {
@@ -88,6 +73,9 @@ func openResolvedUrlImpl(
         updatedPresentationData = nil
     }
     let presentationData = updatedPresentationData?.initial ?? context.sharedContext.currentPresentationData.with { $0 }
+    let showUnsupported: () -> Void = {
+        present(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
+    }
     switch resolvedUrl {
         case let .externalUrl(url):
             context.sharedContext.openExternalUrl(context: context, urlContext: urlContext, url: url, forceExternal: forceExternal, presentationData: context.sharedContext.currentPresentationData.with { $0 }, navigationController: navigationController, dismissInput: dismissInput)
@@ -103,121 +91,15 @@ func openResolvedUrlImpl(
             }
         case .inaccessiblePeer:
             present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: nil, text: presentationData.strings.Conversation_ErrorInaccessibleMessage, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
-        case let .botStart(peer, payload):
-            openPeer(EnginePeer(peer), .withBotStartPayload(ChatControllerInitialBotStart(payload: payload, behavior: .interactive)))
-        case let .groupBotStart(botPeerId, payload, adminRights):
-            let controller = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.onlyGroupsAndChannels, .onlyManageable, .excludeDisabled, .excludeRecent, .doNotSearchMessages], hasContactSelector: false, title: presentationData.strings.Bot_AddToChat_Title, selectForumThreads: true))
-            controller.peerSelected = { [weak controller] peer, _ in
-                let peerId = peer.id
-                
-                let addMemberImpl = {
-                    let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                    let theme = AlertControllerTheme(presentationData: presentationData)
-                    let attributedTitle = NSAttributedString(string: presentationData.strings.Bot_AddToChat_Add_MemberAlertTitle, font: Font.semibold(presentationData.listsFontSize.baseDisplaySize), textColor: theme.primaryColor, paragraphAlignment: .center)
-                  
-                    var isGroup: Bool = false
-                    var peerTitle: String = ""
-                    if case let .legacyGroup(peer) = peer {
-                        isGroup = true
-                        peerTitle = peer.title
-                    } else if case let .channel(peer) = peer {
-                        if case .group = peer.info {
-                            isGroup = true
-                        }
-                        peerTitle = peer.title
-                    }
-                    
-                    let text = isGroup ? presentationData.strings.Bot_AddToChat_Add_MemberAlertTextGroup(peerTitle).string : presentationData.strings.Bot_AddToChat_Add_MemberAlertTextChannel(peerTitle).string
-                    
-                    let body = MarkdownAttributeSet(font: Font.regular(presentationData.listsFontSize.baseDisplaySize * 13.0 / 17.0), textColor: theme.primaryColor)
-                    let bold = MarkdownAttributeSet(font: Font.semibold(presentationData.listsFontSize.baseDisplaySize * 13.0 / 17.0), textColor: theme.primaryColor)
-                    let attributedText = parseMarkdownIntoAttributedString(text, attributes: MarkdownAttributes(body: body, bold: bold, link: body, linkAttribute: { _ in return nil }), textAlignment: .center)
-                    
-                    let controller = richTextAlertController(context: context, title: attributedTitle, text: attributedText, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Bot_AddToChat_Add_MemberAlertAdd, action: {
-                        if payload.isEmpty {
-                            if peerId.namespace == Namespaces.Peer.CloudGroup {
-                                let _ = (context.engine.peers.addGroupMember(peerId: peerId, memberId: botPeerId)
-                                |> deliverOnMainQueue).startStandalone(completed: {
-                                    controller?.dismiss()
-                                })
-                            } else {
-                                let _ = (context.engine.peers.addChannelMember(peerId: peerId, memberId: botPeerId)
-                                |> deliverOnMainQueue).startStandalone(completed: {
-                                    controller?.dismiss()
-                                })
-                            }
-                        } else {
-                            let _ = (context.engine.messages.requestStartBotInGroup(botPeerId: botPeerId, groupPeerId: peerId, payload: payload)
-                            |> deliverOnMainQueue).startStandalone(next: { result in
-                                let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
-                                |> deliverOnMainQueue).startStandalone(next: { peer in
-                                    guard let peer = peer else {
-                                        return
-                                    }
-                                    if let navigationController = navigationController {
-                                        context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: .peer(peer)))
-                                    }
-                                    switch result {
-                                    case let .channelParticipant(participant):
-                                        context.peerChannelMemberCategoriesContextsManager.externallyAdded(peerId: peerId, participant: participant)
-                                    case .none:
-                                        break
-                                    }
-                                    controller?.dismiss()
-                                })
-                            }, error: { _ in
-                                
-                            })
-                        }
-                    }), TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {
-                    })], actionLayout: .vertical)
-                    present(controller, nil)
-                }
-                
-                if case let .channel(peer) = peer {
-                    if peer.flags.contains(.isCreator) || peer.adminRights?.rights.contains(.canAddAdmins) == true {
-                        let controller = channelAdminController(context: context, peerId: peerId, adminId: botPeerId, initialParticipant: nil, invite: true, initialAdminRights: adminRights?.chatAdminRights, updated: { _ in
-                            controller?.dismiss()
-                        }, upgradedToSupergroup: { _, _ in }, transferedOwnership: { _ in })
-                        navigationController?.pushViewController(controller)
-                    } else {
-                        addMemberImpl()
-                    }
-                } else if case let .legacyGroup(peer) = peer {
-                    if case .member = peer.role {
-                        addMemberImpl()
-                    } else {
-                        let controller = channelAdminController(context: context, peerId: peerId, adminId: botPeerId, initialParticipant: nil, invite: true, initialAdminRights: adminRights?.chatAdminRights, updated: { _ in
-                            controller?.dismiss()
-                        }, upgradedToSupergroup: { _, _ in }, transferedOwnership: { _ in })
-                        navigationController?.pushViewController(controller)
-                    }
-                }
-            }
+        case .botStart:
             dismissInput()
-            navigationController?.pushViewController(controller)
-        case let .gameStart(botPeerId, game):
-            let controller = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.onlyManageable, .excludeDisabled, .excludeRecent, .doNotSearchMessages], hasContactSelector: false, title: presentationData.strings.Bot_AddToChat_Title, selectForumThreads: true))
-            controller.peerSelected = { [weak controller] peer, _ in
-                let _ = peer.id
-                let _ = botPeerId
-                let _ = game
-                let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                let text: String
-                if case .user = peer {
-                    text = presentationData.strings.Target_ShareGameConfirmationPrivate(peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string
-                } else {
-                    text = presentationData.strings.Target_ShareGameConfirmationGroup(peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string
-                }
-                
-                let alertController = textAlertController(context: context, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.RequestPeer_SelectionConfirmationSend, action: {
-                    controller?.dismiss()
-                }), TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {
-                })])
-                present(alertController, nil)
-            }
+            showUnsupported()
+        case .groupBotStart:
             dismissInput()
-            navigationController?.pushViewController(controller)
+            showUnsupported()
+        case .gameStart:
+            dismissInput()
+            showUnsupported()
         case let .channelMessage(peer, messageId, timecode):
             openPeer(EnginePeer(peer), .chat(textInputState: nil, subject: .message(id: .id(messageId), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: timecode, setupReply: false), peekData: nil))
         case let .replyThreadMessage(replyThreadMessage, messageId):
@@ -304,50 +186,8 @@ func openResolvedUrlImpl(
                     case let .peek(peer, deadline):
                         openPeer(peer, .chat(textInputState: nil, subject: nil, peekData: ChatPeekTimeout(deadline: deadline, linkData: link)))
                     case let .invite(invite):
-                        if let subscriptionPricing = invite.subscriptionPricing, let subscriptionFormId = invite.subscriptionFormId, let starsContext = context.starsContext {
-                            let inputData = Promise<BotCheckoutController.InputData?>()
-                            var photo: [TelegramMediaImageRepresentation] = []
-                            if let photoRepresentation = invite.photoRepresentation {
-                                photo.append(photoRepresentation)
-                            }
-                            let channel = TelegramChannel(id: PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(0)), accessHash: .genericPublic(0), title: invite.title, username: nil, photo: photo, creationDate: 0, version: 0, participationStatus: .left, info: .broadcast(TelegramChannelBroadcastInfo(flags: [])), flags: [], restrictionInfo: nil, adminRights: nil, bannedRights: nil, defaultBannedRights: nil, usernames: [], storiesHidden: nil, nameColor: invite.nameColor, backgroundEmojiId: nil, profileColor: nil, profileBackgroundEmojiId: nil, emojiStatus: nil, approximateBoostLevel: nil, subscriptionUntilDate: nil, verificationIconFileId: nil, sendPaidMessageStars: nil)
-                            let invoice = TelegramMediaInvoice(title: "", description: "", photo: nil, receiptMessageId: nil, currency: "XTR", totalAmount: subscriptionPricing.amount.value, startParam: "", extendedMedia: nil, subscriptionPeriod: nil, flags: [], version: 0)
-                            
-                            inputData.set(.single(BotCheckoutController.InputData(
-                                form: BotPaymentForm(
-                                    id: subscriptionFormId,
-                                    canSaveCredentials: false,
-                                    passwordMissing: false,
-                                    invoice: BotPaymentInvoice(isTest: false, requestedFields: [], currency: "XTR", prices: [BotPaymentPrice(label: "", amount: subscriptionPricing.amount.value)], tip: nil, termsInfo: nil, subscriptionPeriod: subscriptionPricing.period),
-                                    paymentBotId: channel.id,
-                                    providerId: nil,
-                                    url: nil,
-                                    nativeProvider: nil,
-                                    savedInfo: nil,
-                                    savedCredentials: [],
-                                    additionalPaymentMethods: []
-                                ),
-                                validatedFormInfo: nil,
-                                botPeer: EnginePeer(channel)
-                            )))
-                            
-                            let starsInputData = combineLatest(
-                                inputData.get(),
-                                starsContext.state
-                            )
-                            |> map { data, state -> (StarsContext.State, BotPaymentForm, EnginePeer?, EnginePeer?)? in
-                                if let data, let state {
-                                    return (state, data.form, data.botPeer, nil)
-                                } else {
-                                    return nil
-                                }
-                            }
-                            let _ = (starsInputData |> filter { $0 != nil } |> take(1) |> deliverOnMainQueue).start(next: { _ in
-                                let controller = context.sharedContext.makeStarsSubscriptionTransferScreen(context: context, starsContext: starsContext, invoice: invoice, link: link, inputData: starsInputData, navigateToPeer: { peer in
-                                    openPeer(peer, .chat(textInputState: nil, subject: nil, peekData: nil))
-                                })
-                                navigationController?.pushViewController(controller)
-                            })
+                        if invite.subscriptionPricing != nil {
+                            showUnsupported()
                         } else {
                             present(JoinLinkPreviewController(context: context, link: link, navigateToPeer: { peer, peekData in
                                 openPeer(peer, .chat(textInputState: nil, subject: nil, peekData: peekData))
@@ -726,67 +566,18 @@ func openResolvedUrlImpl(
                     }
                 })
             }
-        case let .premiumOffer(reference):
+        case .premiumOffer:
             dismissInput()
-            let controller = context.sharedContext.makePremiumIntroController(context: context, source: .deeplink(reference), forceDark: false, dismissed: nil)
-            if let navigationController = navigationController {
-                navigationController.pushViewController(controller, animated: true)
-            }
-        case let .premiumMultiGift(reference):
+            showUnsupported()
+        case .premiumMultiGift:
             dismissInput()
-            let controller = context.sharedContext.makePremiumGiftController(context: context, source: .deeplink(reference), completion: nil)
-            if let navigationController = navigationController {
-                navigationController.pushViewController(controller, animated: true)
-            }
-        case let .starsTopup(amount, purpose):
+            showUnsupported()
+        case .starsTopup:
             dismissInput()
-            if let starsContext = context.starsContext {
-                let proceed = {
-                    let controller = context.sharedContext.makeStarsPurchaseScreen(context: context, starsContext: starsContext, options: [], purpose: .topUp(requiredStars: amount, purpose: purpose), completion: { _ in })
-                    if let navigationController = navigationController {
-                        navigationController.pushViewController(controller, animated: true)
-                    }
-                }
-                if let currentState = starsContext.currentState, currentState.balance >= StarsAmount(value: amount, nanos: 0) {
-                    let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                    let controller = UndoOverlayController(
-                        presentationData: presentationData,
-                        content: .universal(
-                            animation: "StarsBuy",
-                            scale: 0.066,
-                            colors: [:],
-                            title: nil,
-                            text: "You have enough stars at the moment.",
-                            customUndoText: "Buy Anyway",
-                            timeout: nil
-                        ),
-                        elevatedLayout: true,
-                        action: { action in
-                            if case .undo = action {
-                                proceed()
-                            }
-                            return true
-                        })
-                    present(controller, nil)
-                } else {
-                    proceed()
-                }
-            }
-        case let .joinVoiceChat(peerId, invite):
-            let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
-            |> deliverOnMainQueue).start(next: { peer in
-                guard let peer = peer else {
-                    return
-                }
-                dismissInput()
-                if let navigationController = navigationController {
-                    context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: .peer(peer), completion: { _ in
-                        navigationController.currentWindow?.present(VoiceChatJoinScreen(context: context, peerId: peerId, invite: invite, join: { _ in
-                            // Call functionality removed - join action is no-op
-                        }), on: .root, blockInteraction: false, completion: {})
-                    }))
-                }
-            })
+            showUnsupported()
+        case .joinVoiceChat:
+            dismissInput()
+            showUnsupported()
         case .importStickers:
             dismissInput()
             if let navigationController = navigationController, let data = UIPasteboard.general.data(forPasteboardType: "org.telegram.third-party.stickerset"), let stickerPack = ImportStickerPack(data: data), !stickerPack.stickers.isEmpty {
@@ -800,183 +591,12 @@ func openResolvedUrlImpl(
                     present(controller, nil)
                 }
             }
-        case let .startAttach(peerId, payload, choose):
-            let presentError: (String) -> Void = { errorText in
-                present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: errorText, timeout: nil, customUndoText: nil), elevatedLayout: true, animateInAsReplacement: false, action: { _ in
-                    return true
-                }), nil)
-            }
-            let _ = (context.engine.messages.attachMenuBots()
-            |> deliverOnMainQueue).start(next: { attachMenuBots in
-                func filterChooseTypes(_ chooseTypes: ResolvedBotChoosePeerTypes?, peerTypes: AttachMenuBots.Bot.PeerFlags) -> ResolvedBotChoosePeerTypes? {
-                    var chooseTypes = chooseTypes
-                    if chooseTypes != nil {
-                        if !peerTypes.contains(.user) {
-                            chooseTypes?.remove(.users)
-                        }
-                        if !peerTypes.contains(.bot) {
-                            chooseTypes?.remove(.bots)
-                        }
-                        if !peerTypes.contains(.group) {
-                            chooseTypes?.remove(.groups)
-                        }
-                        if !peerTypes.contains(.channel) {
-                            chooseTypes?.remove(.channels)
-                        }
-                    }
-                    return (chooseTypes?.isEmpty ?? true) ? nil : chooseTypes
-                }
-                
-                if let bot = attachMenuBots.first(where: { $0.peer.id == peerId }), !bot.flags.contains(.notActivated) {
-                    let choose = filterChooseTypes(choose, peerTypes: bot.peerTypes)
-                    
-                    if let choose = choose {
-                        var filters: ChatListNodePeersFilter = []
-                        filters.insert(.onlyWriteable)
-                        filters.insert(.excludeDisabled)
-
-                        if !choose.contains(.users) {
-                            filters.insert(.excludeUsers)
-                        }
-                        if !choose.contains(.bots) {
-                            filters.insert(.excludeBots)
-                        }
-                        if !choose.contains(.groups) {
-                            filters.insert(.excludeGroups)
-                        }
-                        if !choose.contains(.channels) {
-                            filters.insert(.excludeChannels)
-                        }
-                        
-                        if let navigationController = navigationController {
-                            let controller = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, updatedPresentationData: updatedPresentationData, filter: filters, hasChatListSelector: true, hasContactSelector: false, title: presentationData.strings.WebApp_SelectChat, selectForumThreads: true))
-                            controller.peerSelected = { [weak navigationController] peer, _ in
-                                guard let navigationController else {
-                                    return
-                                }
-                                let _ = context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: .peer(peer), attachBotStart: ChatControllerInitialAttachBotStart(botId: bot.peer.id, payload: payload, justInstalled: false), keepStack: .never, useExisting: true))
-                            }
-                            navigationController.pushViewController(controller)
-                        }
-                    } else {
-                        if case let .chat(chatPeerId, _, _) = urlContext {
-                            let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: chatPeerId))
-                            |> deliverOnMainQueue).start(next: { chatPeer in
-                                guard let navigationController = navigationController, let chatPeer else {
-                                    return
-                                }
-                                let _ = context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: .peer(chatPeer), attachBotStart: ChatControllerInitialAttachBotStart(botId: peerId, payload: payload, justInstalled: false), keepStack: .never, useExisting: true))
-                            })
-                        } else {
-                            presentError(presentationData.strings.WebApp_AddToAttachmentAlreadyAddedError)
-                        }
-                    }
-                } else {
-                    let _ = (context.engine.messages.getAttachMenuBot(botId: peerId)
-                    |> deliverOnMainQueue).start(next: { bot in
-                        let choose = filterChooseTypes(choose, peerTypes: bot.peerTypes)
-                        
-                        let controller = webAppTermsAlertController(context: context, updatedPresentationData: updatedPresentationData, bot: bot, completion: { allowWrite in
-                            let _ = (context.engine.messages.addBotToAttachMenu(botId: peerId, allowWrite: allowWrite)
-                            |> deliverOnMainQueue).start(error: { _ in
-                                presentError(presentationData.strings.WebApp_AddToAttachmentUnavailableError)
-                            }, completed: {
-                                if let choose = choose {
-                                    var filters: ChatListNodePeersFilter = []
-                                    filters.insert(.onlyWriteable)
-                                    filters.insert(.excludeDisabled)
-
-                                    if !choose.contains(.users) {
-                                        filters.insert(.excludeUsers)
-                                    }
-                                    if !choose.contains(.bots) {
-                                        filters.insert(.excludeBots)
-                                    }
-                                    if !choose.contains(.groups) {
-                                        filters.insert(.excludeGroups)
-                                    }
-                                    if !choose.contains(.channels) {
-                                        filters.insert(.excludeChannels)
-                                    }
-                                    
-                                    if let navigationController = navigationController {
-                                        let controller = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, updatedPresentationData: updatedPresentationData, filter: filters, hasChatListSelector: true, hasContactSelector: false, title: presentationData.strings.WebApp_SelectChat, selectForumThreads: true))
-                                        controller.peerSelected = { [weak navigationController] peer, _ in
-                                            guard let navigationController else {
-                                                return
-                                            }
-                                            let _ = context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: .peer(peer), attachBotStart: ChatControllerInitialAttachBotStart(botId: bot.peer.id, payload: payload, justInstalled: true), useExisting: true))
-                                        }
-                                        navigationController.pushViewController(controller)
-                                    }
-                                } else {
-                                    if case let .chat(chatPeerId, _, _) = urlContext {
-                                        let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: chatPeerId))
-                                        |> deliverOnMainQueue).start(next: { chatPeer in
-                                            guard let navigationController = navigationController, let chatPeer else {
-                                                return
-                                            }
-                                            
-                                            let _ = context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: .peer(chatPeer), attachBotStart: ChatControllerInitialAttachBotStart(botId: bot.peer.id, payload: payload, justInstalled: true), useExisting: true))
-                                        })
-                                    }
-                                }
-                            })
-                        })
-                        present(controller, nil)
-                    }, error: { _ in
-                        presentError(presentationData.strings.WebApp_AddToAttachmentUnavailableError)
-                    })
-                }
-            })
-        case let .invoice(slug, invoice):
+        case .startAttach:
             dismissInput()
-        
-            if let invoice {
-                if let navigationController = navigationController {
-                    let inputData = Promise<BotCheckoutController.InputData?>()
-                    inputData.set(BotCheckoutController.InputData.fetch(context: context, source: .slug(slug))
-                    |> map(Optional.init)
-                    |> `catch` { _ -> Signal<BotCheckoutController.InputData?, NoError> in
-                        return .single(nil)
-                    })
-                    if invoice.currency == "XTR", let starsContext = context.starsContext {
-                        let starsInputData = combineLatest(
-                            inputData.get(),
-                            starsContext.state
-                        )
-                        |> map { data, state -> (StarsContext.State, BotPaymentForm, EnginePeer?, EnginePeer?)? in
-                            if let data, let state {
-                                return (state, data.form, data.botPeer, nil)
-                            } else {
-                                return nil
-                            }
-                        }
-                        let _ = (starsInputData |> filter { $0 != nil } |> take(1) |> deliverOnMainQueue).start(next: { _ in
-                            let controller = context.sharedContext.makeStarsTransferScreen(context: context, starsContext: starsContext, invoice: invoice, source: .slug(slug), extendedMedia: [], inputData: starsInputData, completion: { _ in })
-                            navigationController.pushViewController(controller)
-                        })
-                    } else {
-                        let checkoutController = BotCheckoutController(context: context, invoice: invoice, source: .slug(slug), inputData: inputData, completed: { currencyValue, receiptMessageId in
-                            /*strongSelf.present(UndoOverlayController(presentationData: strongSelf.presentationData, content: .paymentSent(currencyValue: currencyValue, itemTitle: invoice.title), elevatedLayout: false, action: { action in
-                             guard let strongSelf = self, let receiptMessageId = receiptMessageId else {
-                             return false
-                             }
-                             
-                             if case .info = action {
-                             strongSelf.present(BotReceiptController(context: strongSelf.context, messageId: receiptMessageId), in: .window(.root), with: ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
-                             return true
-                             }
-                             return false
-                             }), in: .current)*/
-                        })
-                        checkoutController.navigationPresentation = .modal
-                        navigationController.pushViewController(checkoutController)
-                    }
-                }
-            } else {
-                present(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Chat_ErrorInvoiceNotFound, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
-            }
+            showUnsupported()
+        case .invoice:
+            dismissInput()
+            showUnsupported()
         case let .chatFolder(slug):
             if let navigationController = navigationController {
                 let signal = context.engine.peers.checkChatFolderLink(slug: slug)
@@ -1022,241 +642,18 @@ func openResolvedUrlImpl(
                 }))
                 dismissInput()
             }
-        case let .story(peerId, id):
-            let _ = (context.account.postbox.transaction { transaction -> Bool in
-                if let value = transaction.getStory(id: StoryId(peerId: peerId, id: id)), !value.data.isEmpty {
-                    return true
-                } else {
-                    return false
-                }
-            }
-            |> deliverOnMainQueue).startStandalone(next: { exists in
-                if exists {
-                    let storyContent = SingleStoryContentContextImpl(context: context, storyId: StoryId(peerId: peerId, id: id), readGlobally: true)
-                    let _ = (storyContent.state
-                    |> take(1)
-                    |> deliverOnMainQueue).startStandalone(next: { [weak navigationController] _ in
-                        let transitionIn: StoryContainerScreen.TransitionIn? = nil
-                        
-                        let storyContainerScreen = StoryContainerScreen(
-                            context: context,
-                            content: storyContent,
-                            transitionIn: transitionIn,
-                            transitionOut: { _, _ in
-                                let transitionOut: StoryContainerScreen.TransitionOut? = nil
-                                
-                                return transitionOut
-                            }
-                        )
-                        navigationController?.pushViewController(storyContainerScreen)
-                        completion?()
-                    })
-                } else {
-                    var elevatedLayout = true
-                    if case .chat = urlContext {
-                        elevatedLayout = false
-                    }
-                    present(UndoOverlayController(presentationData: presentationData, content: .universal(animation: "story_expired", scale: 0.066, colors: [:], title: nil, text: presentationData.strings.Story_TooltipExpired, customUndoText: nil, timeout: nil), elevatedLayout: elevatedLayout, animateInAsReplacement: false, action: { _ in
-                        return true
-                    }), nil)
-                }
-            })
-        case let .boost(peerId, status, myBoostStatus):
-            var dismissedImpl: (() -> Void)?
-            if let storyProgressPauseContext = contentContext as? StoryProgressPauseContext {
-                let updateExternalController = storyProgressPauseContext.update
-                dismissedImpl = {
-                    updateExternalController(nil)
-                }
-            }
-        
-            if let peerId, let status {
-                var isCurrent = false
-                if case let .chat(chatPeerId, _, _) = urlContext, chatPeerId == peerId {
-                    isCurrent = true
-                }
-                var forceDark = false
-                if let updatedPresentationData, updatedPresentationData.initial.theme.overallDarkAppearance {
-                    forceDark = true
-                }
-                let controller = PremiumBoostLevelsScreen(
-                    context: context,
-                    peerId: peerId,
-                    mode: .user(mode: isCurrent ? .current : .external),
-                    status: status,
-                    myBoostStatus: myBoostStatus,
-                    openPeer:  { peer in
-                        openPeer(peer, .chat(textInputState: nil, subject: nil, peekData: nil))
-                    },
-                    forceDark: forceDark
-                )
-                controller.disposed = {
-                    dismissedImpl?()
-                }
-                navigationController?.pushViewController(controller)
-                
-                if let storyProgressPauseContext = contentContext as? StoryProgressPauseContext {
-                    storyProgressPauseContext.update(controller)
-                }
-            } else {
-                let controller = textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Chat_ErrorCantBoost, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})])
-                present(controller, nil)
-                
-                controller.dismissed = { _ in
-                    dismissedImpl?()
-                }
-                
-                if let storyProgressPauseContext = contentContext as? StoryProgressPauseContext {
-                    storyProgressPauseContext.update(controller)
-                }
-            }
-        case let .premiumGiftCode(slug):
-            var forceDark = false
-            if let updatedPresentationData, updatedPresentationData.initial.theme.overallDarkAppearance {
-                forceDark = true
-            }
-        
-            let progressSignal = Signal<Never, NoError> { subscriber in
-                if let progress {
-                    progress.set(.single(true))
-                    return ActionDisposable {
-                        Queue.mainQueue().async() {
-                            progress.set(.single(false))
-                        }
-                    }
-                } else {
-                    return EmptyDisposable
-                }
-            }
-            |> runOn(Queue.mainQueue())
-            |> delay(0.25, queue: Queue.mainQueue())
-            let progressDisposable = progressSignal.startStrict()
-            
-            var signal = context.engine.payments.checkPremiumGiftCode(slug: slug)
-            signal = signal
-            |> afterDisposed {
-                Queue.mainQueue().async {
-                    progressDisposable.dispose()
-                }
-            }
-        
-            let _ = (signal
-            |> deliverOnMainQueue).startStandalone(next: { [weak navigationController] giftCode in
-                if let giftCode {
-                    if giftCode.fromPeerId == nil, let toPeerId = giftCode.toPeerId {
-                        let fromPeerId: PeerId
-                        if case let .chat(peerId, message, _) = urlContext {
-                            fromPeerId = message?.author?.id ?? peerId
-                        } else {
-                            fromPeerId = context.account.peerId
-                        }
-                        let controller = PremiumIntroScreen(context: context, source: .gift(from: fromPeerId, to: toPeerId, duration: giftCode.months, giftCode: giftCode))
-                        navigationController?.pushViewController(controller)
-                    } else {
-                        var dismissImpl: (() -> Void)?
-                        let controller = PremiumGiftCodeScreen(
-                            context: context,
-                            subject: .giftCode(giftCode),
-                            forceDark: forceDark,
-                            action: { [weak navigationController] in
-                                let _ = (context.engine.payments.applyPremiumGiftCode(slug: slug)
-                                |> deliverOnMainQueue).startStandalone(error: { error in
-                                    dismissImpl?()
-                                    
-                                    if case let .waitForExpiration(date) = error {
-                                        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                                        let dateText = stringForMediumDate(timestamp: date, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat)
-                                        (navigationController?.topViewController as? ViewController)?.present(UndoOverlayController(presentationData: presentationData, content: .info(title: presentationData.strings.Premium_Gift_ApplyLink_AlreadyHasPremium_Title, text: presentationData.strings.Premium_Gift_ApplyLink_AlreadyHasPremium_Text(dateText).string, timeout: nil, customUndoText: nil), elevatedLayout: true, position: .bottom, action: { _ in return true }), in: .window(.root))
-                                    }
-                                }, completed: {
-                                    dismissImpl?()
-                                    
-                                    let controller = PremiumIntroScreen(context: context, source: .settings, forceDark: forceDark, forceHasPremium: true)
-                                    navigationController?.pushViewController(controller)
-                                    Queue.mainQueue().after(0.3, {
-                                        controller.animateSuccess()
-                                    })
-                                })
-                            },
-                            openPeer: { peer in
-                                if peer.id != context.account.peerId {
-                                    openPeer(peer, .chat(textInputState: nil, subject: nil, peekData: nil))
-                                    if case let .chat(peerId, _, _) = urlContext, peerId == peer.id {
-                                        dismissImpl?()
-                                    }
-                                }
-                            },
-                            openMessage: { messageId in
-                                let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: messageId.peerId))
-                                |> deliverOnMainQueue).startStandalone(next: { peer in
-                                    guard let peer else {
-                                        return
-                                    }
-                                    openPeer(peer, .chat(textInputState: nil, subject: .message(id: .id(messageId), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: nil, setupReply: false), peekData: nil))
-                                    if case let .chat(peerId, _, _) = urlContext, peerId == messageId.peerId {
-                                        dismissImpl?()
-                                    }
-                                })
-                            },
-                            shareLink: { link in
-                                let messages: [EnqueueMessage] = [.message(text: link, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: nil, replyToMessageId: nil, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])]
-                                
-                                let peerSelectionController = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.onlyWriteable, .excludeDisabled], multipleSelection: false, selectForumThreads: true))
-                                peerSelectionController.peerSelected = { [weak peerSelectionController] peer, threadId in
-                                    if let _ = peerSelectionController {
-                                        Queue.mainQueue().after(0.88) {
-                                            HapticFeedback().success()
-                                        }
-                                        
-                                        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                                        (navigationController?.topViewController as? ViewController)?.present(UndoOverlayController(presentationData: presentationData, content: .forward(savedMessages: true, text: peer.id == context.account.peerId ? presentationData.strings.GiftLink_LinkSharedToSavedMessages : presentationData.strings.GiftLink_LinkSharedToChat(peer.compactDisplayTitle).string), elevatedLayout: false, animateInAsReplacement: true, action: { _ in return false }), in: .window(.root))
-                                        
-                                        let _ = (enqueueMessages(account: context.account, peerId: peer.id, messages: messages)
-                                        |> deliverOnMainQueue).startStandalone()
-                                        if let peerSelectionController = peerSelectionController {
-                                            peerSelectionController.dismiss()
-                                        }
-                                    }
-                                }
-                                navigationController?.pushViewController(peerSelectionController)
-                            }
-                        )
-                        dismissImpl = { [weak controller] in
-                            controller?.dismissAnimated()
-                        }
-                        navigationController?.pushViewController(controller)
-                    }
-                } else {
-                    present(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Login_UnknownError, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
-                }
-            })
-        case let .collectible(gift):
-            if let gift {
-                var dismissedImpl: (() -> Void)?
-                if let storyProgressPauseContext = contentContext as? StoryProgressPauseContext {
-                    let updateExternalController = storyProgressPauseContext.update
-                    dismissedImpl = {
-                        updateExternalController(nil)
-                    }
-                }
-                let controller = context.sharedContext.makeGiftViewScreen(context: context, gift: gift, shareStory: { [weak navigationController] uniqueGift in
-                    Queue.mainQueue().after(0.15) {
-                        if let lastController = navigationController?.viewControllers.last as? ViewController {
-                            let controller = context.sharedContext.makeStorySharingScreen(context: context, subject: .gift(gift), parentController: lastController)
-                            navigationController?.pushViewController(controller)
-                        }
-                    }
-                }, dismissed: {
-                    dismissedImpl?()
-                })
-                navigationController?.pushViewController(controller)
-                
-                if let storyProgressPauseContext = contentContext as? StoryProgressPauseContext {
-                    storyProgressPauseContext.update(controller)
-                }
-            } else {
-                present(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Login_UnknownError, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
-            }
+        case .story:
+            dismissInput()
+            showUnsupported()
+        case .boost:
+            dismissInput()
+            showUnsupported()
+        case .premiumGiftCode:
+            dismissInput()
+            showUnsupported()
+        case .collectible:
+            dismissInput()
+            showUnsupported()
         case let .messageLink(link):
             if let link {
                 if let navigationController = navigationController {

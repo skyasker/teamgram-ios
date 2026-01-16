@@ -17,7 +17,6 @@ import ShareController
 import AccountContext
 import ContextUI
 import UndoUI
-import PremiumUI
 import PeerNameColorScreen
 import ThemeCarouselItem
 import ThemeAccentColorScreen
@@ -558,15 +557,9 @@ public func themeSettingsController(context: AccountContext, focusOnItemTag: The
         |> deliverOnMainQueue).start(next: { peer in
             let isPremium = peer?.isPremium ?? false
             if icon.isPremium && !isPremium {
-                var replaceImpl: ((ViewController) -> Void)?
-                let controller = PremiumDemoScreen(context: context, subject: .appIcons, source: .other, action: {
-                    let controller = PremiumIntroScreen(context: context, source: .appIcons)
-                    replaceImpl?(controller)
-                })
-                replaceImpl = { [weak controller] c in
-                    controller?.replace(with: c)
-                }
-                pushControllerImpl?(controller)
+                let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+                let controller = textAlertController(context: context, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})])
+                presentControllerImpl?(controller, nil)
             } else {
                 currentAppIconName.set(icon.name)
                 context.sharedContext.applicationBindings.requestSetAlternateIconName(icon.name, { _ in

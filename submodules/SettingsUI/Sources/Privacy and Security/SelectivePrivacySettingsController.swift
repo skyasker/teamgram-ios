@@ -937,7 +937,7 @@ private func selectivePrivacySettingsControllerEntries(presentationData: Present
         entries.append(.publicPhotoInfo(presentationData.theme, presentationData.strings.Privacy_ProfilePhoto_PublicPhotoInfo))
     }
     
-    if case .presence = kind, let peer {
+    if case .presence = kind, peer != nil {
         let isEnabled: Bool
         switch state.setting {
         case .everybody:
@@ -953,13 +953,6 @@ private func selectivePrivacySettingsControllerEntries(presentationData: Present
             entries.append(.hideReadTime(presentationData.theme, presentationData.strings.Settings_Privacy_ReadTime, isEnabled,  isEnabled && state.hideReadTimeEnabled == true))
             entries.append(.hideReadTimeInfo(presentationData.theme, presentationData.strings.Settings_Privacy_ReadTimeFooter))
             
-            if !peer.isPremium {
-                entries.append(.subscribeToPremium(presentationData.theme, presentationData.strings.Settings_Privacy_ReadTimePremium))
-                entries.append(.subscribeToPremiumInfo(presentationData.theme, presentationData.strings.Settings_Privacy_ReadTimePremiumFooter))
-            } else {
-                entries.append(.subscribeToPremium(presentationData.theme, presentationData.strings.Settings_Privacy_ReadTimePremiumActive))
-                entries.append(.subscribeToPremiumInfo(presentationData.theme, presentationData.strings.Settings_Privacy_ReadTimePremiumActiveFooter))
-            }
         }
     }
     
@@ -1348,15 +1341,13 @@ public func selectivePrivacySettingsController(
             return state.withUpdatedPhoneDiscoveryEnabled(value)
         }
     }, copyPhoneLink: { link in
-        if link == "premium" {
-            let controller = context.sharedContext.makePremiumIntroController(context: context, source: .presence, forceDark: false, dismissed: nil)
-            pushControllerImpl?(controller, true)
-        } else {
-            UIPasteboard.general.string = link
-            
-            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-            presentControllerImpl?(UndoOverlayController(presentationData: presentationData, content: .linkCopied(title: nil, text: strings.Conversation_LinkCopied), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
+        guard link != "premium" else {
+            return
         }
+        UIPasteboard.general.string = link
+        
+        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+        presentControllerImpl?(UndoOverlayController(presentationData: presentationData, content: .linkCopied(title: nil, text: strings.Conversation_LinkCopied), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
     }, setPublicPhoto: {
         requestPublicPhotoSetup?({ result in
             var result = result
@@ -1385,18 +1376,7 @@ public func selectivePrivacySettingsController(
             return state.withUpdatedHideReadTimeEnabled(value)
         }
     }, openPremiumIntro: {
-        let controller = context.sharedContext.makePremiumIntroController(context: context, source: .presence, forceDark: false, dismissed: nil)
-        pushControllerImpl?(controller, true)
     }, displayLockedInfo: {
-        let presentationData = context.sharedContext.currentPresentationData.with({ $0 })
-        presentControllerImpl?(UndoOverlayController(presentationData: presentationData, content: .premiumPaywall(title: presentationData.strings.Privacy_Messages_PremiumToast_Title, text: presentationData.strings.Privacy_Messages_PremiumToast_Text, customUndoText: presentationData.strings.Privacy_Messages_PremiumToast_Action, timeout: nil, linkAction: { _ in
-        }), elevatedLayout: false, action: { action in
-            if case .undo = action {
-                let controller = context.sharedContext.makePremiumIntroController(context: context, source: .presence, forceDark: false, dismissed: nil)
-                pushControllerImpl?(controller, true)
-            }
-            return false
-        }), nil)
     }, openProfileEdit: {
         if openedFromBirthdayScreen {
             dismissImpl?()

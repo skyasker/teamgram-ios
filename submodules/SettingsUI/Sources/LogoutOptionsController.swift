@@ -13,7 +13,6 @@ import AlertUI
 import PresentationDataUtils
 import UrlHandling
 import AccountUtils
-import PremiumUI
 import StorageUsageScreen
 
 private struct LogoutOptionsItemArguments {
@@ -138,32 +137,19 @@ public func logoutOptionsController(context: AccountContext, navigationControlle
         let _ = (activeAccountsAndPeers(context: context)
         |> take(1)
         |> deliverOnMainQueue
-        ).start(next: { accountAndPeer, accountsAndPeers in
-            var maximumAvailableAccounts: Int = 3
-            if accountAndPeer?.1.isPremium == true && !context.account.testingEnvironment {
-                maximumAvailableAccounts = 4
-            }
+        ).start(next: { _, accountsAndPeers in
+            let maximumAvailableAccounts: Int = 3
             var count: Int = 1
-            for (accountContext, peer, _) in accountsAndPeers {
+            for (accountContext, _, _) in accountsAndPeers {
                 if !accountContext.account.testingEnvironment {
-                    if peer.isPremium {
-                        maximumAvailableAccounts = 4
-                    }
                     count += 1
                 }
             }
             
             if count >= maximumAvailableAccounts {
-                var replaceImpl: ((ViewController) -> Void)?
-                let controller = PremiumLimitScreen(context: context, subject: .accounts, count: Int32(count), action: {
-                    let controller = PremiumIntroScreen(context: context, source: .accounts)
-                    replaceImpl?(controller)
-                    return true
-                })
-                replaceImpl = { [weak controller] c in
-                    controller?.replace(with: c)
-                }
-                pushControllerImpl?(controller)
+                let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+                let controller = textAlertController(context: context, title: nil, text: presentationData.strings.Settings_AddAnotherAccount_Help, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})])
+                presentControllerImpl?(controller, nil)
             } else {
                 context.sharedContext.beginNewAuth(testingEnvironment: context.account.testingEnvironment)
                 
@@ -307,4 +293,3 @@ public func logoutOptionsController(context: AccountContext, navigationControlle
     
     return controller
 }
-

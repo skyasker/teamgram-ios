@@ -11,7 +11,6 @@ import OverlayStatusController
 import AlertUI
 import PresentationDataUtils
 import UndoUI
-import PremiumUI
 import TelegramPresentationData
 import TelegramStringFormatting
 import ChatTimerScreen
@@ -57,6 +56,12 @@ enum ChatContextMenuSource {
 func chatContextMenuItems(context: AccountContext, peerId: PeerId, promoInfo: ChatListNodeEntryPromoInfo?, source: ChatContextMenuSource, chatListController: ChatListControllerImpl?, joined: Bool) -> Signal<[ContextMenuItem], NoError> {
     let presentationData = context.sharedContext.currentPresentationData.with({ $0 })
     let strings = presentationData.strings
+    let presentUnsupported: () -> Void = { [weak chatListController] in
+        let controller = textAlertController(context: context, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [
+            TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
+        ])
+        chatListController?.present(controller, in: .window(.root))
+    }
 
     return combineLatest(
         context.engine.data.get(TelegramEngine.EngineData.Item.Messages.ChatListGroup(id: peerId)),
@@ -303,23 +308,8 @@ func chatContextMenuItems(context: AccountContext, peerId: PeerId, promoInfo: Ch
                                                     let premiumLimit = premiumLimits.maxFolderChatsCount
                                                     
                                                     let count = data.includePeers.peers.count - 1
-                                                    if count >= premiumLimit {
-                                                        let controller = PremiumLimitScreen(context: context, subject: .chatsPerFolder, count: Int32(count), action: {
-                                                            return true
-                                                        })
-                                                        chatListController?.push(controller)
-                                                        return
-                                                    } else if count >= limit && !isPremium {
-                                                        var replaceImpl: ((ViewController) -> Void)?
-                                                        let controller = PremiumLimitScreen(context: context, subject: .chatsPerFolder, count: Int32(count), action: {
-                                                            let controller = PremiumIntroScreen(context: context, source: .chatsPerFolder)
-                                                            replaceImpl?(controller)
-                                                            return true
-                                                        })
-                                                        replaceImpl = { [weak controller] c in
-                                                            controller?.replace(with: c)
-                                                        }
-                                                        chatListController?.push(controller)
+                                                    if count >= premiumLimit || (count >= limit && !isPremium) {
+                                                        presentUnsupported()
                                                         return
                                                     }
                                                     
@@ -394,47 +384,9 @@ func chatContextMenuItems(context: AccountContext, peerId: PeerId, promoInfo: Ch
                                         switch result {
                                         case .done:
                                             f(.default)
-                                        case let .limitExceeded(count, _):
+                                        case .limitExceeded(_, _):
                                             f(.default)
-                                            
-                                            let isPremium = limitsData.0?.isPremium ?? false
-                                            if isPremium {
-                                                if case .filter = location {
-                                                    let controller = PremiumLimitScreen(context: context, subject: .chatsPerFolder, count: Int32(count), action: {
-                                                        return true
-                                                    })
-                                                    chatListController?.push(controller)
-                                                } else {
-                                                    let controller = PremiumLimitScreen(context: context, subject: .pins, count: Int32(count), action: {
-                                                        return true
-                                                    })
-                                                    chatListController?.push(controller)
-                                                }
-                                            } else {
-                                                if case .filter = location {
-                                                    var replaceImpl: ((ViewController) -> Void)?
-                                                    let controller = PremiumLimitScreen(context: context, subject: .chatsPerFolder, count: Int32(count), action: {
-                                                        let premiumScreen = PremiumIntroScreen(context: context, source: .pinnedChats)
-                                                        replaceImpl?(premiumScreen)
-                                                        return true
-                                                    })
-                                                    chatListController?.push(controller)
-                                                    replaceImpl = { [weak controller] c in
-                                                        controller?.replace(with: c)
-                                                    }
-                                                } else {
-                                                    var replaceImpl: ((ViewController) -> Void)?
-                                                    let controller = PremiumLimitScreen(context: context, subject: .pins, count: Int32(count), action: {
-                                                        let premiumScreen = PremiumIntroScreen(context: context, source: .pinnedChats)
-                                                        replaceImpl?(premiumScreen)
-                                                        return true
-                                                    })
-                                                    chatListController?.push(controller)
-                                                    replaceImpl = { [weak controller] c in
-                                                        controller?.replace(with: c)
-                                                    }
-                                                }
-                                            }
+                                            presentUnsupported()
                                         }
                                     })
                                 })))
@@ -890,17 +842,11 @@ public func savedMessagesPeerMenuItems(context: AccountContext, threadId: Int64,
             let _ = (context.engine.peers.toggleForumChannelTopicPinned(id: context.account.peerId, threadId: threadId)
             |> deliverOnMainQueue).startStandalone(error: { error in
                 switch error {
-                case let .limitReached(count):
-                    var replaceImpl: ((ViewController) -> Void)?
-                    let controller = PremiumLimitScreen(context: context, subject: .pinnedSavedPeers, count: Int32(count), action: {
-                        let controller = PremiumIntroScreen(context: context, source: .pinnedChats)
-                        replaceImpl?(controller)
-                        return true
-                    })
-                    replaceImpl = { [weak controller] c in
-                        controller?.replace(with: c)
-                    }
-                    parentController?.push(controller)
+                case .limitReached:
+                    let controller = textAlertController(context: context, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [
+                        TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
+                    ])
+                    parentController?.present(controller, in: .window(.root))
                 default:
                     break
                 }

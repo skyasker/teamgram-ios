@@ -13,10 +13,11 @@ import ChatMessageItemCommon
 import ReactionSelectionNode
 import EntityKeyboard
 import TextNodeWithEntities
-import PremiumUI
 import TooltipUI
 import TopMessageReactions
 import TelegramNotices
+import AlertUI
+import PresentationDataUtils
 
 extension ChatControllerImpl {
     func openMessageContextMenu(message: Message, selectAll: Bool, node: ASDisplayNode, frame: CGRect, anyRecognizer: UIGestureRecognizer?, location: CGPoint?) -> Void {
@@ -348,119 +349,12 @@ extension ChatControllerImpl {
                     controller?.view.endEditing(true)
                     
                     if case .stars = chosenUpdatedReaction.reaction {
-                        if isLarge {
-                            if let controller {
-                                controller.dismiss(completion: { [weak self] in
-                                    guard let self else {
-                                        return
-                                    }
-                                    self.openMessageSendStarsScreen(message: message)
-                                })
-                            }
-                            return
-                        }
-                        
-                        let isFirst = !"".isEmpty
-                        
-                        self.chatDisplayNode.historyNode.forEachItemNode { itemNode in
-                            if let itemNode = itemNode as? ChatMessageItemView, let item = itemNode.item {
-                                if item.message.id == message.id {
-                                    let chosenReaction: MessageReaction.Reaction = .stars
-                                    itemNode.awaitingAppliedReaction = (chosenReaction, { [weak self, weak itemNode] in
-                                        guard let self, let controller = controller else {
-                                            return
-                                        }
-                                        if let itemNode = itemNode, let targetView = itemNode.targetReactionView(value: chosenReaction) {
-                                            self.chatDisplayNode.messageTransitionNode.addMessageContextController(messageId: item.message.id, contextController: controller)
-                                            
-                                            var hideTargetButton: UIView?
-                                            if isFirst {
-                                                hideTargetButton = targetView.superview
-                                            }
-                                            
-                                            controller.dismissWithReaction(value: chosenReaction, targetView: targetView, hideNode: true, animateTargetContainer: hideTargetButton, addStandaloneReactionAnimation: { [weak self] standaloneReactionAnimation in
-                                                guard let self else {
-                                                    return
-                                                }
-                                                self.chatDisplayNode.messageTransitionNode.addMessageStandaloneReactionAnimation(messageId: item.message.id, standaloneReactionAnimation: standaloneReactionAnimation)
-                                                standaloneReactionAnimation.frame = self.chatDisplayNode.bounds
-                                                self.chatDisplayNode.addSubnode(standaloneReactionAnimation)
-                                            }, onHit: { [weak self, weak itemNode] in
-                                                guard let self else {
-                                                    return
-                                                }
-                                                if let itemNode = itemNode, let targetView = itemNode.targetReactionView(value: chosenReaction) {
-                                                    if !"".isEmpty {
-                                                        if self.context.sharedContext.energyUsageSettings.fullTranslucency {
-                                                            self.chatDisplayNode.wrappingNode.triggerRipple(at: targetView.convert(targetView.bounds.center, to: self.chatDisplayNode.view))
-                                                        }
-                                                    }
-                                                }
-                                            }, completion: {})
-                                        } else {
-                                            controller.dismiss()
-                                        }
-                                    })
-                                }
-                            }
-                        }
-                        
-                        guard let starsContext = self.context.starsContext else {
-                            return
-                        }
-                        let _ = (combineLatest(
-                            starsContext.state,
-                            self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.ReactionSettings(id: message.id.peerId))
-                        )
-                        |> take(1)
-                        |> deliverOnMainQueue).start(next: { [weak self] state, reactionSettings in
-                            guard let strongSelf = self, let balance = state?.balance else {
-                                return
-                            }
-                            
-                            if case let .known(reactionSettings) = reactionSettings, let starsAllowed = reactionSettings.starsAllowed, !starsAllowed {
-                                if let peer = strongSelf.presentationInterfaceState.renderedPeer?.chatMainPeer {
-                                    strongSelf.present(standardTextAlertController(theme: AlertControllerTheme(presentationData: strongSelf.presentationData), title: nil, text: strongSelf.presentationData.strings.Chat_ToastStarsReactionsDisabled(peer.debugDisplayTitle).string, actions: [
-                                        TextAlertAction(type: .genericAction, title: strongSelf.presentationData.strings.Common_OK, action: {})
-                                    ]), in: .window(.root))
-                                }
-                                return
-                            }
-                            
-                            if balance < StarsAmount(value: 1, nanos: 0) {
-                                controller?.dismiss(completion: {
-                                    guard let strongSelf = self else {
-                                        return
-                                    }
-                                    
-                                    let _ = (strongSelf.context.engine.payments.starsTopUpOptions()
-                                    |> take(1)
-                                    |> deliverOnMainQueue).startStandalone(next: { [weak strongSelf] options in
-                                        guard let strongSelf else {
-                                            return
-                                        }
-                                        guard let starsContext = strongSelf.context.starsContext else {
-                                            return
-                                        }
-                                        
-                                        let purchaseScreen = strongSelf.context.sharedContext.makeStarsPurchaseScreen(context: strongSelf.context, starsContext: starsContext, options: options, purpose: .reactions(peerId: message.id.peerId, requiredStars: 1), completion: { result in
-                                            let _ = result
-                                        })
-                                        strongSelf.push(purchaseScreen)
-                                    })
-                                })
-                                
-                                return
-                            }
-                            
-                            let _ = (strongSelf.context.engine.messages.sendStarsReaction(id: message.id, count: 1, privacy: nil)
-                            |> deliverOnMainQueue).startStandalone(next: { privacy in
-                                guard let strongSelf = self else {
-                                    return
-                                }
-                                strongSelf.displayOrUpdateSendStarsUndo(messageId: message.id, count: 1, privacy: privacy)
-                            })
-                        })
+                        let alertController = textAlertController(context: self.context, updatedPresentationData: self.updatedPresentationData, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                            TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+                        ])
+                        self.present(alertController, in: .window(.root))
+                        controller?.dismiss()
+                        return
                     } else {
                         let chosenReaction: MessageReaction.Reaction = chosenUpdatedReaction.reaction
                         

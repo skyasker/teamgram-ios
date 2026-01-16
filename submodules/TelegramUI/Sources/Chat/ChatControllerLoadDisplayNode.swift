@@ -398,6 +398,11 @@ extension ChatControllerImpl {
                 } else if let _ = combinedInitialData.cachedData as? CachedSecretChatData {
                 }
                 
+                // Calls are removed; avoid exposing call UI states.
+                callsAvailable = false
+                callsPrivate = false
+                activeGroupCallInfo = nil
+                
                 if let channel = combinedInitialData.initialData?.peer as? TelegramChannel {
                     if channel.hasBannedPermission(.banSendVoice) != nil && channel.hasBannedPermission(.banSendInstantVideos) != nil {
                         interfaceState = interfaceState.withUpdatedMediaRecordingMode(.audio)

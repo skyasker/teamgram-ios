@@ -11,14 +11,13 @@ import TelegramNotices
 import ContactsPeerItem
 import ContextUI
 import ItemListUI
+import AlertUI
 import SearchUI
 import ChatListSearchItemHeader
-import PremiumUI
 import AnimationCache
 import MultiAnimationRenderer
 import Postbox
 import ChatFolderLinkPreviewScreen
-import StoryContainerScreen
 import ChatListHeaderComponent
 import UndoUI
 import NewSessionInfoScreen
@@ -64,6 +63,14 @@ final class ChatListHighlightedLocation: Equatable {
         }
         return true
     }
+}
+
+private func presentUnsupportedAlert(context: AccountContext, present: (ViewController) -> Void) {
+    let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+    let controller = textAlertController(context: context, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [
+        TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
+    ])
+    present(controller)
 }
 
 public final class ChatListNodeInteraction {
@@ -443,12 +450,7 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                                 forumTopicData: forumTopicData,
                                 topForumTopicItems: topForumTopicItems,
                                 autoremoveTimeout: peerEntry.autoremoveTimeout,
-                                storyState: peerEntry.storyState.flatMap { storyState in
-                                    return ChatListItemContent.StoryState(
-                                        stats: storyState.stats,
-                                        hasUnseenCloseFriends: storyState.hasUnseenCloseFriends
-                                    )
-                                },
+                                storyState: nil,
                                 requiresPremiumForMessaging: peerEntry.requiresPremiumForMessaging,
                                 displayAsTopicList: peerEntry.displayAsTopicList,
                                 tags: chatListItemTags(location: location, accountPeerId: context.account.peerId, isPremium: isPremium, peer: peer.chatMainPeer, isUnread: combinedReadState?.isUnread ?? false, isMuted: isRemovedFromTotalUnreadCount, isContact: isContact, hasUnseenMentions: hasUnseenMentions, chatListFilters: chatListFilters)
@@ -692,12 +694,7 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                         message: groupReferenceEntry.message,
                         unreadCount: groupReferenceEntry.unreadCount,
                         hiddenByDefault: groupReferenceEntry.hiddenByDefault,
-                        storyState: groupReferenceEntry.storyState.flatMap { storyState in
-                            return ChatListItemContent.StoryState(
-                                stats: storyState.stats,
-                                hasUnseenCloseFriends: storyState.hasUnseenCloseFriends
-                            )
-                        }
+                        storyState: nil
                     )),
                     editing: groupReferenceEntry.editing,
                     hasActiveRevealControls: false,
@@ -838,12 +835,7 @@ private func mappedUpdateEntries(context: AccountContext, nodeInteraction: ChatL
                                 forumTopicData: forumTopicData,
                                 topForumTopicItems: topForumTopicItems,
                                 autoremoveTimeout: peerEntry.autoremoveTimeout,
-                                storyState: peerEntry.storyState.flatMap { storyState in
-                                    return ChatListItemContent.StoryState(
-                                        stats: storyState.stats,
-                                        hasUnseenCloseFriends: storyState.hasUnseenCloseFriends
-                                    )
-                                },
+                                storyState: nil,
                                 requiresPremiumForMessaging: peerEntry.requiresPremiumForMessaging,
                                 displayAsTopicList: peerEntry.displayAsTopicList,
                                 tags: chatListItemTags(location: location, accountPeerId: context.account.peerId, isPremium: isPremium, peer: peer.chatMainPeer, isUnread: combinedReadState?.isUnread ?? false, isMuted: isRemovedFromTotalUnreadCount, isContact: isContact, hasUnseenMentions: hasUnseenMentions, chatListFilters: chatListFilters)
@@ -1038,12 +1030,7 @@ private func mappedUpdateEntries(context: AccountContext, nodeInteraction: ChatL
                             message: groupReferenceEntry.message,
                             unreadCount: groupReferenceEntry.unreadCount,
                             hiddenByDefault: groupReferenceEntry.hiddenByDefault,
-                            storyState: groupReferenceEntry.storyState.flatMap { storyState in
-                                return ChatListItemContent.StoryState(
-                                    stats: storyState.stats,
-                                    hasUnseenCloseFriends: storyState.hasUnseenCloseFriends
-                                )
-                            }
+                            storyState: nil
                         )),
                         editing: groupReferenceEntry.editing,
                         hasActiveRevealControls: false,
@@ -1531,17 +1518,10 @@ public final class ChatListNode: ListView {
                             return
                         }
                         switch error {
-                        case let .limitReached(count):
-                            var replaceImpl: ((ViewController) -> Void)?
-                            let controller = PremiumLimitScreen(context: context, subject: .pinnedSavedPeers, count: Int32(count), action: {
-                                let premiumScreen = PremiumIntroScreen(context: context, source: .pinnedChats)
-                                replaceImpl?(premiumScreen)
-                                return true
+                        case .limitReached:
+                            presentUnsupportedAlert(context: context, present: { [weak self] c in
+                                self?.present?(c)
                             })
-                            self.push?(controller)
-                            replaceImpl = { [weak controller] c in
-                                controller?.replace(with: c)
-                            }
                         default:
                             break
                         }
@@ -1549,7 +1529,7 @@ public final class ChatListNode: ListView {
                 }
             } else {
                 let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
-                |> deliverOnMainQueue).startStandalone(next: { peer in
+                |> deliverOnMainQueue).startStandalone(next: { _ in
                     guard let strongSelf = self else {
                         return
                     }
@@ -1557,7 +1537,6 @@ public final class ChatListNode: ListView {
                         return
                     }
                     
-                    let isPremium = peer?.isPremium ?? false
                     let location: TogglePeerChatPinnedLocation
                     if let chatListFilter = chatListFilter {
                         location = .filter(chatListFilter.id)
@@ -1570,44 +1549,10 @@ public final class ChatListNode: ListView {
                             switch result {
                             case .done:
                                 break
-                            case let .limitExceeded(count, _):
-                                if isPremium {
-                                    if case .filter = location {
-                                        let controller = PremiumLimitScreen(context: context, subject: .chatsPerFolder, count: Int32(count), action: {
-                                            return true
-                                        })
-                                        strongSelf.push?(controller)
-                                    } else {
-                                        let controller = PremiumLimitScreen(context: context, subject: .pins, count: Int32(count), action: {
-                                            return true
-                                        })
-                                        strongSelf.push?(controller)
-                                    }
-                                } else {
-                                    if case .filter = location {
-                                        var replaceImpl: ((ViewController) -> Void)?
-                                        let controller = PremiumLimitScreen(context: context, subject: .chatsPerFolder, count: Int32(count), action: {
-                                            let premiumScreen = PremiumIntroScreen(context: context, source: .pinnedChats)
-                                            replaceImpl?(premiumScreen)
-                                            return true
-                                        })
-                                        strongSelf.push?(controller)
-                                        replaceImpl = { [weak controller] c in
-                                            controller?.replace(with: c)
-                                        }
-                                    } else {
-                                        var replaceImpl: ((ViewController) -> Void)?
-                                        let controller = PremiumLimitScreen(context: context, subject: .pins, count: Int32(count), action: {
-                                            let premiumScreen = PremiumIntroScreen(context: context, source: .pinnedChats)
-                                            replaceImpl?(premiumScreen)
-                                            return true
-                                        })
-                                        strongSelf.push?(controller)
-                                        replaceImpl = { [weak controller] c in
-                                            controller?.replace(with: c)
-                                        }
-                                    }
-                                }
+                            case .limitExceeded(_, _):
+                                presentUnsupportedAlert(context: context, present: { c in
+                                    strongSelf.present?(c)
+                                })
                             }
                         }
                     })
@@ -1735,31 +1680,23 @@ public final class ChatListNode: ListView {
                     let _ = self.context.engine.notices.dismissServerProvidedSuggestion(suggestion: .restorePremium).startStandalone()
                 }
             }
-            let controller = self.context.sharedContext.makePremiumIntroController(context: self.context, source: .ads, forceDark: false, dismissed: nil)
-            self.push?(controller)
+            presentUnsupportedAlert(context: self.context, present: { [weak self] c in
+                self?.present?(c)
+            })
         }, openPremiumGift: { [weak self] peers, birthdays in
             guard let self else {
                 return
             }
-            if peers.count == 1, let peerId = peers.first?.id {
-                let _ = (self.context.engine.payments.premiumGiftCodeOptions(peerId: nil, onlyCached: true)
-                |> filter { !$0.isEmpty }
-                |> deliverOnMainQueue).start(next: { giftOptions in
-                    let premiumOptions = giftOptions.filter { $0.users == 1 }.map { CachedPremiumGiftOption(months: $0.months, currency: $0.currency, amount: $0.amount, botUrl: "", storeProductId: $0.storeProductId) }
-                    let controller = self.context.sharedContext.makeGiftOptionsController(context: self.context, peerId: peerId, premiumOptions: premiumOptions, hasBirthday: true, completion: nil)
-                    controller.navigationPresentation = .modal
-                    self.push?(controller)
-                })
-            } else {
-                let controller = self.context.sharedContext.makePremiumGiftController(context: self.context, source: .chatList(birthdays), completion: nil)
-                controller.navigationPresentation = .modal
-                self.push?(controller)
-            }
+            presentUnsupportedAlert(context: self.context, present: { [weak self] c in
+                self?.present?(c)
+            })
         }, openPremiumManagement: { [weak self] in
             guard let self else {
                 return
             }
-            self.openPremiumManagement?()
+            presentUnsupportedAlert(context: self.context, present: { [weak self] c in
+                self?.present?(c)
+            })
         }, openActiveSessions: { [weak self] in
             guard let self else {
                 return
@@ -1855,7 +1792,9 @@ public final class ChatListNode: ListView {
             guard let self else {
                 return
             }
-            self.openStarsTopup?(amount)
+            presentUnsupportedAlert(context: self.context, present: { [weak self] c in
+                self?.present?(c)
+            })
         }, dismissNotice: { [weak self] notice in
             guard let self else {
                 return
@@ -1864,9 +1803,6 @@ public final class ChatListNode: ListView {
             switch notice {
             case .xmasPremiumGift:
                 let _ = self.context.engine.notices.dismissServerProvidedSuggestion(suggestion: .xmasPremiumGift).startStandalone()
-                self.present?(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: presentationData.strings.ChatList_PremiumGiftInSettingsInfo, timeout: 5.0, customUndoText: nil), elevatedLayout: false, action: { _ in
-                    return true
-                }))
             case .setupBirthday:
                 let _ = self.context.engine.notices.dismissServerProvidedSuggestion(suggestion: .setupBirthday).startStandalone()
                 self.present?(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: presentationData.strings.ChatList_BirthdayInSettingsInfo, timeout: 5.0, customUndoText: nil), elevatedLayout: false, action: { _ in
@@ -1874,9 +1810,6 @@ public final class ChatListNode: ListView {
                 }))
             case .birthdayPremiumGift:
                 let _ = self.context.engine.notices.dismissServerProvidedSuggestion(suggestion: .todayBirthdays).startStandalone()
-                self.present?(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: presentationData.strings.ChatList_PremiumGiftInSettingsInfo, timeout: 5.0, customUndoText: nil), elevatedLayout: false, action: { _ in
-                    return true
-                }))
             case .premiumGrace:
                 let _ = self.context.engine.notices.dismissServerProvidedSuggestion(suggestion: .gracePremium).startStandalone()
             case .setupPhoto:
@@ -1971,8 +1904,6 @@ public final class ChatListNode: ListView {
             displayArchiveIntro = .single(false)
         }
         
-        let starsSubscriptionsContextPromise = Promise<StarsSubscriptionsContext?>(nil)
-    
         self.updateIsMainTabDisposable = (self.isMainTab.get()
         |> deliverOnMainQueue).startStrict(next: { [weak self] isMainTab in
             guard let self else {
@@ -1997,10 +1928,9 @@ public final class ChatListNode: ListView {
                     TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId),
                     TelegramEngine.EngineData.Item.Peer.Birthday(id: context.account.peerId)
                 ),
-                context.account.stateManager.contactBirthdays,
-                starsSubscriptionsContextPromise.get()
+                context.account.stateManager.contactBirthdays
             )
-            |> mapToSignal { suggestions, dismissedSuggestions, configuration, newSessionReviews, data, birthdays, starsSubscriptionsContext -> Signal<ChatListNotice?, NoError> in                
+            |> mapToSignal { suggestions, dismissedSuggestions, configuration, newSessionReviews, data, birthdays -> Signal<ChatListNotice?, NoError> in                
                 let (accountPeer, birthday) = data
                 
                 if let newSessionReview = newSessionReviews.first {
@@ -2036,84 +1966,14 @@ public final class ChatListNode: ListView {
                     todayBirthdayPeerIds = []
                 }
                 
-                if suggestions.contains(.starsSubscriptionLowBalance) {
-                    if let starsSubscriptionsContext {
-                        return starsSubscriptionsContext.state
-                        |> map { state in
-                            if state.balance > StarsAmount.zero && !state.subscriptions.isEmpty {
-                                return .starsSubscriptionLowBalance(
-                                    amount: state.balance,
-                                    peers: state.subscriptions.map { $0.peer }
-                                )
-                            } else {
-                                return nil
-                            }
-                        }
-                    } else {
-                        starsSubscriptionsContextPromise.set(.single(context.engine.payments.peerStarsSubscriptionsContext(starsContext: nil, missingBalance: true)))
-                        return .single(nil)
-                    }
-                } else if suggestions.contains(.setupPhoto), let accountPeer, accountPeer.smallProfileImage == nil {
+                if suggestions.contains(.setupPhoto), let accountPeer, accountPeer.smallProfileImage == nil {
                     return .single(.setupPhoto(accountPeer))
-                } else if suggestions.contains(.gracePremium) {
-                    return .single(.premiumGrace)
                 } else if suggestions.contains(.setupBirthday) && birthday == nil {
                     return .single(.setupBirthday)
-                } else if suggestions.contains(.xmasPremiumGift) {
-                    return .single(.xmasPremiumGift)
-                } else if suggestions.contains(.annualPremium) || suggestions.contains(.upgradePremium) || suggestions.contains(.restorePremium), let inAppPurchaseManager = context.inAppPurchaseManager {
-                    return inAppPurchaseManager.availableProducts
-                    |> map { products -> ChatListNotice? in
-                        if products.count > 1 {
-                            let shortestOptionPrice: (Int64, NSDecimalNumber)
-                            if let product = products.first(where: { $0.id.hasSuffix(".monthly") }) {
-                                shortestOptionPrice = (Int64(Float(product.priceCurrencyAndAmount.amount)), product.priceValue)
-                            } else {
-                                shortestOptionPrice = (1, NSDecimalNumber(decimal: 1))
-                            }
-                            for product in products {
-                                if product.id.hasSuffix(".annual") {
-                                    let fraction = Float(product.priceCurrencyAndAmount.amount) / Float(12) / Float(shortestOptionPrice.0)
-                                    let discount = Int32(round((1.0 - fraction) * 20.0) * 5.0)
-                                    if discount > 0 {
-                                        if suggestions.contains(.restorePremium) {
-                                            return .premiumRestore(discount: discount)
-                                        } else if suggestions.contains(.annualPremium) {
-                                            return .premiumAnnualDiscount(discount: discount)
-                                        } else if suggestions.contains(.upgradePremium) {
-                                            return .premiumUpgrade(discount: discount)
-                                        }
-                                    }
-                                    break
-                                }
-                            }
-                            return nil
-                        } else {
-                            if !GlobalExperimentalSettings.isAppStoreBuild {
-                                if suggestions.contains(.restorePremium) {
-                                    return .premiumRestore(discount: 0)
-                                } else if suggestions.contains(.annualPremium) {
-                                    return .premiumAnnualDiscount(discount: 0)
-                                } else if suggestions.contains(.upgradePremium) {
-                                    return .premiumUpgrade(discount: 0)
-                                }
-                            }
-                            return nil
-                        }
-                    }
-                } else if !todayBirthdayPeerIds.isEmpty {
-                    return context.engine.data.get(
-                        EngineDataMap(todayBirthdayPeerIds.map(TelegramEngine.EngineData.Item.Peer.Peer.init(id:)))
-                    )
-                    |> map { result -> ChatListNotice? in
-                        var todayBirthdayPeers: [EnginePeer] = []
-                        for (peerId, _) in birthdays {
-                            if let maybePeer = result[peerId], let peer = maybePeer {
-                                todayBirthdayPeers.append(peer)
-                            }
-                        }
-                        return .birthdayPremiumGift(peers: todayBirthdayPeers, birthdays: birthdays)
-                    }
+                }
+                
+                if !todayBirthdayPeerIds.isEmpty {
+                    return .single(nil)
                 } else {
                     return .single(nil)
                 }
@@ -2305,8 +2165,8 @@ public final class ChatListNode: ListView {
         let accountIsPremium = context.engine.data.subscribe(
             TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId)
         )
-        |> map { peer -> Bool in
-            return peer?.isPremium ?? false
+        |> map { _ -> Bool in
+            return false
         }
         |> distinctUntilChanged
         

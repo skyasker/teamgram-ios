@@ -14,25 +14,23 @@ import StickerPackPreviewUI
 import TextNodeWithEntities
 import ChatPresentationInterfaceState
 import SavedTagNameAlertController
-import PremiumUI
-import ChatSendStarsScreen
 import ChatMessageItemCommon
 import ChatMessageItemView
 import ReactionSelectionNode
 import AnimatedTextComponent
+import AlertUI
+import PresentationDataUtils
 
 extension ChatControllerImpl {
     func presentTagPremiumPaywall() {
-        let context = self.context
-        var replaceImpl: ((ViewController) -> Void)?
-        let controller = PremiumDemoScreen(context: context, subject: .messageTags, action: {
-            let controller = PremiumIntroScreen(context: context, source: .messageTags)
-            replaceImpl?(controller)
-        })
-        replaceImpl = { [weak controller] c in
-            controller?.replace(with: c)
-        }
-        self.push(controller)
+        let presentationData = self.presentationData
+        let controller = textAlertController(
+            context: self.context,
+            title: nil,
+            text: presentationData.strings.Theme_Unsupported,
+            actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]
+        )
+        self.present(controller, in: .window(.root))
     }
     
     func openMessageReactionContextMenu(message: Message, sourceView: ContextExtractedContentContainingView, gesture: ContextGesture?, value: MessageReaction.Reaction) {
@@ -167,8 +165,10 @@ extension ChatControllerImpl {
             if case .stars = value {
                 gesture?.cancel()
                 cancelParentGestures(view: sourceView)
-                self.openMessageSendStarsScreen(message: message)
-                
+                let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+                    TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+                ])
+                self.present(controller, in: .window(.root))
                 return
             }
             
@@ -369,127 +369,10 @@ extension ChatControllerImpl {
     }
     
     func openMessageSendStarsScreen(message: Message) {
-        if let current = self.currentSendStarsUndoController {
-            self.currentSendStarsUndoController = nil
-            current.dismiss()
-        }
-        self.context.engine.messages.forceSendPendingSendStarsReaction(id: message.id)
-        
-        guard let peerId = self.chatLocation.peerId else {
-            return
-        }
-        let _ = (self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.ReactionSettings(id: peerId))
-        |> deliverOnMainQueue).startStandalone(next: { [weak self] reactionSettings in
-            guard let self else {
-                return
-            }
-        
-            let reactionsAttribute = mergedMessageReactions(attributes: message.attributes, isTags: false)
-            let _ = (ChatSendStarsScreen.initialData(context: self.context, peerId: message.id.peerId, messageId: message.id, topPeers: reactionsAttribute?.topPeers ?? [])
-            |> deliverOnMainQueue).start(next: { [weak self] initialData in
-                guard let self, let initialData else {
-                    return
-                }
-                HapticFeedback().tap()
-                self.push(ChatSendStarsScreen(context: self.context, initialData: initialData, completion: { [weak self] amount, privacy, isBecomingTop, transitionOut in
-                    guard let self, amount > 0 else {
-                        return
-                    }
-                    
-                    if case let .known(reactionSettings) = reactionSettings, let starsAllowed = reactionSettings.starsAllowed, !starsAllowed {
-                        if let peer = self.presentationInterfaceState.renderedPeer?.chatMainPeer {
-                            self.present(standardTextAlertController(theme: AlertControllerTheme(presentationData: self.presentationData), title: nil, text: self.presentationData.strings.Chat_ToastStarsReactionsDisabled(peer.debugDisplayTitle).string, actions: [
-                                TextAlertAction(type: .genericAction, title: self.presentationData.strings.Common_OK, action: {})
-                            ]), in: .window(.root))
-                        }
-                        return
-                    }
-                    
-                    var sourceItemNode: ChatMessageItemView?
-                    self.chatDisplayNode.historyNode.forEachItemNode { itemNode in
-                        if let itemNode = itemNode as? ChatMessageItemView {
-                            if itemNode.item?.message.id == message.id {
-                                sourceItemNode = itemNode
-                                return
-                            }
-                        }
-                    }
-                    
-                    if let itemNode = sourceItemNode, let item = itemNode.item, let availableReactions = item.associatedData.availableReactions, let targetView = itemNode.targetReactionView(value: .stars) {
-                        var reactionItem: ReactionItem?
-                        
-                        for reaction in availableReactions.reactions {
-                            guard let centerAnimation = reaction.centerAnimation else {
-                                continue
-                            }
-                            guard let aroundAnimation = reaction.aroundAnimation else {
-                                continue
-                            }
-                            if reaction.value == .stars {
-                                reactionItem = ReactionItem(
-                                    reaction: ReactionItem.Reaction(rawValue: reaction.value),
-                                    appearAnimation: reaction.appearAnimation,
-                                    stillAnimation: reaction.selectAnimation,
-                                    listAnimation: centerAnimation,
-                                    largeListAnimation: reaction.activateAnimation,
-                                    applicationAnimation: aroundAnimation,
-                                    largeApplicationAnimation: reaction.effectAnimation,
-                                    isCustom: false
-                                )
-                                break
-                            }
-                        }
-                        
-                        if let reactionItem {
-                            let standaloneReactionAnimation = StandaloneReactionAnimation(genericReactionEffect: self.chatDisplayNode.historyNode.takeGenericReactionEffect())
-                            
-                            self.chatDisplayNode.messageTransitionNode.addMessageStandaloneReactionAnimation(messageId: item.message.id, standaloneReactionAnimation: standaloneReactionAnimation)
-                            
-                            self.view.window?.addSubview(standaloneReactionAnimation.view)
-                            standaloneReactionAnimation.frame = self.chatDisplayNode.bounds
-                            standaloneReactionAnimation.animateOutToReaction(
-                                context: self.context,
-                                theme: self.presentationData.theme,
-                                item: reactionItem,
-                                value: .stars,
-                                sourceView: transitionOut.sourceView,
-                                targetView: targetView,
-                                hideNode: false,
-                                forceSwitchToInlineImmediately: false,
-                                animateTargetContainer: nil,
-                                addStandaloneReactionAnimation: { [weak self] standaloneReactionAnimation in
-                                    guard let self else {
-                                        return
-                                    }
-                                    self.chatDisplayNode.messageTransitionNode.addMessageStandaloneReactionAnimation(messageId: item.message.id, standaloneReactionAnimation: standaloneReactionAnimation)
-                                    standaloneReactionAnimation.frame = self.chatDisplayNode.bounds
-                                    self.chatDisplayNode.addSubnode(standaloneReactionAnimation)
-                                },
-                                onHit: { [weak self, weak itemNode] in
-                                    guard let self else {
-                                        return
-                                    }
-                                    
-                                    if isBecomingTop {
-                                        self.chatDisplayNode.playConfettiAnimation()
-                                    }
-                                    
-                                    if let itemNode, let targetView = itemNode.targetReactionView(value: .stars), self.context.sharedContext.energyUsageSettings.fullTranslucency {
-                                        self.chatDisplayNode.wrappingNode.triggerRipple(at: targetView.convert(targetView.bounds.center, to: self.chatDisplayNode.view))
-                                    }
-                                },
-                                completion: { [weak standaloneReactionAnimation] in
-                                    standaloneReactionAnimation?.view.removeFromSuperview()
-                                }
-                            )
-                        }
-                    }
-                    
-                    let _ = self.context.engine.messages.sendStarsReaction(id: message.id, count: Int(amount), privacy: privacy).startStandalone()
-                    self.displayOrUpdateSendStarsUndo(messageId: message.id, count: Int(amount), privacy: privacy)
-                }))
-            })
-        })
+        let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+            TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+        ])
+        self.present(controller, in: .window(.root))
     }
     
     func displayOrUpdateSendStarsUndo(messageId: EngineMessage.Id, count: Int, privacy: TelegramPaidReactionPrivacy) {
