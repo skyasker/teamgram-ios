@@ -4,5 +4,4 @@ python3 build-system/Make/Make.py \
     build \
     --configurationPath="$HOME/telegram-configuration" \
     --buildNumber=100001 \
-    --configuration=release_universal
-
+    --configuration=release_arm64

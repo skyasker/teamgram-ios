@@ -86,9 +86,9 @@ security set-key-partition-list -S apple-tool:,apple: -k "$MY_KEYCHAIN_PASSWORD"
 if [ "$1" == "hockeyapp" ] || [ "$1" == "appcenter-experimental" ] || [ "$1" == "appcenter-experimental-2" ] || [ "$1" == "appstore-development" ]; then
 	APP_CONFIGURATION="release_arm64"
 elif [ "$1" == "appstore" ]; then
-	APP_CONFIGURATION="release_universal"
+	APP_CONFIGURATION="release_arm64"
 elif [ "$1" == "verify" ]; then
-	APP_CONFIGURATION="release_universal"
+	APP_CONFIGURATION="release_arm64"
 else
 	echo "Unsupported configuration $1"
 	exit 1
@@ -100,7 +100,6 @@ python3 build-system/Make/Make.py \
     build \
     --configurationPath="$HOME/telegram-configuration" \
     --buildNumber="$BUILD_NUMBER" \
-    --disableParallelSwiftmoduleGeneration \
     --configuration="$APP_CONFIGURATION" \
     --apsEnvironment=production
 

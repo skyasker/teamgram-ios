@@ -301,7 +301,7 @@ filegroup(
     name = "BlackAppIcon",
     srcs = glob([
         "Telegram-iOS/BlackIcon.xcassets/**/*",
-    ], exclude = ["Telegram-iOS/BlackIcon.xcassets/**/.*"]),
+    ], exclude = ["Telegram-iOS/BlackIcon.xcassets/**/.*"], allow_empty = True),
 )
 
 filegroup(
@@ -567,28 +567,28 @@ filegroup(
     name = "TelegramWatchExtensionResources",
     srcs = glob([
         "Watch/Extension/Resources/**/*",
-    ], exclude = ["Watch/Extension/Resources/**/.*"]),
+    ], exclude = ["Watch/Extension/Resources/**/.*"], allow_empty = True),
 )
 
 filegroup(
     name = "TelegramWatchAppResources",
     srcs = glob([
         "Watch/Extension/Resources/**/*.png",
-    ], exclude = ["Watch/Extension/Resources/**/.*"]),
+    ], exclude = ["Watch/Extension/Resources/**/.*"], allow_empty = True),
 )
 
 filegroup(
     name = "TelegramWatchAppAssets",
     srcs = glob([
         "Watch/App/Assets.xcassets/**/*",
-    ], exclude = ["Watch/App/Assets.xcassets/**/.*"]),
+    ], exclude = ["Watch/App/Assets.xcassets/**/.*"], allow_empty = True),
 )
 
 filegroup(
     name = "TelegramWatchAppInterface",
     srcs = glob([
         "Watch/App/Base.lproj/Interface.storyboard",
-    ]),
+    ], allow_empty = True),
 )
 
 objc_library(
@@ -602,7 +602,7 @@ objc_library(
         "Watch/SSignalKit/**/*.h",
         "Watch/Bridge/**/*.h",
         "Watch/WatchCommonWatch/**/*.h",
-    ]),
+    ], allow_empty = True),
     copts = [
         "-DTARGET_OS_WATCH=1",
         "-ITelegram/Watch",
@@ -746,7 +746,7 @@ watchos_extension(
     minimum_os_version = minimum_watchos_version,
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
-        "//conditions:default": "@build_configuration//provisioning:WatchExtension.mobileprovision",
+        "//conditions:default": None if telegram_use_xcode_managed_codesigning else "@build_configuration//provisioning:WatchExtension.mobileprovision",
     }),
     resources = [
         ":TelegramWatchExtensionResources",
@@ -793,7 +793,7 @@ watchos_application(
     minimum_os_version = minimum_watchos_version,
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
-        "//conditions:default": "@build_configuration//provisioning:WatchApp.mobileprovision",
+        "//conditions:default": None if telegram_use_xcode_managed_codesigning else "@build_configuration//provisioning:WatchApp.mobileprovision",
     }),
     ipa_post_processor = ":StripWatchosStubBinary",
     resources = [
@@ -1233,7 +1233,7 @@ ios_extension(
     minimum_os_version = minimum_os_version,
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
-        "//conditions:default": "@build_configuration//provisioning:Share.mobileprovision",
+        "//conditions:default": ":Share_xcode_profile" if telegram_use_xcode_managed_codesigning else "@build_configuration//provisioning:Share.mobileprovision",
     }),
     deps = [":ShareExtensionLib"],
     frameworks = [
@@ -1340,7 +1340,7 @@ ios_extension(
     #ipa_post_processor = ":SetMinOsVersionNotificationContentExtension",
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
-        "//conditions:default": "@build_configuration//provisioning:NotificationContent.mobileprovision",
+        "//conditions:default": ":NotificationContent_xcode_profile" if telegram_use_xcode_managed_codesigning else "@build_configuration//provisioning:NotificationContent.mobileprovision",
     }),
     deps = [":NotificationContentExtensionLib"],
     frameworks = [
@@ -1446,7 +1446,7 @@ ios_extension(
     #provides_main = True,
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
-        "//conditions:default": "@build_configuration//provisioning:Widget.mobileprovision",
+        "//conditions:default": ":Widget_xcode_profile" if telegram_use_xcode_managed_codesigning else "@build_configuration//provisioning:Widget.mobileprovision",
     }),
     deps = [
         ":WidgetExtensionLib",
@@ -1582,7 +1582,7 @@ ios_extension(
     #ipa_post_processor = ":SetMinOsVersionIntentsExtension",
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
-        "//conditions:default": "@build_configuration//provisioning:Intents.mobileprovision",
+        "//conditions:default": ":Intents_xcode_profile" if telegram_use_xcode_managed_codesigning else "@build_configuration//provisioning:Intents.mobileprovision",
     }),
     deps = [":IntentsExtensionLib"],
     frameworks = [
@@ -1643,7 +1643,7 @@ ios_extension(
     minimum_os_version = minimum_os_version, # maintain the same minimum OS version across extensions
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
-        "//conditions:default": "@build_configuration//provisioning:NotificationService.mobileprovision",
+        "//conditions:default": ":NotificationService_xcode_profile" if telegram_use_xcode_managed_codesigning else "@build_configuration//provisioning:NotificationService.mobileprovision",
     }),
     deps = ["//Telegram/NotificationService:NotificationServiceExtensionLib"],
     frameworks = [
@@ -1843,6 +1843,66 @@ xcode_provisioning_profile(
    provisioning_profile = ":Telegram_local_profile",
 )
 
+local_provisioning_profile(
+    name = "Share_local_profile",
+    profile_name = "iOS Team Provisioning Profile: {}.Share".format(telegram_bundle_id),
+    team_id = telegram_team_id,
+)
+
+xcode_provisioning_profile(
+   name = "Share_xcode_profile",
+   managed_by_xcode = True,
+   provisioning_profile = ":Share_local_profile",
+)
+
+local_provisioning_profile(
+    name = "NotificationContent_local_profile",
+    profile_name = "iOS Team Provisioning Profile: {}.NotificationContent".format(telegram_bundle_id),
+    team_id = telegram_team_id,
+)
+
+xcode_provisioning_profile(
+   name = "NotificationContent_xcode_profile",
+   managed_by_xcode = True,
+   provisioning_profile = ":NotificationContent_local_profile",
+)
+
+local_provisioning_profile(
+    name = "NotificationService_local_profile",
+    profile_name = "iOS Team Provisioning Profile: {}.NotificationService".format(telegram_bundle_id),
+    team_id = telegram_team_id,
+)
+
+xcode_provisioning_profile(
+   name = "NotificationService_xcode_profile",
+   managed_by_xcode = True,
+   provisioning_profile = ":NotificationService_local_profile",
+)
+
+local_provisioning_profile(
+    name = "Intents_local_profile",
+    profile_name = "iOS Team Provisioning Profile: {}.SiriIntents".format(telegram_bundle_id),
+    team_id = telegram_team_id,
+)
+
+xcode_provisioning_profile(
+   name = "Intents_xcode_profile",
+   managed_by_xcode = True,
+   provisioning_profile = ":Intents_local_profile",
+)
+
+local_provisioning_profile(
+    name = "Widget_local_profile",
+    profile_name = "iOS Team Provisioning Profile: {}.Widget".format(telegram_bundle_id),
+    team_id = telegram_team_id,
+)
+
+xcode_provisioning_profile(
+   name = "Widget_xcode_profile",
+   managed_by_xcode = True,
+   provisioning_profile = ":Widget_local_profile",
+)
+
 ios_application(
     name = "Telegram",
     bundle_id = "{telegram_bundle_id}".format(
@@ -1883,7 +1943,7 @@ ios_application(
     ],
     extensions = select({
         ":disableExtensionsSetting": [],
-        "//conditions:default": [
+        "//conditions:default": [] if telegram_use_xcode_managed_codesigning else [
             ":ShareExtension",
             ":NotificationContentExtension",
             ":NotificationServiceExtension" + notificationServiceExtensionVersion,
@@ -1904,7 +1964,6 @@ ios_application(
 
 xcodeproj(
     name = "Telegram_xcodeproj",
-    build_mode = "bazel",
     bazel_path = telegram_bazel_path,
     project_name = "Telegram",
     tags = ["manual"],
@@ -1936,7 +1995,7 @@ ios_application(
     minimum_os_version = minimum_os_version,
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
-        "//conditions:default": "@build_configuration//provisioning:Telegram.mobileprovision",
+        "//conditions:default": None if telegram_use_xcode_managed_codesigning else "@build_configuration//provisioning:Telegram.mobileprovision",
     }),
     entitlements = ":TelegramEntitlements.entitlements",
     infoplists = [
@@ -1960,7 +2019,7 @@ ios_application(
     minimum_os_version = minimum_os_version,
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
-        "//conditions:default": "@build_configuration//provisioning:Telegram.mobileprovision",
+        "//conditions:default": None if telegram_use_xcode_managed_codesigning else "@build_configuration//provisioning:Telegram.mobileprovision",
     }),
     entitlements = ":TelegramEntitlements.entitlements",
     infoplists = [
@@ -1980,7 +2039,7 @@ swift_library(
     module_name = "TelegramCoreBuildTestLib",
     srcs = glob([
         "Tests/TelegramCoreBuildTest/**/*.swift",
-    ]),
+    ], allow_empty = True),
     copts = [
         "-warnings-as-errors",
     ],
@@ -2009,7 +2068,7 @@ ios_application(
     minimum_os_version = minimum_os_version,
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
-        "//conditions:default": "@build_configuration//provisioning:Telegram.mobileprovision",
+        "//conditions:default": None if telegram_use_xcode_managed_codesigning else "@build_configuration//provisioning:Telegram.mobileprovision",
     }),
     entitlements = ":TelegramEntitlements.entitlements",
     infoplists = [

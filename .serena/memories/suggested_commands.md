@@ -1,8 +1,36 @@
-# Suggested Commands
-- Generate Xcode project (example):
-  `python3 build-system/Make/Make.py --cacheDir="$HOME/telegram-bazel-cache" generateProject --configurationPath=build-system/template_minimal_development_configuration.json --xcodeManagedCodesigning`
-- Clean: `python3 build-system/Make/Make.py --cacheDir="$HOME/telegram-bazel-cache" clean`
-- Build (example):
-  `python3 build-system/Make/Make.py --cacheDir="$HOME/telegram-bazel-cache" build --configurationPath=build-system/appstore-configuration.json --codesigningInformationPath=build-system/fake-codesigning --buildNumber=100001 --configuration=release_arm64`
-- Tip: add `--disableProvisioningProfiles` for simulator-only builds.
-- Xcode version checks can be bypassed with `--overrideXcodeVersion`.
+# Build commands (Teamgram-iOS)
+
+## Simulator build
+```
+python3 build-system/Make/Make.py \
+  --cacheDir="/Users/xsun/x/apple/teamgram-ios/tmp/telegram-bazel-cache" \
+  --bazelUserRoot="/Users/xsun/x/apple/teamgram-ios/tmp/bazel-user-root" \
+  build \
+  --configurationPath=build-system/template_minimal_development_configuration.json \
+  --xcodeManagedCodesigning \
+  --buildNumber=100001 \
+  --configuration=debug_sim_arm64
+```
+
+## Device build (debug_arm64, Xcode managed codesigning)
+```
+python3 build-system/Make/Make.py \
+  --cacheDir="/Users/xsun/x/apple/teamgram-ios/tmp/telegram-bazel-cache" \
+  build \
+  --configurationPath=build-system/template_minimal_development_configuration.json \
+  --xcodeManagedCodesigning \
+  --buildNumber=100001 \
+  --configuration=debug_arm64
+```
+
+## Device install/logs
+```
+ideviceinstaller -i bazel-bin/Telegram/Telegram.ipa
+idevicesyslog -u <device-udid>
+idevicesyslog -u <device-udid> | rg -i "Telegram"
+```
+
+## Notes
+- Bazel 8.4.2 via Bzlmod; .bazelrc includes `--incompatible_disallow_empty_glob=false`.
+- For Xcode managed codesigning on device, extensions are disabled in `Telegram/BUILD` when `telegram_use_xcode_managed_codesigning` is true to avoid missing provisioning profiles.
+- Device build output: `bazel-bin/Telegram/Telegram.ipa`.
