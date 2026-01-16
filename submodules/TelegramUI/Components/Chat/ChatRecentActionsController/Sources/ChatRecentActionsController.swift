@@ -119,7 +119,13 @@ public final class ChatRecentActionsController: TelegramBaseController {
         }, presentPeerContact: {
         }, dismissReportPeer: {
         }, deleteChat: {
-        }, beginCall: { _ in
+        }, beginCall: { [weak self] _ in
+            if let strongSelf = self {
+                let controller = textAlertController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, title: nil, text: strongSelf.presentationData.strings.Theme_Unsupported, actions: [
+                    TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})
+                ])
+                strongSelf.present(controller, in: .window(.root))
+            }
         }, toggleMessageStickerStarred: { _ in
         }, presentController: { _, _ in
         }, presentControllerInCurrent: { _, _ in
@@ -144,7 +150,13 @@ public final class ChatRecentActionsController: TelegramBaseController {
         }, scrollToTop: {
         }, viewReplies: { _, _ in
         }, activatePinnedListPreview: { _, _ in
-        }, joinGroupCall: { _ in
+        }, joinGroupCall: { [weak self] _ in
+            if let strongSelf = self {
+                let controller = textAlertController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, title: nil, text: strongSelf.presentationData.strings.Theme_Unsupported, actions: [
+                    TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})
+                ])
+                strongSelf.present(controller, in: .window(.root))
+            }
         }, presentInviteMembers: {
         }, presentGigagroupHelp: {
         }, editMessageMedia: { _, _ in

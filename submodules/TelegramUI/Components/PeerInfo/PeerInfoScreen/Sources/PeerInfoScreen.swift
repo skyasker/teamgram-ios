@@ -304,6 +304,7 @@ final class PeerInfoSelectionPanelNode: ASDisplayNode {
         self.displayCopyProtectionTip = displayCopyProtectionTip
         
         let presentationData = presentationData
+        let selectionPanelPresentationData = presentationData
         
         self.separatorNode = ASDisplayNode()
         self.backgroundNode = NavigationBackgroundNode(color: presentationData.theme.rootController.navigationBar.blurredBackgroundColor)
@@ -380,6 +381,10 @@ final class PeerInfoSelectionPanelNode: ASDisplayNode {
         }, dismissReportPeer: {
         }, deleteChat: {
         }, beginCall: { _ in
+            let controller = PresentationDataUtils.textAlertController(context: context, updatedPresentationData: (selectionPanelPresentationData, context.sharedContext.presentationData), title: nil, text: selectionPanelPresentationData.strings.Theme_Unsupported, actions: [
+                TextAlertAction(type: .defaultAction, title: selectionPanelPresentationData.strings.Common_OK, action: {})
+            ])
+            context.sharedContext.mainWindow?.presentInGlobalOverlay(controller)
         }, toggleMessageStickerStarred: { _ in
         }, presentController: { _, _ in
         }, presentControllerInCurrent: { _, _ in
@@ -405,6 +410,10 @@ final class PeerInfoSelectionPanelNode: ASDisplayNode {
         }, viewReplies: { _, _ in
         }, activatePinnedListPreview: { _, _ in
         }, joinGroupCall: { _ in
+            let controller = PresentationDataUtils.textAlertController(context: context, updatedPresentationData: (selectionPanelPresentationData, context.sharedContext.presentationData), title: nil, text: selectionPanelPresentationData.strings.Theme_Unsupported, actions: [
+                TextAlertAction(type: .defaultAction, title: selectionPanelPresentationData.strings.Common_OK, action: {})
+            ])
+            context.sharedContext.mainWindow?.presentInGlobalOverlay(controller)
         }, presentInviteMembers: {
         }, presentGigagroupHelp: {
         }, editMessageMedia: { _, _ in

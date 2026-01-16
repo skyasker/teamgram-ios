@@ -9906,13 +9906,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     }
     
     public override func joinGroupCall(peerId: PeerId, invite: String?, activeCall: EngineGroupCallDescription) {
-        let proceed = {
-            super.joinGroupCall(peerId: peerId, invite: invite, activeCall: activeCall)
-        }
-        
-        let _ = self.presentVoiceMessageDiscardAlert(action: {
-            proceed()
-        })
+        let controller = textAlertController(context: self.context, updatedPresentationData: self.updatedPresentationData, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
+            TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
+        ])
+        self.present(controller, in: .window(.root))
     }
     
     public func getTransitionInfo(messageId: MessageId, media: Media) -> ((UIView) -> Void, ASDisplayNode, () -> (UIView?, UIView?))? {

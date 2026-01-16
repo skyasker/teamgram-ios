@@ -7,6 +7,7 @@ import TelegramCore
 import SwiftSignalKit
 import TelegramPresentationData
 import AccountContext
+import PresentationDataUtils
 import SearchBarNode
 import SearchUI
 import ContactListUI
@@ -623,7 +624,13 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         }, presentPeerContact: {
         }, dismissReportPeer: {
         }, deleteChat: {
-        }, beginCall: { _ in
+        }, beginCall: { [weak self] _ in
+            if let strongSelf = self {
+                let controller = PresentationDataUtils.textAlertController(context: strongSelf.context, updatedPresentationData: (strongSelf.presentationData, strongSelf.presentationDataPromise.get()), title: nil, text: strongSelf.presentationData.strings.Theme_Unsupported, actions: [
+                    TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})
+                ])
+                strongSelf.present(controller, nil)
+            }
         }, toggleMessageStickerStarred: { _ in
         }, presentController: { _, _ in
         }, presentControllerInCurrent: { _, _ in
