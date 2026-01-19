@@ -74,3 +74,4 @@ buildServer.json
 .build
 tmp
 bazel-teamgram-ios
+.worktrees/
