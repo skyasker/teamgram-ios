@@ -31,10 +31,9 @@ public struct ChannelBoostStatus: Equatable {
     public let nextLevelBoosts: Int?
     public let premiumAudience: StatsPercentValue?
     public let url: String
-    public let prepaidGiveaways: [PrepaidGiveaway]
     public let boostedByMe: Bool
     
-    public init(level: Int, boosts: Int, giftBoosts: Int?, currentLevelBoosts: Int, nextLevelBoosts: Int?, premiumAudience: StatsPercentValue?, url: String, prepaidGiveaways: [PrepaidGiveaway], boostedByMe: Bool) {
+    public init(level: Int, boosts: Int, giftBoosts: Int?, currentLevelBoosts: Int, nextLevelBoosts: Int?, premiumAudience: StatsPercentValue?, url: String, boostedByMe: Bool) {
         self.level = level
         self.boosts = boosts
         self.giftBoosts = giftBoosts
@@ -42,7 +41,6 @@ public struct ChannelBoostStatus: Equatable {
         self.nextLevelBoosts = nextLevelBoosts
         self.premiumAudience = premiumAudience
         self.url = url
-        self.prepaidGiveaways = prepaidGiveaways
         self.boostedByMe = boostedByMe
     }
     
@@ -68,9 +66,6 @@ public struct ChannelBoostStatus: Equatable {
         if lhs.url != rhs.url {
             return false
         }
-        if lhs.prepaidGiveaways != rhs.prepaidGiveaways {
-            return false
-        }
         if lhs.boostedByMe != rhs.boostedByMe {
             return false
         }
@@ -78,7 +73,7 @@ public struct ChannelBoostStatus: Equatable {
     }
     
     public func withUpdated(boosts: Int) -> ChannelBoostStatus {
-        return ChannelBoostStatus(level: self.level, boosts: boosts, giftBoosts: self.giftBoosts, currentLevelBoosts: self.currentLevelBoosts, nextLevelBoosts: self.nextLevelBoosts, premiumAudience: self.premiumAudience, url: self.url, prepaidGiveaways: self.prepaidGiveaways, boostedByMe: self.boostedByMe)
+        return ChannelBoostStatus(level: self.level, boosts: boosts, giftBoosts: self.giftBoosts, currentLevelBoosts: self.currentLevelBoosts, nextLevelBoosts: self.nextLevelBoosts, premiumAudience: self.premiumAudience, url: self.url, boostedByMe: self.boostedByMe)
     }
 }
 
@@ -100,9 +95,9 @@ func _internal_getChannelBoostStatus(account: Account, peerId: PeerId) -> Signal
                 return nil
             }
             switch result {
-            case let .boostsStatus(flags, level, currentLevelBoosts, boosts, giftBoosts, nextLevelBoosts, premiumAudience, boostUrl, prepaidGiveaways, myBoostSlots):
+            case let .boostsStatus(flags, level, currentLevelBoosts, boosts, giftBoosts, nextLevelBoosts, premiumAudience, boostUrl, _, myBoostSlots):
                 let _ = myBoostSlots
-                return ChannelBoostStatus(level: Int(level), boosts: Int(boosts), giftBoosts: giftBoosts.flatMap(Int.init), currentLevelBoosts: Int(currentLevelBoosts), nextLevelBoosts: nextLevelBoosts.flatMap(Int.init), premiumAudience: premiumAudience.flatMap({ StatsPercentValue(apiPercentValue: $0) }), url: boostUrl, prepaidGiveaways: prepaidGiveaways?.map({ PrepaidGiveaway(apiPrepaidGiveaway: $0) }) ?? [], boostedByMe: (flags & (1 << 2)) != 0)
+                return ChannelBoostStatus(level: Int(level), boosts: Int(boosts), giftBoosts: giftBoosts.flatMap(Int.init), currentLevelBoosts: Int(currentLevelBoosts), nextLevelBoosts: nextLevelBoosts.flatMap(Int.init), premiumAudience: premiumAudience.flatMap({ StatsPercentValue(apiPercentValue: $0) }), url: boostUrl, boostedByMe: (flags & (1 << 2)) != 0)
             }
         }
     }

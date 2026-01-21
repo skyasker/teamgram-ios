@@ -24,8 +24,6 @@ public enum AttachmentButtonType: Equatable {
     case quickReply
     case contact
     case poll
-    case app(AttachMenuBot)
-    case gift
     case standalone
     
     public var key: String {
@@ -42,10 +40,6 @@ public enum AttachmentButtonType: Equatable {
             return "contact"
         case .poll:
             return "poll"
-        case let .app(bot):
-            return "app_\(bot.shortName)"
-        case .gift:
-            return "gift"
         case .standalone:
             return "standalone"
         }
@@ -85,18 +79,6 @@ public enum AttachmentButtonType: Equatable {
             }
         case .poll:
             if case .poll = rhs {
-                return true
-            } else {
-                return false
-            }
-        case let .app(lhsBot):
-            if case let .app(rhsBot) = rhs, lhsBot.peer.id == rhsBot.peer.id {
-                return true
-            } else {
-                return false
-            }
-        case .gift:
-            if case .gift = rhs {
                 return true
             } else {
                 return false
@@ -712,17 +694,7 @@ public class AttachmentController: ViewController, MinimizableController {
             
             if let controller = self.controller {
                 let _ = self.switchToController(controller.initialButton)
-                if case let .app(bot) = controller.initialButton {
-                    if let index = controller.buttons.firstIndex(where: {
-                        if case let .app(otherBot) = $0, otherBot.peer.id == bot.peer.id {
-                            return true
-                        } else {
-                            return false
-                        }
-                    }) {
-                        self.panel.updateSelectedIndex(index)
-                    }
-                } else if controller.initialButton != .standalone {
+                if controller.initialButton != .standalone {
                     if let index = controller.buttons.firstIndex(where: {
                         if $0 == controller.initialButton {
                             return true
@@ -1260,9 +1232,6 @@ public class AttachmentController: ViewController, MinimizableController {
         guard self.buttons != [.standalone] else {
             return
         }
-        if case let .app(bot) = self.node.currentType {
-            self.title = bot.peer.compactDisplayTitle
-        }
         self.buttons = [.standalone]
         self.hasTextInput = false
         self.requestLayout(transition: .immediate)
@@ -1390,38 +1359,8 @@ public class AttachmentController: ViewController, MinimizableController {
     }
     
     public static func preloadAttachBotIcons(context: AccountContext) -> DisposableSet {
-        let disposableSet = DisposableSet()
-        let _ = (context.engine.messages.attachMenuBots()
-        |> take(1)
-        |> deliverOnMainQueue).startStandalone(next: { bots in
-            for bot in bots {
-                for (name, file) in bot.icons {
-                    if [.iOSAnimated, .placeholder].contains(name), let peer = PeerReference(bot.peer._asPeer()) {
-                        if case .placeholder = name {
-                            let path = context.account.postbox.mediaBox.cachedRepresentationCompletePath(file.resource.id, representation: CachedPreparedSvgRepresentation())
-                            if !FileManager.default.fileExists(atPath: path) {
-                                let accountFullSizeData = Signal<(Data?, Bool), NoError> { subscriber in
-                                    let accountResource = context.account.postbox.mediaBox.cachedResourceRepresentation(file.resource, representation: CachedPreparedSvgRepresentation(), complete: false, fetch: true)
-                                    
-                                    let fetchedFullSize = fetchedMediaResource(mediaBox: context.account.postbox.mediaBox, userLocation: .other, userContentType: MediaResourceUserContentType(file: file), reference: .media(media: .attachBot(peer: peer, media: file), resource: file.resource))
-                                    let fetchedFullSizeDisposable = fetchedFullSize.start()
-                                    let fullSizeDisposable = accountResource.start()
-                                    
-                                    return ActionDisposable {
-                                        fetchedFullSizeDisposable.dispose()
-                                        fullSizeDisposable.dispose()
-                                    }
-                                }
-                                disposableSet.add(accountFullSizeData.start())
-                            }
-                        } else {
-                            disposableSet.add(freeMediaFileInteractiveFetched(account: context.account, userLocation: .other, fileReference: .attachBot(peer: peer, media: file)).start())
-                        }
-                    }
-                }
-            }
-        })
-        return disposableSet
+        let _ = context
+        return DisposableSet()
     }
     
     public func makeContentSnapshotView() -> UIView? {

@@ -31,7 +31,6 @@ private enum SelectivePrivacySettingType {
 
 enum SelectivePrivacySettingsPeerTarget {
     case main
-    case callP2P
 }
 
 private final class SelectivePrivacySettingsControllerArguments {
@@ -40,8 +39,6 @@ private final class SelectivePrivacySettingsControllerArguments {
     let updateType: (SelectivePrivacySettingType) -> Void
     let openSelective: (SelectivePrivacySettingsPeerTarget, Bool) -> Void
     
-    let updateCallP2PMode: ((SelectivePrivacySettingType) -> Void)?
-    let updateCallIntegrationEnabled: ((Bool) -> Void)?
     let updatePhoneDiscovery: ((Bool) -> Void)?
     let copyPhoneLink: ((String) -> Void)?
     let setPublicPhoto: (() -> Void)?
@@ -55,8 +52,6 @@ private final class SelectivePrivacySettingsControllerArguments {
         context: AccountContext,
         updateType: @escaping (SelectivePrivacySettingType) -> Void,
         openSelective: @escaping (SelectivePrivacySettingsPeerTarget, Bool) -> Void,
-        updateCallP2PMode: ((SelectivePrivacySettingType) -> Void)?,
-        updateCallIntegrationEnabled: ((Bool) -> Void)?,
         updatePhoneDiscovery: ((Bool) -> Void)?,
         copyPhoneLink: ((String) -> Void)?,
         setPublicPhoto: (() -> Void)?,
@@ -69,8 +64,6 @@ private final class SelectivePrivacySettingsControllerArguments {
         self.context = context
         self.updateType = updateType
         self.openSelective = openSelective
-        self.updateCallP2PMode = updateCallP2PMode
-        self.updateCallIntegrationEnabled = updateCallIntegrationEnabled
         self.updatePhoneDiscovery = updatePhoneDiscovery
         self.copyPhoneLink = copyPhoneLink
         self.setPublicPhoto = setPublicPhoto
@@ -87,17 +80,14 @@ private enum SelectivePrivacySettingsSection: Int32 {
     case forwards
     case setting
     case peers
-    case callsP2P
-    case callsP2PPeers
-    case callsIntegrationEnabled
     case phoneDiscovery
     case photo
     case hideReadTime
     case premium
 }
 
-private func stringForUserCount(_ peers: [EnginePeer.Id: SelectivePrivacyPeer], enableForPremium: Bool, enableForBots: Bool, strings: PresentationStrings) -> String {
-    if peers.isEmpty && !enableForPremium && !enableForBots {
+private func stringForUserCount(_ peers: [EnginePeer.Id: SelectivePrivacyPeer], enableForPremium: Bool, strings: PresentationStrings) -> String {
+    if peers.isEmpty && !enableForPremium {
         return strings.PrivacyLastSeenSettings_EmpryUsersPlaceholder
     } else {
         var result = 0
@@ -105,13 +95,7 @@ private func stringForUserCount(_ peers: [EnginePeer.Id: SelectivePrivacyPeer], 
             result += peer.userCount
         }
         
-        if enableForBots {
-            if result == 0 {
-                return strings.PrivacySettings_ValueBots
-            } else {
-                return strings.PrivacySettings_ValueBotsPlus("\(result)").string
-            }
-        } else if enableForPremium {
+        if enableForPremium {
             if result == 0 {
                 return strings.PrivacySettings_ValuePremium
             } else {
@@ -136,16 +120,6 @@ private enum SelectivePrivacySettingsEntry: ItemListNodeEntry {
     case disableFor(PresentationTheme, String, String)
     case enableFor(PresentationTheme, String, String)
     case peersInfo(PresentationTheme, String)
-    case callsP2PHeader(PresentationTheme, String)
-    case callsP2PAlways(PresentationTheme, String, Bool)
-    case callsP2PContacts(PresentationTheme, String, Bool)
-    case callsP2PNever(PresentationTheme, String, Bool)
-    case callsP2PInfo(PresentationTheme, String)
-    case callsP2PDisableFor(PresentationTheme, String, String)
-    case callsP2PEnableFor(PresentationTheme, String, String)
-    case callsP2PPeersInfo(PresentationTheme, String)
-    case callsIntegrationEnabled(PresentationTheme, String, Bool)
-    case callsIntegrationInfo(PresentationTheme, String)
     case phoneDiscoveryHeader(PresentationTheme, String)
     case phoneDiscoveryEverybody(PresentationTheme, String, Bool)
     case phoneDiscoveryMyContacts(PresentationTheme, String, Bool)
@@ -168,12 +142,6 @@ private enum SelectivePrivacySettingsEntry: ItemListNodeEntry {
                 return SelectivePrivacySettingsSection.setting.rawValue
             case .exceptionsHeader, .disableFor, .enableFor, .peersInfo:
                 return SelectivePrivacySettingsSection.peers.rawValue
-            case .callsP2PHeader, .callsP2PAlways, .callsP2PContacts, .callsP2PNever, .callsP2PInfo:
-                return SelectivePrivacySettingsSection.callsP2P.rawValue
-            case .callsP2PDisableFor, .callsP2PEnableFor, .callsP2PPeersInfo:
-                return SelectivePrivacySettingsSection.callsP2PPeers.rawValue
-            case .callsIntegrationEnabled, .callsIntegrationInfo:
-                return SelectivePrivacySettingsSection.callsIntegrationEnabled.rawValue
             case .phoneDiscoveryHeader, .phoneDiscoveryEverybody, .phoneDiscoveryMyContacts, .phoneDiscoveryInfo:
                 return SelectivePrivacySettingsSection.phoneDiscovery.rawValue
             case .setPublicPhoto, .removePublicPhoto, .publicPhotoInfo:
@@ -219,40 +187,20 @@ private enum SelectivePrivacySettingsEntry: ItemListNodeEntry {
                 return 14
             case .peersInfo:
                 return 15
-            case .callsP2PHeader:
-                return 16
-            case .callsP2PAlways:
-                return 17
-            case .callsP2PContacts:
-                return 18
-            case .callsP2PNever:
-                return 19
-            case .callsP2PInfo:
-                return 20
-            case .callsP2PDisableFor:
-                return 21
-            case .callsP2PEnableFor:
-                return 22
-            case .callsP2PPeersInfo:
-                return 23
-            case .callsIntegrationEnabled:
-                return 24
-            case .callsIntegrationInfo:
-                return 25
             case .setPublicPhoto:
-                return 26
+                return 16
             case .removePublicPhoto:
-                return 27
+                return 17
             case .publicPhotoInfo:
-                return 28
+                return 18
             case .hideReadTime:
-                return 29
+                return 19
             case .hideReadTimeInfo:
-                return 30
+                return 20
             case .subscribeToPremium:
-                return 31
+                return 21
             case .subscribeToPremiumInfo:
-                return 32
+                return 22
         }
     }
     
@@ -326,66 +274,6 @@ private enum SelectivePrivacySettingsEntry: ItemListNodeEntry {
                 }
             case let .peersInfo(lhsTheme, lhsText):
                 if case let .peersInfo(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .callsP2PHeader(lhsTheme, lhsText):
-                if case let .callsP2PHeader(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .callsP2PInfo(lhsTheme, lhsText):
-                if case let .callsP2PInfo(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .callsP2PAlways(lhsTheme, lhsText, lhsValue):
-                if case let .callsP2PAlways(rhsTheme, rhsText, rhsValue) = rhs, lhsTheme === rhsTheme, lhsText == rhsText, lhsValue == rhsValue {
-                    return true
-                } else {
-                    return false
-                }
-            case let .callsP2PContacts(lhsTheme, lhsText, lhsValue):
-                if case let .callsP2PContacts(rhsTheme, rhsText, rhsValue) = rhs, lhsTheme === rhsTheme, lhsText == rhsText, lhsValue == rhsValue {
-                    return true
-                } else {
-                    return false
-                }
-            case let .callsP2PNever(lhsTheme, lhsText, lhsValue):
-                if case let .callsP2PNever(rhsTheme, rhsText, rhsValue) = rhs, lhsTheme === rhsTheme, lhsText == rhsText, lhsValue == rhsValue {
-                    return true
-                } else {
-                    return false
-                }
-            case let .callsP2PDisableFor(lhsTheme, lhsText, lhsValue):
-                if case let .callsP2PDisableFor(rhsTheme, rhsText, rhsValue) = rhs, lhsTheme === rhsTheme, lhsText == rhsText, lhsValue == rhsValue {
-                    return true
-                } else {
-                    return false
-                }
-            case let .callsP2PEnableFor(lhsTheme, lhsText, lhsValue):
-                if case let .callsP2PEnableFor(rhsTheme, rhsText, rhsValue) = rhs, lhsTheme === rhsTheme, lhsText == rhsText, lhsValue == rhsValue {
-                    return true
-                } else {
-                    return false
-                }
-            case let .callsP2PPeersInfo(lhsTheme, lhsText):
-                if case let .callsP2PPeersInfo(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .callsIntegrationEnabled(lhsTheme, lhsText, lhsValue):
-                if case let .callsIntegrationEnabled(rhsTheme, rhsText, rhsValue) = rhs, lhsTheme === rhsTheme, lhsText == rhsText, lhsValue == rhsValue {
-                    return true
-                } else {
-                    return false
-                }
-            case let .callsIntegrationInfo(lhsTheme, lhsText):
-                if case let .callsIntegrationInfo(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
                     return true
                 } else {
                     return false
@@ -515,38 +403,6 @@ private enum SelectivePrivacySettingsEntry: ItemListNodeEntry {
                 })
             case let .peersInfo(_, text):
                 return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
-            case let .callsP2PHeader(_, text):
-                return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
-            case let .callsP2PAlways(_, text, value):
-                return ItemListCheckboxItem(presentationData: presentationData, title: text, style: .left, checked: value, zeroSeparatorInsets: false, sectionId: self.section, action: {
-                    arguments.updateCallP2PMode?(.everybody)
-                })
-            case let .callsP2PContacts(_, text, value):
-                return ItemListCheckboxItem(presentationData: presentationData, title: text, style: .left, checked: value, zeroSeparatorInsets: false, sectionId: self.section, action: {
-                    arguments.updateCallP2PMode?(.contacts)
-                })
-            case let .callsP2PNever(_, text, value):
-                return ItemListCheckboxItem(presentationData: presentationData, title: text, style: .left, checked: value, zeroSeparatorInsets: false, sectionId: self.section, action: {
-                    arguments.updateCallP2PMode?(.nobody)
-                })
-            case let .callsP2PInfo(_, text):
-                return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
-            case let .callsP2PDisableFor(_, title, value):
-                return ItemListDisclosureItem(presentationData: presentationData, title: title, label: value, sectionId: self.section, style: .blocks, action: {
-                    arguments.openSelective(.callP2P, false)
-                })
-            case let .callsP2PEnableFor(_, title, value):
-                return ItemListDisclosureItem(presentationData: presentationData, title: title, label: value, sectionId: self.section, style: .blocks, action: {
-                    arguments.openSelective(.callP2P, true)
-                })
-            case let .callsP2PPeersInfo(_, text):
-                return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
-            case let .callsIntegrationEnabled(_, text, value):
-                return ItemListSwitchItem(presentationData: presentationData, title: text, value: value, sectionId: self.section, style: .blocks, updated: { value in
-                    arguments.updateCallIntegrationEnabled?(value)
-                })
-            case let .callsIntegrationInfo(_, text):
-                return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
             case let .phoneDiscoveryHeader(_, text):
                 return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
             case let .phoneDiscoveryEverybody(_, text, value):
@@ -594,37 +450,21 @@ private struct SelectivePrivacySettingsControllerState: Equatable {
     let enableForPremium: Bool
     let disableFor: [EnginePeer.Id: SelectivePrivacyPeer]
     let enableForCloseFriends: Bool
-    let enableForBots: Bool
     
     let saving: Bool
     
-    let callDataSaving: VoiceCallDataSaving?
-    let callP2PMode: SelectivePrivacySettingType?
-    let callP2PEnableFor: [EnginePeer.Id: SelectivePrivacyPeer]?
-    let callP2PDisableFor: [EnginePeer.Id: SelectivePrivacyPeer]?
-    let callP2PEnableForCloseFriends: Bool?
-    let callIntegrationAvailable: Bool?
-    let callIntegrationEnabled: Bool?
     let phoneDiscoveryEnabled: Bool?
     let hideReadTimeEnabled: Bool?
     
     let uploadedPhoto: UIImage?
     
-    init(setting: SelectivePrivacySettingType, enableFor: [EnginePeer.Id: SelectivePrivacyPeer], enableForPremium: Bool, disableFor: [EnginePeer.Id: SelectivePrivacyPeer], enableForCloseFriends: Bool, enableForBots: Bool, saving: Bool, callDataSaving: VoiceCallDataSaving?, callP2PMode: SelectivePrivacySettingType?, callP2PEnableFor: [EnginePeer.Id: SelectivePrivacyPeer]?, callP2PDisableFor: [EnginePeer.Id: SelectivePrivacyPeer]?, callP2PEnableForCloseFriends: Bool?, callIntegrationAvailable: Bool?, callIntegrationEnabled: Bool?, phoneDiscoveryEnabled: Bool?, hideReadTimeEnabled: Bool?, uploadedPhoto: UIImage?) {
+    init(setting: SelectivePrivacySettingType, enableFor: [EnginePeer.Id: SelectivePrivacyPeer], enableForPremium: Bool, disableFor: [EnginePeer.Id: SelectivePrivacyPeer], enableForCloseFriends: Bool, saving: Bool, phoneDiscoveryEnabled: Bool?, hideReadTimeEnabled: Bool?, uploadedPhoto: UIImage?) {
         self.setting = setting
         self.enableFor = enableFor
         self.enableForPremium = enableForPremium
         self.disableFor = disableFor
         self.enableForCloseFriends = enableForCloseFriends
-        self.enableForBots = enableForBots
         self.saving = saving
-        self.callDataSaving = callDataSaving
-        self.callP2PMode = callP2PMode
-        self.callP2PEnableFor = callP2PEnableFor
-        self.callP2PDisableFor = callP2PDisableFor
-        self.callP2PEnableForCloseFriends = callP2PEnableForCloseFriends
-        self.callIntegrationAvailable = callIntegrationAvailable
-        self.callIntegrationEnabled = callIntegrationEnabled
         self.phoneDiscoveryEnabled = phoneDiscoveryEnabled
         self.hideReadTimeEnabled = hideReadTimeEnabled
         self.uploadedPhoto = uploadedPhoto
@@ -646,31 +486,7 @@ private struct SelectivePrivacySettingsControllerState: Equatable {
         if lhs.enableForCloseFriends != rhs.enableForCloseFriends {
             return false
         }
-        if lhs.enableForBots != rhs.enableForBots {
-            return false
-        }
         if lhs.saving != rhs.saving {
-            return false
-        }
-        if lhs.callDataSaving != rhs.callDataSaving {
-            return false
-        }
-        if lhs.callP2PMode != rhs.callP2PMode {
-            return false
-        }
-        if lhs.callP2PEnableFor != rhs.callP2PEnableFor {
-            return false
-        }
-        if lhs.callP2PDisableFor != rhs.callP2PDisableFor {
-            return false
-        }
-        if lhs.callP2PEnableForCloseFriends != rhs.callP2PEnableForCloseFriends {
-            return false
-        }
-        if lhs.callIntegrationAvailable != rhs.callIntegrationAvailable {
-            return false
-        }
-        if lhs.callIntegrationEnabled != rhs.callIntegrationEnabled {
             return false
         }
         if lhs.phoneDiscoveryEnabled != rhs.phoneDiscoveryEnabled {
@@ -687,63 +503,39 @@ private struct SelectivePrivacySettingsControllerState: Equatable {
     }
     
     func withUpdatedSetting(_ setting: SelectivePrivacySettingType) -> SelectivePrivacySettingsControllerState {
-        return SelectivePrivacySettingsControllerState(setting: setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, enableForBots: self.enableForBots, saving: self.saving, callDataSaving: self.callDataSaving, callP2PMode: self.callP2PMode, callP2PEnableFor: self.callP2PEnableFor, callP2PDisableFor: self.callP2PDisableFor, callP2PEnableForCloseFriends: self.callP2PEnableForCloseFriends, callIntegrationAvailable: self.callIntegrationAvailable, callIntegrationEnabled: self.callIntegrationEnabled, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
+        return SelectivePrivacySettingsControllerState(setting: setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, saving: self.saving, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
     }
     
     func withUpdatedEnableFor(_ enableFor: [EnginePeer.Id: SelectivePrivacyPeer]) -> SelectivePrivacySettingsControllerState {
-        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, enableForBots: self.enableForBots, saving: self.saving, callDataSaving: self.callDataSaving, callP2PMode: self.callP2PMode, callP2PEnableFor: self.callP2PEnableFor, callP2PDisableFor: self.callP2PDisableFor, callP2PEnableForCloseFriends: self.callP2PEnableForCloseFriends, callIntegrationAvailable: self.callIntegrationAvailable, callIntegrationEnabled: self.callIntegrationEnabled, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
+        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, saving: self.saving, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
     }
     
     func withUpdatedEnableForPremium(_ value: Bool) -> SelectivePrivacySettingsControllerState {
-        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: value, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, enableForBots: self.enableForBots, saving: self.saving, callDataSaving: self.callDataSaving, callP2PMode: self.callP2PMode, callP2PEnableFor: self.callP2PEnableFor, callP2PDisableFor: self.callP2PDisableFor, callP2PEnableForCloseFriends: self.callP2PEnableForCloseFriends, callIntegrationAvailable: self.callIntegrationAvailable, callIntegrationEnabled: self.callIntegrationEnabled, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
+        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: value, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, saving: self.saving, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
     }
     
     func withUpdatedDisableFor(_ disableFor: [EnginePeer.Id: SelectivePrivacyPeer]) -> SelectivePrivacySettingsControllerState {
-        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: disableFor, enableForCloseFriends: self.enableForCloseFriends, enableForBots: self.enableForBots, saving: self.saving, callDataSaving: self.callDataSaving, callP2PMode: self.callP2PMode, callP2PEnableFor: self.callP2PEnableFor, callP2PDisableFor: self.callP2PDisableFor, callP2PEnableForCloseFriends: self.callP2PEnableForCloseFriends, callIntegrationAvailable: self.callIntegrationAvailable, callIntegrationEnabled: self.callIntegrationEnabled, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
+        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: disableFor, enableForCloseFriends: self.enableForCloseFriends, saving: self.saving, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
     }
     
     func withUpdatedEnableForCloseFriends(_ enableForCloseFriends: Bool) -> SelectivePrivacySettingsControllerState {
-        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: enableForCloseFriends, enableForBots: self.enableForBots, saving: self.saving, callDataSaving: self.callDataSaving, callP2PMode: self.callP2PMode, callP2PEnableFor: self.callP2PEnableFor, callP2PDisableFor: self.callP2PDisableFor, callP2PEnableForCloseFriends: self.callP2PEnableForCloseFriends, callIntegrationAvailable: self.callIntegrationAvailable, callIntegrationEnabled: self.callIntegrationEnabled, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
-    }
-    
-    func withUpdatedEnableForBots(_ enableForBots: Bool) -> SelectivePrivacySettingsControllerState {
-        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, enableForBots: enableForBots, saving: self.saving, callDataSaving: self.callDataSaving, callP2PMode: self.callP2PMode, callP2PEnableFor: self.callP2PEnableFor, callP2PDisableFor: self.callP2PDisableFor, callP2PEnableForCloseFriends: self.callP2PEnableForCloseFriends, callIntegrationAvailable: self.callIntegrationAvailable, callIntegrationEnabled: self.callIntegrationEnabled, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
+        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: enableForCloseFriends, saving: self.saving, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
     }
     
     func withUpdatedSaving(_ saving: Bool) -> SelectivePrivacySettingsControllerState {
-        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, enableForBots: self.enableForBots, saving: saving, callDataSaving: self.callDataSaving, callP2PMode: self.callP2PMode, callP2PEnableFor: self.callP2PEnableFor, callP2PDisableFor: self.callP2PDisableFor, callP2PEnableForCloseFriends: self.callP2PEnableForCloseFriends, callIntegrationAvailable: self.callIntegrationAvailable, callIntegrationEnabled: self.callIntegrationEnabled, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
-    }
-    
-    func withUpdatedCallP2PMode(_ mode: SelectivePrivacySettingType) -> SelectivePrivacySettingsControllerState {
-        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, enableForBots: self.enableForBots, saving: self.saving, callDataSaving: self.callDataSaving, callP2PMode: mode, callP2PEnableFor: self.callP2PEnableFor, callP2PDisableFor: self.callP2PDisableFor, callP2PEnableForCloseFriends: self.callP2PEnableForCloseFriends, callIntegrationAvailable: self.callIntegrationAvailable, callIntegrationEnabled: self.callIntegrationEnabled, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
-    }
-    
-    func withUpdatedCallP2PEnableFor(_ enableFor: [EnginePeer.Id: SelectivePrivacyPeer]) -> SelectivePrivacySettingsControllerState {
-        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, enableForBots: self.enableForBots, saving: self.saving, callDataSaving: self.callDataSaving, callP2PMode: self.callP2PMode, callP2PEnableFor: enableFor, callP2PDisableFor: self.callP2PDisableFor, callP2PEnableForCloseFriends: self.callP2PEnableForCloseFriends, callIntegrationAvailable: self.callIntegrationAvailable, callIntegrationEnabled: self.callIntegrationEnabled, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
-    }
-    
-    func withUpdatedCallP2PDisableFor(_ disableFor: [EnginePeer.Id: SelectivePrivacyPeer]) -> SelectivePrivacySettingsControllerState {
-        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, enableForBots: self.enableForBots, saving: self.saving, callDataSaving: self.callDataSaving, callP2PMode: self.callP2PMode, callP2PEnableFor: self.callP2PEnableFor, callP2PDisableFor: disableFor, callP2PEnableForCloseFriends: self.callP2PEnableForCloseFriends, callIntegrationAvailable: self.callIntegrationAvailable, callIntegrationEnabled: self.callIntegrationEnabled, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
-    }
-    
-    func withUpdatedCallP2PEnableForCloseFriends(_ callP2PEnableForCloseFriends: Bool) -> SelectivePrivacySettingsControllerState {
-        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, enableForBots: self.enableForBots, saving: self.saving, callDataSaving: self.callDataSaving, callP2PMode: self.callP2PMode, callP2PEnableFor: self.callP2PEnableFor, callP2PDisableFor: self.callP2PDisableFor, callP2PEnableForCloseFriends: callP2PEnableForCloseFriends, callIntegrationAvailable: self.callIntegrationAvailable, callIntegrationEnabled: self.callIntegrationEnabled, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
-    }
-    
-    func withUpdatedCallsIntegrationEnabled(_ enabled: Bool) -> SelectivePrivacySettingsControllerState {
-        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, enableForBots: self.enableForBots, saving: self.saving, callDataSaving: self.callDataSaving, callP2PMode: self.callP2PMode, callP2PEnableFor: self.callP2PEnableFor, callP2PDisableFor: self.callP2PDisableFor, callP2PEnableForCloseFriends: self.callP2PEnableForCloseFriends, callIntegrationAvailable: self.callIntegrationAvailable, callIntegrationEnabled: enabled, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
+        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, saving: saving, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
     }
     
     func withUpdatedPhoneDiscoveryEnabled(_ phoneDiscoveryEnabled: Bool) -> SelectivePrivacySettingsControllerState {
-        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, enableForBots: self.enableForBots, saving: self.saving, callDataSaving: self.callDataSaving, callP2PMode: self.callP2PMode, callP2PEnableFor: self.callP2PEnableFor, callP2PDisableFor: self.callP2PDisableFor, callP2PEnableForCloseFriends: self.callP2PEnableForCloseFriends, callIntegrationAvailable: self.callIntegrationAvailable, callIntegrationEnabled: self.callIntegrationEnabled, phoneDiscoveryEnabled: phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
+        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, saving: self.saving, phoneDiscoveryEnabled: phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
     }
     
     func withUpdatedUploadedPhoto(_ uploadedPhoto: UIImage?) -> SelectivePrivacySettingsControllerState {
-        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, enableForBots: self.enableForBots, saving: self.saving, callDataSaving: self.callDataSaving, callP2PMode: self.callP2PMode, callP2PEnableFor: self.callP2PEnableFor, callP2PDisableFor: self.callP2PDisableFor, callP2PEnableForCloseFriends: self.callP2PEnableForCloseFriends, callIntegrationAvailable: self.callIntegrationAvailable, callIntegrationEnabled: self.callIntegrationEnabled, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: uploadedPhoto)
+        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, saving: self.saving, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: self.hideReadTimeEnabled, uploadedPhoto: uploadedPhoto)
     }
     
     func withUpdatedHideReadTimeEnabled(_ hideReadTimeEnabled: Bool) -> SelectivePrivacySettingsControllerState {
-        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, enableForBots: self.enableForBots, saving: self.saving, callDataSaving: self.callDataSaving, callP2PMode: self.callP2PMode, callP2PEnableFor: self.callP2PEnableFor, callP2PDisableFor: self.callP2PDisableFor, callP2PEnableForCloseFriends: self.callP2PEnableForCloseFriends, callIntegrationAvailable: self.callIntegrationAvailable, callIntegrationEnabled: self.callIntegrationEnabled, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
+        return SelectivePrivacySettingsControllerState(setting: self.setting, enableFor: self.enableFor, enableForPremium: self.enableForPremium, disableFor: self.disableFor, enableForCloseFriends: self.enableForCloseFriends, saving: self.saving, phoneDiscoveryEnabled: self.phoneDiscoveryEnabled, hideReadTimeEnabled: hideReadTimeEnabled, uploadedPhoto: self.uploadedPhoto)
     }
     
 }
@@ -770,11 +562,6 @@ private func selectivePrivacySettingsControllerEntries(presentationData: Present
         case .groupInvitations:
             settingTitle = presentationData.strings.Privacy_GroupsAndChannels_WhoCanAddMe
             settingInfoText = presentationData.strings.Privacy_GroupsAndChannels_CustomHelp
-            disableForText = presentationData.strings.Privacy_GroupsAndChannels_NeverAllow
-            enableForText = presentationData.strings.Privacy_GroupsAndChannels_AlwaysAllow
-        case .voiceCalls:
-            settingTitle = presentationData.strings.Privacy_Calls_WhoCanCallMe
-            settingInfoText = presentationData.strings.Privacy_Calls_CustomHelp
             disableForText = presentationData.strings.Privacy_GroupsAndChannels_NeverAllow
             enableForText = presentationData.strings.Privacy_GroupsAndChannels_AlwaysAllow
         case .profilePhoto:
@@ -816,11 +603,6 @@ private func selectivePrivacySettingsControllerEntries(presentationData: Present
             settingInfoText = presentationData.strings.Privacy_Birthday_CustomHelp
             disableForText = presentationData.strings.PrivacyLastSeenSettings_NeverShareWith
             enableForText = presentationData.strings.PrivacyLastSeenSettings_AlwaysShareWith
-        case .giftsAutoSave:
-            settingTitle = presentationData.strings.Privacy_Gifts_WhoCanSeeMyBio
-            settingInfoText = presentationData.strings.Privacy_Gifts_CustomHelp
-            disableForText = presentationData.strings.Privacy_GroupsAndChannels_NeverAllow
-            enableForText = presentationData.strings.Privacy_GroupsAndChannels_AlwaysAllow
     }
     
     if case .forwards = kind {
@@ -877,12 +659,12 @@ private func selectivePrivacySettingsControllerEntries(presentationData: Present
         
         switch state.setting {
         case .everybody:
-            entries.append(.disableFor(presentationData.theme, disableForText, stringForUserCount(state.disableFor, enableForPremium: false, enableForBots: false, strings: presentationData.strings)))
+            entries.append(.disableFor(presentationData.theme, disableForText, stringForUserCount(state.disableFor, enableForPremium: false, strings: presentationData.strings)))
         case .contacts:
-            entries.append(.disableFor(presentationData.theme, disableForText, stringForUserCount(state.disableFor, enableForPremium: false, enableForBots: false, strings: presentationData.strings)))
-            entries.append(.enableFor(presentationData.theme, enableForText, stringForUserCount(state.enableFor, enableForPremium: state.enableForPremium, enableForBots: state.enableForBots, strings: presentationData.strings)))
+            entries.append(.disableFor(presentationData.theme, disableForText, stringForUserCount(state.disableFor, enableForPremium: false, strings: presentationData.strings)))
+            entries.append(.enableFor(presentationData.theme, enableForText, stringForUserCount(state.enableFor, enableForPremium: state.enableForPremium, strings: presentationData.strings)))
         case .nobody:
-            entries.append(.enableFor(presentationData.theme, enableForText, stringForUserCount(state.enableFor, enableForPremium: state.enableForPremium, enableForBots: state.enableForBots, strings: presentationData.strings)))
+            entries.append(.enableFor(presentationData.theme, enableForText, stringForUserCount(state.enableFor, enableForPremium: state.enableForPremium, strings: presentationData.strings)))
         }
         let exceptionsInfo: String
         if case .profilePhoto = kind {
@@ -898,33 +680,6 @@ private func selectivePrivacySettingsControllerEntries(presentationData: Present
             exceptionsInfo = presentationData.strings.PrivacyLastSeenSettings_CustomShareSettingsHelp
         }
         entries.append(.peersInfo(presentationData.theme, exceptionsInfo))
-    }
-    
-    if case .voiceCalls = kind, let p2pMode = state.callP2PMode, let integrationAvailable = state.callIntegrationAvailable, let integrationEnabled = state.callIntegrationEnabled  {
-        entries.append(.callsP2PHeader(presentationData.theme, presentationData.strings.Privacy_Calls_P2P.uppercased()))
-        
-        entries.append(.callsP2PAlways(presentationData.theme, presentationData.strings.Privacy_Calls_P2PAlways, p2pMode == .everybody))
-        entries.append(.callsP2PContacts(presentationData.theme, presentationData.strings.Privacy_Calls_P2PContacts, p2pMode == .contacts))
-        entries.append(.callsP2PNever(presentationData.theme, presentationData.strings.Privacy_Calls_P2PNever, p2pMode == .nobody))
-        entries.append(.callsP2PInfo(presentationData.theme, presentationData.strings.Privacy_Calls_P2PHelp))
-        
-        if let callP2PMode = state.callP2PMode, let disableFor = state.callP2PDisableFor, let enableFor = state.callP2PEnableFor {
-            switch callP2PMode {
-                case .everybody:
-                    entries.append(.callsP2PDisableFor(presentationData.theme, disableForText, stringForUserCount(disableFor, enableForPremium: false, enableForBots: false, strings: presentationData.strings)))
-                case .contacts:
-                    entries.append(.callsP2PDisableFor(presentationData.theme, disableForText, stringForUserCount(disableFor, enableForPremium: false, enableForBots: false, strings: presentationData.strings)))
-                    entries.append(.callsP2PEnableFor(presentationData.theme, enableForText, stringForUserCount(enableFor, enableForPremium: false, enableForBots: false, strings: presentationData.strings)))
-                case .nobody:
-                    entries.append(.callsP2PEnableFor(presentationData.theme, enableForText, stringForUserCount(enableFor, enableForPremium: false, enableForBots: false, strings: presentationData.strings)))
-            }
-        }
-        entries.append(.callsP2PPeersInfo(presentationData.theme, presentationData.strings.PrivacyLastSeenSettings_CustomShareSettingsHelp))
-        
-        if integrationAvailable {
-            entries.append(.callsIntegrationEnabled(presentationData.theme, presentationData.strings.Privacy_Calls_Integration, integrationEnabled))
-            entries.append(.callsIntegrationInfo(presentationData.theme, presentationData.strings.Privacy_Calls_IntegrationHelp))
-        }
     }
     
     if case .profilePhoto = kind, let peer = peer, state.setting != .everybody || !state.disableFor.isEmpty {
@@ -983,15 +738,12 @@ public func selectivePrivacySettingsController(
     context: AccountContext,
     kind: SelectivePrivacySettingsKind,
     current: SelectivePrivacySettings,
-    callSettings: (SelectivePrivacySettings, VoiceCallSettings)? = nil,
     phoneDiscoveryEnabled: Bool? = nil,
-    voipConfiguration: VoipConfiguration? = nil,
-    callIntegrationAvailable: Bool? = nil,
     globalSettings: GlobalPrivacySettings? = nil,
     requestPublicPhotoSetup: ((@escaping (UIImage?) -> Void) -> Void)? = nil,
     requestPublicPhotoRemove: ((@escaping () -> Void) -> Void)? = nil,
     openedFromBirthdayScreen: Bool = false,
-    updated: @escaping (SelectivePrivacySettings, (SelectivePrivacySettings, VoiceCallSettings)?, Bool?, GlobalPrivacySettings?) -> Void
+    updated: @escaping (SelectivePrivacySettings, Bool?, GlobalPrivacySettings?) -> Void
 ) -> ViewController {
     let strings = context.sharedContext.currentPresentationData.with { $0 }.strings
     
@@ -999,40 +751,19 @@ public func selectivePrivacySettingsController(
     var initialEnableForPremium = false
     var initialDisableFor: [EnginePeer.Id: SelectivePrivacyPeer] = [:]
     var initialEnableForCloseFriends = false
-    var initialEnableForBots = false
     switch current {
-        case let .disableEveryone(enableFor, enableForCloseFriends, enableForPremiumValue, enableForBots):
+        case let .disableEveryone(enableFor, enableForCloseFriends, enableForPremiumValue, _):
             initialEnableFor = enableFor
             initialEnableForCloseFriends = enableForCloseFriends
             initialEnableForPremium = enableForPremiumValue
-            initialEnableForBots = enableForBots
-        case let .enableContacts(enableFor, disableFor, enableForPremiumValue, enableForBots):
+        case let .enableContacts(enableFor, disableFor, enableForPremiumValue, _):
             initialEnableFor = enableFor
             initialDisableFor = disableFor
             initialEnableForPremium = enableForPremiumValue
-            initialEnableForBots = enableForBots
         case let .enableEveryone(disableFor):
             initialDisableFor = disableFor
     }
-    var initialCallP2PEnableFor: [EnginePeer.Id: SelectivePrivacyPeer]?
-    var initialCallP2PDisableFor: [EnginePeer.Id: SelectivePrivacyPeer]?
-    var initialCallEnableForCloseFriends = false
-    if let callCurrent = callSettings?.0 {
-        switch callCurrent {
-            case let .disableEveryone(enableFor, enableForCloseFriends, _, _):
-                initialCallP2PEnableFor = enableFor
-                initialCallP2PDisableFor = [:]
-                initialCallEnableForCloseFriends = enableForCloseFriends
-            case let .enableContacts(enableFor, disableFor, _, _):
-                initialCallP2PEnableFor = enableFor
-                initialCallP2PDisableFor = disableFor
-            case let .enableEveryone(disableFor):
-                initialCallP2PEnableFor = [:]
-                initialCallP2PDisableFor = disableFor
-        }
-    }
-    
-    let initialState = SelectivePrivacySettingsControllerState(setting: SelectivePrivacySettingType(current), enableFor: initialEnableFor, enableForPremium: initialEnableForPremium, disableFor: initialDisableFor, enableForCloseFriends: initialEnableForCloseFriends, enableForBots: initialEnableForBots, saving: false, callDataSaving: callSettings?.1.dataSaving, callP2PMode: callSettings != nil ? SelectivePrivacySettingType(callSettings!.0) : nil, callP2PEnableFor: initialCallP2PEnableFor, callP2PDisableFor: initialCallP2PDisableFor, callP2PEnableForCloseFriends: initialCallEnableForCloseFriends, callIntegrationAvailable: callIntegrationAvailable, callIntegrationEnabled: callSettings?.1.enableSystemIntegration, phoneDiscoveryEnabled: phoneDiscoveryEnabled, hideReadTimeEnabled: globalSettings?.hideReadTime, uploadedPhoto: nil)
+    let initialState = SelectivePrivacySettingsControllerState(setting: SelectivePrivacySettingType(current), enableFor: initialEnableFor, enableForPremium: initialEnableForPremium, disableFor: initialDisableFor, enableForCloseFriends: initialEnableForCloseFriends, saving: false, phoneDiscoveryEnabled: phoneDiscoveryEnabled, hideReadTimeEnabled: globalSettings?.hideReadTime, uploadedPhoto: nil)
     
     let statePromise = ValuePromise(initialState, ignoreRepeated: true)
     let stateValue = Atomic(value: initialState)
@@ -1061,8 +792,6 @@ public func selectivePrivacySettingsController(
                     title = strings.PrivacyLastSeenSettings_AlwaysShareWith_Title
                 case .groupInvitations:
                     title = strings.Privacy_GroupsAndChannels_AlwaysAllow_Title
-                case .voiceCalls:
-                    title = strings.Privacy_Calls_AlwaysAllow_Title
                 case .profilePhoto:
                     title = strings.Privacy_ProfilePhoto_AlwaysShareWith_Title
                 case .forwards:
@@ -1075,8 +804,6 @@ public func selectivePrivacySettingsController(
                     title = strings.Privacy_Bio_AlwaysShareWith_Title
                 case .birthday:
                     title = strings.Privacy_Birthday_AlwaysShareWith_Title
-                case .giftsAutoSave:
-                    title = strings.Privacy_Gifts_AlwaysAllow_Title
             }
         } else {
             switch kind {
@@ -1084,8 +811,6 @@ public func selectivePrivacySettingsController(
                     title = strings.PrivacyLastSeenSettings_NeverShareWith_Title
                 case .groupInvitations:
                     title = strings.Privacy_GroupsAndChannels_NeverAllow_Title
-                case .voiceCalls:
-                    title = strings.Privacy_Calls_NeverAllow_Title
                 case .profilePhoto:
                     title = strings.Privacy_ProfilePhoto_NeverShareWith_Title
                 case .forwards:
@@ -1098,46 +823,26 @@ public func selectivePrivacySettingsController(
                     title = strings.Privacy_Bio_NeverShareWith_Title
                 case .birthday:
                     title = strings.Privacy_Birthday_NeverShareWith_Title
-                case .giftsAutoSave:
-                    title = strings.Privacy_Gifts_NeverAllow_Title
             }
         }
         var peerIds: [EnginePeer.Id: SelectivePrivacyPeer] = [:]
         updateState { state in
             if enable {
-                switch target {
-                    case .main:
-                        peerIds = state.enableFor
-                    case .callP2P:
-                        if let callP2PEnableFor = state.callP2PEnableFor {
-                            peerIds = callP2PEnableFor
-                        }
-                }
+                peerIds = state.enableFor
             } else {
-                switch target {
-                    case .main:
-                        peerIds = state.disableFor
-                    case .callP2P:
-                        if let callP2PDisableFor = state.callP2PDisableFor {
-                            peerIds = callP2PDisableFor
-                        }
-                }
+                peerIds = state.disableFor
             }
             return state
         }
-        if peerIds.isEmpty && !stateValue.with({ $0 }).enableForPremium && !stateValue.with({ $0 }).enableForBots {
+        if peerIds.isEmpty && !stateValue.with({ $0 }).enableForPremium {
             enum AdditionalCategoryId: Int {
                 case premiumUsers
-                case bots
             }
             
             var displayPremiumCategory = false
-            var displayBotsCategory = false
             switch kind {
             case .groupInvitations:
                 displayPremiumCategory = true
-            case .giftsAutoSave:
-                displayBotsCategory = true
             default:
                 break
             }
@@ -1158,18 +863,6 @@ public func selectivePrivacySettingsController(
                 selectedCategories.insert(AdditionalCategoryId.premiumUsers.rawValue)
             }
             
-            if displayBotsCategory && enable {
-                additionalCategories = [
-                    ChatListNodeAdditionalCategory(
-                        id: AdditionalCategoryId.bots.rawValue,
-                        icon: generateAvatarImage(size: CGSize(width: 40.0, height: 40.0), icon: generateTintedImage(image: UIImage(bundleImageName: "Chat List/Filters/Bot"), color: .white), cornerRadius: 12.0, color: .violet),
-                        smallIcon: generateAvatarImage(size: CGSize(width: 22.0, height: 22.0), icon: generateTintedImage(image: UIImage(bundleImageName: "Chat List/Filters/Bot"), color: .white), iconScale: 0.6, cornerRadius: 6.0, circleCorners: true, color: .violet),
-                        title: strings.PrivacySettings_CategoryBots,
-                        appearance: .option(sectionTitle: strings.PrivacySettings_SearchUserTypesHeader)
-                    )
-                ]
-            }
-            
             let controller = context.sharedContext.makeContactMultiselectionController(ContactMultiselectionControllerParams(context: context, mode: .chatSelection(ContactMultiselectionControllerMode.ChatSelection(
                 title: strings.PrivacySettings_SearchUsersTitle,
                 searchPlaceholder: strings.PrivacySettings_SearchUsersPlaceholder,
@@ -1178,21 +871,19 @@ public func selectivePrivacySettingsController(
                 chatListFilters: nil,
                 onlyUsers: false,
                 disableChannels: true,
-                disableBots: false
+                disableBots: true
             )), filters: [.excludeSelf]))
             addPeerDisposable.set((controller.result
             |> take(1)
             |> deliverOnMainQueue).start(next: { [weak controller] result in
                 var peerIds: [ContactListPeerId] = []
                 var premiumSelected = false
-                var botsSelected = false
                 if case let .result(peerIdsValue, additionalOptionIds) = result {
                     peerIds = peerIdsValue
                     premiumSelected = additionalOptionIds.contains(AdditionalCategoryId.premiumUsers.rawValue)
-                    botsSelected = additionalOptionIds.contains(AdditionalCategoryId.bots.rawValue)
                 }
                 
-                if peerIds.isEmpty && !premiumSelected && !botsSelected {
+                if peerIds.isEmpty && !premiumSelected {
                     controller?.dismiss()
                     return
                 }
@@ -1235,36 +926,18 @@ public func selectivePrivacySettingsController(
                     updateState { state in
                         let state = state
                         if enable {
-                            switch target {
-                                case .main:
-                                    var disableFor = state.disableFor
-                                    for (key, _) in updatedPeerIds {
-                                        disableFor.removeValue(forKey: key)
-                                    }
-                                    return state.withUpdatedEnableFor(updatedPeerIds).withUpdatedDisableFor(disableFor)
-                                        .withUpdatedEnableForPremium(premiumSelected ? true : state.enableForPremium).withUpdatedEnableForBots(botsSelected ? true : state.enableForBots)
-                                case .callP2P:
-                                    var callP2PDisableFor = state.callP2PDisableFor ?? [:]
-                                    for (key, _) in updatedPeerIds {
-                                        callP2PDisableFor.removeValue(forKey: key)
-                                    }
-                                    return state.withUpdatedCallP2PEnableFor(updatedPeerIds).withUpdatedCallP2PDisableFor(callP2PDisableFor)
+                            var disableFor = state.disableFor
+                            for (key, _) in updatedPeerIds {
+                                disableFor.removeValue(forKey: key)
                             }
+                            return state.withUpdatedEnableFor(updatedPeerIds).withUpdatedDisableFor(disableFor)
+                                .withUpdatedEnableForPremium(premiumSelected ? true : state.enableForPremium)
                         } else {
-                            switch target {
-                                case .main:
-                                    var enableFor = state.enableFor
-                                    for (key, _) in updatedPeerIds {
-                                        enableFor.removeValue(forKey: key)
-                                    }
-                                    return state.withUpdatedDisableFor(updatedPeerIds).withUpdatedEnableFor(enableFor)
-                                case .callP2P:
-                                    var callP2PEnableFor = state.callP2PEnableFor ?? [:]
-                                    for (key, _) in updatedPeerIds {
-                                        callP2PEnableFor.removeValue(forKey: key)
-                                    }
-                                    return state.withUpdatedCallP2PDisableFor(updatedPeerIds).withUpdatedCallP2PEnableFor(callP2PEnableFor)
+                            var enableFor = state.enableFor
+                            for (key, _) in updatedPeerIds {
+                                enableFor.removeValue(forKey: key)
                             }
+                            return state.withUpdatedDisableFor(updatedPeerIds).withUpdatedEnableFor(enableFor)
                         }
                     }
                 })
@@ -1272,21 +945,16 @@ public func selectivePrivacySettingsController(
             presentControllerImpl?(controller, ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
         } else {
             var displayPremiumCategory = false
-            var displayBotsCategory = false
             switch kind {
             case .groupInvitations:
                 if enable {
                     displayPremiumCategory = true
                 }
-            case .giftsAutoSave:
-                if enable {
-                    displayBotsCategory = true
-                }
             default:
                 break
             }
             
-            let controller = selectivePrivacyPeersController(context: context, title: title, initialPeers: peerIds, initialEnableForPremium: displayPremiumCategory && stateValue.with({ $0 }).enableForPremium, displayPremiumCategory: displayPremiumCategory, initialEnableForBots: displayBotsCategory && stateValue.with({ $0 }).enableForBots, displayBotsCategory: displayBotsCategory, updated: { updatedPeerIds, enableForPremium, enableForBots in
+            let controller = selectivePrivacyPeersController(context: context, title: title, initialPeers: peerIds, initialEnableForPremium: displayPremiumCategory && stateValue.with({ $0 }).enableForPremium, displayPremiumCategory: displayPremiumCategory, updated: { updatedPeerIds, enableForPremium in
                 updateState { state in
                     if enable {
                         switch target {
@@ -1295,13 +963,7 @@ public func selectivePrivacySettingsController(
                                 for (key, _) in updatedPeerIds {
                                     disableFor.removeValue(forKey: key)
                                 }
-                                return state.withUpdatedEnableFor(updatedPeerIds).withUpdatedDisableFor(disableFor).withUpdatedEnableForPremium(enableForPremium).withUpdatedEnableForBots(enableForBots)
-                            case .callP2P:
-                                var callP2PDisableFor = state.callP2PDisableFor ?? [:]
-                                for (key, _) in updatedPeerIds {
-                                    callP2PDisableFor.removeValue(forKey: key)
-                                }
-                                return state.withUpdatedCallP2PEnableFor(updatedPeerIds).withUpdatedCallP2PDisableFor(callP2PDisableFor)
+                                return state.withUpdatedEnableFor(updatedPeerIds).withUpdatedDisableFor(disableFor).withUpdatedEnableForPremium(enableForPremium)
                         }
                     } else {
                         switch target {
@@ -1311,31 +973,12 @@ public func selectivePrivacySettingsController(
                                     enableFor.removeValue(forKey: key)
                                 }
                                 return state.withUpdatedDisableFor(updatedPeerIds).withUpdatedEnableFor(enableFor)
-                            case .callP2P:
-                                var callP2PEnableFor = state.callP2PEnableFor ?? [:]
-                                for (key, _) in updatedPeerIds {
-                                    callP2PEnableFor.removeValue(forKey: key)
-                                }
-                                return state.withUpdatedCallP2PDisableFor(updatedPeerIds).withUpdatedCallP2PEnableFor(callP2PEnableFor)
                         }
                     }
                 }
             })
             pushControllerImpl?(controller, true)
         }
-    }, updateCallP2PMode: { mode in
-        updateState { state in
-            return state.withUpdatedCallP2PMode(mode)
-        }
-    }, updateCallIntegrationEnabled: { enabled in
-        updateState { state in
-            return state.withUpdatedCallsIntegrationEnabled(enabled)
-        }
-        let _ = updateVoiceCallSettingsSettingsInteractively(accountManager: context.sharedContext.accountManager, { settings in
-            var settings = settings
-            settings.enableSystemIntegration = enabled
-            return settings
-        }).start()
     }, updatePhoneDiscovery: { value in
         updateState { state in
             return state.withUpdatedPhoneDiscoveryEnabled(value)
@@ -1409,8 +1052,6 @@ public func selectivePrivacySettingsController(
                 title = presentationData.strings.PrivacySettings_LastSeenTitle
             case .groupInvitations:
                 title = presentationData.strings.Privacy_GroupsAndChannels
-            case .voiceCalls:
-                title = presentationData.strings.Settings_CallSettings
             case .profilePhoto:
                 title = presentationData.strings.Privacy_ProfilePhoto
             case .forwards:
@@ -1423,8 +1064,6 @@ public func selectivePrivacySettingsController(
                 title = presentationData.strings.Privacy_Bio
             case .birthday:
                 title = presentationData.strings.Privacy_Birthday
-            case .giftsAutoSave:
-                title = presentationData.strings.Privacy_Gifts
         }
         let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(title), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back), animateChanges: false)
         let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: selectivePrivacySettingsControllerEntries(presentationData: presentationData, kind: kind, state: state, peerName: peerName ?? "", phoneNumber: phoneNumber, peer: peer, birthday: birthday, publicPhoto: publicPhoto.knownValue), style: .blocks, animateChanges: true)
@@ -1436,9 +1075,6 @@ public func selectivePrivacySettingsController(
     
     struct AppliedSettings: Equatable {
         let settings: SelectivePrivacySettings
-        let callP2PSettings: SelectivePrivacySettings?
-        let callDataSaving: VoiceCallDataSaving?
-        let callIntegrationEnabled: Bool?
         let phoneDiscoveryEnabled: Bool?
         let hideReadTimeEnabled: Bool?
     }
@@ -1448,23 +1084,18 @@ public func selectivePrivacySettingsController(
     let update: (Bool) -> Void = { save in
         var wasSaving = false
         var settings: SelectivePrivacySettings?
-        var callP2PSettings: SelectivePrivacySettings?
         var phoneDiscoveryEnabled: Bool?
-        var callDataSaving: VoiceCallDataSaving?
-        var callIntegrationEnabled: Bool?
         var hideReadTimeEnabled: Bool?
         
         updateState { state in
             wasSaving = state.saving
-            callDataSaving = state.callDataSaving
-            callIntegrationEnabled = state.callIntegrationEnabled
             switch state.setting {
                 case .everybody:
                     settings = SelectivePrivacySettings.enableEveryone(disableFor: state.disableFor)
                 case .contacts:
-                    settings = SelectivePrivacySettings.enableContacts(enableFor: state.enableFor, disableFor: state.disableFor, enableForPremium: state.enableForPremium, enableForBots: state.enableForBots)
+                    settings = SelectivePrivacySettings.enableContacts(enableFor: state.enableFor, disableFor: state.disableFor, enableForPremium: state.enableForPremium, enableForBots: false)
                 case .nobody:
-                    settings = SelectivePrivacySettings.disableEveryone(enableFor: state.enableFor, enableForCloseFriends: state.enableForCloseFriends, enableForPremium: state.enableForPremium, enableForBots: state.enableForBots)
+                    settings = SelectivePrivacySettings.disableEveryone(enableFor: state.enableFor, enableForCloseFriends: state.enableForCloseFriends, enableForPremium: state.enableForPremium, enableForBots: false)
             }
             
             if case .phoneNumber = kind, let value = state.phoneDiscoveryEnabled {
@@ -1475,22 +1106,11 @@ public func selectivePrivacySettingsController(
                 hideReadTimeEnabled = value
             }
             
-            if case .voiceCalls = kind, let callP2PMode = state.callP2PMode, let disableFor = state.callP2PDisableFor, let enableFor = state.callP2PEnableFor, let enableForCloseFriends = state.callP2PEnableForCloseFriends {
-                switch callP2PMode {
-                    case .everybody:
-                        callP2PSettings = SelectivePrivacySettings.enableEveryone(disableFor: disableFor)
-                    case .contacts:
-                    callP2PSettings = SelectivePrivacySettings.enableContacts(enableFor: enableFor, disableFor: disableFor, enableForPremium: false, enableForBots: false)
-                    case .nobody:
-                        callP2PSettings = SelectivePrivacySettings.disableEveryone(enableFor: enableFor, enableForCloseFriends: enableForCloseFriends, enableForPremium: false, enableForBots: false)
-                }
-            }
-            
             return state.withUpdatedSaving(true)
         }
         
         if let settings = settings, !wasSaving {
-            let settingsToApply = AppliedSettings(settings: settings, callP2PSettings: callP2PSettings, callDataSaving: callDataSaving, callIntegrationEnabled: callIntegrationEnabled, phoneDiscoveryEnabled: phoneDiscoveryEnabled, hideReadTimeEnabled: hideReadTimeEnabled)
+            let settingsToApply = AppliedSettings(settings: settings, phoneDiscoveryEnabled: phoneDiscoveryEnabled, hideReadTimeEnabled: hideReadTimeEnabled)
             if appliedSettings == settingsToApply {
                 return
             }
@@ -1502,8 +1122,6 @@ public func selectivePrivacySettingsController(
                     type = .presence
                 case .groupInvitations:
                     type = .groupInvitations
-                case .voiceCalls:
-                    type = .voiceCalls
                 case .profilePhoto:
                     type = .profilePhoto
                 case .forwards:
@@ -1516,15 +1134,9 @@ public func selectivePrivacySettingsController(
                     type = .bio
                 case .birthday:
                     type = .birthday
-                case .giftsAutoSave:
-                    type = .giftsAutoSave
             }
             
             let updateSettingsSignal = context.engine.privacy.updateSelectiveAccountPrivacySettings(type: type, settings: settings)
-            var updateCallP2PSettingsSignal: Signal<Void, NoError> = Signal.complete()
-            if let callP2PSettings = callP2PSettings {
-                updateCallP2PSettingsSignal = context.engine.privacy.updateSelectiveAccountPrivacySettings(type: .voiceCallsP2P, settings: callP2PSettings)
-            }
             var updatePhoneDiscoverySignal: Signal<Void, NoError> = Signal.complete()
             if let phoneDiscoveryEnabled = phoneDiscoveryEnabled {
                 updatePhoneDiscoverySignal = context.engine.privacy.updatePhoneNumberDiscovery(value: phoneDiscoveryEnabled)
@@ -1539,16 +1151,14 @@ public func selectivePrivacySettingsController(
                 }
             }
             
-            let _ = (combineLatest(updateSettingsSignal, updateCallP2PSettingsSignal, updatePhoneDiscoverySignal, updateGlobalSettingsSignal)
+            let _ = (combineLatest(updateSettingsSignal, updatePhoneDiscoverySignal, updateGlobalSettingsSignal)
             |> deliverOnMainQueue).start(completed: {
             })
             
             if case .presence = kind {
-                updated(settings, nil, phoneDiscoveryEnabled, updatedGlobalSettings)
-            } else if case .voiceCalls = kind, let dataSaving = callDataSaving, let callP2PSettings = callP2PSettings, let systemIntegrationEnabled = callIntegrationEnabled {
-                updated(settings, (callP2PSettings, VoiceCallSettings(dataSaving: dataSaving, enableSystemIntegration: systemIntegrationEnabled)), phoneDiscoveryEnabled, nil)
+                updated(settings, phoneDiscoveryEnabled, updatedGlobalSettings)
             } else {
-                updated(settings, nil, phoneDiscoveryEnabled, nil)
+                updated(settings, phoneDiscoveryEnabled, nil)
             }
         }
     }

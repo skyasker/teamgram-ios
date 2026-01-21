@@ -80,7 +80,6 @@ public class ChatMessageForwardInfoNode: ASDisplayNode {
     public private(set) var nameNode: TextNode?
     private var credibilityIconNode: ASImageNode?
     private var infoNode: InfoButtonNode?
-    private var expiredStoryIconView: UIImageView?
     private var avatarNode: AvatarNode?
     
     private var theme: PresentationTheme?
@@ -552,33 +551,6 @@ public class ChatMessageForwardInfoNode: ASDisplayNode {
                         node.avatarNode = nil
                         avatarNode.removeFromSupernode()
                     }
-                }
-                
-                if let storyData, case .expired = storyData.storyType {
-                    let expiredStoryIconView: UIImageView
-                    if let current = node.expiredStoryIconView {
-                        expiredStoryIconView = current
-                    } else {
-                        expiredStoryIconView = UIImageView()
-                        node.expiredStoryIconView = expiredStoryIconView
-                        node.view.addSubview(expiredStoryIconView)
-                    }
-                    
-                    let imageType: ChatExpiredStoryIndicatorType
-                    switch type {
-                    case .standalone:
-                        imageType = .free
-                    case let .bubble(incoming):
-                        imageType = incoming ? .incoming : .outgoing
-                    }
-                    
-                    expiredStoryIconView.image = PresentationResourcesChat.chatExpiredStoryIndicatorIcon(presentationData.theme.theme, type: imageType)
-                    if let _ = expiredStoryIconView.image {
-                        let imageSize = CGSize(width: 18.0, height: 18.0)
-                        expiredStoryIconView.frame = CGRect(origin: CGPoint(x: -1.0, y: -2.0), size: imageSize)
-                    }
-                } else if let expiredStoryIconView = node.expiredStoryIconView {
-                    expiredStoryIconView.removeFromSuperview()
                 }
                 
                 if let credibilityIconImage = currentCredibilityIconImage {

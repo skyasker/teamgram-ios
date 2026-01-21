@@ -8,9 +8,6 @@ public func isMediaStreamable(message: Message, media: TelegramMediaFile) -> Boo
     if message.containsSecretMedia {
         return false
     }
-    if message.id.peerId.namespace == Namespaces.Peer.SecretChat {
-        return false
-    }
     guard let size = media.size else {
         return false
     }

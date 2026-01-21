@@ -21,7 +21,6 @@ enum PeerInfoHeaderNavigationButtonKey {
     case sort
     case qrCode
     case moreSearchSort
-    case postStory
 }
 
 struct PeerInfoHeaderNavigationButtonSpec: Equatable {

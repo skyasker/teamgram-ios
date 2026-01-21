@@ -804,7 +804,7 @@ class DefaultIntentHandler: INExtension, INSendMessageIntentHandling, INSearchFo
                     if let searchTerm = searchTerm {
                         if !searchTerm.isEmpty {
                             for renderedPeer in transaction.searchPeers(query: searchTerm) {
-                                if let peer = renderedPeer.peer, !(peer is TelegramSecretChat), !peer.isDeleted {
+                                if let peer = renderedPeer.peer, !peer.isDeleted {
                                     peers.append(peer)
                                 }
                             }
@@ -815,7 +815,7 @@ class DefaultIntentHandler: INExtension, INSendMessageIntentHandling, INSearchFo
                         }
                     } else {
                         for renderedPeer in transaction.getTopChatListEntries(groupId: .root, count: 50) {
-                            if let peer = renderedPeer.peer, !(peer is TelegramSecretChat), !peer.isDeleted {
+                            if let peer = renderedPeer.peer, !peer.isDeleted {
                                 peers.append(peer)
                             }
                         }
@@ -977,7 +977,7 @@ private final class WidgetIntentHandler {
                     if let searchTerm = searchTerm {
                         if !searchTerm.isEmpty {
                             for renderedPeer in transaction.searchPeers(query: searchTerm) {
-                                if let peer = renderedPeer.peer, !(peer is TelegramSecretChat), !peer.isDeleted {
+                                if let peer = renderedPeer.peer, !peer.isDeleted {
                                     peers.append(peer)
                                 }
                             }
@@ -988,7 +988,7 @@ private final class WidgetIntentHandler {
                         }
                     } else {
                         for renderedPeer in transaction.getTopChatListEntries(groupId: .root, count: 50) {
-                            if let peer = renderedPeer.peer, !(peer is TelegramSecretChat), !peer.isDeleted {
+                            if let peer = renderedPeer.peer, !peer.isDeleted {
                                 peers.append(peer)
                             }
                         }
@@ -1049,7 +1049,7 @@ private final class WidgetIntentHandler {
                     var peers: [Peer] = []
                     
                     for id in _internal_getRecentPeers(transaction: transaction) {
-                        if let peer = transaction.getPeer(id), !(peer is TelegramSecretChat), !peer.isDeleted {
+                        if let peer = transaction.getPeer(id), !peer.isDeleted {
                             peers.append(peer)
                         }
                         if peers.count >= 8 {

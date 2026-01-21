@@ -325,8 +325,6 @@ public func globalAutoremoveScreen(context: AccountContext, initialValue: Int32,
                         if user.id.isRepliesOrSavedMessages(accountPeerId: context.account.peerId) {
                             return false
                         }
-                    } else if case .secretChat = peer {
-                        canManage = true
                     } else if case let .legacyGroup(group) = peer {
                         canManage = !group.hasBannedPermission(.banChangeInfo)
                     } else if case let .channel(channel) = peer {

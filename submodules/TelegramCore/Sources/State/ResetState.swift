@@ -16,13 +16,8 @@ func _internal_resetAccountState(postbox: Postbox, network: Network, accountPeer
             }
             return withResolvedAssociatedMessages(postbox: postbox, source: .network(network), accountPeerId: accountPeerId, parsedPeers: fetchedChats.peers, storeMessages: fetchedChats.storeMessages, { transaction, additionalPeers, additionalMessages -> Void in
                 for peerId in transaction.chatListGetAllPeerIds() {
-                    if peerId.namespace != Namespaces.Peer.SecretChat {
-                        transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
-                    }
-                    
-                    if peerId.namespace != Namespaces.Peer.SecretChat {
-                        transaction.addHole(peerId: peerId, threadId: nil, namespace: Namespaces.Message.Cloud, space: .everywhere, range: 1 ... (Int32.max - 1))
-                    }
+                    transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
+                    transaction.addHole(peerId: peerId, threadId: nil, namespace: Namespaces.Message.Cloud, space: .everywhere, range: 1 ... (Int32.max - 1))
                     
                     if peerId.namespace == Namespaces.Peer.CloudChannel {
                         if let channel = transaction.getPeer(peerId) as? TelegramChannel, channel.flags.contains(.isForum) {
@@ -37,8 +32,8 @@ func _internal_resetAccountState(postbox: Postbox, network: Network, accountPeer
                     }
                 }
                 
-                transaction.removeAllChatListEntries(groupId: .root, exceptPeerNamespace: Namespaces.Peer.SecretChat)
-                transaction.removeAllChatListEntries(groupId: .group(1), exceptPeerNamespace: Namespaces.Peer.SecretChat)
+                transaction.removeAllChatListEntries(groupId: .root, exceptPeerNamespace: Namespaces.Peer.Empty)
+                transaction.removeAllChatListEntries(groupId: .group(1), exceptPeerNamespace: Namespaces.Peer.Empty)
                 
                 updatePeers(transaction: transaction, accountPeerId: accountPeerId, peers: fetchedChats.peers.union(with: additionalPeers))
                 

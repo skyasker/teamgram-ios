@@ -16,6 +16,9 @@ import ShimmerEffect
 import GenerateStickerPlaceholderImage
 import EntityKeyboard
 
+private final class PremiumStarsNode: ASDisplayNode {
+}
+
 private func generateBubbleImage(foreground: UIColor, diameter: CGFloat, shadowBlur: CGFloat) -> UIImage? {
     return generateImage(CGSize(width: diameter + shadowBlur * 2.0, height: diameter + shadowBlur * 2.0), rotatedContext: { size, context in
         context.clear(CGRect(origin: CGPoint(), size: size))

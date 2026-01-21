@@ -508,7 +508,6 @@ public class WallpaperGalleryController: ViewController {
         }
                 
         let toolbarNode = WallpaperGalleryToolbarNode(theme: presentationData.theme, strings: presentationData.strings, doneButtonType: doneButtonType)
-        toolbarNode.requiredLevel = self.requiredLevel
         switch self.source {
         case .asset, .contextResult:
             toolbarNode.dark = false
@@ -524,21 +523,6 @@ public class WallpaperGalleryController: ViewController {
         var dismissed = false
         toolbarNode.done = { [weak self] forBoth in
             if let strongSelf = self, !dismissed {
-                if forBoth && !strongSelf.context.isPremium {
-                    let context = strongSelf.context
-                    var replaceImpl: ((ViewController) -> Void)?
-                    let controller = context.sharedContext.makePremiumDemoController(context: context, subject: .wallpapers, forceDark: false, action: {
-                        let controller = context.sharedContext.makePremiumIntroController(context: context, source: .wallpapers, forceDark: false, dismissed: nil)
-                        replaceImpl?(controller)
-                    }, dismissed: nil)
-                    replaceImpl = { [weak controller] c in
-                        controller?.replace(with: c)
-                    }
-                    strongSelf.push(controller)
-                    
-                    return
-                }
-                
                 if let centralItemNode = strongSelf.galleryNode.pager.centralItemNode() as? WallpaperGalleryItemNode {
                     if centralItemNode.cropNode.scrollNode.view.isDecelerating {
                         return

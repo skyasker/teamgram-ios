@@ -147,7 +147,6 @@
     participantsData.chatInvitedBy = _chatInvitedBy;
     participantsData.chatInvitedDates = _chatInvitedDates;
     participantsData.chatParticipantUids = _chatParticipantUids;
-    participantsData.chatParticipantSecretChatPeerIds = _chatParticipantSecretChatPeerIds;
     participantsData.chatParticipantChatPeerIds = _chatParticipantChatPeerIds;
     participantsData.chatAdminUids = _chatAdminUids;
     participantsData.version = _version;
@@ -191,23 +190,6 @@
     NSMutableSet *chatAdminUids = [[NSMutableSet alloc] initWithSet:_chatAdminUids];
     [chatAdminUids removeObject:@(uid)];
     _chatAdminUids = chatAdminUids;
-}
-
-- (void)addSecretChatPeerWithId:(int64_t)peerId
-{
-    NSMutableArray *chatParticipantSecretChatPeerIds = [[NSMutableArray alloc] initWithArray:_chatParticipantSecretChatPeerIds];
-    if (![chatParticipantSecretChatPeerIds containsObject:@(peerId)])
-    {
-        [chatParticipantSecretChatPeerIds addObject:@(peerId)];
-        _chatParticipantSecretChatPeerIds = chatParticipantSecretChatPeerIds;
-    }
-}
-
-- (void)removeSecretChatPeerWithId:(int64_t)peerId
-{
-    NSMutableArray *chatParticipantSecretChatPeerIds = [[NSMutableArray alloc] initWithArray:_chatParticipantSecretChatPeerIds];
-    [chatParticipantSecretChatPeerIds removeObject:@(peerId)];
-    _chatParticipantSecretChatPeerIds = chatParticipantSecretChatPeerIds;
 }
 
 - (void)addChatPeerWithId:(int64_t)peerId
@@ -301,30 +283,6 @@
         [invitedDates setObject:[[NSNumber alloc] initWithInt:date] forKey:nUid];
     }
     
-    NSMutableArray *chatParticipantSecretChatPeerIds = [[NSMutableArray alloc] init];
-    
-    if (formatVersion >= 1)
-    {
-        int count = 0;
-        [data getBytes:&count range:NSMakeRange(ptr, 4)];
-        ptr += 4;
-        
-        for (int i = 0; i < count; i++)
-        {
-            if (ptr + 8 > length)
-            {
-                TGLegacyLog(@"***** Invalid participants data");
-                return nil;
-            }
-            
-            int64_t peerId = 0;
-            [data getBytes:&peerId range:NSMakeRange(ptr, 8)];
-            ptr += 8;
-            
-            [chatParticipantSecretChatPeerIds addObject:@(peerId)];
-        }
-    }
-    
     NSMutableArray *chatParticipantChatPeerIds = [[NSMutableArray alloc] init];
     
     if (formatVersion >= 2)
@@ -382,7 +340,6 @@
     participantsData.chatParticipantUids = uids;
     participantsData.chatInvitedBy = invitedBy;
     participantsData.chatInvitedDates = invitedDates;
-    participantsData.chatParticipantSecretChatPeerIds = chatParticipantSecretChatPeerIds;
     participantsData.chatParticipantChatPeerIds = chatParticipantChatPeerIds;
     
     return participantsData;
@@ -415,15 +372,6 @@
             
             int invitedDate = [[_chatInvitedDates objectForKey:nUid] intValue];
             [data appendBytes:&invitedDate length:4];
-        }
-        
-        int32_t chatParticipantSecretChatPeerIdsCount = (int32_t)_chatParticipantSecretChatPeerIds.count;
-        [data appendBytes:&chatParticipantSecretChatPeerIdsCount length:4];
-        
-        for (NSNumber *nPeerId in _chatParticipantSecretChatPeerIds)
-        {
-            int64_t peerId = [nPeerId longLongValue];
-            [data appendBytes:&peerId length:8];
         }
         
         int32_t chatParticipantChatPeerIdsCount = (int32_t)_chatParticipantChatPeerIds.count;
@@ -1314,29 +1262,21 @@
 }
 
 - (bool)isMessageUnread:(int32_t)messageId date:(int32_t)messageDate outgoing:(bool)outgoing {
-    if (TGPeerIdIsSecretChat(_conversationId)) {
-        if (outgoing) {
-            return ((int32_t)messageDate) > _maxOutgoingReadDate;
+    if (TGPeerIdIsChannel(_conversationId) && _kind != TGConversationKindPersistentChannel) {
+        return false;
+    }
+    
+    if (outgoing) {
+        if (messageId < TGMessageLocalMidBaseline) {
+            return messageId > _maxOutgoingReadMessageId;
         } else {
-            return ((int32_t)messageDate) > _maxReadDate;
+            return true;
         }
     } else {
-        if (TGPeerIdIsChannel(_conversationId) && _kind != TGConversationKindPersistentChannel) {
-            return false;
-        }
-        
-        if (outgoing) {
-            if (messageId < TGMessageLocalMidBaseline) {
-                return messageId > _maxOutgoingReadMessageId;
-            } else {
-                return true;
-            }
+        if (messageId < TGMessageLocalMidBaseline) {
+            return messageId > _maxReadMessageId;
         } else {
-            if (messageId < TGMessageLocalMidBaseline) {
-                return messageId > _maxReadMessageId;
-            } else {
-                return false;
-            }
+            return false;
         }
     }
 }

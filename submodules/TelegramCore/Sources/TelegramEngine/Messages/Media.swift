@@ -16,7 +16,6 @@ public enum EngineMedia: Equatable {
     case unsupported(TelegramMediaUnsupported)
     case webFile(TelegramMediaWebFile)
     case webpage(TelegramMediaWebpage)
-    case story(TelegramMediaStory)
     case giveaway(TelegramMediaGiveaway)
     case giveawayResults(TelegramMediaGiveawayResults)
     case paidContent(TelegramMediaPaidContent)
@@ -51,8 +50,6 @@ public extension EngineMedia {
             return webFile.id
         case let .webpage(webpage):
             return webpage.id
-        case let .story(story):
-            return story.id
         case let .giveaway(giveaway):
             return giveaway.id
         case let .giveawayResults(giveawayResults):
@@ -92,8 +89,6 @@ public extension EngineMedia {
             self = .webFile(webFile)
         case let webpage as TelegramMediaWebpage:
             self = .webpage(webpage)
-        case let story as TelegramMediaStory:
-            self = .story(story)
         case let giveaway as TelegramMediaGiveaway:
             self = .giveaway(giveaway)
         case let giveawayResults as TelegramMediaGiveawayResults:
@@ -133,8 +128,6 @@ public extension EngineMedia {
             return webFile
         case let .webpage(webpage):
             return webpage
-        case let .story(story):
-            return story
         case let .giveaway(giveaway):
             return giveaway
         case let .giveawayResults(giveawayResults):

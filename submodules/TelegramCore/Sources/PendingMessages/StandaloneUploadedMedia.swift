@@ -8,12 +8,6 @@ public enum StandaloneUploadMediaError {
     case generic
 }
 
-public struct StandaloneUploadSecretFile {
-    let file: Api.InputEncryptedFile
-    let size: Int32
-    let key: SecretFileEncryptionKey
-}
-
 public enum StandaloneUploadMediaThumbnailResult {
     case pending
     case file(Api.InputFile)
@@ -46,14 +40,14 @@ private func uploadedThumbnail(network: Network, postbox: Postbox, data: Data) -
                 return .complete()
             case let .inputFile(inputFile):
                 return .single(inputFile)
-            case .inputSecretFile:
+            case .inputSecretFile(_, _, _):
                 return .single(nil)
         }
     }
 }
 
 public func standaloneUploadedImage(postbox: Postbox, network: Network, peerId: PeerId, text: String, data: Data, thumbnailData: Data? = nil, dimensions: PixelDimensions) -> Signal<StandaloneUploadMediaEvent, StandaloneUploadMediaError> {
-    return multipartUpload(network: network, postbox: postbox, source: .data(data), encrypt: peerId.namespace == Namespaces.Peer.SecretChat, tag: TelegramMediaResourceFetchTag(statsCategory: .image, userContentType: .image), hintFileSize: nil, hintFileIsLarge: false, forceNoBigParts: false)
+    return multipartUpload(network: network, postbox: postbox, source: .data(data), encrypt: false, tag: TelegramMediaResourceFetchTag(statsCategory: .image, userContentType: .image), hintFileSize: nil, hintFileIsLarge: false, forceNoBigParts: false)
     |> mapError { _ -> StandaloneUploadMediaError in return .generic }
     |> mapToSignal { next -> Signal<StandaloneUploadMediaEvent, StandaloneUploadMediaError> in
         switch next {
@@ -83,38 +77,16 @@ public func standaloneUploadedImage(postbox: Postbox, network: Network, peerId: 
                         return .fail(.generic)
                     }
                 }
-            case let .inputSecretFile(file, _, key):
-                return postbox.transaction { transaction -> Api.InputEncryptedChat? in
-                    if let peer = transaction.getPeer(peerId) as? TelegramSecretChat {
-                        return Api.InputEncryptedChat.inputEncryptedChat(chatId: Int32(peer.id.id._internalGetInt64Value()), accessHash: peer.accessHash)
-                    }
-                    return nil
-                }
-                |> castError(StandaloneUploadMediaError.self)
-                |> mapToSignal { inputChat -> Signal<StandaloneUploadMediaEvent, StandaloneUploadMediaError> in
-                    guard let inputChat = inputChat else {
-                        return .fail(.generic)
-                    }
-                    return network.request(Api.functions.messages.uploadEncryptedFile(peer: inputChat, file: file))
-                    |> mapError { _ -> StandaloneUploadMediaError in return .generic
-                    }
-                    |> mapToSignal { result -> Signal<StandaloneUploadMediaEvent, StandaloneUploadMediaError> in
-                        switch result {
-                            case let .encryptedFile(id, accessHash, size, dcId, _):
-                                return .single(.result(.media(.standalone(media: TelegramMediaImage(imageId: MediaId(namespace: Namespaces.Media.LocalImage, id: Int64.random(in: Int64.min ... Int64.max)), representations: [TelegramMediaImageRepresentation(dimensions: dimensions, resource: SecretFileMediaResource(fileId: id, accessHash: accessHash, containerSize: size, decryptedSize: Int64(data.count), datacenterId: Int(dcId), key: key), progressiveSizes: [], immediateThumbnailData: nil, hasVideo: false, isPersonal: false)], immediateThumbnailData: nil, reference: nil, partialReference: nil, flags: [])))))
-                            case .encryptedFileEmpty:
-                                return .fail(.generic)
-                        }
-                    }
-                }
             case let .progress(progress):
                 return .single(.progress(progress))
+            case .inputSecretFile(_, _, _):
+                return .fail(.generic)
         }
     }
 }
 
 public func standaloneUploadedFile(postbox: Postbox, network: Network, peerId: PeerId, text: String, source: MultipartUploadSource, thumbnailData: Data? = nil, mimeType: String, attributes: [TelegramMediaFileAttribute], hintFileIsLarge: Bool) -> Signal<StandaloneUploadMediaEvent, StandaloneUploadMediaError> {
-    let upload = multipartUpload(network: network, postbox: postbox, source: source, encrypt: peerId.namespace == Namespaces.Peer.SecretChat, tag: TelegramMediaResourceFetchTag(statsCategory: statsCategoryForFileWithAttributes(attributes), userContentType: nil), hintFileSize: nil, hintFileIsLarge: hintFileIsLarge, forceNoBigParts: false)
+    let upload = multipartUpload(network: network, postbox: postbox, source: source, encrypt: false, tag: TelegramMediaResourceFetchTag(statsCategory: statsCategoryForFileWithAttributes(attributes), userContentType: nil), hintFileSize: nil, hintFileIsLarge: hintFileIsLarge, forceNoBigParts: false)
     |> mapError { _ -> StandaloneUploadMediaError in return .generic }
     
     let uploadThumbnail: Signal<StandaloneUploadMediaThumbnailResult, StandaloneUploadMediaError>
@@ -177,33 +149,10 @@ public func standaloneUploadedFile(postbox: Postbox, network: Network, peerId: P
                                         return .fail(.generic)
                                     }
                                 }
-                            case let .inputSecretFile(file, _, key):
-                                return postbox.transaction { transaction -> Api.InputEncryptedChat? in
-                                    if let peer = transaction.getPeer(peerId) as? TelegramSecretChat {
-                                        return Api.InputEncryptedChat.inputEncryptedChat(chatId: Int32(peer.id.id._internalGetInt64Value()), accessHash: peer.accessHash)
-                                    }
-                                    return nil
-                                }
-                                |> castError(StandaloneUploadMediaError.self)
-                                |> mapToSignal { inputChat -> Signal<StandaloneUploadMediaEvent, StandaloneUploadMediaError> in
-                                    guard let inputChat = inputChat else {
-                                        return .fail(.generic)
-                                    }
-                                    return network.request(Api.functions.messages.uploadEncryptedFile(peer: inputChat, file: file))
-                                    |> mapError { _ -> StandaloneUploadMediaError in return .generic }
-                                    |> mapToSignal { result -> Signal<StandaloneUploadMediaEvent, StandaloneUploadMediaError> in
-                                        switch result {
-                                            case let .encryptedFile(id, accessHash, size, dcId, _):
-                                                let media = TelegramMediaFile(fileId: MediaId(namespace: Namespaces.Media.LocalFile, id: Int64.random(in: Int64.min ... Int64.max)), partialReference: nil, resource: SecretFileMediaResource(fileId: id, accessHash: accessHash, containerSize: size, decryptedSize: size, datacenterId: Int(dcId), key: key), previewRepresentations: [], videoThumbnails: [], immediateThumbnailData: nil, mimeType: mimeType, size: size, attributes: attributes, alternativeRepresentations: [])
-
-                                                return .single(.result(.media(.standalone(media: media))))
-                                            case .encryptedFileEmpty:
-                                                return .fail(.generic)
-                                        }
-                                    }
-                                }
                             case .progress:
                                 return .never()
+                            case .inputSecretFile(_, _, _):
+                                return .fail(.generic)
                         }
                 }
         }

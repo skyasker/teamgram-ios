@@ -92,33 +92,6 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
     let bodyAttributes = MarkdownAttributeSet(font: titleFont, textColor: primaryTextColor, additionalAttributes: [:])
     let boldAttributes = MarkdownAttributeSet(font: titleBoldFont, textColor: primaryTextColor, additionalAttributes: [:])
     
-    if !forAdditionalServiceMessage {
-        for attribute in message.attributes {
-            if let attribute = attribute as? PaidStarsMessageAttribute {
-                let messageCount = Int32(messageCount ?? 1)
-                let price = strings.Notification_PaidMessage_Stars(Int32(attribute.stars.value) * messageCount)
-                if message.author?.id == accountPeerId {
-                    if messageCount > 1 {
-                        let messagesString = strings.Notification_PaidMessage_Messages(messageCount)
-                        return addAttributesToStringWithRanges(strings.Notification_PaidMessageYouMany(price, messagesString)._tuple, body: bodyAttributes, argumentAttributes: [0: boldAttributes, 1: boldAttributes])
-                    } else {
-                        return addAttributesToStringWithRanges(strings.Notification_PaidMessageYou(price)._tuple, body: bodyAttributes, argumentAttributes: [0: boldAttributes])
-                    }
-                } else {
-                    let compactAuthorName = message.author?.compactDisplayTitle ?? ""
-                    var attributes = peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: [(0, message.author?.id)])
-                    attributes[1] = boldAttributes
-                    if messageCount > 1 {
-                        let messagesString = strings.Notification_PaidMessage_Messages(messageCount)
-                        return addAttributesToStringWithRanges(strings.Notification_PaidMessageMany(compactAuthorName, price, messagesString)._tuple, body: bodyAttributes, argumentAttributes: attributes)
-                    } else {
-                        return addAttributesToStringWithRanges(strings.Notification_PaidMessage(compactAuthorName, price)._tuple, body: bodyAttributes, argumentAttributes: attributes)
-                    }
-                }
-            }
-        }
-    }
-    
     for media in message.media {
         if let action = media as? TelegramMediaAction {
             let authorName = message.author?.displayTitle(strings: strings, displayOrder: nameDisplayOrder) ?? ""
@@ -475,13 +448,7 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
             case .historyCleared:
                 break
             case .historyScreenshot:
-                let text: String
-                if message._asMessage().effectivelyIncoming(accountPeerId) {
-                    text = strings.Notification_SecretChatMessageScreenshot(message.author?.compactDisplayTitle ?? "").string
-                } else {
-                    text = strings.Notification_SecretChatMessageScreenshotSelf
-                }
-                attributedString = NSAttributedString(string: text, font: titleFont, textColor: primaryTextColor)
+                break
             case let .gameScore(gameId: _, score):
                 var gameTitle: String?
                 inner: for attribute in message.attributes {
@@ -1098,104 +1065,6 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
                 attributedString = mutableString
             case .prizeStars:
                 attributedString = NSAttributedString(string: strings.Notification_StarsPrize, font: titleFont, textColor: primaryTextColor)
-            case let .starGift(gift, _, text, entities, _, _, _, _, _, upgradeStars, _, _, peerId, senderId, _):
-                if !forAdditionalServiceMessage {
-                    if let text {
-                        let mutableAttributedString = NSMutableAttributedString(attributedString: stringWithAppliedEntities(text, entities: entities ?? [], baseColor: primaryTextColor, linkColor: primaryTextColor, baseFont: titleFont, linkFont: titleBoldFont, boldFont: titleBoldFont, italicFont: titleFont, boldItalicFont: titleBoldFont, fixedFont: titleFont, blockQuoteFont: titleFont, underlineLinks: false, message: message._asMessage()))
-                        attributedString = mutableAttributedString
-                    } else {
-                        attributedString = NSAttributedString(string: strings.Notification_Gift, font: titleFont, textColor: primaryTextColor)
-                    }
-                } else if case let .generic(gift) = gift {
-                    var finalPrice = gift.price
-                    if let upgradeStars {
-                        finalPrice += upgradeStars
-                    }
-                    let starsPrice = strings.Notification_StarsGift_Stars(Int32(finalPrice))
-                    var authorName = compactAuthorName
-                    var peerIds: [(Int, EnginePeer.Id?)] = [(0, message.author?.id)]
-                    if message.id.peerId.namespace == Namespaces.Peer.CloudUser && message.id.peerId.id._internalGetInt64Value() == 777000 {
-                        authorName = strings.Notification_StarsGift_UnknownUser
-                        peerIds = []
-                    }
-                    if message.id.peerId.isTelegramNotifications && senderId == nil {
-                        attributedString = NSAttributedString(string: strings.Notification_StarsGift_SentSomeone, font: titleFont, textColor: primaryTextColor)
-                    } else if message.id.peerId == accountPeerId {
-                        attributedString = addAttributesToStringWithRanges(strings.Notification_StarsGift_Self_Bought(starsPrice)._tuple, body: bodyAttributes, argumentAttributes: [0: boldAttributes])
-                    } else if message.author?.id == accountPeerId {
-                        attributedString = addAttributesToStringWithRanges(strings.Notification_StarsGift_SentYou(starsPrice)._tuple, body: bodyAttributes, argumentAttributes: [0: boldAttributes])
-                    } else if let peerId {
-                        peerIds = [(1, peerId)]
-                        var peerName = ""
-                        if let name = message.peers[peerId].flatMap(EnginePeer.init)?.compactDisplayTitle {
-                            peerName = name
-                        }
-                        if let senderId {
-                            peerIds.insert((0, senderId), at: 0)
-                            if let name = message.peers[senderId].flatMap(EnginePeer.init)?.compactDisplayTitle {
-                                authorName = name
-                            }
-                        }
-                        var attributes = peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: peerIds)
-                        attributes[2] = boldAttributes
-                        attributedString = addAttributesToStringWithRanges(strings.Notification_StarsGift_Channel_Sent(authorName, peerName, starsPrice)._tuple, body: bodyAttributes, argumentAttributes: attributes)
-                    } else {
-                        var attributes = peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: peerIds)
-                        attributes[1] = boldAttributes
-                        attributedString = addAttributesToStringWithRanges(strings.Notification_StarsGift_Sent(authorName, starsPrice)._tuple, body: bodyAttributes, argumentAttributes: attributes)
-                    }
-                }
-            case let .starGiftUnique(gift, isUpgrade, _, _, _, _, _, peerId, senderId, _):
-                if case let .unique(gift) = gift {
-                    if !forAdditionalServiceMessage && !"".isEmpty {
-                        attributedString = NSAttributedString(string: "\(gift.title) #\(presentationStringsFormattedNumber(gift.number, dateTimeFormat.groupingSeparator))", font: titleFont, textColor: primaryTextColor)
-                    } else if let messagePeer = message.peers[message.id.peerId] {
-                        var peerName = EnginePeer(messagePeer).compactDisplayTitle
-                        var peerIds: [(Int, EnginePeer.Id?)] = [(0, messagePeer.id)]
-                        if isUpgrade {
-                            if message.id.peerId.isTelegramNotifications {
-                                attributedString = NSAttributedString(string: strings.Notification_StarsGift_UpgradeChannel, font: titleFont, textColor: primaryTextColor)
-                            } else if message.id.peerId == accountPeerId {
-                                attributedString = NSAttributedString(string: strings.Notification_StarsGift_UpgradeSelf, font: titleFont, textColor: primaryTextColor)
-                            } else if message.author?.id == accountPeerId {
-                                let attributes = peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: peerIds)
-                                attributedString = addAttributesToStringWithRanges(strings.Notification_StarsGift_UpgradeYou(peerName)._tuple, body: bodyAttributes, argumentAttributes: attributes)
-                            } else {
-                                let attributes = peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: peerIds)
-                                attributedString = addAttributesToStringWithRanges(strings.Notification_StarsGift_Upgrade(peerName)._tuple, body: bodyAttributes, argumentAttributes: attributes)
-                            }
-                        } else {
-                            if message.id.peerId.isTelegramNotifications && senderId == nil {
-                                attributedString = NSAttributedString(string: strings.Notification_StarsGift_SentSomeone, font: titleFont, textColor: primaryTextColor)
-                            } else if message.author?.id == accountPeerId {
-                                attributedString = NSAttributedString(string: strings.Notification_StarsGift_TransferYou, font: titleFont, textColor: primaryTextColor)
-                            } else if let senderId, let peer = message.peers[senderId] {
-                                if let peerId, let targetPeer = message.peers[peerId] {
-                                    if senderId == accountPeerId {
-                                        peerName = EnginePeer(targetPeer).compactDisplayTitle
-                                        peerIds = [(0, peerId)]
-                                        let attributes = peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: peerIds)
-                                        attributedString = addAttributesToStringWithRanges(strings.Notification_StarsGift_TransferToChannelYou(peerName)._tuple, body: bodyAttributes, argumentAttributes: attributes)
-                                    } else {
-                                        let targetPeerName = EnginePeer(targetPeer).compactDisplayTitle
-                                        peerName = EnginePeer(peer).compactDisplayTitle
-                                        peerIds = [(0, peer.id), (1, targetPeer.id)]
-                                        let attributes = peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: peerIds)
-                                        attributedString = addAttributesToStringWithRanges(strings.Notification_StarsGift_TransferToChannel(peerName, targetPeerName)._tuple, body: bodyAttributes, argumentAttributes: attributes)
-                                    }
-                                } else {
-                                    peerName = EnginePeer(peer).compactDisplayTitle
-                                    peerIds = [(0, senderId)]
-                                    let attributes = peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: peerIds)
-                                    attributedString = addAttributesToStringWithRanges(strings.Notification_StarsGift_Transfer(peerName)._tuple, body: bodyAttributes, argumentAttributes: attributes)
-                                }
-                            } else {
-                                let attributes = peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: peerIds)
-                                attributedString = addAttributesToStringWithRanges(strings.Notification_StarsGift_Transfer(peerName)._tuple, body: bodyAttributes, argumentAttributes: attributes)
-                            }
-                        }
-                    }
-                }
             case .unknown:
                 attributedString = nil
             }
@@ -1211,16 +1080,6 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
             case .voiceMessage:
                 attributedString = NSAttributedString(string: strings.Message_VoiceMessageExpired, font: titleFont, textColor: primaryTextColor)
             }
-        } else if let _ = media as? TelegramMediaStory {
-            let compactPeerName = message.peers[message.id.peerId].flatMap(EnginePeer.init)?.compactDisplayTitle ?? ""
-            
-            let resultTitleString: PresentationStrings.FormattedString
-            if message.flags.contains(.Incoming) {
-                resultTitleString = PresentationStrings.FormattedString(string: strings.Conversation_StoryExpiredMentionTextIncoming, ranges: [])
-            } else {
-                resultTitleString = strings.Conversation_StoryExpiredMentionTextOutgoing(compactPeerName)
-            }
-            attributedString = addAttributesToStringWithRanges(resultTitleString._tuple, body: bodyAttributes, argumentAttributes: [0: boldAttributes])
         }
     }
     

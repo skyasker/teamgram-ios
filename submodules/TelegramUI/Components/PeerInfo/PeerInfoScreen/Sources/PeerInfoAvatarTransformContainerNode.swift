@@ -50,9 +50,6 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
     
     private let playbackStartDisposable = MetaDisposable()
     
-    var storyData: (totalCount: Int, unseenCount: Int, hasUnseenCloseFriends: Bool)?
-    var storyProgress: Float?
-    
     init(context: AccountContext) {
         self.context = context
         self.containerNode = ContextControllerSourceNode()
@@ -82,75 +79,6 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
     
     deinit {
         self.playbackStartDisposable.dispose()
-    }
-    
-    func updateStoryView(transition: ContainedViewLayoutTransition, theme: PresentationTheme, peer: Peer?) {
-        var colors = AvatarNode.Colors(theme: theme)
-        
-        let regularNavigationContentsSecondaryColor: UIColor
-        if case let .starGift(_, _, _, _, _, innerColorValue, outerColorValue, _, _) = peer?.emojiStatus?.content {
-            let innerColor = UIColor(rgb: UInt32(bitPattern: innerColorValue))
-            let outerColor = UIColor(rgb: UInt32(bitPattern: outerColorValue))
-            regularNavigationContentsSecondaryColor = UIColor(white: 1.0, alpha: 0.6).blitOver(innerColor.withMultiplied(hue: 1.0, saturation: 2.2, brightness: 1.5), alpha: 1.0)
-                    
-            let baseBackgroundColor = UIColor(white: 1.0, alpha: 0.75)
-    
-            let topColor = baseBackgroundColor.blendOver(background: innerColor.mixedWith(outerColor, alpha: 0.1)).withMultiplied(hue: 1.0, saturation: 1.2, brightness: 1.5)
-            let bottomColor = baseBackgroundColor.blendOver(background: outerColor).withMultiplied(hue: 1.0, saturation: 1.2, brightness: 1.5)
-        
-            colors.unseenColors = [topColor, bottomColor]
-            colors.unseenCloseFriendsColors = colors.unseenColors
-            colors.seenColors = colors.unseenColors
-        } else if let profileColor = peer?.profileColor {
-            let backgroundColors = self.context.peerNameColors.getProfile(profileColor, dark: theme.overallDarkAppearance)
-            regularNavigationContentsSecondaryColor = UIColor(white: 1.0, alpha: 0.6).blitOver(backgroundColors.main.withMultiplied(hue: 1.0, saturation: 2.2, brightness: 1.5), alpha: 1.0)
-            
-            let storyColors = self.context.peerNameColors.getProfile(profileColor, dark: theme.overallDarkAppearance, subject: .stories)
-            
-            var unseenColors: [UIColor] = [storyColors.main]
-            if let secondary = storyColors.secondary {
-                unseenColors.insert(secondary, at: 0)
-            }
-            colors.unseenColors = unseenColors
-            colors.unseenCloseFriendsColors = colors.unseenColors
-            colors.seenColors = colors.unseenColors
-        } else {
-            regularNavigationContentsSecondaryColor = theme.list.controlSecondaryColor
-        }
-        
-        colors.seenColors = [
-            regularNavigationContentsSecondaryColor,
-            regularNavigationContentsSecondaryColor
-        ]
-        
-        var storyStats: AvatarNode.StoryStats?
-        if let storyData = self.storyData {
-            storyStats = AvatarNode.StoryStats(
-                totalCount: storyData.totalCount,
-                unseenCount: storyData.unseenCount,
-                hasUnseenCloseFriendsItems: storyData.hasUnseenCloseFriends,
-                progress: self.storyProgress
-            )
-        } else if let storyProgress = self.storyProgress {
-            storyStats = AvatarNode.StoryStats(
-                totalCount: 1,
-                unseenCount: 1,
-                hasUnseenCloseFriendsItems: false,
-                progress: storyProgress
-            )
-        }
-        
-        var isForum = false
-        if let peer, let channel = peer as? TelegramChannel, channel.isForum {
-            isForum = true
-        }
-        
-        self.avatarNode.setStoryStats(storyStats: storyStats, presentationParams: AvatarNode.StoryPresentationParams(
-            colors: colors,
-            lineWidth: 3.0,
-            inactiveLineWidth: 1.5,
-            forceRoundedRect: isForum
-        ), transition: ComponentTransition(transition))
     }
     
     @objc private func tapGesture(_ recognizer: UITapGestureRecognizer) {
@@ -450,6 +378,5 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
             }
         }
         
-        self.updateStoryView(transition: .immediate, theme: theme, peer: peer)
     }
 }

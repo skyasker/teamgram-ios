@@ -271,52 +271,9 @@ final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessageAction
     func updateLayout(size: CGSize, isMediaInputExpanded: Bool, showTitle: Bool, currentMessageEffectId: Int64?, transition: ContainedViewLayoutTransition, interfaceState: ChatPresentationInterfaceState) -> CGSize {
         self.validLayout = size
         
-        var innerSize = size
-        if let sendPaidMessageStars = interfaceState.sendPaidMessageStars, interfaceState.interfaceState.editMessage == nil {
-            self.sendButton.imageNode.alpha = 0.0
-            self.textNode.isHidden = false
-            
-            var amount: Int64
-            if let forwardedCount = interfaceState.interfaceState.forwardMessageIds?.count, forwardedCount > 0 {
-                amount = sendPaidMessageStars.value * Int64(forwardedCount)
-                if interfaceState.interfaceState.effectiveInputState.inputText.length > 0 {
-                    amount += sendPaidMessageStars.value
-                }
-            } else {
-                if interfaceState.interfaceState.effectiveInputState.inputText.length > 4096 {
-                    let messageCount = Int32(ceil(CGFloat(interfaceState.interfaceState.effectiveInputState.inputText.length) / 4096.0))
-                    amount = sendPaidMessageStars.value * Int64(messageCount)
-                } else {
-                    amount = sendPaidMessageStars.value
-                }
-            }
-            
-            let text = "\(amount)"
-            let font = Font.with(size: 17.0, design: .round, weight: .semibold, traits: .monospacedNumbers)
-            let badgeString = NSMutableAttributedString(string: "⭐️ ", font: font, textColor: interfaceState.theme.chat.inputPanel.actionControlForegroundColor)
-            if let range = badgeString.string.range(of: "⭐️") {
-                badgeString.addAttribute(.attachment, value: PresentationResourcesChat.chatPlaceholderStarIcon(interfaceState.theme)!, range: NSRange(range, in: badgeString.string))
-                badgeString.addAttribute(.baselineOffset, value: 1.0, range: NSRange(range, in: badgeString.string))
-            }
-            var segments: [AnimatedCountLabelNode.Segment] = []
-            segments.append(.text(0, badgeString))
-            for char in text {
-                if let intValue = Int(String(char)) {
-                    segments.append(.number(intValue, NSAttributedString(string: String(char), font: font, textColor: interfaceState.theme.chat.inputPanel.actionControlForegroundColor)))
-                }
-            }
-            self.textNode.segments = segments
-            
-            let textSize = self.textNode.updateLayout(size: CGSize(width: 100.0, height: 100.0), animated: transition.isAnimated)
-            let buttonInset: CGFloat = 14.0
-            if showTitle {
-                innerSize.width = textSize.width + buttonInset * 2.0
-            }
-            transition.updateFrame(node: self.textNode, frame: CGRect(origin: CGPoint(x: showTitle ? 5.0 + 7.0 : floorToScreenPixels((innerSize.width - textSize.width) / 2.0), y: floorToScreenPixels((size.height - textSize.height) / 2.0)), size: textSize))
-        } else {
-            self.sendButton.imageNode.alpha = 1.0
-            self.textNode.isHidden = true
-        }
+        let innerSize = size
+        self.sendButton.imageNode.alpha = 1.0
+        self.textNode.isHidden = true
     
         transition.updateFrame(layer: self.micButton.layer, frame: CGRect(origin: CGPoint(), size: size))
         self.micButton.layoutItems()

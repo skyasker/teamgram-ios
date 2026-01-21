@@ -267,43 +267,9 @@ final class ChatRecordingPreviewInputPanelNode: ChatInputPanelNode {
             isFirstTime = true
         }
         
-        var innerSize = CGSize(width: 44.0, height: 44.0)
-        if let sendPaidMessageStars = interfaceState.sendPaidMessageStars {
-            self.sendIconNode.alpha = 0.0
-            self.textNode.isHidden = false
-            
-            var amount = sendPaidMessageStars.value
-            if let forwardedCount = interfaceState.interfaceState.forwardMessageIds?.count, forwardedCount > 0 {
-                amount = sendPaidMessageStars.value * Int64(forwardedCount)
-                if interfaceState.interfaceState.effectiveInputState.inputText.length > 0 {
-                    amount += sendPaidMessageStars.value
-                }
-            }
-            
-            let text = "\(amount)"
-            let font = Font.with(size: 17.0, design: .round, weight: .semibold, traits: .monospacedNumbers)
-            let badgeString = NSMutableAttributedString(string: "⭐️ ", font: font, textColor: interfaceState.theme.chat.inputPanel.actionControlForegroundColor)
-            if let range = badgeString.string.range(of: "⭐️") {
-                badgeString.addAttribute(.attachment, value: PresentationResourcesChat.chatPlaceholderStarIcon(interfaceState.theme)!, range: NSRange(range, in: badgeString.string))
-                badgeString.addAttribute(.baselineOffset, value: 1.0, range: NSRange(range, in: badgeString.string))
-            }
-            var segments: [AnimatedCountLabelNode.Segment] = []
-            segments.append(.text(0, badgeString))
-            for char in text {
-                if let intValue = Int(String(char)) {
-                    segments.append(.number(intValue, NSAttributedString(string: String(char), font: font, textColor: interfaceState.theme.chat.inputPanel.actionControlForegroundColor)))
-                }
-            }
-            self.textNode.segments = segments
-            
-            let textSize = self.textNode.updateLayout(size: CGSize(width: 100.0, height: 100.0), animated: transition.isAnimated)
-            let buttonInset: CGFloat = 14.0
-            innerSize.width = textSize.width + buttonInset * 2.0
-            transition.updateFrame(node: self.textNode, frame: CGRect(origin: CGPoint(x: 12.0, y: floorToScreenPixels((innerSize.height - textSize.height) / 2.0)), size: textSize))
-        } else {
-            self.sendIconNode.alpha = 1.0
-            self.textNode.isHidden = true
-        }
+        let innerSize = CGSize(width: 44.0, height: 44.0)
+        self.sendIconNode.alpha = 1.0
+        self.textNode.isHidden = true
         
         transition.updateFrame(node: self.sendButton, frame: CGRect(origin: CGPoint(x: width - rightInset - innerSize.width + 1.0 - UIScreenPixel, y: 1.0 + UIScreenPixel), size: innerSize))
         let backgroundSize = CGSize(width: innerSize.width - 11.0, height: 33.0)

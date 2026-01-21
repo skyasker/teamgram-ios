@@ -4,7 +4,7 @@ swift_library(
     name = "PeerNameColorScreen",
     module_name = "PeerNameColorScreen",
     srcs = glob([
-        "Sources/**/*.swift",
+        "Sources/*.swift",
     ]),
     copts = [
         "-warnings-as-errors",
@@ -26,14 +26,12 @@ swift_library(
         "//submodules/TelegramUI/Components/EntityKeyboard",
         "//submodules/SolidRoundedButtonNode",
         "//submodules/AppBundle",
-        "//submodules/PremiumUI",
         "//submodules/TelegramUI/Components/PeerInfo/PeerInfoCoverComponent",
         "//submodules/AvatarNode",
         "//submodules/Components/ViewControllerComponent",
         "//submodules/Components/BundleIconComponent",
         "//submodules/TelegramUI/Components/AnimatedTextComponent",
         "//submodules/TelegramUI/Components/ButtonComponent",
-        "//submodules/TelegramUI/Components/PremiumLockButtonSubtitleComponent",
         "//submodules/TelegramUI/Components/ListItemComponentAdaptor",
         "//submodules/TelegramUI/Components/ListSectionComponent",
         "//submodules/TelegramUI/Components/ListActionItemComponent",

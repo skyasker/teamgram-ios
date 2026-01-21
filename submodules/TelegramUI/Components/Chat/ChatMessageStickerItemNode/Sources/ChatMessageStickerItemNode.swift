@@ -685,7 +685,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
             var replyMessage: Message?
             var replyForward: QuotedReplyMessageAttribute?
             var replyQuote: (quote: EngineMessageReplyQuote, isQuote: Bool)?
-            var replyStory: StoryId?
             for attribute in item.message.attributes {
                 if let attribute = attribute as? InlineBotMessageAttribute {
                     var inlineBotNameString: String?
@@ -715,14 +714,12 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                     replyQuote = replyAttribute.quote.flatMap { ($0, replyAttribute.isQuote) }
                 } else if let attribute = attribute as? QuotedReplyMessageAttribute {
                     replyForward = attribute
-                } else if let attribute = attribute as? ReplyStoryAttribute {
-                    replyStory = attribute.storyId
                 } else if let attribute = attribute as? ReplyMarkupMessageAttribute, attribute.flags.contains(.inline), !attribute.rows.isEmpty {
                     replyMarkup = attribute
                 }
             }
             
-            var hasReply = replyMessage != nil || replyForward != nil || replyStory != nil
+            var hasReply = replyMessage != nil || replyForward != nil
             if case let .peer(peerId) = item.chatLocation, (peerId == replyMessage?.id.peerId || item.message.threadId == 1), let channel = item.message.peers[item.message.id.peerId] as? TelegramChannel, channel.flags.contains(.isForum), item.message.associatedThreadInfo != nil {
                 if let threadId = item.message.threadId, let replyMessage = replyMessage, Int64(replyMessage.id.id) == threadId {
                     hasReply = false
@@ -743,7 +740,7 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                 ))
             }
             
-            if hasReply, (replyMessage != nil || replyForward != nil || replyStory != nil) {
+            if hasReply, (replyMessage != nil || replyForward != nil) {
                 replyInfoApply = makeReplyInfoLayout(ChatMessageReplyInfoNode.Arguments(
                     presentationData: item.presentationData,
                     strings: item.presentationData.strings,
@@ -752,7 +749,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                     message: replyMessage,
                     replyForward: replyForward,
                     quote: replyQuote,
-                    story: replyStory,
                     parentMessage: item.message,
                     constrainedSize: CGSize(width: availableWidth, height: CGFloat.greatestFiniteMagnitude),
                     animationCache: item.controllerInteraction.presentationContext.animationCache,
@@ -1453,10 +1449,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                                 return .optionalAction({
                                     item.controllerInteraction.navigateToMessage(item.message.id, attribute.messageId, NavigateToMessageParams(timestamp: nil, quote: attribute.isQuote ? attribute.quote.flatMap { quote in NavigateToMessageParams.Quote(string: quote.text, offset: quote.offset) } : nil))
                                 })
-                            } else if let attribute = attribute as? ReplyStoryAttribute {
-                                return .optionalAction({
-                                    item.controllerInteraction.navigateToStory(item.message, attribute.storyId)
-                                })
                             } else if let attribute = attribute as? QuotedReplyMessageAttribute {
                                 return .optionalAction({
                                     item.controllerInteraction.attemptedNavigationToPrivateQuote(attribute.peerId.flatMap { item.message.peers[$0] })
@@ -2101,22 +2093,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
             return
         }
         item.controllerInteraction.openMessageContextMenu(item.message, false, self, self.imageNode.frame, nil, nil)
-    }
-    
-    override public func targetForStoryTransition(id: StoryId) -> UIView? {
-        guard let item = self.item else {
-            return nil
-        }
-        for attribute in item.message.attributes {
-            if let attribute = attribute as? ReplyStoryAttribute {
-                if attribute.storyId == id {
-                    if let replyInfoNode = self.replyInfoNode {
-                        return replyInfoNode.mediaTransitionView()
-                    }
-                }
-            }
-        }
-        return nil
     }
     
     override public func targetReactionView(value: MessageReaction.Reaction) -> UIView? {

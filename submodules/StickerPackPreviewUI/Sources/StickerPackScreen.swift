@@ -14,7 +14,6 @@ import ContextUI
 import MoreButtonNode
 import UndoUI
 import TextFormat
-import PremiumUI
 import OverlayStatusController
 import PresentationDataUtils
 import StickerPeekUI
@@ -611,15 +610,7 @@ private final class StickerPackContainer: ASDisplayNode {
                                     })))
                                 }
                             }
-                            return (itemNode.view, itemNode.bounds, StickerPreviewPeekContent(context: strongSelf.context, theme: strongSelf.presentationData.theme, strings: strongSelf.presentationData.strings, item: .pack(item.file._parse()), isLocked: item.file.isPremiumSticker && !hasPremium, menu: menuItems, openPremiumIntro: { [weak self] in
-                                guard let strongSelf = self else {
-                                    return
-                                }
-                                let controller = PremiumIntroScreen(context: strongSelf.context, source: .stickers)
-                                let navigationController = strongSelf.controller?.parentNavigationController
-                                strongSelf.controller?.dismiss(animated: false, completion: nil)
-                                navigationController?.pushViewController(controller)
-                            }))
+                            return (itemNode.view, itemNode.bounds, StickerPreviewPeekContent(context: strongSelf.context, theme: strongSelf.presentationData.theme, strings: strongSelf.presentationData.strings, item: .pack(item.file._parse()), isLocked: item.file.isPremiumSticker && !hasPremium, menu: menuItems, openPremiumIntro: { }))
                         } else {
                             return nil
                         }
@@ -952,23 +943,8 @@ private final class StickerPackContainer: ASDisplayNode {
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Smile"), color: theme.actionSheet.primaryTextColor)
             }, action: { _, f in
                 f(.default)
-                
-                guard let strongSelf = self else {
-                    return
-                }
-                
                 if hasPremium {
                     setStatus(file)
-                } else {
-                    var replaceImpl: ((ViewController) -> Void)?
-                    let controller = PremiumDemoScreen(context: context, subject: .animatedEmoji, action: {
-                        let controller = PremiumIntroScreen(context: context, source: .animatedEmoji)
-                        replaceImpl?(controller)
-                    })
-                    replaceImpl = { [weak controller] c in
-                        controller?.replace(with: c)
-                    }
-                    strongSelf.controller?.push(controller)
                 }
             })))
             
@@ -983,15 +959,7 @@ private final class StickerPackContainer: ASDisplayNode {
                 return nil
             }
             
-            let content = StickerPreviewPeekContent(context: context, theme: presentationData.theme, strings: presentationData.strings, item: .pack(file), isLocked: isLocked, menu: menuItems, openPremiumIntro: { [weak self] in
-                guard let strongSelf = self else {
-                    return
-                }
-                let controller = PremiumIntroScreen(context: strongSelf.context, source: .stickers)
-                let navigationController = strongSelf.controller?.parentNavigationController
-                strongSelf.controller?.dismiss(animated: false, completion: nil)
-                navigationController?.pushViewController(controller)
-            })
+            let content = StickerPreviewPeekContent(context: context, theme: presentationData.theme, strings: presentationData.strings, item: .pack(file), isLocked: isLocked, menu: menuItems, openPremiumIntro: { })
             
             return (strongSelf.view, itemLayer.convert(itemLayer.bounds, to: strongSelf.view.layer), content)
         }

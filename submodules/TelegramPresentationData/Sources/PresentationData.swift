@@ -217,18 +217,16 @@ public final class InitialPresentationDataAndSettings {
     public let presentationData: PresentationData
     public let automaticMediaDownloadSettings: MediaAutoDownloadSettings
     public let autodownloadSettings: AutodownloadSettings
-    public let callListSettings: CallListSettings
     public let inAppNotificationSettings: InAppNotificationSettings
     public let mediaInputSettings: MediaInputSettings
     public let mediaDisplaySettings: MediaDisplaySettings
     public let stickerSettings: StickerSettings
     public let experimentalUISettings: ExperimentalUISettings
     
-    public init(presentationData: PresentationData, automaticMediaDownloadSettings: MediaAutoDownloadSettings, autodownloadSettings: AutodownloadSettings, callListSettings: CallListSettings, inAppNotificationSettings: InAppNotificationSettings, mediaInputSettings: MediaInputSettings, mediaDisplaySettings: MediaDisplaySettings, stickerSettings: StickerSettings, experimentalUISettings: ExperimentalUISettings) {
+    public init(presentationData: PresentationData, automaticMediaDownloadSettings: MediaAutoDownloadSettings, autodownloadSettings: AutodownloadSettings, inAppNotificationSettings: InAppNotificationSettings, mediaInputSettings: MediaInputSettings, mediaDisplaySettings: MediaDisplaySettings, stickerSettings: StickerSettings, experimentalUISettings: ExperimentalUISettings) {
         self.presentationData = presentationData
         self.automaticMediaDownloadSettings = automaticMediaDownloadSettings
         self.autodownloadSettings = autodownloadSettings
-        self.callListSettings = callListSettings
         self.inAppNotificationSettings = inAppNotificationSettings
         self.mediaInputSettings = mediaInputSettings
         self.mediaDisplaySettings = mediaDisplaySettings
@@ -243,7 +241,6 @@ public func currentPresentationDataAndSettings(accountManager: AccountManager<Te
         var presentationThemeSettings: PreferencesEntry?
         var automaticMediaDownloadSettings: PreferencesEntry?
         var autodownloadSettings: PreferencesEntry?
-        var callListSettings: PreferencesEntry?
         var inAppNotificationSettings: PreferencesEntry?
         var mediaInputSettings: PreferencesEntry?
         var mediaDisplaySettings: PreferencesEntry?
@@ -256,7 +253,6 @@ public func currentPresentationDataAndSettings(accountManager: AccountManager<Te
             presentationThemeSettings: PreferencesEntry?,
             automaticMediaDownloadSettings: PreferencesEntry?,
             autodownloadSettings: PreferencesEntry?,
-            callListSettings: PreferencesEntry?,
             inAppNotificationSettings: PreferencesEntry?,
             mediaInputSettings: PreferencesEntry?,
             mediaDisplaySettings: PreferencesEntry?,
@@ -268,7 +264,6 @@ public func currentPresentationDataAndSettings(accountManager: AccountManager<Te
             self.presentationThemeSettings = presentationThemeSettings
             self.automaticMediaDownloadSettings = automaticMediaDownloadSettings
             self.autodownloadSettings = autodownloadSettings
-            self.callListSettings = callListSettings
             self.inAppNotificationSettings = inAppNotificationSettings
             self.mediaInputSettings = mediaInputSettings
             self.mediaDisplaySettings = mediaDisplaySettings
@@ -283,7 +278,6 @@ public func currentPresentationDataAndSettings(accountManager: AccountManager<Te
         let presentationThemeSettings = transaction.getSharedData(ApplicationSpecificSharedDataKeys.presentationThemeSettings)
         let automaticMediaDownloadSettings = transaction.getSharedData(ApplicationSpecificSharedDataKeys.automaticMediaDownloadSettings)
         let autodownloadSettings = transaction.getSharedData(SharedDataKeys.autodownloadSettings)
-        let callListSettings = transaction.getSharedData(ApplicationSpecificSharedDataKeys.callListSettings)
         let inAppNotificationSettings = transaction.getSharedData(ApplicationSpecificSharedDataKeys.inAppNotificationSettings)
         let mediaInputSettings = transaction.getSharedData(ApplicationSpecificSharedDataKeys.mediaInputSettings)
         let mediaDisplaySettings = transaction.getSharedData(ApplicationSpecificSharedDataKeys.mediaDisplaySettings)
@@ -296,7 +290,6 @@ public func currentPresentationDataAndSettings(accountManager: AccountManager<Te
             presentationThemeSettings: presentationThemeSettings,
             automaticMediaDownloadSettings: automaticMediaDownloadSettings,
             autodownloadSettings: autodownloadSettings,
-            callListSettings: callListSettings,
             inAppNotificationSettings: inAppNotificationSettings,
             mediaInputSettings: mediaInputSettings,
             mediaDisplaySettings: mediaDisplaySettings,
@@ -333,13 +326,6 @@ public func currentPresentationDataAndSettings(accountManager: AccountManager<Te
             autodownloadSettings = value
         } else {
             autodownloadSettings = .defaultSettings
-        }
-        
-        let callListSettings: CallListSettings
-        if let value = internalData.callListSettings?.get(CallListSettings.self) {
-            callListSettings = value
-        } else {
-            callListSettings = CallListSettings.defaultSettings
         }
         
         let inAppNotificationSettings: InAppNotificationSettings
@@ -418,7 +404,7 @@ public func currentPresentationDataAndSettings(accountManager: AccountManager<Te
         
         let chatBubbleCorners = PresentationChatBubbleCorners(mainRadius: CGFloat(themeSettings.chatBubbleSettings.mainRadius), auxiliaryRadius: CGFloat(themeSettings.chatBubbleSettings.auxiliaryRadius), mergeBubbleCorners: themeSettings.chatBubbleSettings.mergeBubbleCorners)
         
-        return InitialPresentationDataAndSettings(presentationData: PresentationData(strings: stringsValue, theme: theme, autoNightModeTriggered: autoNightModeTriggered, chatWallpaper: effectiveChatWallpaper, chatFontSize: chatFontSize, chatBubbleCorners: chatBubbleCorners, listsFontSize: listsFontSize, dateTimeFormat: dateTimeFormat, nameDisplayOrder: nameDisplayOrder, nameSortOrder: nameSortOrder, reduceMotion: themeSettings.reduceMotion, largeEmoji: themeSettings.largeEmoji), automaticMediaDownloadSettings: automaticMediaDownloadSettings, autodownloadSettings: autodownloadSettings, callListSettings: callListSettings, inAppNotificationSettings: inAppNotificationSettings, mediaInputSettings: mediaInputSettings, mediaDisplaySettings: mediaDisplaySettings, stickerSettings: stickerSettings, experimentalUISettings: experimentalUISettings)
+        return InitialPresentationDataAndSettings(presentationData: PresentationData(strings: stringsValue, theme: theme, autoNightModeTriggered: autoNightModeTriggered, chatWallpaper: effectiveChatWallpaper, chatFontSize: chatFontSize, chatBubbleCorners: chatBubbleCorners, listsFontSize: listsFontSize, dateTimeFormat: dateTimeFormat, nameDisplayOrder: nameDisplayOrder, nameSortOrder: nameSortOrder, reduceMotion: themeSettings.reduceMotion, largeEmoji: themeSettings.largeEmoji), automaticMediaDownloadSettings: automaticMediaDownloadSettings, autodownloadSettings: autodownloadSettings, inAppNotificationSettings: inAppNotificationSettings, mediaInputSettings: mediaInputSettings, mediaDisplaySettings: mediaDisplaySettings, stickerSettings: stickerSettings, experimentalUISettings: experimentalUISettings)
     }
 }
 

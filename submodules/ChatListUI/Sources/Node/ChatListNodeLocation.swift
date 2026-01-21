@@ -70,8 +70,6 @@ public func chatListFilterPredicate(filter: ChatListFilterData, accountPeerId: E
                 if user.botInfo == nil && !user.flags.contains(.isSupport) {
                     return false
                 }
-            } else if let _ = peer as? TelegramSecretChat {
-                return false
             }
         }
         if !filter.categories.contains(.nonContacts) && (!isContact && peer.id != accountPeerId) {
@@ -79,18 +77,14 @@ public func chatListFilterPredicate(filter: ChatListFilterData, accountPeerId: E
                 if user.botInfo == nil {
                     return false
                 }
-            } else if let _ = peer as? TelegramSecretChat {
-                return false
             }
         }
         if filter.categories.contains(.nonContacts) && peer.id == accountPeerId {
             return false
         }
-        if !filter.categories.contains(.bots) {
-            if let user = peer as? TelegramUser {
-                if user.botInfo != nil || user.flags.contains(.isSupport) {
-                    return false
-                }
+        if let user = peer as? TelegramUser {
+            if user.botInfo != nil || user.flags.contains(.isSupport) {
+                return false
             }
         }
         if !filter.categories.contains(.groups) {
@@ -294,7 +288,6 @@ func chatListViewForLocation(chatListLocation: ChatListControllerLocation, locat
                     hasFailed: false,
                     isContact: false,
                     autoremoveTimeout: nil,
-                    storyStats: nil,
                     displayAsTopicList: false,
                     isPremiumRequiredToMessage: false,
                     mediaDraftContentType: nil
@@ -373,7 +366,6 @@ func chatListViewForLocation(chatListLocation: ChatListControllerLocation, locat
                     hasFailed: false,
                     isContact: false,
                     autoremoveTimeout: nil,
-                    storyStats: nil,
                     displayAsTopicList: false,
                     isPremiumRequiredToMessage: false,
                     mediaDraftContentType: nil

@@ -49,7 +49,6 @@ public extension ChannelParticipant {
 
 public struct ChannelMemberListState {
     public var list: [RenderedChannelParticipant]
-    public var peerStoryStats: [EnginePeer.Id: PeerStoryStats]
     public var loadingState: ChannelMemberListLoadingState
 }
 
@@ -133,20 +132,7 @@ private final class ChannelMemberSingleCategoryListContext: ChannelMemberCategor
     }
     private var listStatePromise: Promise<ChannelMemberListState>
     var listState: Signal<ChannelMemberListState, NoError> {
-        let postbox = self.postbox
         return self.listStatePromise.get()
-        |> mapToSignal { state -> Signal<ChannelMemberListState, NoError> in
-            let key: PostboxViewKey = .peerStoryStats(peerIds: Set(state.list.map(\.peer.id)))
-            return postbox.combinedView(keys: [key])
-            |> map { views -> ChannelMemberListState in
-                var state = state
-                if let view = views.views[key] as? PeerStoryStatsView {
-                    state.peerStoryStats = view.storyStats
-                }
-                
-                return state
-            }
-        }
     }
     
     private let loadingDisposable = MetaDisposable()
@@ -163,7 +149,7 @@ private final class ChannelMemberSingleCategoryListContext: ChannelMemberCategor
         self.batchCount = batchCount
         self.category = category
         
-        self.listStateValue = ChannelMemberListState(list: [], peerStoryStats: [:], loadingState: .ready(hasMore: true))
+        self.listStateValue = ChannelMemberListState(list: [], loadingState: .ready(hasMore: true))
         self.listStatePromise = Promise(self.listStateValue)
         self.loadMoreInternal(initial: true)
     }
@@ -578,22 +564,18 @@ private final class ChannelMemberMultiCategoryListContext: ChannelMemberCategory
             }
         }
         if !allReady {
-            return ChannelMemberListState(list: [], peerStoryStats: [:], loadingState: .loading(initial: true))
+            return ChannelMemberListState(list: [], loadingState: .loading(initial: true))
         }
         
         var list: [RenderedChannelParticipant] = []
         var existingIds = Set<PeerId>()
         var loadingState: ChannelMemberListLoadingState = .ready(hasMore: false)
-        var peerStoryStats: [PeerId: PeerStoryStats] = [:]
         loop: for i in 0 ..< listStates.count {
             for item in listStates[i].list {
                 if !existingIds.contains(item.peer.id) {
                     existingIds.insert(item.peer.id)
                     list.append(item)
                 }
-            }
-            for (id, value) in listStates[i].peerStoryStats {
-                peerStoryStats[id] = value
             }
             switch listStates[i].loadingState {
             case let .loading(initial):
@@ -606,7 +588,7 @@ private final class ChannelMemberMultiCategoryListContext: ChannelMemberCategory
                 }
             }
         }
-        return ChannelMemberListState(list: list, peerStoryStats: peerStoryStats, loadingState: loadingState)
+        return ChannelMemberListState(list: list, loadingState: loadingState)
     }
     
     var listState: Signal<ChannelMemberListState, NoError> {

@@ -22,7 +22,6 @@ import PeerInfoUI
 import InviteLinksUI
 import UndoUI
 import WallpaperBackgroundNode
-import BotPaymentsUI
 import ContextUI
 import Pasteboard
 import ChatControllerInteraction
@@ -261,8 +260,7 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
                     self?.openUrl(url)
                 }, openPeer: { peer, navigation in
                     self?.openPeer(peer: EnginePeer(peer))
-                }, callPeer: { peerId, isVideo in
-                    self?.controllerInteraction?.callPeer(peerId, isVideo)
+                }, callPeer: { _, _ in
                 }, enqueueMessage: { _ in
                 }, sendSticker: nil, sendEmoji: nil, setupTemporaryHiddenMedia: { _, _, _ in }, chatAvatarHiddenMedia: {  signal, media in
                     if let strongSelf = self {
@@ -637,7 +635,6 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
         }, cancelInteractiveKeyboardGestures: {
         }, dismissTextInput: {
         }, scrollToMessageId: { _ in
-        }, navigateToStory: { _, _ in
         }, attemptedNavigationToPrivateQuote: { _ in
         }, forceUpdateWarpContents: {
         }, playShakeAnimation: {
@@ -1190,8 +1187,6 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
                         break
                     case .gameStart:
                         break
-                    case .story:
-                        break
                     case let .channelMessage(peer, messageId, timecode):
                         if let navigationController = strongSelf.getNavigationController() {
                             strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: .peer(EnginePeer(peer)), subject: .message(id: .id(messageId), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: timecode, setupReply: false)))
@@ -1208,34 +1203,8 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
                         let _ = type
                         let packReference: StickerPackReference = .name(name)
                         strongSelf.presentController(StickerPackScreen(context: strongSelf.context, mainStickerPack: packReference, stickerPacks: [packReference], parentNavigationController: strongSelf.getNavigationController()), .window(.root), nil)
-                    case let .invoice(slug, invoice):
-                        if let invoice {
-                            let inputData = Promise<BotCheckoutController.InputData?>()
-                            inputData.set(BotCheckoutController.InputData.fetch(context: strongSelf.context, source: .slug(slug))
-                            |> map(Optional.init)
-                            |> `catch` { _ -> Signal<BotCheckoutController.InputData?, NoError> in
-                                return .single(nil)
-                            })
-                            strongSelf.controllerInteraction.presentController(BotCheckoutController(context: strongSelf.context, invoice: invoice, source: .slug(slug), inputData: inputData, completed: { currencyValue, receiptMessageId in
-                                guard let strongSelf = self else {
-                                    return
-                                }
-                                let _ = strongSelf
-                                /*strongSelf.present(UndoOverlayController(presentationData: strongSelf.presentationData, content: .paymentSent(currencyValue: currencyValue, itemTitle: invoice.title), elevatedLayout: false, action: { action in
-                                 guard let strongSelf = self, let receiptMessageId = receiptMessageId else {
-                                 return false
-                                 }
-                                 
-                                 if case .info = action {
-                                 strongSelf.present(BotReceiptController(context: strongSelf.context, messageId: receiptMessageId), in: .window(.root), with: ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
-                                 return true
-                                 }
-                                 return false
-                                 }), in: .current)*/
-                            }), ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
-                        } else {
-                            strongSelf.controllerInteraction.presentController(textAlertController(context: strongSelf.context, updatedPresentationData: strongSelf.controller?.updatedPresentationData, title: nil, text: strongSelf.presentationData.strings.Chat_ErrorInvoiceNotFound, actions: [TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})]), nil)
-                        }
+                    case .invoice:
+                        break
                     case .chatFolder:
                         break
                     case let .instantView(webPage, anchor):
@@ -1276,59 +1245,10 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
                                     openPeer(peer, nil)
                                 case let .peek(peer, deadline):
                                     openPeer(peer, ChatPeekTimeout(deadline: deadline, linkData: link))
-                                case let .invite(invite):
-                                    if let subscriptionPricing = invite.subscriptionPricing, let subscriptionFormId = invite.subscriptionFormId, let starsContext = context.starsContext {
-                                        let inputData = Promise<BotCheckoutController.InputData?>()
-                                        var photo: [TelegramMediaImageRepresentation] = []
-                                        if let photoRepresentation = invite.photoRepresentation {
-                                            photo.append(photoRepresentation)
-                                        }
-                                        let channel = TelegramChannel(id: PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(0)), accessHash: .genericPublic(0), title: invite.title, username: nil, photo: photo, creationDate: 0, version: 0, participationStatus: .left, info: .broadcast(TelegramChannelBroadcastInfo(flags: [])), flags: [], restrictionInfo: nil, adminRights: nil, bannedRights: nil, defaultBannedRights: nil, usernames: [], storiesHidden: nil, nameColor: invite.nameColor, backgroundEmojiId: nil, profileColor: nil, profileBackgroundEmojiId: nil, emojiStatus: nil, approximateBoostLevel: nil, subscriptionUntilDate: nil, verificationIconFileId: nil, sendPaidMessageStars: nil)
-                                        let invoice = TelegramMediaInvoice(title: "", description: "", photo: nil, receiptMessageId: nil, currency: "XTR", totalAmount: subscriptionPricing.amount.value, startParam: "", extendedMedia: nil, subscriptionPeriod: nil, flags: [], version: 0)
-                                        
-                                        inputData.set(.single(BotCheckoutController.InputData(
-                                            form: BotPaymentForm(
-                                                id: subscriptionFormId,
-                                                canSaveCredentials: false,
-                                                passwordMissing: false,
-                                                invoice: BotPaymentInvoice(isTest: false, requestedFields: [], currency: "XTR", prices: [BotPaymentPrice(label: "", amount: subscriptionPricing.amount.value)], tip: nil, termsInfo: nil, subscriptionPeriod: subscriptionPricing.period),
-                                                paymentBotId: channel.id,
-                                                providerId: nil,
-                                                url: nil,
-                                                nativeProvider: nil,
-                                                savedInfo: nil,
-                                                savedCredentials: [],
-                                                additionalPaymentMethods: []
-                                            ),
-                                            validatedFormInfo: nil,
-                                            botPeer: EnginePeer(channel)
-                                        )))
-                                        
-                                        let starsInputData = combineLatest(
-                                            inputData.get(),
-                                            starsContext.state
-                                        )
-                                        |> map { data, state -> (StarsContext.State, BotPaymentForm, EnginePeer?, EnginePeer?)? in
-                                            if let data, let state {
-                                                return (state, data.form, data.botPeer, nil)
-                                            } else {
-                                                return nil
-                                            }
-                                        }
-                                        let _ = (starsInputData
-                                        |> SwiftSignalKit.filter { $0 != nil }
-                                        |> take(1)
-                                        |> deliverOnMainQueue).start(next: { _ in
-                                            let controller = context.sharedContext.makeStarsSubscriptionTransferScreen(context: context, starsContext: starsContext, invoice: invoice, link: link, inputData: starsInputData, navigateToPeer: { peer in
-                                                openPeer(peer, nil)
-                                            })
-                                            navigationController?.pushViewController(controller)
-                                        })
-                                    } else {
-                                        strongSelf.presentController(JoinLinkPreviewController(context: context, link: link, navigateToPeer: { peer, peekData in
-                                            openPeer(peer, peekData)
-                                        }, parentNavigationController: navigationController, resolvedState: resolvedState), .window(.root), nil)
-                                    }
+                                case .invite:
+                                    strongSelf.presentController(JoinLinkPreviewController(context: context, link: link, navigateToPeer: { peer, peekData in
+                                        openPeer(peer, peekData)
+                                    }, parentNavigationController: navigationController, resolvedState: resolvedState), .window(.root), nil)
                                 default:
                                     strongSelf.presentController(JoinLinkPreviewController(context: context, link: link, navigateToPeer: { peer, peekData in
                                         openPeer(peer, peekData)
@@ -1366,8 +1286,6 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
                         break
                     case .premiumOffer:
                         break
-                    case .starsTopup:
-                        break
                     case .joinVoiceChat:
                         // Voice chat functionality removed
                         break
@@ -1380,8 +1298,6 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
                     case .premiumGiftCode:
                         break
                     case .premiumMultiGift:
-                        break
-                    case .collectible:
                         break
                     case .messageLink:
                         break

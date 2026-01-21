@@ -5,16 +5,13 @@ import Postbox
 import TelegramCore
 import AsyncDisplayKit
 import Display
-import TelegramNotices
 import ContextUI
 import AccountContext
-import ChatMessageItemView
-import ChatMessageItemCommon
-import AvatarNode
 import UndoUI
 import MessageUI
-import PeerInfoUI
 import ChatControllerInteraction
+import AvatarNode
+import PeerInfoUI
 
 extension ChatControllerImpl: MFMessageComposeViewControllerDelegate {
     func openPhoneContextMenu(number: String, params: ChatControllerInteraction.LongTapParams) -> Void {
@@ -89,26 +86,6 @@ extension ChatControllerImpl: MFMessageComposeViewControllerDelegate {
                                 return
                             }
                             self.openPeer(peer: peer, navigation: .chat(textInputState: nil, subject: nil, peekData: nil), fromMessage: nil)
-                        }))
-                    )
-                    items.append(
-                        .action(ContextMenuActionItem(text: self.presentationData.strings.Chat_Context_Phone_TelegramVoiceCall, icon: { theme in return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Call"), color: theme.contextMenu.primaryColor) }, action: { [weak self]  _, f in
-                            f(.default)
-                            
-                            guard let self else {
-                                return
-                            }
-                            self.controllerInteraction?.callPeer(peer.id, false)
-                        }))
-                    )
-                    items.append(
-                        .action(ContextMenuActionItem(text: self.presentationData.strings.Chat_Context_Phone_TelegramVideoCall, icon: { theme in return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/VideoCall"), color: theme.contextMenu.primaryColor) }, action: { [weak self]  _, f in
-                            f(.default)
-                            
-                            guard let self else {
-                                return
-                            }
-                            self.controllerInteraction?.callPeer(peer.id, true)
                         }))
                     )
                 }

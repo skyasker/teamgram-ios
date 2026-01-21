@@ -123,7 +123,6 @@ typedef enum {
 @property (nonatomic, strong) NSDictionary *chatInvitedDates;
 @property (nonatomic, strong) NSSet *chatAdminUids;
 
-@property (nonatomic, strong) NSArray *chatParticipantSecretChatPeerIds;
 @property (nonatomic, strong) NSArray *chatParticipantChatPeerIds;
 
 @property (nonatomic) int chatAdminId;
@@ -138,8 +137,6 @@ typedef enum {
 - (void)addParticipantWithId:(int32_t)uid invitedBy:(int32_t)invitedBy date:(int32_t)date;
 - (void)removeParticipantWithId:(int32_t)uid;
 
-- (void)addSecretChatPeerWithId:(int64_t)peerId;
-- (void)removeSecretChatPeerWithId:(int64_t)peerId;
 - (void)addChatPeerWithId:(int64_t)peerId;
 - (void)removeChatPeerWithId:(int64_t)peerId;
 

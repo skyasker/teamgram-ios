@@ -20,9 +20,7 @@ func _internal_updatePeerGroupIdInteractively(transaction: Transaction, peerId: 
     }
     if initialInclusion != updatedInclusion {
         transaction.updatePeerChatListInclusion(peerId, inclusion: updatedInclusion)
-        if peerId.namespace != Namespaces.Peer.SecretChat {
-            addSynchronizeGroupedPeersOperation(transaction: transaction, peerId: peerId, groupId: groupId)
-        }
+        addSynchronizeGroupedPeersOperation(transaction: transaction, peerId: peerId, groupId: groupId)
     }
 }
 

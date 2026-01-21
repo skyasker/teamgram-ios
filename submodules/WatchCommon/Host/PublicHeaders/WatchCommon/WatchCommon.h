@@ -2,8 +2,6 @@
 
 #import <WatchCommon/TGBridgeActionMediaAttachment.h>
 #import <WatchCommon/TGBridgeAudioMediaAttachment.h>
-#import <WatchCommon/TGBridgeBotCommandInfo.h>
-#import <WatchCommon/TGBridgeBotInfo.h>
 #import <WatchCommon/TGBridgeChat.h>
 #import <WatchCommon/TGBridgeChatMessages.h>
 #import <WatchCommon/TGBridgeCommon.h>

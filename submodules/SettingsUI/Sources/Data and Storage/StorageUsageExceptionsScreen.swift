@@ -322,7 +322,6 @@ public func storageUsageExceptionsScreen(
                 filter.insert(.onlyGroups)
             case .privateChats:
                 filter.insert(.onlyPrivateChats)
-                filter.insert(.excludeSecretChats)
             case .channels:
                 filter.insert(.onlyChannels)
             case .stories:

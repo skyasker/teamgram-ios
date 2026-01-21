@@ -24,7 +24,6 @@ import TextFormat
 import GZip
 import BalancedTextComponent
 import Markdown
-import PremiumStarComponent
 
 public final class ReactionItem {
     public struct Reaction: Equatable {
@@ -71,7 +70,7 @@ public final class ReactionItem {
         case let .custom(fileId):
             return .custom(fileId: fileId, file: self.listAnimation._parse())
         case .stars:
-            return .stars
+            return .builtin("⭐️")
         }
     }
 }
@@ -1664,7 +1663,7 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
                         case let .custom(fileId):
                             updateReaction = .custom(fileId: fileId, file: nil)
                         case .stars:
-                            updateReaction = .stars
+                            updateReaction = .builtin("⭐️")
                         }
                         
                         let reactionItem = ReactionItem(
@@ -3800,248 +3799,8 @@ public final class StandaloneReactionAnimation: ASDisplayNode {
     }
     
     public func animateOutToReaction(context: AccountContext, theme: PresentationTheme, item: ReactionItem, value: MessageReaction.Reaction, sourceView: UIView, targetView: UIView, hideNode: Bool, forceSwitchToInlineImmediately: Bool = false, animateTargetContainer: UIView?, addStandaloneReactionAnimation: ((StandaloneReactionAnimation) -> Void)?, onHit: (() -> Void)?, completion: @escaping () -> Void) {
-        let star = ComponentView<Empty>()
-        let starSize = star.update(
-            transition: .immediate,
-            component: AnyComponent(StandalonePremiumStarComponent(
-                theme: theme,
-                colors: [
-                    UIColor(rgb: 0xe57d02),
-                    UIColor(rgb: 0xf09903),
-                    UIColor(rgb: 0xf9b004),
-                    UIColor(rgb: 0xfdd219)
-                ]
-            )),
-            environment: {},
-            containerSize: CGSize(width: 240.0, height: 240.0)
-        )
-        guard let starView = star.view else {
-            return
-        }
-        
-        guard let sourceCloneView = sourceView.snapshotContentTree() else {
-            return
-        }
-        
-        self.view.addSubview(sourceCloneView)
-        self.view.addSubview(starView)
-        
-        sourceCloneView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.08, removeOnCompletion: false)
-        starView.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.12)
-        
-        let didTriggerExpandedReaction = "".isEmpty
-        
-        let sourceFrame = sourceView.convert(sourceView.bounds, to: self.view)
-        starView.bounds = CGRect(origin: CGPoint(), size: starSize)
-        
-        sourceView.layer.isHidden = true
-        
-        let switchToInlineImmediately: Bool = "".isEmpty
-        
-        if hideNode {
-            if let animateTargetContainer = animateTargetContainer {
-                animateTargetContainer.isHidden = true
-                targetView.isHidden = true
-            } else {
-                targetView.alpha = 0.0
-                targetView.layer.animateAlpha(from: targetView.alpha, to: 0.0, duration: 0.2)
-            }
-        }
-        if let targetView = targetView as? ReactionIconView {
-            targetView.updateIsAnimationHidden(isAnimationHidden: true, transition: .immediate)
-        }
-        
-        let selfSourceRect = sourceFrame
-        
-        var selfTargetBounds = targetView.bounds
-        selfTargetBounds = selfTargetBounds.insetBy(dx: -selfTargetBounds.width * 0.5, dy: -selfTargetBounds.height * 0.5)
-        
-        let selfTargetRect = self.view.convert(selfTargetBounds, from: targetView)
-        
-        var expandedSize: CGSize = selfTargetRect.size
-        if didTriggerExpandedReaction {
-            expandedSize = CGSize(width: 120.0, height: 120.0)
-        }
-        
-        let expandedFrame = CGRect(origin: CGPoint(x: selfTargetRect.midX - expandedSize.width / 2.0, y: selfTargetRect.midY - expandedSize.height / 2.0), size: expandedSize)
-        
-        var effectFrame: CGRect
-        let incomingMessage: Bool = expandedFrame.midX < self.bounds.width / 2.0
-        if didTriggerExpandedReaction {
-            let expandFactor: CGFloat = 0.5
-            effectFrame = expandedFrame.insetBy(dx: -expandedFrame.width * expandFactor, dy: -expandedFrame.height * expandFactor)//.offsetBy(dx: incomingMessage ? (expandedFrame.width - 50.0) : (-expandedFrame.width + 50.0), dy: 0.0)
-        } else {
-            effectFrame = expandedFrame.insetBy(dx: -expandedSize.width, dy: -expandedSize.height)
-        }
-        
-        let transition: ContainedViewLayoutTransition = .animated(duration: 0.4, curve: .linear)
-        
-        starView.center = expandedFrame.center
-        sourceCloneView.frame = sourceFrame
-        
-        let additionalAnimationNode: DefaultAnimatedStickerNodeImpl?
-        var genericAnimationView: AnimationView?
-        
-        var additionalAnimation: TelegramMediaFile?
-        if didTriggerExpandedReaction {
-            additionalAnimation = item.largeApplicationAnimation?._parse()
-        } else {
-            additionalAnimation = item.applicationAnimation?._parse()
-        }
-        
-        if let additionalAnimation = additionalAnimation {
-            let additionalAnimationNodeValue = DefaultAnimatedStickerNodeImpl()
-            additionalAnimationNode = additionalAnimationNodeValue
-            if didTriggerExpandedReaction {
-                if incomingMessage {
-                    additionalAnimationNodeValue.transform = CATransform3DMakeScale(-1.0, 1.0, 1.0)
-                }
-            }
-            
-            additionalAnimationNodeValue.setup(source: AnimatedStickerResourceSource(account: context.account, resource: additionalAnimation.resource), width: Int(effectFrame.width * 2.0), height: Int(effectFrame.height * 2.0), playbackMode: .once, mode: .direct(cachePathPrefix: context.account.postbox.mediaBox.shortLivedResourceCachePathPrefix(additionalAnimation.resource.id)))
-            additionalAnimationNodeValue.frame = effectFrame
-            additionalAnimationNodeValue.updateLayout(size: effectFrame.size)
-            self.addSubnode(additionalAnimationNodeValue)
-        } else if item.isCustom {
-            additionalAnimationNode = nil
-            
-            var effectData: Data?
-            if didTriggerExpandedReaction {
-                if let url = getAppBundle().url(forResource: "generic_reaction_effect", withExtension: "json") {
-                    effectData = try? Data(contentsOf: url)
-                }
-            } else if let genericReactionEffect = self.genericReactionEffect, let data = try? Data(contentsOf: URL(fileURLWithPath: genericReactionEffect)) {
-                effectData = TGGUnzipData(data, 5 * 1024 * 1024) ?? data
-            } else {
-                if let url = getAppBundle().url(forResource: "generic_reaction_small_effect", withExtension: "json") {
-                    effectData = try? Data(contentsOf: url)
-                }
-            }
-            
-            if let effectData = effectData, let composition = try? Animation.from(data: effectData) {
-                let view = AnimationView(animation: composition, configuration: LottieConfiguration(renderingEngine: .mainThread, decodingStrategy: .codable))
-                view.animationSpeed = 1.0
-                view.backgroundColor = nil
-                view.isOpaque = false
-                
-                if incomingMessage {
-                    view.layer.transform = CATransform3DMakeScale(-1.0, 1.0, 1.0)
-                }
-                
-                genericAnimationView = view
-                
-                if didTriggerExpandedReaction {
-                    view.frame = effectFrame.insetBy(dx: -10.0, dy: -10.0).offsetBy(dx: incomingMessage ? 22.0 : -22.0, dy: 0.0)
-                } else {
-                    view.frame = effectFrame.insetBy(dx: -20.0, dy: -20.0)
-                }
-                self.view.addSubview(view)
-            }
-        } else {
-            additionalAnimationNode = nil
-        }
-        
-        var mainAnimationCompleted = false
-        var additionalAnimationCompleted = false
-        let intermediateCompletion: () -> Void = {
-            if mainAnimationCompleted && additionalAnimationCompleted {
-                completion()
-            }
-        }
-        
-        if let additionalAnimationNode = additionalAnimationNode {
-            additionalAnimationNode.completed = { _ in
-                additionalAnimationCompleted = true
-                intermediateCompletion()
-            }
-        } else if let genericAnimationView = genericAnimationView {
-            genericAnimationView.play(completion: { _ in
-                additionalAnimationCompleted = true
-                intermediateCompletion()
-            })
-        } else {
-            additionalAnimationCompleted = true
-        }
-        
-        starView.center = selfTargetRect.center
-        sourceCloneView.center = selfTargetRect.center
-        
-        let starSourceScale = sourceFrame.width / starSize.width
-        let starDestinationScale = selfTargetRect.width / starSize.width
-        
-        let elevation: CGFloat = min(selfSourceRect.center.y, expandedFrame.center.y) - selfSourceRect.center.y - 40.0
-        let keyframes = generateParabollicMotionKeyframes(from: selfSourceRect.center, to: expandedFrame.center, elevation: -elevation)
-        let scaleKeyframes = generateScaleKeyframes(from: starSourceScale, center: 1.0, to: starDestinationScale)
-        starView.layer.transform = CATransform3DMakeScale(starDestinationScale, starDestinationScale, 1.0)
-        transition.animateScaleWithKeyframes(layer: starView.layer, keyframes: scaleKeyframes)
-        transition.animatePositionWithKeyframes(layer: starView.layer, keyframes: keyframes, completion: { [weak starView, weak targetView, weak animateTargetContainer] _ in
-            let afterCompletion: () -> Void = {
-                guard let starView else {
-                    return
-                }
-                if let animateTargetContainer = animateTargetContainer {
-                    animateTargetContainer.isHidden = false
-                }
-                
-                if let targetView = targetView {
-                    targetView.isHidden = false
-                    targetView.alpha = 1.0
-                    targetView.layer.removeAnimation(forKey: "opacity")
-                }
-                
-                HapticFeedback().tap()
-                
-                if let targetView = targetView as? ReactionIconView {
-                    if switchToInlineImmediately {
-                        targetView.updateIsAnimationHidden(isAnimationHidden: false, transition: .immediate)
-                        starView.isHidden = true
-                    } else {
-                        targetView.updateIsAnimationHidden(isAnimationHidden: true, transition: .immediate)
-                    }
-                } else if let targetView = targetView as? UIImageView {
-                    starView.isHidden = true
-                    targetView.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.12)
-                    targetView.layer.animateScale(from: 0.2, to: 1.0, duration: 0.12)
-                }
-                
-                if switchToInlineImmediately {
-                    mainAnimationCompleted = true
-                    intermediateCompletion()
-                }
-            }
-            
-            onHit?()
-            
-            if switchToInlineImmediately {
-                afterCompletion()
-            } else {
-                DispatchQueue.main.asyncAfter(deadline: DispatchTime.now() + 0.1, execute: afterCompletion)
-            }
-        })
-        transition.animatePositionWithKeyframes(layer: sourceCloneView.layer, keyframes: keyframes)
-        
-        DispatchQueue.main.asyncAfter(deadline: DispatchTime.now() + 0.3 * UIView.animationDurationFactor(), execute: {
-            additionalAnimationNode?.visibility = true
-            if let animateTargetContainer = animateTargetContainer {
-                animateTargetContainer.isHidden = false
-                animateTargetContainer.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
-                animateTargetContainer.layer.animateScale(from: 0.01, to: 1.0, duration: 0.2)
-            }
-        })
-        
-        if !switchToInlineImmediately {
-            DispatchQueue.main.asyncAfter(deadline: DispatchTime.now() + min(5.0, 2.0 * UIView.animationDurationFactor()), execute: {
-                if hideNode {
-                    targetView.alpha = 1.0
-                    targetView.isHidden = false
-                    if let targetView = targetView as? ReactionIconView {
-                        targetView.updateIsAnimationHidden(isAnimationHidden: false, transition: .immediate)
-                    }
-                }
-                mainAnimationCompleted = true
-                intermediateCompletion()
-            })
-        }
+        onHit?()
+        completion()
     }
     
     public func addRelativeContentOffset(_ offset: CGPoint, transition: ContainedViewLayoutTransition) {

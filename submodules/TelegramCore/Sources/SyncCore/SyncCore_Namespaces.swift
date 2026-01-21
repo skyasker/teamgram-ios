@@ -5,7 +5,6 @@ public struct Namespaces {
     public struct Message {
         public static let Cloud: Int32 = 0
         public static let Local: Int32 = 1
-        public static let SecretIncoming: Int32 = 2
         public static let ScheduledCloud: Int32 = 3
         public static let ScheduledLocal: Int32 = 4
         public static let QuickReplyCloud: Int32 = 5
@@ -16,7 +15,6 @@ public struct Namespaces {
         public static let allNonRegular: Set<Int32> = Set([Namespaces.Message.ScheduledCloud, Namespaces.Message.ScheduledLocal, Namespaces.Message.QuickReplyCloud, Namespaces.Message.QuickReplyLocal])
         public static let allLocal: [Int32] = [
             Namespaces.Message.Local,
-            Namespaces.Message.SecretIncoming,
             Namespaces.Message.ScheduledLocal,
             Namespaces.Message.QuickReplyLocal
         ]
@@ -31,8 +29,6 @@ public struct Namespaces {
         public static let CloudWebpage: Int32 = 6
         public static let LocalImage: Int32 = 7
         public static let LocalFile: Int32 = 8
-        public static let CloudSecretImage: Int32 = 9
-        public static let CloudSecretFile: Int32 = 10
         public static let CloudGame: Int32 = 11
         public static let CloudInvoice: Int32 = 12
         public static let LocalWebpage: Int32 = 13
@@ -44,7 +40,6 @@ public struct Namespaces {
         public static let CloudUser = PeerId.Namespace._internalFromInt32Value(0)
         public static let CloudGroup = PeerId.Namespace._internalFromInt32Value(1)
         public static let CloudChannel = PeerId.Namespace._internalFromInt32Value(2)
-        public static let SecretChat = PeerId.Namespace._internalFromInt32Value(3)
         public static let Empty = PeerId.Namespace.max
     }
     
@@ -95,7 +90,6 @@ public struct Namespaces {
         public static let CloudFeaturedChannelStatusEmoji: Int32 = 27
         public static let CloudDisabledChannelStatusEmoji: Int32 = 28
         public static let CloudDefaultTagReactions: Int32 = 29
-        public static let CloudUniqueStarGifts: Int32 = 30
     }
     
     public struct CachedItemCollection {
@@ -133,10 +127,8 @@ public struct Namespaces {
         public static let savedMessageTags: Int8 = 35
         public static let applicationIcons: Int8 = 36
         public static let availableMessageEffects: Int8 = 37
-        public static let cachedStarsRevenueStats: Int8 = 38
         public static let cachedRevenueStats: Int8 = 39
         public static let recommendedApps: Int8 = 40
-        public static let starsReactionDefaultToPrivate: Int8 = 41
         public static let cachedPremiumGiftCodeOptions: Int8 = 42
         public static let cachedProfileGifts: Int8 = 43
         public static let recommendedBots: Int8 = 44
@@ -191,16 +183,11 @@ public extension PendingMessageActionType {
     static let updateReaction = PendingMessageActionType(rawValue: 1)
     static let sendScheduledMessageImmediately = PendingMessageActionType(rawValue: 2)
     static let readReaction = PendingMessageActionType(rawValue: 3)
-    static let sendStarsReaction = PendingMessageActionType(rawValue: 4)
-    static let sendPostponedPaidMessage = PendingMessageActionType(rawValue: 5)
 }
 
 public let peerIdNamespacesWithInitialCloudMessageHoles = [Namespaces.Peer.CloudUser, Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudChannel]
 
 public struct OperationLogTags {
-    public static let SecretOutgoing = PeerOperationLogTag(value: 0)
-    public static let SecretIncomingEncrypted = PeerOperationLogTag(value: 1)
-    public static let SecretIncomingDecrypted = PeerOperationLogTag(value: 2)
     public static let CloudChatRemoveMessages = PeerOperationLogTag(value: 3)
     public static let SynchronizePinnedCloudChats = PeerOperationLogTag(value: 4)
     public static let AutoremoveMessages = PeerOperationLogTag(value: 5)
@@ -289,9 +276,7 @@ private enum PreferencesKeyValues: Int32 {
     case contactsSettings = 16
     case contentSettings = 19
     case chatListFilters = 20
-    case peersNearby = 21
     case chatListFiltersFeaturedState = 22
-    case secretChatSettings = 23
     case reactionSettings = 24
     case premiumPromo = 26
     case globalMessageAutoremoveTimeoutSettings = 27
@@ -394,12 +379,6 @@ public struct PreferencesKeys {
         key.setInt32(0, value: PreferencesKeyValues.contactsSettings.rawValue)
         return key
     }()
-    
-    public static let secretChatSettings: ValueBoxKey = {
-        let key = ValueBoxKey(length: 4)
-        key.setInt32(0, value: PreferencesKeyValues.secretChatSettings.rawValue)
-        return key
-    }()
         
     public static let contentSettings: ValueBoxKey = {
         let key = ValueBoxKey(length: 4)
@@ -410,12 +389,6 @@ public struct PreferencesKeys {
     public static let chatListFilters: ValueBoxKey = {
         let key = ValueBoxKey(length: 4)
         key.setInt32(0, value: PreferencesKeyValues.chatListFilters.rawValue)
-        return key
-    }()
-    
-    public static let peersNearby: ValueBoxKey = {
-        let key = ValueBoxKey(length: 4)
-        key.setInt32(0, value: PreferencesKeyValues.peersNearby.rawValue)
         return key
     }()
     

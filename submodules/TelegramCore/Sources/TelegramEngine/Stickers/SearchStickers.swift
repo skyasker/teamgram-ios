@@ -1203,30 +1203,7 @@ func _internal_searchEmojiSets(postbox: Postbox, query: String) -> Signal<FoundS
 }
 
 func _internal_searchGifs(account: Account, query: String, nextOffset: String = "") -> Signal<ChatContextResultCollection?, NoError> {
-   return account.postbox.transaction { transaction -> String in
-        let configuration = currentSearchBotsConfiguration(transaction: transaction)
-        return configuration.gifBotUsername ?? "gif"
-    } |> mapToSignal {
-        return _internal_resolvePeerByName(account: account, name: $0, referrer: nil) |> mapToSignal { result in
-            guard case let .result(result) = result else {
-                return .complete()
-            }
-            return .single(result)
-        }
-    } |> filter { $0 != nil }
-    |> map { $0! }
-    |> mapToSignal { peerId -> Signal<Peer, NoError> in
-        return account.postbox.loadedPeerWithId(peerId)
-    }
-    |> mapToSignal { peer -> Signal<ChatContextResultCollection?, NoError> in
-        return _internal_requestChatContextResults(account: account, botId: peer.id, peerId: account.peerId, query: query, offset: nextOffset)
-        |> map { results -> ChatContextResultCollection? in
-            return results?.results
-        }
-        |> `catch` { error -> Signal<ChatContextResultCollection?, NoError> in
-            return .single(nil)
-        }
-    }
+    return .single(nil)
 }
 
 extension TelegramMediaFile {

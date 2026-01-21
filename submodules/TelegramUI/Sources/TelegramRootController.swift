@@ -16,13 +16,14 @@ import DebugSettingsUI
 import TabBarUI
 import WallpaperBackgroundNode
 import ChatPresentationInterfaceState
-import CameraScreen
+import AlertUI
 import MediaEditorScreen
+import PresentationDataUtils
 import LegacyComponents
 import LegacyMediaPickerUI
-import LegacyCamera
-import AvatarNode
-import LocalMediaResources
+import PeerInfoScreen
+import ShareWithPeersScreen
+import ChatEmptyNode
 
 // Stub for removed CallListController
 public enum ChatListControllerMode {
@@ -40,13 +41,6 @@ public class CallListController: ViewController {
         fatalError("init(coder:) has not been implemented")
     }
 }
-import ImageCompression
-import TextFormat
-import MediaEditor
-import PeerInfoScreen
-import PeerInfoStoryGridScreen
-import ShareWithPeersScreen
-import ChatEmptyNode
 
 private class DetailsChatPlaceholderNode: ASDisplayNode, NavigationDetailsPlaceholderNode {
     private var presentationData: PresentationData
@@ -92,7 +86,6 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
     public var rootTabController: TabBarController?
     
     public var contactsController: ContactsController?
-    public var callListController: CallListController?
     public var chatListController: ChatListController?
     public var accountSettingsController: PeerInfoScreen?
     
@@ -142,14 +135,6 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
                 context.sharedContext.mainWindow?.setForceBadgeHidden(!value)
             })
             
-            self.storyUploadEventsDisposable = (context.engine.messages.allStoriesUploadEvents()
-            |> deliverOnMainQueue).startStrict(next: { [weak self] event in
-                guard let self else {
-                    return
-                }
-                let (stableId, id) = event
-                moveStorySource(engine: self.context.engine, peerId: self.context.account.peerId, from: Int64(stableId), to: Int64(id))
-            })
         }
     }
     
@@ -209,8 +194,6 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
         if let sharedContext = self.context.sharedContext as? SharedAccountContextImpl {
             chatListController.tabBarItem.badgeValue = sharedContext.switchingData.chatListBadge
         }
-        let callListController = CallListController(context: self.context, mode: .tab)
-        
         var controllers: [ViewController] = []
         
         let contactsController = ContactsController(context: self.context)
@@ -219,16 +202,12 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
         }
         controllers.append(contactsController)
         
-        if showCallsTab {
-            controllers.append(callListController)
-        }
         controllers.append(chatListController)
         
         var restoreSettignsController: (ViewController & SettingsController)?
         if let sharedContext = self.context.sharedContext as? SharedAccountContextImpl {
             restoreSettignsController = sharedContext.switchingData.settingsController
         }
-        restoreSettignsController?.updateContext(context: self.context)
         if let sharedContext = self.context.sharedContext as? SharedAccountContextImpl {
             sharedContext.switchingData = (nil, nil, nil)
         }
@@ -246,7 +225,6 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
         tabBarController.setControllers(controllers, selectedIndex: restoreSettignsController != nil ? (controllers.count - 1) : (controllers.count - 2))
         
         self.contactsController = contactsController
-        self.callListController = callListController
         self.chatListController = chatListController
         self.accountSettingsController = accountSettingsController
         self.rootTabController = tabBarController
@@ -259,9 +237,6 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
         }
         var controllers: [ViewController] = []
         controllers.append(self.contactsController!)
-        if showCallsTab {
-            controllers.append(self.callListController!)
-        }
         controllers.append(self.chatListController!)
         controllers.append(self.accountSettingsController!)
         
@@ -295,7 +270,11 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
             return
         }
         controller.view.endEditing(true)
-        presentedLegacyShortcutCamera(context: self.context, saveCapturedMedia: false, saveEditedPhotos: false, mediaGrouping: true, parentController: controller)
+        let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
+        let alertController = textAlertController(context: self.context, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [
+            TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
+        ])
+        controller.present(alertController, in: .window(.root))
     }
     
     public func openAppIcon() {
@@ -317,437 +296,26 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
     
     @discardableResult
     public func openStoryCamera(customTarget: Stories.PendingTarget?, transitionIn: StoryCameraTransitionIn?, transitionedIn: @escaping () -> Void, transitionOut: @escaping (Stories.PendingTarget?, Bool) -> StoryCameraTransitionOut?) -> StoryCameraTransitionInCoordinator? {
-        guard let controller = self.viewControllers.last as? ViewController else {
-            return nil
+        transitionedIn()
+        if let controller = self.viewControllers.last as? ViewController {
+            let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
+            let alertController = textAlertController(context: self.context, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [
+                TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
+            ])
+            controller.present(alertController, in: .window(.root))
         }
-        controller.view.endEditing(true)
-        
-        let context = self.context
-        
-        let externalState = MediaEditorTransitionOutExternalState(
-            storyTarget: nil,
-            isForcedTarget: customTarget != nil,
-            isPeerArchived: false,
-            transitionOut: nil
-        )
-        
-        var presentImpl: ((ViewController) -> Void)?
-        var returnToCameraImpl: (() -> Void)?
-        var dismissCameraImpl: (() -> Void)?
-        var showDraftTooltipImpl: (() -> Void)?
-        let cameraController = CameraScreenImpl(
-            context: context,
-            mode: .story,
-            transitionIn: transitionIn.flatMap {
-                if let sourceView = $0.sourceView {
-                    return CameraScreenImpl.TransitionIn(
-                        sourceView: sourceView,
-                        sourceRect: $0.sourceRect,
-                        sourceCornerRadius: $0.sourceCornerRadius
-                    )
-                } else {
-                    return nil
-                }
-            },
-            transitionOut: { finished in
-                if let transitionOut = (externalState.transitionOut ?? transitionOut)(finished ? externalState.storyTarget : nil, externalState.isPeerArchived), let destinationView = transitionOut.destinationView {
-                    return CameraScreenImpl.TransitionOut(
-                        destinationView: destinationView,
-                        destinationRect: transitionOut.destinationRect,
-                        destinationCornerRadius: transitionOut.destinationCornerRadius,
-                        completion: transitionOut.completion
-                    )
-                } else {
-                    return nil
-                }
-            },
-            completion: { result, resultTransition, dismissed in
-                let subject: Signal<MediaEditorScreenImpl.Subject?, NoError> = result
-                |> map { value -> MediaEditorScreenImpl.Subject? in
-                    func editorPIPPosition(_ position: CameraScreenImpl.PIPPosition) -> MediaEditorScreenImpl.PIPPosition {
-                        switch position {
-                        case .topLeft:
-                            return .topLeft
-                        case .topRight:
-                            return .topRight
-                        case .bottomLeft:
-                            return .bottomLeft
-                        case .bottomRight:
-                            return .bottomRight
-                        }
-                    }
-                    switch value {
-                    case .pendingImage:
-                        return nil
-                    case let .image(image):
-                        return .image(image: image.image, dimensions: PixelDimensions(image.image.size), additionalImage: image.additionalImage, additionalImagePosition: editorPIPPosition(image.additionalImagePosition))
-                    case let .video(video):
-                        return .video(videoPath: video.videoPath, thumbnail: video.coverImage, mirror: video.mirror, additionalVideoPath: video.additionalVideoPath, additionalThumbnail: video.additionalCoverImage, dimensions: video.dimensions, duration: video.duration, videoPositionChanges: video.positionChangeTimestamps, additionalVideoPosition: editorPIPPosition(video.additionalVideoPosition))
-                    case let .videoCollage(collage):
-                        func editorCollageItem(_ item: CameraScreenImpl.Result.VideoCollage.Item) -> MediaEditorScreenImpl.Subject.VideoCollageItem {
-                            let content: MediaEditorScreenImpl.Subject.VideoCollageItem.Content
-                            switch item.content {
-                            case let .image(image):
-                                content = .image(image)
-                            case let .video(path, duration):
-                                content = .video(path, duration)
-                            case let .asset(asset):
-                                content = .asset(asset)
-                            }
-                            return MediaEditorScreenImpl.Subject.VideoCollageItem(
-                                content: content,
-                                frame: item.frame,
-                                contentScale: item.contentScale,
-                                contentOffset: item.contentOffset
-                            )
-                        }
-                        return .videoCollage(items: collage.items.map { editorCollageItem($0) })
-                    case let .asset(asset):
-                        return .asset(asset)
-                    case let .draft(draft):
-                        return .draft(draft, nil)
-                    }
-                }
-                
-                var transitionIn: MediaEditorScreenImpl.TransitionIn?
-                if let resultTransition, let sourceView = resultTransition.sourceView {
-                    transitionIn = .gallery(
-                        MediaEditorScreenImpl.TransitionIn.GalleryTransitionIn(
-                            sourceView: sourceView,
-                            sourceRect: resultTransition.sourceRect,
-                            sourceImage: resultTransition.sourceImage
-                        )
-                    )
-                } else {
-                    transitionIn = .camera
-                }
-                
-                let mediaEditorCustomTarget = customTarget.flatMap { value -> EnginePeer.Id? in
-                    switch value {
-                    case .myStories:
-                        return nil
-                    case let .peer(id):
-                        return id
-                    case let .botPreview(id, _):
-                        return id
-                    }
-                }
-                
-                let controller = MediaEditorScreenImpl(
-                    context: context,
-                    mode: .storyEditor,
-                    subject: subject,
-                    customTarget: mediaEditorCustomTarget,
-                    transitionIn: transitionIn,
-                    transitionOut: { finished, isNew in
-                        if finished, let transitionOut = (externalState.transitionOut ?? transitionOut)(externalState.storyTarget, false), let destinationView = transitionOut.destinationView {
-                            return MediaEditorScreenImpl.TransitionOut(
-                                destinationView: destinationView,
-                                destinationRect: transitionOut.destinationRect,
-                                destinationCornerRadius: transitionOut.destinationCornerRadius,
-                                completion: transitionOut.completion
-                            )
-                        } else if !finished, let resultTransition, let (destinationView, destinationRect) = resultTransition.transitionOut(isNew) {
-                            return MediaEditorScreenImpl.TransitionOut(
-                                destinationView: destinationView,
-                                destinationRect: destinationRect,
-                                destinationCornerRadius: 0.0,
-                                completion: nil
-                            )
-                        } else {
-                            return nil
-                        }
-                    }, completion: { [weak self] result, commit in
-                        guard let self else {
-                            dismissCameraImpl?()
-                            commit({})
-                            return
-                        }
-                        
-                        if let customTarget, case .botPreview = customTarget {
-                            externalState.storyTarget = customTarget
-                            self.proceedWithStoryUpload(target: customTarget, result: result, existingMedia: nil, forwardInfo: nil, externalState: externalState, commit: commit)
-                            
-                            dismissCameraImpl?()
-                            return
-                         } else {
-                             let target: Stories.PendingTarget
-                             let targetPeerId: EnginePeer.Id
-                             if let customTarget, case let .peer(id) = customTarget {
-                                 target = .peer(id)
-                                 targetPeerId = id
-                             } else {
-                                 if let sendAsPeerId = result.options.sendAsPeerId {
-                                     target = .peer(sendAsPeerId)
-                                     targetPeerId = sendAsPeerId
-                                 } else {
-                                     target = .myStories
-                                     targetPeerId = context.account.peerId
-                                 }
-                             }
-                             externalState.storyTarget = target
-                             
-                             let _ = (self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: targetPeerId))
-                             |> deliverOnMainQueue).startStandalone(next: { [weak self] peer in
-                                guard let self, let peer else {
-                                    return
-                                }
-                                 
-                                if case let .user(user) = peer {
-                                    externalState.isPeerArchived = user.storiesHidden ?? false
-                                } else if case let .channel(channel) = peer {
-                                    externalState.isPeerArchived = channel.storiesHidden ?? false
-                                }
-                                 
-                                self.proceedWithStoryUpload(target: target, result: result, existingMedia: nil, forwardInfo: nil, externalState: externalState, commit: commit)
-                                
-                                dismissCameraImpl?()
-                            })
-                        }
-                    } as (MediaEditorScreenImpl.Result, @escaping (@escaping () -> Void) -> Void) -> Void
-                )
-                controller.cancelled = { showDraftTooltip in
-                    if showDraftTooltip {
-                        showDraftTooltipImpl?()
-                    }
-                    returnToCameraImpl?()
-                }
-                controller.dismissed = {
-                    dismissed()
-                }
-                presentImpl?(controller)
-            }
-        )
-        cameraController.transitionedIn = transitionedIn
-        controller.push(cameraController)
-        presentImpl = { [weak cameraController] c in
-            if let navigationController = cameraController?.navigationController as? NavigationController {
-                var controllers = navigationController.viewControllers
-                controllers.append(c)
-                navigationController.setViewControllers(controllers, animated: false)
-            }
-        }
-        dismissCameraImpl = { [weak cameraController] in
-            cameraController?.dismiss(animated: false)
-        }
-        returnToCameraImpl = { [weak cameraController] in
-            if let cameraController {
-                cameraController.returnFromEditor()
-            }
-        }
-        showDraftTooltipImpl = { [weak cameraController] in
-            if let cameraController {
-                cameraController.presentDraftTooltip()
-            }
-        }
-        return StoryCameraTransitionInCoordinator(
-            animateIn: { [weak cameraController] in
-                if let cameraController {
-                    cameraController.updateTransitionProgress(0.0, transition: .immediate)
-                    cameraController.completeWithTransitionProgress(1.0, velocity: 0.0, dismissing: false)
-                }
-            },
-            updateTransitionProgress: { [weak cameraController] transitionFraction in
-                if let cameraController {
-                    cameraController.updateTransitionProgress(transitionFraction, transition: .immediate)
-                }
-            },
-            completeWithTransitionProgressAndVelocity: { [weak cameraController] transitionFraction, velocity in
-                if let cameraController {
-                    cameraController.completeWithTransitionProgress(transitionFraction, velocity: velocity, dismissing: false)
-                }
-            })
+        return nil
     }
     
     public func proceedWithStoryUpload(target: Stories.PendingTarget, result: MediaEditorScreenResult, existingMedia: EngineMedia?, forwardInfo: Stories.PendingForwardInfo?, externalState: MediaEditorTransitionOutExternalState, commit: @escaping (@escaping () -> Void) -> Void) {
-        guard let result = result as? MediaEditorScreenImpl.Result else {
-            return
+        if let controller = self.viewControllers.last as? ViewController {
+            let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
+            let alertController = textAlertController(context: self.context, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [
+                TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
+            ])
+            controller.present(alertController, in: .window(.root))
         }
-        let context = self.context
-        let targetPeerId: EnginePeer.Id?
-        switch target {
-        case let .peer(peerId):
-            targetPeerId = peerId
-        case .myStories:
-            targetPeerId = context.account.peerId
-        case .botPreview:
-            targetPeerId = nil
-        }
-
-        if let rootTabController = self.rootTabController {
-            if let index = rootTabController.controllers.firstIndex(where: { $0 is ChatListController}) {
-                rootTabController.selectedIndex = index
-            }
-            if forwardInfo != nil {
-                var viewControllers = self.viewControllers
-                var dismissNext = false
-                var range: Range<Int>?
-                for i in (0 ..< viewControllers.count).reversed() {
-                    let controller = viewControllers[i]
-                    if controller is MediaEditorScreen {
-                        dismissNext = true
-                    }
-                    if dismissNext {
-                        if controller !== self.rootTabController {
-                            if let current = range {
-                                range = current.lowerBound - 1 ..< current.upperBound
-                            } else {
-                                range = i ..< i
-                            }
-                        } else {
-                            break
-                        }
-                    }
-                }
-                if let range {
-                    viewControllers.removeSubrange(range)
-                    self.setViewControllers(viewControllers, animated: false)
-                }
-            } else if self.viewControllers.contains(where: { $0 is PeerInfoStoryGridScreen }) {
-                var viewControllers: [UIViewController] = []
-                for i in (0 ..< self.viewControllers.count) {
-                    let controller = self.viewControllers[i]
-                    if i == 0 {
-                        viewControllers.append(controller)
-                    } else if controller is MediaEditorScreen {
-                        viewControllers.append(controller)
-                    } else if controller is ShareWithPeersScreen {
-                        viewControllers.append(controller)
-                    }
-                }
-                self.setViewControllers(viewControllers, animated: false)
-            }
-        }
-        
-        let completionImpl: () -> Void = { [weak self] in
-            guard let self else {
-                return
-            }
-            
-            var chatListController: ChatListControllerImpl?
-            
-            if externalState.isPeerArchived {
-                var viewControllers = self.viewControllers
-                
-                let archiveController = ChatListControllerImpl(context: context, location: .chatList(groupId: .archive), controlsHistoryPreload: false, hideNetworkActivityStatus: false, previewing: false, enableDebugActions: false)
-                if !externalState.isForcedTarget {
-                    externalState.transitionOut = archiveController.storyCameraTransitionOut()
-                }
-                chatListController = archiveController
-                viewControllers.insert(archiveController, at: 1)
-                self.setViewControllers(viewControllers, animated: false)
-            } else {
-                chatListController = self.chatListController as? ChatListControllerImpl
-                if !externalState.isForcedTarget {
-                    externalState.transitionOut = chatListController?.storyCameraTransitionOut()
-                }
-            }
-             
-            if let chatListController {
-                let _ = (chatListController.hasPendingStories
-                |> filter { $0 }
-                |> take(1)
-                |> timeout(externalState.isPeerArchived ? 0.5 : 0.25, queue: .mainQueue(), alternate: .single(true))
-                |> deliverOnMainQueue).startStandalone(completed: { [weak chatListController] in
-                    guard let chatListController else {
-                        return
-                    }
-                    
-                    if let targetPeerId {
-                        chatListController.scrollToStories(peerId: targetPeerId)
-                    }
-                    Queue.mainQueue().justDispatch {
-                        commit({})
-                    }
-                })
-            } else {
-                Queue.mainQueue().justDispatch {
-                    commit({})
-                }
-            }
-        }
-        
-        if let _ = self.chatListController as? ChatListControllerImpl {
-            var media: EngineStoryInputMedia?
-            
-            if let mediaResult = result.media {
-                switch mediaResult {
-                case let .image(image, dimensions):
-                    let tempFile = TempBox.shared.tempFile(fileName: "file")
-                    defer {
-                        TempBox.shared.dispose(tempFile)
-                    }
-                    if let imageData = compressImageToJPEG(image, quality: 0.7, tempFilePath: tempFile.path) {
-                        media = .image(dimensions: dimensions, data: imageData, stickers: result.stickers)
-                    }
-                case let .video(content, firstFrameImage, values, duration, dimensions):
-                    let adjustments: VideoMediaResourceAdjustments
-                    if let valuesData = try? JSONEncoder().encode(values) {
-                        let data = MemoryBuffer(data: valuesData)
-                        let digest = MemoryBuffer(data: data.md5Digest())
-                        adjustments = VideoMediaResourceAdjustments(data: data, digest: digest, isStory: true)
-                        
-                        let resource: TelegramMediaResource
-                        switch content {
-                        case let .imageFile(path):
-                            resource = LocalFileVideoMediaResource(randomId: Int64.random(in: .min ... .max), path: path, adjustments: adjustments)
-                        case let .videoFile(path):
-                            resource = LocalFileVideoMediaResource(randomId: Int64.random(in: .min ... .max), path: path, adjustments: adjustments)
-                        case let .asset(localIdentifier):
-                            resource = VideoLibraryMediaResource(localIdentifier: localIdentifier, conversion: .compress(adjustments))
-                        }
-                        let tempFile = TempBox.shared.tempFile(fileName: "file")
-                        defer {
-                            TempBox.shared.dispose(tempFile)
-                        }
-                        let imageData = firstFrameImage.flatMap { compressImageToJPEG($0, quality: 0.6, tempFilePath: tempFile.path) }
-                        let firstFrameFile = imageData.flatMap { data -> TempBoxFile? in
-                            let file = TempBox.shared.tempFile(fileName: "image.jpg")
-                            if let _ = try? data.write(to: URL(fileURLWithPath: file.path)) {
-                                return file
-                            } else {
-                                return nil
-                            }
-                        }
-                        
-                        var coverTime: Double?
-                        if let coverImageTimestamp = values.coverImageTimestamp {
-                            if let trimRange = values.videoTrimRange {
-                                coverTime = min(duration, coverImageTimestamp - trimRange.lowerBound)
-                            } else {
-                                coverTime = min(duration, coverImageTimestamp)
-                            }
-                        }
-                        
-                        media = .video(dimensions: dimensions, duration: duration, resource: resource, firstFrameFile: firstFrameFile, stickers: result.stickers, coverTime: coverTime)
-                    }
-                default:
-                    break
-                }
-            } else if let existingMedia {
-                media = .existing(media: existingMedia._asMedia())
-            }
-            
-            if let media {
-                let _ = (context.engine.messages.uploadStory(
-                    target: target,
-                    media: media,
-                    mediaAreas: result.mediaAreas,
-                    text: result.caption.string,
-                    entities: generateChatInputTextEntities(result.caption),
-                    pin: result.options.pin,
-                    privacy: result.options.privacy,
-                    isForwardingDisabled: result.options.isForwardingDisabled,
-                    period: result.options.timeout,
-                    randomId: result.randomId,
-                    forwardInfo: forwardInfo
-                )
-                |> deliverOnMainQueue).startStandalone(next: { stableId in
-                    moveStorySource(engine: context.engine, peerId: context.account.peerId, from: result.randomId, to: Int64(stableId))
-                })
-            }
-            completionImpl()
-        }
+        commit({})
     }
     
     public func openSettings() {
@@ -777,26 +345,3 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
         }
     }
 }
-
-//Xcode 16
-#if canImport(ContactProvider)
-extension MediaEditorScreenImpl.Result: @retroactive MediaEditorScreenResult {
-    public var target: Stories.PendingTarget {
-        if let sendAsPeerId = self.options.sendAsPeerId {
-            return .peer(sendAsPeerId)
-        } else {
-            return .myStories
-        }
-    }
-}
-#else
-extension MediaEditorScreenImpl.Result: MediaEditorScreenResult {
-    public var target: Stories.PendingTarget {
-        if let sendAsPeerId = self.options.sendAsPeerId {
-            return .peer(sendAsPeerId)
-        } else {
-            return .myStories
-        }
-    }
-}
-#endif

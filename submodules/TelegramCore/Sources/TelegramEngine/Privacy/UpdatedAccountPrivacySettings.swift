@@ -16,7 +16,7 @@ func _internal_updateGlobalPrivacySettings(account: Account) -> Signal<Never, No
             }
             let globalSettings: GlobalPrivacySettings
             switch result {
-            case let .globalPrivacySettings(flags, nonContactPeersPaidStars):
+            case let .globalPrivacySettings(flags, _):
                 let automaticallyArchiveAndMuteNonContacts = (flags & (1 << 0)) != 0
                 let keepArchivedUnmuted = (flags & (1 << 1)) != 0
                 let keepArchivedFolders = (flags & (1 << 2)) != 0
@@ -24,9 +24,7 @@ func _internal_updateGlobalPrivacySettings(account: Account) -> Signal<Never, No
                 let nonContactChatsRequirePremium = (flags & (1 << 4)) != 0
                 
                 let nonContactChatsPrivacy: GlobalPrivacySettings.NonContactChatsPrivacy
-                if let nonContactPeersPaidStars, nonContactPeersPaidStars > 0 {
-                    nonContactChatsPrivacy = .paidMessages(StarsAmount(value: nonContactPeersPaidStars, nanos: 0))
-                } else if nonContactChatsRequirePremium {
+                if nonContactChatsRequirePremium {
                     nonContactChatsPrivacy = .requirePremium
                 } else {
                     nonContactChatsPrivacy = .everybody
@@ -60,18 +58,16 @@ func _internal_requestAccountPrivacySettings(account: Account) -> Signal<Account
     let voiceMessagesPrivacy = account.network.request(Api.functions.account.getPrivacy(key: .inputPrivacyKeyVoiceMessages))
     let bioPrivacy = account.network.request(Api.functions.account.getPrivacy(key: .inputPrivacyKeyAbout))
     let birthdayPrivacy = account.network.request(Api.functions.account.getPrivacy(key: .inputPrivacyKeyBirthday))
-    let giftsAutoSavePrivacy = account.network.request(Api.functions.account.getPrivacy(key: .inputPrivacyKeyStarGiftsAutoSave))
-    let noPaidMessagesPrivacy = account.network.request(Api.functions.account.getPrivacy(key: .inputPrivacyKeyNoPaidMessages))
     
     let autoremoveTimeout = account.network.request(Api.functions.account.getAccountTTL())
     let globalPrivacySettings = account.network.request(Api.functions.account.getGlobalPrivacySettings())
     let messageAutoremoveTimeout = account.network.request(Api.functions.messages.getDefaultHistoryTTL())
     
-    return combineLatest(lastSeenPrivacy, groupPrivacy, voiceCallPrivacy, voiceCallP2P, profilePhotoPrivacy, forwardPrivacy, phoneNumberPrivacy, phoneDiscoveryPrivacy, voiceMessagesPrivacy, bioPrivacy, birthdayPrivacy, giftsAutoSavePrivacy, noPaidMessagesPrivacy, autoremoveTimeout, globalPrivacySettings, messageAutoremoveTimeout)
+    return combineLatest(lastSeenPrivacy, groupPrivacy, voiceCallPrivacy, voiceCallP2P, profilePhotoPrivacy, forwardPrivacy, phoneNumberPrivacy, phoneDiscoveryPrivacy, voiceMessagesPrivacy, bioPrivacy, birthdayPrivacy, autoremoveTimeout, globalPrivacySettings, messageAutoremoveTimeout)
     |> `catch` { _ in
         return .complete()
     }
-    |> mapToSignal { lastSeenPrivacy, groupPrivacy, voiceCallPrivacy, voiceCallP2P, profilePhotoPrivacy, forwardPrivacy, phoneNumberPrivacy, phoneDiscoveryPrivacy, voiceMessagesPrivacy, bioPrivacy, birthdayPrivacy, giftsAutoSavePrivacy, noPaidMessagesPrivacy, autoremoveTimeout, globalPrivacySettings, messageAutoremoveTimeout -> Signal<AccountPrivacySettings, NoError> in
+    |> mapToSignal { lastSeenPrivacy, groupPrivacy, voiceCallPrivacy, voiceCallP2P, profilePhotoPrivacy, forwardPrivacy, phoneNumberPrivacy, phoneDiscoveryPrivacy, voiceMessagesPrivacy, bioPrivacy, birthdayPrivacy, autoremoveTimeout, globalPrivacySettings, messageAutoremoveTimeout -> Signal<AccountPrivacySettings, NoError> in
         let accountTimeoutSeconds: Int32
         switch autoremoveTimeout {
             case let .accountDaysTTL(days):
@@ -98,8 +94,6 @@ func _internal_requestAccountPrivacySettings(account: Account) -> Signal<Account
         let voiceMessagesRules: [Api.PrivacyRule]
         let bioRules: [Api.PrivacyRule]
         let birthdayRules: [Api.PrivacyRule]
-        let giftsAutoSaveRules: [Api.PrivacyRule]
-        let noPaidMessagesRules: [Api.PrivacyRule]
         var apiUsers: [Api.User] = []
         var apiChats: [Api.Chat] = []
         
@@ -186,19 +180,6 @@ func _internal_requestAccountPrivacySettings(account: Account) -> Signal<Account
                 birthdayRules = rules
         }
         
-        switch giftsAutoSavePrivacy {
-            case let .privacyRules(rules, chats, users):
-                apiUsers.append(contentsOf: users)
-                apiChats.append(contentsOf: chats)
-                giftsAutoSaveRules = rules
-        }
-        switch noPaidMessagesPrivacy {
-            case let .privacyRules(rules, chats, users):
-                apiUsers.append(contentsOf: users)
-                apiChats.append(contentsOf: chats)
-                noPaidMessagesRules = rules
-        }
-        
         var peers: [SelectivePrivacyPeer] = []
         for user in apiUsers {
             peers.append(SelectivePrivacyPeer(peer: TelegramUser(user: user), participantCount: nil))
@@ -222,7 +203,7 @@ func _internal_requestAccountPrivacySettings(account: Account) -> Signal<Account
         
         let globalSettings: GlobalPrivacySettings
         switch globalPrivacySettings {
-        case let .globalPrivacySettings(flags, nonContactPeersPaidStars):
+        case let .globalPrivacySettings(flags, _):
             let automaticallyArchiveAndMuteNonContacts = (flags & (1 << 0)) != 0
             let keepArchivedUnmuted = (flags & (1 << 1)) != 0
             let keepArchivedFolders = (flags & (1 << 2)) != 0
@@ -230,9 +211,7 @@ func _internal_requestAccountPrivacySettings(account: Account) -> Signal<Account
             let nonContactChatsRequirePremium = (flags & (1 << 4)) != 0
             
             let nonContactChatsPrivacy: GlobalPrivacySettings.NonContactChatsPrivacy
-            if let nonContactPeersPaidStars, nonContactPeersPaidStars > 0 {
-                nonContactChatsPrivacy = .paidMessages(StarsAmount(value: nonContactPeersPaidStars, nanos: 0))
-            } else if nonContactChatsRequirePremium {
+            if nonContactChatsRequirePremium {
                 nonContactChatsPrivacy = .requirePremium
             } else {
                 nonContactChatsPrivacy = .everybody
@@ -274,8 +253,7 @@ func _internal_requestAccountPrivacySettings(account: Account) -> Signal<Account
                 voiceMessages: SelectivePrivacySettings(apiRules: voiceMessagesRules, peers: peerMap),
                 bio: SelectivePrivacySettings(apiRules: bioRules, peers: peerMap),
                 birthday: SelectivePrivacySettings(apiRules: birthdayRules, peers: peerMap),
-                giftsAutoSave: SelectivePrivacySettings(apiRules: giftsAutoSaveRules, peers: peerMap),
-                noPaidMessages: SelectivePrivacySettings(apiRules: noPaidMessagesRules, peers: peerMap),
+                giftsAutoSave: SelectivePrivacySettings(apiRules: [], peers: peerMap),
                 globalSettings: globalSettings,
                 accountRemovalTimeout: accountTimeoutSeconds,
                 messageAutoremoveTimeout: messageAutoremoveSeconds
@@ -356,9 +334,6 @@ func _internal_updateGlobalPrivacySettings(account: Account, settings: GlobalPri
         noncontactPeersPaidStars = 0
     case .requirePremium:
         flags |= 1 << 4
-    case let .paidMessages(starsAmount):
-        flags |= 1 << 5
-        noncontactPeersPaidStars = starsAmount.value
     }
     
     return account.network.request(Api.functions.account.setGlobalPrivacySettings(
@@ -419,8 +394,6 @@ public enum UpdateSelectiveAccountPrivacySettingsType {
     case voiceMessages
     case bio
     case birthday
-    case giftsAutoSave
-    case noPaidMessages
     
     var apiKey: Api.InputPrivacyKey {
         switch self {
@@ -444,10 +417,6 @@ public enum UpdateSelectiveAccountPrivacySettingsType {
                 return .inputPrivacyKeyAbout
             case .birthday:
                 return .inputPrivacyKeyBirthday
-            case .giftsAutoSave:
-                return .inputPrivacyKeyStarGiftsAutoSave
-            case .noPaidMessages:
-                return .inputPrivacyKeyNoPaidMessages
         }
     }
 }

@@ -12,7 +12,6 @@ import StickerResources
 import PhotoResources
 import TelegramStringFormatting
 import AnimatedCountLabelNode
-import AnimatedNavigationStripeNode
 import ContextUI
 import RadialStatusNode
 import InvisibleInkDustNode
@@ -322,15 +321,11 @@ final class ChatPinnedMessageTitlePanelNode: ChatTitleAccessoryPanelNode {
             messageUpdated = true
         }
         
-        var isStarsPayment = false
         if let message = interfaceState.pinnedMessage, !message.message.isRestricted(platform: "ios", contentSettings: self.context.currentContentSettings.with { $0 }) {
             for attribute in message.message.attributes {
                 if let attribute = attribute as? ReplyMarkupMessageAttribute, attribute.flags.contains(.inline), attribute.rows.count == 1, attribute.rows[0].buttons.count == 1 {
                     let title = attribute.rows[0].buttons[0].title
                     actionTitle = title
-                    if case .payment = attribute.rows[0].buttons[0].action, title.contains("⭐️") {
-                        isStarsPayment = true
-                    }
                 }
             }
         } else {
@@ -435,19 +430,7 @@ final class ChatPinnedMessageTitlePanelNode: ChatTitleAccessoryPanelNode {
             self.actionButtonBackgroundNode.isHidden = false
             self.actionButtonTitleNode.isHidden = false
             
-            let attributedTitle: NSAttributedString
-            if isStarsPayment {
-                let updatedTitle = actionTitle.replacingOccurrences(of: "⭐️", with: " # ")
-                let buttonAttributedString = NSMutableAttributedString(string: updatedTitle, font: Font.with(size: 15.0, design: .round, weight: .semibold, traits: [.monospacedNumbers]), textColor:  interfaceState.theme.list.itemCheckColors.foregroundColor)
-                if let range = buttonAttributedString.string.range(of: "#"), let starImage = UIImage(bundleImageName: "Item List/PremiumIcon") {
-                    buttonAttributedString.addAttribute(.attachment, value: starImage, range: NSRange(range, in: buttonAttributedString.string))
-                    buttonAttributedString.addAttribute(.foregroundColor, value: interfaceState.theme.list.itemCheckColors.foregroundColor, range: NSRange(range, in: buttonAttributedString.string))
-                    buttonAttributedString.addAttribute(.baselineOffset, value: 1.0, range: NSRange(range, in: buttonAttributedString.string))
-                }
-                attributedTitle = buttonAttributedString
-            } else {
-                attributedTitle = NSAttributedString(string: actionTitle, font: Font.with(size: 15.0, design: .round, weight: .semibold, traits: [.monospacedNumbers]), textColor:  interfaceState.theme.list.itemCheckColors.foregroundColor)
-            }
+            let attributedTitle = NSAttributedString(string: actionTitle, font: Font.with(size: 15.0, design: .round, weight: .semibold, traits: [.monospacedNumbers]), textColor:  interfaceState.theme.list.itemCheckColors.foregroundColor)
             self.actionButtonTitleNode.attributedText = attributedTitle
             
             let actionButtonTitleSize = self.actionButtonTitleNode.updateLayout(CGSize(width: 150.0, height: .greatestFiniteMagnitude))
@@ -668,12 +651,6 @@ final class ChatPinnedMessageTitlePanelNode: ChatTitleAccessoryPanelNode {
                 }
                 titleStrings = [.text(0, NSAttributedString(string: titleString, font: Font.medium(15.0), textColor: theme.chat.inputPanel.panelControlAccentColor))]
             } else {
-                for media in message.media {
-                    if let media = media as? TelegramMediaInvoice {
-                        titleStrings = [.text(0, NSAttributedString(string: media.title, font: Font.medium(15.0), textColor: theme.chat.inputPanel.panelControlAccentColor))]
-                        break
-                    }
-                }
             }
             
             var applyImage: (() -> Void)?
@@ -852,8 +829,7 @@ final class ChatPinnedMessageTitlePanelNode: ChatTitleAccessoryPanelNode {
                         ),
                         configuration: AnimatedNavigationStripeNode.Configuration(
                             height: panelHeight,
-                            index: pinnedMessage.index,
-                            count: pinnedMessage.totalCount
+                            index: Int32(pinnedMessage.index)
                         ),
                         transition: animationTransition
                     )
@@ -923,7 +899,7 @@ final class ChatPinnedMessageTitlePanelNode: ChatTitleAccessoryPanelNode {
                     case .requestPhone:
                         controllerInteraction.shareAccountContact()
                     case .openWebApp:
-                        controllerInteraction.requestMessageActionCallback(message.id, nil, true, false)
+                        break
                     case let .callback(requiresPassword, data):
                         controllerInteraction.requestMessageActionCallback(message.id, data, false, requiresPassword)
                     case let .switchInline(samePeer, query, peerTypes):
@@ -951,8 +927,8 @@ final class ChatPinnedMessageTitlePanelNode: ChatTitleAccessoryPanelNode {
                         }
                     case .payment:
                         controllerInteraction.openCheckoutOrReceipt(message.id, nil)
-                    case let .urlAuth(url, buttonId):
-                        controllerInteraction.requestMessageActionUrlAuth(url, .message(id: message.id, buttonId: buttonId))
+                    case let .urlAuth(url, _):
+                        controllerInteraction.requestMessageActionUrlAuth(url, MessageActionUrlSubject())
                     case .setupPoll:
                         break
                     case let .openUserProfile(peerId):

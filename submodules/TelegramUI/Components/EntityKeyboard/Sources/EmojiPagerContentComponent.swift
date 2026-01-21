@@ -118,22 +118,8 @@ public final class EntityKeyboardAnimationData: Equatable {
     }
     
     public convenience init?(gift: StarGift.UniqueGift) {
-        var file: TelegramMediaFile?
-        var color: UIColor?
-        for attribute in gift.attributes {
-            if case let .model(_, fileValue, _) = attribute {
-                file = fileValue
-            } else if case let .backdrop(_, innerColor, outerColor, _, _, _) = attribute {
-                color = UIColor(rgb: UInt32(bitPattern: innerColor))
-                let _ = outerColor
-            }
-        }
-        if let file, let color {
-            let resourceReference: MediaResourceReference = .standalone(resource: file.resource)
-            self.init(id: .gift(gift.slug), type: .lottie, resource: .resource(resourceReference), dimensions: file.dimensions?.cgSize ?? CGSize(width: 512.0, height: 512.0), immediateThumbnailData: file.immediateThumbnailData, isReaction: false, isTemplate: false, particleColor: color)
-        } else {
-            return nil
-        }
+        let _ = gift
+        return nil
     }
     
     public static func ==(lhs: EntityKeyboardAnimationData, rhs: EntityKeyboardAnimationData) -> Bool {
@@ -453,9 +439,6 @@ public final class EmojiPagerContentComponent: Component {
                 return false
             }
             if lhs.itemFile?.fileId != rhs.itemFile?.fileId {
-                return false
-            }
-            if lhs.itemGift?.id != rhs.itemGift?.id {
                 return false
             }
             if lhs.subgroupId != rhs.subgroupId {

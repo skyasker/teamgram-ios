@@ -6,14 +6,12 @@ private enum TelegramMediaWebpageAttributeTypes: Int32 {
     case unsupported
     case theme
     case stickerPack
-    case starGift
 }
 
 public enum TelegramMediaWebpageAttribute: PostboxCoding, Equatable {
     case unsupported
     case theme(TelegraMediaWebpageThemeAttribute)
     case stickerPack(TelegramMediaWebpageStickerPackAttribute)
-    case starGift(TelegramMediaWebpageStarGiftAttribute)
     
     public init(decoder: PostboxDecoder) {
         switch decoder.decodeInt32ForKey("r", orElse: 0) {
@@ -21,8 +19,6 @@ public enum TelegramMediaWebpageAttribute: PostboxCoding, Equatable {
                 self = .theme(decoder.decodeObjectForKey("a", decoder: { TelegraMediaWebpageThemeAttribute(decoder: $0) }) as! TelegraMediaWebpageThemeAttribute)
             case TelegramMediaWebpageAttributeTypes.stickerPack.rawValue:
                 self = .stickerPack(decoder.decodeObjectForKey("a", decoder: { TelegramMediaWebpageStickerPackAttribute(decoder: $0) }) as! TelegramMediaWebpageStickerPackAttribute)
-            case TelegramMediaWebpageAttributeTypes.starGift.rawValue:
-                self = .starGift(decoder.decodeObjectForKey("a", decoder: { TelegramMediaWebpageStarGiftAttribute(decoder: $0) }) as! TelegramMediaWebpageStarGiftAttribute)
             default:
                 self = .unsupported
         }
@@ -37,9 +33,6 @@ public enum TelegramMediaWebpageAttribute: PostboxCoding, Equatable {
                 encoder.encodeObject(attribute, forKey: "a")
             case let .stickerPack(attribute):
                 encoder.encodeInt32(TelegramMediaWebpageAttributeTypes.stickerPack.rawValue, forKey: "r")
-                encoder.encodeObject(attribute, forKey: "a")
-            case let .starGift(attribute):
-                encoder.encodeInt32(TelegramMediaWebpageAttributeTypes.starGift.rawValue, forKey: "r")
                 encoder.encodeObject(attribute, forKey: "a")
         }
     }
@@ -136,29 +129,6 @@ public final class TelegramMediaWebpageStickerPackAttribute: PostboxCoding, Equa
     }
 }
 
-public final class TelegramMediaWebpageStarGiftAttribute: PostboxCoding, Equatable {
-    public static func == (lhs: TelegramMediaWebpageStarGiftAttribute, rhs: TelegramMediaWebpageStarGiftAttribute) -> Bool {
-        if lhs.gift != rhs.gift {
-            return false
-        }
-        return true
-    }
-    
-    public let gift: StarGift
-    
-    public init(gift: StarGift) {
-        self.gift = gift
-    }
-    
-    public init(decoder: PostboxDecoder) {
-        self.gift = decoder.decodeObjectForKey("gift", decoder: { StarGift(decoder: $0) }) as! StarGift
-    }
-    
-    public func encode(_ encoder: PostboxEncoder) {
-        encoder.encodeObject(self.gift, forKey: "gift")
-    }
-}
-
 public final class TelegramMediaWebpageLoadedContent: PostboxCoding, Equatable {
     public let url: String
     public let displayUrl: String
@@ -177,7 +147,6 @@ public final class TelegramMediaWebpageLoadedContent: PostboxCoding, Equatable {
     
     public let image: TelegramMediaImage?
     public let file: TelegramMediaFile?
-    public let story: TelegramMediaStory?
     public let attributes: [TelegramMediaWebpageAttribute]
     public let instantPage: InstantPage.Accessor?
     
@@ -198,7 +167,6 @@ public final class TelegramMediaWebpageLoadedContent: PostboxCoding, Equatable {
         imageIsVideoCover: Bool,
         image: TelegramMediaImage?,
         file: TelegramMediaFile?,
-        story: TelegramMediaStory?,
         attributes: [TelegramMediaWebpageAttribute],
         instantPage: InstantPage?
     ) {
@@ -218,7 +186,6 @@ public final class TelegramMediaWebpageLoadedContent: PostboxCoding, Equatable {
         self.imageIsVideoCover = imageIsVideoCover
         self.image = image
         self.file = file
-        self.story = story
         self.attributes = attributes
         self.instantPage = instantPage.flatMap(InstantPage.Accessor.init)
     }
@@ -257,12 +224,6 @@ public final class TelegramMediaWebpageLoadedContent: PostboxCoding, Equatable {
             self.file = file
         } else {
             self.file = nil
-        }
-        
-        if let story = decoder.decodeObjectForKey("stry") as? TelegramMediaStory {
-            self.story = story
-        } else {
-            self.story = nil
         }
         
         var effectiveAttributes: [TelegramMediaWebpageAttribute] = []
@@ -351,12 +312,6 @@ public final class TelegramMediaWebpageLoadedContent: PostboxCoding, Equatable {
         } else {
             encoder.encodeNil(forKey: "fi")
         }
-        if let story = self.story {
-            encoder.encodeObject(story, forKey: "stry")
-        } else {
-            encoder.encodeNil(forKey: "stry")
-        }
-        
         encoder.encodeObjectArray(self.attributes, forKey: "attr")
         
         if let instantPage = self.instantPage {
@@ -417,14 +372,6 @@ public func ==(lhs: TelegramMediaWebpageLoadedContent, rhs: TelegramMediaWebpage
         return false
     }
     
-    if let lhsStory = lhs.story, let rhsStory = rhs.story {
-        if !lhsStory.isEqual(to: rhsStory) {
-            return false
-        }
-    } else if (lhs.story == nil) != (rhs.story == nil) {
-        return false
-    }
-    
     if lhs.attributes.count != rhs.attributes.count {
         return false
     } else {
@@ -461,21 +408,7 @@ public final class TelegramMediaWebpage: Media, Equatable {
         return self.webpageId
     }
     public var peerIds: [PeerId] {
-        var result: [PeerId] = []
-        for storyId in self.storyIds {
-            if !result.contains(storyId.peerId) {
-                result.append(storyId.peerId)
-            }
-        }
-        return result
-    }
-    
-    public var storyIds: [StoryId] {
-        if case let .Loaded(content) = self.content, let story = content.story {
-            return story.storyIds
-        } else {
-            return []
-        }
+        return []
     }
     
     public let webpageId: MediaId

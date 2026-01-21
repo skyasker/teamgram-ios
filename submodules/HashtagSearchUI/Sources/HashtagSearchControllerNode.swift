@@ -44,14 +44,6 @@ final class HashtagSearchControllerNode: ASDisplayNode, ASGestureRecognizerDeleg
     let globalController: ChatController?
     let globalChatContents: HashtagSearchGlobalChatContents?
     
-    private var storySearchContext: SearchStoryListContext?
-    private var storySearchDisposable = MetaDisposable()
-    private var storySearchState: StoryListContext.State?
-    private var storySearchComponentView: ComponentView<Empty>?
-    
-    private var storySearchPaneNode: PeerInfoStoryPaneNode?
-    private var isDisplayingStories = false
-    
     private var panRecognizer: InteractiveTransitionGestureRecognizer?
     
     private var containerLayout: (ContainerViewLayout, CGFloat)?
@@ -65,8 +57,6 @@ final class HashtagSearchControllerNode: ASDisplayNode, ASGestureRecognizerDeleg
         self.navigationBar = navigationBar
         self.isCashtag = query.hasPrefix("$")
         self.presentationData = controller.presentationData
-        self.isDisplayingStories = controller.stories
-        
         var presentationData = context.sharedContext.currentPresentationData.with { $0 }
         var controllerParams: ChatControllerParams?
         if controller.forceDark {
@@ -196,9 +186,7 @@ final class HashtagSearchControllerNode: ASDisplayNode, ASGestureRecognizerDeleg
             navigationBar?.setContentNode(self.searchContentNode, animated: false)
         }
         
-        if !self.isDisplayingStories {
-            self.addSubnode(self.shimmerNode)
-        }
+        self.addSubnode(self.shimmerNode)
         
         self.searchContentNode.setQueryUpdated { [weak self] query in
             self?.searchQueryPromise.set(query)
@@ -254,14 +242,12 @@ final class HashtagSearchControllerNode: ASDisplayNode, ASGestureRecognizerDeleg
             })
         }
         
-        self.updateStorySearch()
     }
     
     deinit {
         self.searchQueryDisposable?.dispose()
         self.isSearchingDisposable?.dispose()
         self.searchResultsCountDisposable?.dispose()
-        self.storySearchDisposable.dispose()
     }
     
     private var panAllowedDirections: InteractiveTransitionGestureRecognizerDirections {
@@ -380,7 +366,6 @@ final class HashtagSearchControllerNode: ASDisplayNode, ASGestureRecognizerDeleg
     }
     
     private func updateSearchQuery(_ query: String) {
-        let queryUpdated = self.query != query
         self.query = query
         
         if !query.isEmpty {
@@ -393,39 +378,7 @@ final class HashtagSearchControllerNode: ASDisplayNode, ASGestureRecognizerDeleg
             self.globalController?.beginMessageSearch(query)
         }
         
-        if queryUpdated {
-            self.updateStorySearch()
-        }
-        
         self.requestUpdate(transition: .immediate)
-    }
-    
-    private func updateStorySearch() {
-        self.storySearchState = nil
-        self.storySearchDisposable.set(nil)
-        self.storySearchContext = nil
-        
-        if !self.query.isEmpty {
-            var peerId: EnginePeer.Id?
-            if self.controller?.mode == .chatOnly {
-                peerId = self.peer?.id
-            }
-            let storySearchContext = SearchStoryListContext(account: self.context.account, source: .hashtag(peerId, self.query))
-            self.storySearchDisposable.set((storySearchContext.state
-            |> deliverOnMainQueue).startStrict(next: { [weak self] state in
-                guard let self else {
-                    return
-                }
-                if state.totalCount > 0 {
-                    self.storySearchState = state
-                } else {
-                    self.storySearchState = nil
-                    self.currentController?.externalSearchResultsCount = nil
-                }
-                self.requestUpdate(transition: .animated(duration: 0.4, curve: .spring))
-            }))
-            self.storySearchContext = storySearchContext
-        }
     }
     
     @objc private func cancelPressed() {
@@ -500,92 +453,8 @@ final class HashtagSearchControllerNode: ASDisplayNode, ASGestureRecognizerDeleg
             self.insertSubnode(self.clippingNode, at: 0)
         }
         
-        var storyParentController: ViewController?
-        if self.controller?.mode == .chatOnly {
-            storyParentController = self.currentController
-        } else {
-            storyParentController = self.globalController
-        }
-        
-        var currentTopInset: CGFloat = 0.0
-        var globalTopInset: CGFloat = 0.0
-        
-        var panelSearchState: StoryResultsPanelComponent.SearchState?
-        if let storySearchState = self.storySearchState {
-            if self.isDisplayingStories {
-                if self.searchResultsCount > 0 {
-                    panelSearchState = .messages(self.searchResultsCount)
-                }
-            } else {
-                panelSearchState = .stories(storySearchState)
-            }
-        }
-        
-        if self.isDisplayingStories {
-            if let storySearchState = self.storySearchState {
-                self.currentController?.externalSearchResultsCount = Int32(storySearchState.totalCount)
-            } else {
-                self.currentController?.externalSearchResultsCount = nil
-            }
-        } else {
-            self.currentController?.externalSearchResultsCount = nil
-        }
-        
-        if let panelSearchState {
-            if let storyParentController {
-                let componentView: ComponentView<Empty>
-                var panelTransition = ComponentTransition(transition)
-                if let current = self.storySearchComponentView {
-                    componentView = current
-                } else {
-                    panelTransition = .immediate
-                    componentView = ComponentView()
-                    self.storySearchComponentView = componentView
-                }
-                let panelSize = componentView.update(
-                    transition: panelTransition,
-                    component: AnyComponent(StoryResultsPanelComponent(
-                        context: self.context,
-                        theme: self.presentationData.theme,
-                        strings: self.presentationData.strings,
-                        query: self.query,
-                        peer: self.controller?.mode == .chatOnly ? self.peer : nil,
-                        state: panelSearchState,
-                        sideInset: layout.safeInsets.left,
-                        action: { [weak self] in
-                            guard let self else {
-                                return
-                            }
-                            if self.controller?.mode == .chatOnly {
-                                self.isDisplayingStories = !self.isDisplayingStories
-                                self.requestUpdate(transition: .animated(duration: 0.4, curve: .spring))
-                            } else {
-                                let searchController = self.context.sharedContext.makeStorySearchController(context: self.context, scope: .query(nil, self.query), listContext: self.storySearchContext)
-                                self.controller?.push(searchController)
-                            }
-                        }
-                    )),
-                    environment: {},
-                    containerSize: layout.size
-                )
-                let panelFrame = CGRect(origin: CGPoint(x: 0.0, y: insets.top - 36.0), size: panelSize)
-                if let view = componentView.view {
-                    if view.superview == nil {
-                        storyParentController.view.addSubview(view)
-                        view.layer.animatePosition(from: CGPoint(x: 0.0, y: -panelSize.height), to: .zero, duration: 0.4, timingFunction: kCAMediaTimingFunctionSpring, additive: true)
-                    }
-                    panelTransition.setFrame(view: view, frame: panelFrame)
-                }
-                if self.controller?.mode == .chatOnly {
-                    currentTopInset += panelSize.height
-                } else {
-                    globalTopInset += panelSize.height
-                }
-            }
-        } else if let storySearchComponentView = self.storySearchComponentView {
-            storySearchComponentView.view?.removeFromSuperview()
-            self.storySearchComponentView = nil
-        }
+        let currentTopInset: CGFloat = 0.0
+        let globalTopInset: CGFloat = 0.0
         
         if let controller = self.currentController {
             var topInset: CGFloat = insets.top - 79.0
@@ -630,75 +499,6 @@ final class HashtagSearchControllerNode: ASDisplayNode, ASGestureRecognizerDeleg
                 
                 controller.beginMessageSearch(self.query)
             }
-        }
-        
-        if self.isDisplayingStories, let peer = self.peer, let storySearchContext = self.storySearchContext {
-            let storySearchPaneNode: PeerInfoStoryPaneNode
-            var paneTransition = transition
-            if let current = self.storySearchPaneNode {
-                storySearchPaneNode = current
-            } else {
-                storySearchPaneNode = PeerInfoStoryPaneNode(
-                    context: self.context,
-                    scope: .search(peerId: peer.id, query: self.query),
-                    captureProtected: false,
-                    isProfileEmbedded: false,
-                    canManageStories: false,
-                    navigationController: { [weak self] in
-                        guard let self else {
-                            return nil
-                        }
-                        return self.controller?.navigationController as? NavigationController
-                    },
-                    listContext: storySearchContext
-                )
-                self.storySearchPaneNode = storySearchPaneNode
-                if let storySearchView = self.storySearchComponentView?.view {
-                    storySearchView.superview?.insertSubview(storySearchPaneNode.view, belowSubview: storySearchView)
-                } else {
-                    storyParentController?.view.addSubview(storySearchPaneNode.view)
-                }
-                paneTransition = .immediate
-                
-                if transition.isAnimated {
-                    storySearchPaneNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
-                    storySearchPaneNode.layer.animateSublayerScale(from: 0.95, to: 1.0, duration: 0.4, timingFunction: kCAMediaTimingFunctionSpring)
-                    self.animateContentOut()
-                }
-            }
-            
-            var bottomInset: CGFloat = 0.0
-            if case .regular = layout.metrics.widthClass {
-                bottomInset += 49.0
-            } else {
-                bottomInset += 45.0
-            }
-            bottomInset += layout.intrinsicInsets.bottom
-            
-            storySearchPaneNode.update(
-                size: layout.size,
-                topInset: navigationBarHeight,
-                sideInset: layout.safeInsets.left,
-                bottomInset: 0.0,
-                deviceMetrics: layout.deviceMetrics,
-                visibleHeight: layout.size.height - currentTopInset,
-                isScrollingLockedAtTop: false,
-                expandProgress: 1.0,
-                navigationHeight: 0.0,
-                presentationData: self.presentationData,
-                synchronous: false,
-                transition: paneTransition
-            )
-            storySearchPaneNode.view.backgroundColor = self.presentationData.theme.list.plainBackgroundColor
-            paneTransition.updateFrame(node: storySearchPaneNode, frame: CGRect(origin: CGPoint(x: 0.0, y: currentTopInset), size: CGSize(width: layout.size.width, height: layout.size.height - bottomInset - currentTopInset)))
-        } else if let storySearchPaneNode = self.storySearchPaneNode {
-            self.storySearchPaneNode = nil
-            
-            storySearchPaneNode.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { _ in
-                storySearchPaneNode.view.removeFromSuperview()
-            })
-            storySearchPaneNode.layer.animateSublayerScale(from: 1.0, to: 0.95, duration: 0.4, timingFunction: kCAMediaTimingFunctionSpring)
-            self.animateContentIn()
         }
         
         transition.updateFrame(node: self.clippingNode, frame: CGRect(origin: .zero, size: layout.size))

@@ -131,9 +131,6 @@ func makeBridgeMedia(message: Message, strings: PresentationStrings, chatPeer: P
                     case .Hashtag:
                         bridgeEntity = TGBridgeMessageEntityHashtag()
                         bridgeEntity?.range = NSRange(entity.range)
-                    case .BotCommand:
-                        bridgeEntity = TGBridgeMessageEntityBotCommand()
-                        bridgeEntity?.range = NSRange(entity.range)
                     case .Bold:
                         bridgeEntity = TGBridgeMessageEntityBold()
                         bridgeEntity?.range = NSRange(entity.range)
@@ -332,9 +329,6 @@ func makeBridgeChat(_ entry: ChatListEntry, strings: PresentationStrings) -> (TG
         let renderedPeer = entryData.renderedPeer
         let hasFailed = entryData.hasFailed
         
-        guard index.messageIndex.id.peerId.namespace != Namespaces.Peer.SecretChat else {
-            return nil
-        }
         let message = messages.last
         let (bridgeChat, participants) = makeBridgeChat(renderedPeer.peer)
         bridgeChat.date = TimeInterval(index.messageIndex.timestamp)
@@ -454,10 +448,6 @@ func makeBridgeUser(_ peer: Peer?, presence: PeerPresence? = nil, cachedData: Ca
         }
         if let representation = largestImageRepresentation(user.photo) {
             bridgeUser.photoBig = legacyImageLocationUri(resource: representation.resource)
-        }
-        if user.botInfo != nil {
-            bridgeUser.kind = .bot
-            bridgeUser.botKind = .generic
         }
         bridgeUser.verified = user.flags.contains(.isVerified)
         return bridgeUser

@@ -15,7 +15,6 @@ import TelegramStringFormatting
 import BundleIconComponent
 import LottieComponent
 import CheckNode
-import ChatMessagePaymentAlertController
 
 enum ShareState {
     case preparing(Bool)
@@ -1280,24 +1279,16 @@ final class ShareControllerNode: ViewControllerTracingNode, ASScrollViewDelegate
                 }
             )
             |> take(1)
-            |> map { views -> ([EnginePeer.Id: EnginePeer?], [EnginePeer.Id: Int64]) in
+            |> map { views -> [EnginePeer.Id: EnginePeer?] in
                 var result: [EnginePeer.Id: EnginePeer?] = [:]
-                var requiresStars: [EnginePeer.Id: Int64] = [:]
                 for peerId in peerIds {
                     if let view = views.views[PostboxViewKey.basicPeer(peerId)] as? BasicPeerView, let peer = view.peer {
                         result[peerId] = EnginePeer(peer)
-                        if peer is TelegramUser, let cachedPeerDataView = views.views[PostboxViewKey.cachedPeerData(peerId: peerId)] as? CachedPeerDataView {
-                            if let cachedData = cachedPeerDataView.cachedPeerData as? CachedUserData {
-                                requiresStars[peerId] = cachedData.sendPaidMessageStars?.value
-                            }
-                        } else if let channel = peer as? TelegramChannel {
-                            requiresStars[peerId] = channel.sendPaidMessageStars?.value
-                        }
                     }
                 }
-                return (result, requiresStars)
+                return result
             }
-            |> deliverOnMainQueue).start(next: { [weak self] peers, requiresStars in
+            |> deliverOnMainQueue).start(next: { [weak self] peers in
                 guard let self else {
                     return
                 }
@@ -1313,47 +1304,10 @@ final class ShareControllerNode: ViewControllerTracingNode, ASScrollViewDelegate
                     return
                 }
 
-                self.presentPaidMessageAlertIfNeeded(peers: mappedPeers, requiresStars: requiresStars, completion: { [weak self] in
-                    self?.commitSend(peerId: peerId, showNames: showNames, silently: silently)
-                })
-                
+                self.commitSend(peerId: peerId, showNames: showNames, silently: silently)
             })
         } else {
             self.commitSend(peerId: peerId, showNames: showNames, silently: silently)
-        }
-    }
-    
-    private func presentPaidMessageAlertIfNeeded(peers: [EnginePeer], requiresStars: [EnginePeer.Id: Int64], completion: @escaping () -> Void) {
-        var count: Int32 = Int32(self.messageCount)
-        if !self.inputFieldNode.text.isEmpty {
-            count += 1
-        }
-        var chargingPeers: [EnginePeer] = []
-        var totalAmount: StarsAmount = .zero
-        for peer in peers {
-            if let stars = requiresStars[peer.id] {
-                chargingPeers.append(peer)
-                totalAmount = totalAmount + StarsAmount(value: stars, nanos: 0)
-            }
-        }
-        if totalAmount.value > 0 {
-            let controller = chatMessagePaymentAlertController(
-                context: nil,
-                presentationData: self.presentationData,
-                updatedPresentationData: nil,
-                peers: chargingPeers,
-                count: count,
-                amount: totalAmount,
-                totalAmount: totalAmount,
-                hasCheck: false,
-                navigationController: nil,
-                completion: { _ in
-                    completion()
-                }
-            )
-            self.present?(controller)
-        } else {
-            completion()
         }
     }
     
@@ -1593,13 +1547,6 @@ final class ShareControllerNode: ViewControllerTracingNode, ASScrollViewDelegate
                 }
                 peers[peer.id] = EnginePeer(peer)
 
-                if let secretChat = peer as? TelegramSecretChat {
-                    guard let mainPeer = view.peers[secretChat.regularPeerId] else {
-                        return nil
-                    }
-                    peers[mainPeer.id] = EnginePeer(mainPeer)
-                }
-
                 return EngineRenderedPeer(peerId: peerId, peers: peers, associatedMedia: view.media)
             }
             |> deliverOnMainQueue).start(next: { [weak self] peer in
@@ -1644,7 +1591,7 @@ final class ShareControllerNode: ViewControllerTracingNode, ASScrollViewDelegate
             let _ = (signal
             |> deliverOnMainQueue).startStandalone(next: { peers, peerRequiresPremiumForMessaging in
                 if let strongSelf = self {
-                    let recentPeers: [(peer: EngineRenderedPeer, requiresPremiumForMessaging: Bool)] = peers.filter({ $0.peer.peerId.namespace != Namespaces.Peer.SecretChat }).map({
+                    let recentPeers: [(peer: EngineRenderedPeer, requiresPremiumForMessaging: Bool)] = peers.map({
                         (EngineRenderedPeer($0.peer), peerRequiresPremiumForMessaging[$0.peer.peerId] ?? false)
                     })
                     
@@ -1990,7 +1937,6 @@ private func threadList(accountPeerId: EnginePeer.Id, postbox: Postbox, peerId: 
                 hasFailed: false,
                 isContact: false,
                 autoremoveTimeout: nil,
-                storyStats: nil,
                 displayAsTopicList: false,
                 isPremiumRequiredToMessage: false,
                 mediaDraftContentType: nil

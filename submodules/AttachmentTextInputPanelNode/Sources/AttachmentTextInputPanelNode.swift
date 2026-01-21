@@ -390,11 +390,7 @@ public class AttachmentTextInputPanelNode: ASDisplayNode, TGCaptionPanelView, AS
         self.animationCache = context.animationCache
         self.animationRenderer = context.animationRenderer
         
-        var hasSpoilers = true
-        if presentationInterfaceState.chatLocation.peerId?.namespace == Namespaces.Peer.SecretChat {
-            hasSpoilers = false
-        }
-        self.inputMenu = TextInputMenu(hasSpoilers: hasSpoilers)
+        self.inputMenu = TextInputMenu(hasSpoilers: true)
         
         self.textInputContainerBackgroundNode = ASImageNode()
         self.textInputContainerBackgroundNode.isUserInteractionEnabled = false
@@ -961,21 +957,13 @@ public class AttachmentTextInputPanelNode: ASDisplayNode, TGCaptionPanelView, AS
             textFieldInsets.right += additionalSideInsets.right / 3.0
         }
         
-        var isPaidMessage = false
         var textBackgroundInset: CGFloat = 0.0
         let actionButtonsSize: CGSize
         if let presentationInterfaceState = self.presentationInterfaceState {
             let isMinimized: Bool
             let text: String
-            if let sendPaidMessageStars = presentationInterfaceState.sendPaidMessageStars {
-                isMinimized = false
-                let count = max(1, presentationInterfaceState.interfaceState.forwardMessageIds?.count ?? 1)
-                text = "⭐️\(sendPaidMessageStars.value * Int64(count))"
-                isPaidMessage = true
-            } else {
-                isMinimized = !self.isAttachment || inputHasText
-                text = presentationInterfaceState.strings.MediaPicker_Send
-            }
+            isMinimized = !self.isAttachment || inputHasText
+            text = presentationInterfaceState.strings.MediaPicker_Send
             actionButtonsSize = self.actionButtons.updateLayout(size: CGSize(width: 44.0, height: minimalHeight), transition: transition, minimized: isMinimized, text: text, interfaceState: presentationInterfaceState)
             textBackgroundInset = actionButtonsSize.width - 44.0
         } else {
@@ -1032,7 +1020,7 @@ public class AttachmentTextInputPanelNode: ASDisplayNode, TGCaptionPanelView, AS
         }
         transition.updateFrame(node: self.textPlaceholderNode, frame: placeholderFrame)
         
-        return isPaidMessage ? textBackgroundInset : 0.0
+        return 0.0
     }
         
     private var skipUpdate = false
@@ -1612,28 +1600,21 @@ public class AttachmentTextInputPanelNode: ASDisplayNode, TGCaptionPanelView, AS
                 }
             ]
             
-            var hasSpoilers = true
-            if self.presentationInterfaceState?.chatLocation.peerId?.namespace == Namespaces.Peer.SecretChat {
-                hasSpoilers = false
-            }
-            
-            if hasSpoilers {
-                children.insert(UIAction(title: self.strings?.TextFormat_Quote ?? "Quote", image: nil) { [weak self] (action) in
-                    if let strongSelf = self {
-                        strongSelf.formatAttributesQuote(strongSelf)
-                    }
-                }, at: 0)
-                children.append(UIAction(title: self.strings?.TextFormat_Spoiler ?? "Spoiler", image: nil) { [weak self] (action) in
-                    if let strongSelf = self {
-                        strongSelf.formatAttributesSpoiler(strongSelf)
-                    }
-                })
-                children.append(UIAction(title: self.strings?.TextFormat_Code ?? "Code", image: nil) { [weak self] (action) in
-                    if let strongSelf = self {
-                        strongSelf.formatAttributesCodeBlock(strongSelf)
-                    }
-                })
-            }
+            children.insert(UIAction(title: self.strings?.TextFormat_Quote ?? "Quote", image: nil) { [weak self] (action) in
+                if let strongSelf = self {
+                    strongSelf.formatAttributesQuote(strongSelf)
+                }
+            }, at: 0)
+            children.append(UIAction(title: self.strings?.TextFormat_Spoiler ?? "Spoiler", image: nil) { [weak self] (action) in
+                if let strongSelf = self {
+                    strongSelf.formatAttributesSpoiler(strongSelf)
+                }
+            })
+            children.append(UIAction(title: self.strings?.TextFormat_Code ?? "Code", image: nil) { [weak self] (action) in
+                if let strongSelf = self {
+                    strongSelf.formatAttributesCodeBlock(strongSelf)
+                }
+            })
             
             let formatMenu = UIMenu(title: self.strings?.TextFormat_Format ?? "Format", image: nil, children: children)
             actions.insert(formatMenu, at: 3)

@@ -1293,24 +1293,24 @@ final class AutomaticBusinessMessageSetupScreenComponent: Component {
             for category in self.additionalPeerList.categories.sorted(by: { $0.rawValue < $1.rawValue }) {
                 let title: String
                 let icon: String
-                let color: AvatarBackgroundColor
+                let color: UIColor
                 switch category {
                 case .newChats:
                     title = environment.strings.BusinessMessageSetup_Recipients_CategoryNewChats
                     icon = "Chat List/Filters/NewChats"
-                    color = .purple
+                    color = .systemPurple
                 case .existingChats:
                     title = environment.strings.BusinessMessageSetup_Recipients_CategoryExistingChats
                     icon = "Chat List/Filters/Chats"
-                    color = .purple
+                    color = .systemPurple
                 case .contacts:
                     title = environment.strings.BusinessMessageSetup_Recipients_CategoryContacts
                     icon = "Chat List/Filters/Contact"
-                    color = .blue
+                    color = .systemBlue
                 case .nonContacts:
                     title = environment.strings.BusinessMessageSetup_Recipients_CategoryNonContacts
                     icon = "Chat List/Filters/User"
-                    color = .yellow
+                    color = .systemYellow
                 }
                 excludedSectionItems.append(AnyComponentWithIdentity(id: category, component: AnyComponent(PeerListItemComponent(
                     context: component.context,

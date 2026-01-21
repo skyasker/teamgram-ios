@@ -79,20 +79,6 @@ public func formatTonAmountText(_ value: Int64, dateTimeFormat: PresentationDate
     return balanceText
 }
 
-public func formatStarsAmountText(_ amount: StarsAmount, dateTimeFormat: PresentationDateTimeFormat, showPlus: Bool = false) -> String {
-    var balanceText = presentationStringsFormattedNumber(Int32(amount.value), dateTimeFormat.groupingSeparator)
-    let fraction = Double(amount.nanos) / 10e6
-    if fraction > 0.0 {
-        balanceText.append(dateTimeFormat.decimalSeparator)
-        balanceText.append("\(Int32(fraction))")
-    }
-    if amount.value < 0 {
-    } else if showPlus {
-        balanceText.insert("+", at: balanceText.startIndex)
-    }
-    return balanceText
-}
-
 private let invalidAddressCharacters = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_=").inverted
 public func isValidTonAddress(_ address: String, exactLength: Bool = false) -> Bool {
     if address.count > walletAddressLength || address.rangeOfCharacter(from: invalidAddressCharacters) != nil {
@@ -116,4 +102,3 @@ public func tonAmountAttributedString(_ string: String, integralFont: UIFont, fr
     }
     return result
 }
-

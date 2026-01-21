@@ -8,36 +8,7 @@ import MtProtoKit
 func _internal_reportPeer(account: Account, peerId: PeerId) -> Signal<Void, NoError> {
     return account.postbox.transaction { transaction -> Signal<Void, NoError> in
         if let peer = transaction.getPeer(peerId) {
-            if let peer = peer as? TelegramSecretChat {
-                return account.network.request(Api.functions.messages.reportEncryptedSpam(peer: Api.InputEncryptedChat.inputEncryptedChat(chatId: Int32(peer.id.id._internalGetInt64Value()), accessHash: peer.accessHash)))
-                |> map(Optional.init)
-                |> `catch` { _ -> Signal<Api.Bool?, NoError> in
-                    return .single(nil)
-                }
-                |> mapToSignal { result -> Signal<Void, NoError> in
-                    return account.postbox.transaction { transaction -> Void in
-                        if result != nil {
-                            transaction.updatePeerCachedData(peerIds: Set([peerId]), update: { _, current in
-                                if let current = current as? CachedUserData {
-                                    var peerStatusSettings = current.peerStatusSettings ?? PeerStatusSettings()
-                                    peerStatusSettings.flags = []
-                                    return current.withUpdatedPeerStatusSettings(peerStatusSettings)
-                                } else if let current = current as? CachedGroupData {
-                                    var peerStatusSettings = current.peerStatusSettings ?? PeerStatusSettings()
-                                    peerStatusSettings.flags = []
-                                    return current.withUpdatedPeerStatusSettings(peerStatusSettings)
-                                } else if let current = current as? CachedChannelData {
-                                    var peerStatusSettings = current.peerStatusSettings ?? PeerStatusSettings()
-                                    peerStatusSettings.flags = []
-                                    return current.withUpdatedPeerStatusSettings(peerStatusSettings)
-                                } else {
-                                    return current
-                                }
-                            })
-                        }
-                    }
-                }
-            } else if let inputPeer = apiInputPeer(peer) {
+            if let inputPeer = apiInputPeer(peer) {
                 return account.network.request(Api.functions.messages.reportSpam(peer: inputPeer))
                 |> map(Optional.init)
                 |> `catch` { _ -> Signal<Api.Bool?, NoError> in
@@ -222,10 +193,6 @@ func _internal_dismissPeerStatusOptions(account: Account, peerId: PeerId) -> Sig
                 peerStatusSettings.flags = []
                 return current.withUpdatedPeerStatusSettings(peerStatusSettings)
             } else if let current = current as? CachedChannelData {
-                var peerStatusSettings = current.peerStatusSettings ?? PeerStatusSettings()
-                peerStatusSettings.flags = []
-                return current.withUpdatedPeerStatusSettings(peerStatusSettings)
-            } else if let current = current as? CachedSecretChatData {
                 var peerStatusSettings = current.peerStatusSettings ?? PeerStatusSettings()
                 peerStatusSettings.flags = []
                 return current.withUpdatedPeerStatusSettings(peerStatusSettings)

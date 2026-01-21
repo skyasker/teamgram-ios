@@ -74,10 +74,7 @@ public final class PeerInfoCoverComponent: Component {
                 } else {
                     return nil
                 }
-            case let .status(status):
-                if case let .starGift(_, _, _, _, _, innerColor, outerColor, _, _) = status.content {
-                    return (UIColor(rgb: UInt32(bitPattern: innerColor)), UIColor(rgb: UInt32(bitPattern: outerColor)))
-                }
+            case .status:
                 return nil
             case let .custom(color, secondColor, _, _):
                 if let color {
@@ -96,10 +93,7 @@ public final class PeerInfoCoverComponent: Component {
             switch self {
             case let .peer(peer):
                 return peer.profileBackgroundEmojiId
-            case let .status(status):
-                if case let .starGift(_, _, _, _, patternFileId, _, _, _, _) = status.content {
-                    return patternFileId
-                }
+            case .status:
                 return nil
             case let .custom(_, _, _, fileId):
                 return fileId
@@ -450,13 +444,6 @@ public final class PeerInfoCoverComponent: Component {
             transition.setFrame(layer: self.avatarBackgroundPatternContentsLayer, frame: avatarPatternFrame)
             
             if case let .custom(_, _, patternColor, _) = component.subject, let patternColor {
-                self.avatarBackgroundPatternContentsLayer.compositingFilter = nil
-                self.avatarBackgroundPatternContentsLayer.colors = [
-                    patternColor.withAlphaComponent(0.6).cgColor,
-                    patternColor.withAlphaComponent(0.0).cgColor
-                ]
-            } else if case let .status(status) = component.subject, case let .starGift(_, _, _, _, _, _, _, patternColorValue, _) = status.content {
-                let patternColor = UIColor(rgb: UInt32(bitPattern: patternColorValue))
                 self.avatarBackgroundPatternContentsLayer.compositingFilter = nil
                 self.avatarBackgroundPatternContentsLayer.colors = [
                     patternColor.withAlphaComponent(0.6).cgColor,

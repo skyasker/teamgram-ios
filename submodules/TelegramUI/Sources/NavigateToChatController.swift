@@ -14,7 +14,6 @@ import ChatPresentationInterfaceState
 import AttachmentUI
 import ForumCreateTopicScreen
 import LegacyInstantVideoController
-import StoryContainerScreen
 import MediaEditorScreen
 import ChatControllerInteraction
 import SavedMessagesScreen
@@ -157,15 +156,6 @@ public func navigateToChatControllerImpl(_ params: NavigateToChatControllerParam
                     if params.changeColors {
                         controller.presentThemeSelection()
                     }
-                    if let botStart = params.botStart {
-                        controller.startBot(botStart.payload)
-                    }
-                    if let attachBotStart = params.attachBotStart {
-                        controller.presentAttachmentBot(botId: attachBotStart.botId, payload: attachBotStart.payload, justInstalled: attachBotStart.justInstalled)
-                    }
-                    if let botAppStart = params.botAppStart, case let .peer(peer) = params.chatLocation {
-                        controller.presentBotApp(botApp: botAppStart.botApp, botPeer: peer, payload: botAppStart.payload, mode: botAppStart.mode)
-                    }
                     params.setupController(controller)
                     found = true
                     break
@@ -177,27 +167,8 @@ public func navigateToChatControllerImpl(_ params: NavigateToChatControllerParam
             let controller: ChatControllerImpl
             if let chatController = params.chatController as? ChatControllerImpl {
                 controller = chatController
-                if let botStart = params.botStart {
-                    controller.updateChatPresentationInterfaceState(interactive: false, { state -> ChatPresentationInterfaceState in
-                        return state.updatedBotStartPayload(botStart.payload)
-                    })
-                }
-                if let attachBotStart = params.attachBotStart {
-                    controller.presentAttachmentBot(botId: attachBotStart.botId, payload: attachBotStart.payload, justInstalled: attachBotStart.justInstalled)
-                }
-                if let botAppStart = params.botAppStart, case let .peer(peer) = params.chatLocation {
-                    Queue.mainQueue().after(0.1) {
-                        controller.presentBotApp(botApp: botAppStart.botApp, botPeer: peer, payload: botAppStart.payload, mode: botAppStart.mode)
-                    }
-                }
             } else {
-                controller = ChatControllerImpl(context: params.context, chatLocation: params.chatLocation.asChatLocation, chatLocationContextHolder: params.chatLocationContextHolder, subject: params.subject, botStart: params.botStart, attachBotStart: params.attachBotStart, botAppStart: params.botAppStart, peekData: params.peekData, peerNearbyData: params.peerNearbyData, chatListFilter: params.chatListFilter, chatNavigationStack: params.chatNavigationStack, customChatNavigationStack: params.customChatNavigationStack)
-                
-                if let botAppStart = params.botAppStart, case let .peer(peer) = params.chatLocation {
-                    Queue.mainQueue().after(0.1) {
-                        controller.presentBotApp(botApp: botAppStart.botApp, botPeer: peer, payload: botAppStart.payload, mode: botAppStart.mode)
-                    }
-                }
+                controller = ChatControllerImpl(context: params.context, chatLocation: params.chatLocation.asChatLocation, chatLocationContextHolder: params.chatLocationContextHolder, subject: params.subject, botStart: nil, peekData: params.peekData, peerNearbyData: params.peerNearbyData, chatListFilter: params.chatListFilter, chatNavigationStack: params.chatNavigationStack, customChatNavigationStack: params.customChatNavigationStack)
             }
             
             if controller.chatLocation.peerId == params.chatLocation.asChatLocation.peerId && controller.chatLocation.threadId == params.chatLocation.asChatLocation.threadId && (controller.subject != .scheduledMessages || controller.subject == params.subject) {
@@ -212,17 +183,13 @@ public func navigateToChatControllerImpl(_ params: NavigateToChatControllerParam
             if let search = params.activateMessageSearch {
                 controller.activateSearch(domain: search.0, query: search.1)
             }
-            let resolvedKeepStack: Bool
-            switch params.keepStack {
-            case .default:
-                if params.navigationController.viewControllers.contains(where: { $0 is StoryContainerScreen }) {
-                    resolvedKeepStack = true
-                } else {
-                    resolvedKeepStack = params.context.sharedContext.immediateExperimentalUISettings.keepChatNavigationStack
-                }
-            case .always:
-                resolvedKeepStack = true
-            case .never:
+        let resolvedKeepStack: Bool
+        switch params.keepStack {
+        case .default:
+            resolvedKeepStack = params.context.sharedContext.immediateExperimentalUISettings.keepChatNavigationStack
+        case .always:
+            resolvedKeepStack = true
+        case .never:
                 resolvedKeepStack = false
             }
             if resolvedKeepStack {

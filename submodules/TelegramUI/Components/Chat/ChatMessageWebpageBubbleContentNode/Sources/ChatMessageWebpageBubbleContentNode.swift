@@ -54,7 +54,7 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
                         item.controllerInteraction.openTheme(item.message)
                         return
                     } else {
-                        if content.embedUrl == nil && (content.title != nil || content.text != nil) && content.story == nil {
+                        if content.embedUrl == nil && (content.title != nil || content.text != nil) {
                             var shouldOpenUrl = true
                             if let file = content.file {
                                 if file.isVideo {
@@ -130,9 +130,7 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
                         }
                     }
                     if let webpage = webPageContent {
-                        if webpage.story != nil {
-                            let _ = item.controllerInteraction.openMessage(item.message, OpenMessageParams(mode: .default))
-                        } else if webpage.instantPage != nil {
+                        if webpage.instantPage != nil {
                             strongSelf.contentNode.openMedia?(.default)
                         } else {
                             var isConcealed = true
@@ -272,12 +270,12 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
                 switch type {
                     case .instagram, .twitter:
                         if automaticPlayback {
-                            mainMedia = webpage.story ?? webpage.file ?? webpage.image
+                            mainMedia = webpage.file ?? webpage.image
                         } else {
-                            mainMedia = webpage.story ?? webpage.image ?? webpage.file
+                            mainMedia = webpage.image ?? webpage.file
                         }
                     default:
-                        mainMedia = webpage.story ?? webpage.file ?? webpage.image
+                        mainMedia = webpage.file ?? webpage.image
                 }
                 
                 let themeMimeType = "application/x-tgtheme-ios"
@@ -335,14 +333,6 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
                         let media = WallpaperPreviewMedia(content: .themeSettings(settings))
                         mediaAndFlags = ([media], ChatMessageAttachedContentNodeMediaFlags())
                     }
-                case "telegram_nft":
-                    for attribute in webpage.attributes {
-                        if case let .starGift(gift) = attribute, case let .unique(uniqueGift) = gift.gift {
-                            let media = UniqueGiftPreviewMedia(content: uniqueGift)
-                            mediaAndFlags = ([media], [])
-                            break
-                        }
-                    }
                 default:
                     if var file = mainMedia as? TelegramMediaFile, webpage.type != "telegram_theme" {
                         if webpage.imageIsVideoCover, let image = webpage.image {
@@ -386,12 +376,6 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
                         } else if let _ = largestImageRepresentation(image.representations)?.dimensions {
                             let flags = ChatMessageAttachedContentNodeMediaFlags()
                             mediaAndFlags = ([image], flags)
-                        }
-                    } else if let story = mainMedia as? TelegramMediaStory {
-                        mediaAndFlags = ([story], [.preferMediaBeforeText, .titleBeforeMedia])
-                        if let storyItem = item.message.associatedStories[story.storyId]?.get(Stories.StoredItem.self), case let .item(itemValue) = storyItem {
-                            text = itemValue.text
-                            entities = itemValue.entities
                         }
                     }
                 }
@@ -452,11 +436,7 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
                         case "telegram_chatlist":
                             actionTitle = item.presentationData.strings.Conversation_OpenChatFolder
                         case "telegram_story":
-                            if let story = webpage.story, let peer = item.message.peers[story.storyId.peerId] {
-                                title = EnginePeer(peer).displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder)
-                                subtitle = nil
-                            }
-                            actionTitle = item.presentationData.strings.Chat_OpenStory
+                            actionTitle = nil
                         case "telegram_channel_boost":
                             actionTitle = item.presentationData.strings.Conversation_BoostChannel
                         case "telegram_group_boost":
@@ -518,7 +498,7 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
                 }
                 for media in item.message.media {
                     switch media {
-                    case _ as TelegramMediaImage, _ as TelegramMediaFile, _ as TelegramMediaStory:
+                    case _ as TelegramMediaImage, _ as TelegramMediaFile:
                         mediaAndFlags = ([media], [.preferMediaInline])
                     default:
                         break

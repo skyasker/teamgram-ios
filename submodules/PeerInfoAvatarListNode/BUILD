@@ -28,7 +28,6 @@ swift_library(
         "//submodules/AvatarVideoNode:AvatarVideoNode",
         "//submodules/ComponentFlow",
         "//submodules/Components/ComponentDisplayAdapters",
-        "//submodules/TelegramUI/Components/Stories/StorySetIndicatorComponent",
     ],
     visibility = [
         "//visibility:public",

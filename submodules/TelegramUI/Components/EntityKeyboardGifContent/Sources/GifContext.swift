@@ -51,104 +51,14 @@ public class PaneGifSearchForQueryResult {
 }
 
 public func paneGifSearchForQuery(context: AccountContext, query: String, offset: String?, incompleteResults: Bool = false, staleCachedResults: Bool = false, delayRequest: Bool = true, updateActivity: ((Bool) -> Void)?) -> Signal<PaneGifSearchForQueryResult?, NoError> {
-    let contextBot = context.engine.data.get(TelegramEngine.EngineData.Item.Configuration.SearchBots())
-    |> mapToSignal { searchBots -> Signal<EnginePeer?, NoError> in
-        let botName = searchBots.gifBotUsername ?? "gif"
-        return context.engine.peers.resolvePeerByName(name: botName, referrer: nil)
-        |> mapToSignal { result in
-            guard case let .result(result) = result else {
-                return .complete()
-            }
-            return .single(result)
-        }
-    }
-    |> mapToSignal { peer -> Signal<(ChatPresentationInputQueryResult?, Bool, Bool), NoError> in
-        if case let .user(user) = peer, let botInfo = user.botInfo, let _ = botInfo.inlinePlaceholder {
-            let results = requestContextResults(engine: context.engine, botId: user.id, query: query, peerId: context.account.peerId, offset: offset ?? "", incompleteResults: incompleteResults, staleCachedResults: staleCachedResults, limit: 1)
-            |> map { results -> (ChatPresentationInputQueryResult?, Bool, Bool) in
-                return (.contextRequestResult(.user(user), results?.results), results != nil, results?.isStale ?? false)
-            }
-            
-            let maybeDelayedContextResults: Signal<(ChatPresentationInputQueryResult?, Bool, Bool), NoError>
-            if delayRequest {
-                maybeDelayedContextResults = results |> delay(0.4, queue: Queue.concurrentDefaultQueue())
-            } else {
-                maybeDelayedContextResults = results
-            }
-            
-            return maybeDelayedContextResults
-        } else {
-            return .single((nil, true, false))
-        }
-    }
-    return contextBot
-    |> mapToSignal { result -> Signal<PaneGifSearchForQueryResult?, NoError> in
-        if let r = result.0, case let .contextRequestResult(_, maybeCollection) = r, let collection = maybeCollection {
-            let results = collection.results
-            var references: [MultiplexedVideoNodeFile] = []
-            for result in results {
-                switch result {
-                case let .externalReference(externalReference):
-                    var imageResource: TelegramMediaResource?
-                    var thumbnailResource: TelegramMediaResource?
-                    var thumbnailIsVideo: Bool = false
-                    var uniqueId: Int64?
-                    if let content = externalReference.content {
-                        imageResource = content.resource
-                        if let resource = content.resource as? WebFileReferenceMediaResource {
-                            uniqueId = Int64(HashFunctions.murMurHash32(resource.url))
-                        }
-                    }
-                    if let thumbnail = externalReference.thumbnail {
-                        thumbnailResource = thumbnail.resource
-                        if thumbnail.mimeType.hasPrefix("video/") {
-                            thumbnailIsVideo = true
-                        }
-                    }
-                    
-                    if externalReference.type == "gif", let resource = imageResource, let content = externalReference.content, let dimensions = content.dimensions {
-                        var previews: [TelegramMediaImageRepresentation] = []
-                        var videoThumbnails: [TelegramMediaFile.VideoThumbnail] = []
-                        if let thumbnailResource = thumbnailResource {
-                            if thumbnailIsVideo {
-                                videoThumbnails.append(TelegramMediaFile.VideoThumbnail(
-                                    dimensions: dimensions,
-                                    resource: thumbnailResource
-                                ))
-                            } else {
-                                previews.append(TelegramMediaImageRepresentation(
-                                    dimensions: dimensions,
-                                    resource: thumbnailResource,
-                                    progressiveSizes: [],
-                                    immediateThumbnailData: nil,
-                                    hasVideo: false,
-                                    isPersonal: false
-                                ))
-                            }
-                        }
-                        let file = TelegramMediaFile(fileId: MediaId(namespace: Namespaces.Media.LocalFile, id: uniqueId ?? 0), partialReference: nil, resource: resource, previewRepresentations: previews, videoThumbnails: videoThumbnails, immediateThumbnailData: nil, mimeType: "video/mp4", size: nil, attributes: [.Animated, .Video(duration: 0, size: dimensions, flags: [], preloadSize: nil, coverTime: nil, videoCodec: nil)], alternativeRepresentations: [])
-                        references.append(MultiplexedVideoNodeFile(file: FileMediaReference.standalone(media: file), contextResult: (collection, result)))
-                    }
-                case let .internalReference(internalReference):
-                    if let file = internalReference.file {
-                        references.append(MultiplexedVideoNodeFile(file: FileMediaReference.standalone(media: file), contextResult: (collection, result)))
-                    }
-                }
-            }
-            return .single(PaneGifSearchForQueryResult(files: references, nextOffset: collection.nextOffset, isComplete: result.1, isStale: result.2))
-        } else if incompleteResults {
-            return .single(nil)
-        } else {
-            return .complete()
-        }
-    }
-    |> deliverOnMainQueue
-    |> beforeStarted {
-        updateActivity?(true)
-    }
-    |> afterCompleted {
-        updateActivity?(false)
-    }
+    let _ = context
+    let _ = query
+    let _ = offset
+    let _ = incompleteResults
+    let _ = staleCachedResults
+    let _ = delayRequest
+    let _ = updateActivity
+    return .single(PaneGifSearchForQueryResult(files: [], nextOffset: nil, isComplete: true, isStale: false))
 }
 
 

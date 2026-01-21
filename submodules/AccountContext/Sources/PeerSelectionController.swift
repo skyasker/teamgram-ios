@@ -20,7 +20,6 @@ public struct ChatListNodePeersFilter: OptionSet {
     public static let onlyChannels = ChatListNodePeersFilter(rawValue: 1 << 3)
     public static let onlyManageable = ChatListNodePeersFilter(rawValue: 1 << 4)
     
-    public static let excludeSecretChats = ChatListNodePeersFilter(rawValue: 1 << 5)
     public static let excludeRecent = ChatListNodePeersFilter(rawValue: 1 << 6)
     public static let excludeSavedMessages = ChatListNodePeersFilter(rawValue: 1 << 7)
     
@@ -162,12 +161,10 @@ public protocol PeerSelectionController: ViewController {
 public enum SelectivePrivacySettingsKind {
     case presence
     case groupInvitations
-    case voiceCalls
     case profilePhoto
     case forwards
     case phoneNumber
     case voiceMessages
     case bio
     case birthday
-    case giftsAutoSave
 }

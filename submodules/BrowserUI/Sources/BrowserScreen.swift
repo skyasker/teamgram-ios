@@ -957,7 +957,6 @@ public class BrowserScreen: ViewController, MinimizableController {
                     mediaReference: nil,
                     threadId: nil,
                     replyToMessageId: nil,
-                    replyToStoryId: nil,
                     localGroupingKey: nil,
                     correlationId: nil,
                     bubbleUpEmojiOrStickersets: []

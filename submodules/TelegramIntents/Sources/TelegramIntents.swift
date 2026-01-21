@@ -85,7 +85,7 @@ public func donateSendMessageIntent(account: Account, sharedContext: SharedAccou
                     |> map { peerMap, isContactMap, chatListGroupMap -> [(Peer, SendMessageIntentSubject)] in
                         var peers: [(Peer, SendMessageIntentSubject)] = []
                         for peerId in peerIds {
-                            if peerId.namespace != Namespaces.Peer.SecretChat, let maybePeer = peerMap[peerId], let peer = maybePeer {
+                            if let maybePeer = peerMap[peerId], let peer = maybePeer {
                                 var subject: SendMessageIntentSubject?
                                 let chatListGroup = chatListGroupMap[peerId]
                                 if chatListGroup == .archive {

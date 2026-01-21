@@ -53,7 +53,6 @@ public enum ChatListSearchPaneKey {
     case topics
     case publicPosts
     case channels
-    case apps
     case media
     case downloads
     case links
@@ -73,8 +72,6 @@ extension ChatListSearchPaneKey {
             return .publicPosts
         case .channels:
             return .channels
-        case .apps:
-            return .apps
         case .media:
             return .media
         case .downloads:
@@ -102,7 +99,6 @@ func defaultAvailableSearchPanes(isForum: Bool, hasDownloads: Bool, hasPublicPos
         result.append(.publicPosts)
     }
     result.append(.channels)
-    result.append(.apps)
     result.append(contentsOf: [.media, .downloads, .links, .files, .music, .voice])
         
     if !hasDownloads {
@@ -235,19 +231,11 @@ final class ChatListSearchPaneContainerNode: ASDisplayNode, ASGestureRecognizerD
             if let (size, sideInset, bottomInset, visibleHeight, presentationData, availablePanes) = self.currentParams {
                 self.update(size: size, sideInset: sideInset, bottomInset: bottomInset, visibleHeight: visibleHeight, presentationData: presentationData, availablePanes: availablePanes, transition: .animated(duration: 0.4, curve: .spring))
             }
-            
-            if case .apps = key {
-                self.requesDismissInput?()
-            }
         } else if self.pendingSwitchToPaneKey != key {
             self.pendingSwitchToPaneKey = key
 
             if let (size, sideInset, bottomInset, visibleHeight, presentationData, availablePanes) = self.currentParams {
                 self.update(size: size, sideInset: sideInset, bottomInset: bottomInset, visibleHeight: visibleHeight, presentationData: presentationData, availablePanes: availablePanes, transition: .animated(duration: 0.4, curve: .spring))
-            }
-            
-            if case .apps = key {
-                self.requesDismissInput?()
             }
         }
     }
@@ -338,10 +326,6 @@ final class ChatListSearchPaneContainerNode: ASDisplayNode, ASGestureRecognizerD
                     let switchToKey = availablePanes[updatedIndex]
                     if switchToKey != self.currentPaneKey && self.currentPanes[switchToKey] != nil{
                         self.currentPaneKey = switchToKey
-                        
-                        if case .apps = switchToKey {
-                            self.requesDismissInput?()
-                        }
                     }
                 }
                 self.transitionFraction = 0.0

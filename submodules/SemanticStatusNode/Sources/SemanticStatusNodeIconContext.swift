@@ -38,7 +38,7 @@ final class SemanticStatusNodeIconContext: SemanticStatusNodeStateContext {
             }
             
             switch self.icon {
-            case .none, .secretTimeout:
+            case .none:
                 break
             case .play, .pause:
                 let diameter = size.width

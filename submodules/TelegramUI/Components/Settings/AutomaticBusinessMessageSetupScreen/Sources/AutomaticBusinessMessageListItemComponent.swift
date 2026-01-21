@@ -200,8 +200,6 @@ final class GreetingMessageListItemComponent: Component {
                     },
                     hideChatFolderUpdates: {
                     },
-                    openStories: { _, _ in
-                    },
                     openStarsTopup: { _ in
                     },
                     dismissNotice: { _ in
@@ -243,7 +241,6 @@ final class GreetingMessageListItemComponent: Component {
                     forumTopicData: nil,
                     topForumTopicItems: [],
                     autoremoveTimeout: nil,
-                    storyState: nil,
                     requiresPremiumForMessaging: false,
                     displayAsTopicList: false,
                     tags: [],

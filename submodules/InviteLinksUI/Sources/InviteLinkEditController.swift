@@ -49,7 +49,6 @@ private final class InviteLinkEditControllerArguments {
 
 private enum InviteLinksEditSection: Int32 {
     case title
-    case subscriptionFee
     case requestApproval
     case time
     case usage
@@ -57,7 +56,6 @@ private enum InviteLinksEditSection: Int32 {
 }
 
 private enum InviteLinksEditEntryTag: ItemListItemTag {
-    case subscriptionFee
     case usage
 
     func isEqual(to other: ItemListItemTag) -> Bool {
@@ -90,11 +88,6 @@ private enum InviteLinksEditEntry: ItemListNodeEntry {
     case title(PresentationTheme, String, String)
     case titleInfo(PresentationTheme, String)
     
-    
-    case subscriptionFeeToggle(PresentationTheme, String, Bool, Bool)
-    case subscriptionFee(PresentationTheme, String, Bool, StarsAmount?, String, StarsAmount?)
-    case subscriptionFeeInfo(PresentationTheme, String)
-    
     case requestApproval(PresentationTheme, String, Bool, Bool)
     case requestApprovalInfo(PresentationTheme, String)
     
@@ -115,8 +108,6 @@ private enum InviteLinksEditEntry: ItemListNodeEntry {
         switch self {
             case .titleHeader, .title, .titleInfo:
                 return InviteLinksEditSection.title.rawValue
-            case .subscriptionFeeToggle, .subscriptionFee, .subscriptionFeeInfo:
-                return InviteLinksEditSection.subscriptionFee.rawValue
             case .requestApproval, .requestApprovalInfo:
                 return InviteLinksEditSection.requestApproval.rawValue
             case .timeHeader, .timePicker, .timeExpiryDate, .timeCustomPicker, .timeInfo:
@@ -136,12 +127,6 @@ private enum InviteLinksEditEntry: ItemListNodeEntry {
                 return 1
             case .titleInfo:
                 return 2
-            case .subscriptionFeeToggle:
-                return 3
-            case .subscriptionFee:
-                return 4
-            case .subscriptionFeeInfo:
-                return 5
             case .requestApproval:
                 return 6
             case .requestApprovalInfo:
@@ -185,24 +170,6 @@ private enum InviteLinksEditEntry: ItemListNodeEntry {
                 }
             case let .titleInfo(lhsTheme, lhsText):
                 if case let .titleInfo(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .subscriptionFeeToggle(lhsTheme, lhsText, lhsValue, lhsEnabled):
-                if case let .subscriptionFeeToggle(rhsTheme, rhsText, rhsValue, rhsEnabled) = rhs, lhsTheme === rhsTheme, lhsText == rhsText, lhsValue == rhsValue, lhsEnabled == rhsEnabled {
-                    return true
-                } else {
-                    return false
-                }
-            case let .subscriptionFee(lhsTheme, lhsText, lhsValue, lhsEnabled, lhsLabel, lhsMaxValue):
-                if case let .subscriptionFee(rhsTheme, rhsText, rhsValue, rhsEnabled, rhsLabel, rhsMaxValue) = rhs, lhsTheme === rhsTheme, lhsText == rhsText, lhsValue == rhsValue, lhsEnabled == rhsEnabled, lhsLabel == rhsLabel, lhsMaxValue == rhsMaxValue {
-                    return true
-                } else {
-                    return false
-                }
-            case let .subscriptionFeeInfo(lhsTheme, lhsText):
-                if case let .subscriptionFeeInfo(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
                     return true
                 } else {
                     return false
@@ -301,47 +268,6 @@ private enum InviteLinksEditEntry: ItemListNodeEntry {
                 }, action: {})
             case let .titleInfo(_, text):
                 return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
-            case let .subscriptionFeeToggle(_, text, value, enabled):
-                return ItemListSwitchItem(presentationData: presentationData, title: text, value: value, enabled: enabled, sectionId: self.section, style: .blocks, updated: { value in
-                    arguments.updateState { state in
-                        var updatedState = state
-                        updatedState.subscriptionEnabled = value
-                        if value {
-                            updatedState.requestApproval = false
-                        } else {
-                            updatedState.subscriptionFee = nil
-                        }
-                        return updatedState
-                    }
-                    if value {
-                        Queue.mainQueue().after(0.1) {
-                            arguments.focusOnItem(.subscriptionFee)
-                        }
-                    }
-                })
-            case let .subscriptionFee(_, placeholder, enabled, value, label, maxValue):
-                let title = NSMutableAttributedString(string: "⭐️", font: Font.semibold(18.0), textColor: .white)
-                if let range = title.string.range(of: "⭐️") {
-                    title.addAttribute(ChatTextInputAttributes.customEmoji, value: ChatTextInputTextCustomEmojiAttribute(interactivelySelectedFromPackId: nil, fileId: 0, file: nil, custom: .stars(tinted: false)), range: NSRange(range, in: title.string))
-                    title.addAttribute(.baselineOffset, value: -1.0, range: NSRange(range, in: title.string))
-                }
-                return ItemListSingleLineInputItem(context: arguments.context, presentationData: presentationData, title: title, text: value.flatMap { "\($0)" } ?? "", placeholder: placeholder, label: label, type: .number, spacing: 3.0, enabled: enabled, tag: InviteLinksEditEntryTag.subscriptionFee, sectionId: self.section, textUpdated: { text in
-                    arguments.updateState { state in
-                        var updatedState = state
-                        if var value = Int64(text).flatMap({ StarsAmount(value: $0, nanos: 0) }) {
-                            if let maxValue, value > maxValue {
-                                value = maxValue
-                                arguments.errorWithItem(.subscriptionFee)
-                            }
-                            updatedState.subscriptionFee = value
-                        } else {
-                            updatedState.subscriptionFee = nil
-                        }
-                        return updatedState
-                    }
-                },  action: {})
-            case let .subscriptionFeeInfo(_, text):
-                return ItemListTextItem(presentationData: presentationData, text: .markdown(text), sectionId: self.section)
             case let .requestApproval(_, text, value, enabled):
                 return ItemListSwitchItem(presentationData: presentationData, title: text, value: value, enabled: enabled, sectionId: self.section, style: .blocks, updated: { value in
                     arguments.updateState { state in
@@ -479,45 +405,22 @@ private enum InviteLinksEditEntry: ItemListNodeEntry {
     }
 }
 
-private func inviteLinkEditControllerEntries(invite: ExportedInvitation?, state: InviteLinkEditControllerState, isGroup: Bool, isPublic: Bool, presentationData: PresentationData, configuration: StarsSubscriptionConfiguration) -> [InviteLinksEditEntry] {
+private func inviteLinkEditControllerEntries(invite: ExportedInvitation?, state: InviteLinkEditControllerState, isGroup: Bool, isPublic: Bool, presentationData: PresentationData) -> [InviteLinksEditEntry] {
     var entries: [InviteLinksEditEntry] = []
     
     entries.append(.titleHeader(presentationData.theme, presentationData.strings.InviteLink_Create_LinkNameTitle.uppercased()))
     entries.append(.title(presentationData.theme, presentationData.strings.InviteLink_Create_LinkName, state.title))
     entries.append(.titleInfo(presentationData.theme, presentationData.strings.InviteLink_Create_LinkNameInfo))
     
-    let isEditingEnabled = invite?.pricing == nil
-    let isSubscription = state.subscriptionEnabled
-    if !isGroup {
-        entries.append(.subscriptionFeeToggle(presentationData.theme, presentationData.strings.InviteLink_Create_Fee, state.subscriptionEnabled, isEditingEnabled))
-        if state.subscriptionEnabled {
-            var label: String = ""
-            if let subscriptionFee = state.subscriptionFee, subscriptionFee > StarsAmount.zero {
-                let usdRate = Double(configuration.usdWithdrawRate) / 1000.0 / 100.0
-                label = presentationData.strings.InviteLink_Create_FeePerMonth("≈\(formatTonUsdValue(subscriptionFee.value, divide: false, rate: usdRate, dateTimeFormat: presentationData.dateTimeFormat))").string
-            }
-            entries.append(.subscriptionFee(presentationData.theme, presentationData.strings.InviteLink_Create_FeePlaceholder, isEditingEnabled, state.subscriptionFee, label, StarsAmount(value: configuration.maxFee, nanos: 0)))
-        }
-        let infoText: String
-        if let _ = invite, state.subscriptionEnabled {
-            infoText = presentationData.strings.InviteLink_Create_FeeEditInfo
-        } else {
-            infoText = presentationData.strings.InviteLink_Create_FeeInfo
-        }
-        entries.append(.subscriptionFeeInfo(presentationData.theme, infoText))
-    }
+    let isEditingEnabled = true
     
     if !isPublic {
-        entries.append(.requestApproval(presentationData.theme, presentationData.strings.InviteLink_Create_RequestApproval, state.requestApproval, isEditingEnabled && !isSubscription))
-        var requestApprovalInfoText = presentationData.strings.InviteLink_Create_RequestApprovalOffInfoChannel
-        if isSubscription {
-            requestApprovalInfoText = presentationData.strings.InviteLink_Create_RequestApprovalFeeUnavailable
+        entries.append(.requestApproval(presentationData.theme, presentationData.strings.InviteLink_Create_RequestApproval, state.requestApproval, isEditingEnabled))
+        let requestApprovalInfoText: String
+        if state.requestApproval {
+            requestApprovalInfoText = isGroup ? presentationData.strings.InviteLink_Create_RequestApprovalOnInfoGroup : presentationData.strings.InviteLink_Create_RequestApprovalOnInfoChannel
         } else {
-            if state.requestApproval {
-                requestApprovalInfoText = isGroup ? presentationData.strings.InviteLink_Create_RequestApprovalOnInfoGroup : presentationData.strings.InviteLink_Create_RequestApprovalOnInfoChannel
-            } else {
-                requestApprovalInfoText = isGroup ? presentationData.strings.InviteLink_Create_RequestApprovalOnInfoGroup : presentationData.strings.InviteLink_Create_RequestApprovalOffInfoChannel
-            }
+            requestApprovalInfoText = isGroup ? presentationData.strings.InviteLink_Create_RequestApprovalOnInfoGroup : presentationData.strings.InviteLink_Create_RequestApprovalOffInfoChannel
         }
         entries.append(.requestApprovalInfo(presentationData.theme, requestApprovalInfoText))
     }
@@ -562,8 +465,6 @@ private struct InviteLinkEditControllerState: Equatable {
     var usage: InviteLinkUsageLimit
     var time: InviteLinkTimeLimit
     var requestApproval = false
-    var subscriptionEnabled = false
-    var subscriptionFee: StarsAmount?
     var pickingExpiryDate = false
     var pickingExpiryTime = false
     var pickingUsageLimit = false
@@ -575,7 +476,7 @@ public func inviteLinkEditController(context: AccountContext, updatedPresentatio
     let actionsDisposable = DisposableSet()
 
     let initialState: InviteLinkEditControllerState
-    if let invite = invite, case let .link(_, title, _, requestApproval, _, _, _, _, expireDate, usageLimit, count, _, pricing) = invite {
+    if let invite = invite, case let .link(_, title, _, requestApproval, _, _, _, _, expireDate, usageLimit, count, _) = invite {
         var usageLimit = usageLimit
         if let limit = usageLimit, let count = count, count > 0 {
             usageLimit = limit - count
@@ -593,9 +494,9 @@ public func inviteLinkEditController(context: AccountContext, updatedPresentatio
             timeLimit = .unlimited
         }
         
-        initialState = InviteLinkEditControllerState(title: title ?? "", usage: InviteLinkUsageLimit(value: usageLimit), time: timeLimit, requestApproval: requestApproval, subscriptionEnabled: pricing != nil, subscriptionFee: pricing?.amount, pickingExpiryDate: false, pickingExpiryTime: false, pickingUsageLimit: false)
+        initialState = InviteLinkEditControllerState(title: title ?? "", usage: InviteLinkUsageLimit(value: usageLimit), time: timeLimit, requestApproval: requestApproval, pickingExpiryDate: false, pickingExpiryTime: false, pickingUsageLimit: false)
     } else {
-        initialState = InviteLinkEditControllerState(title: "", usage: .unlimited, time: .unlimited, requestApproval: false, subscriptionEnabled: false, subscriptionFee: nil, pickingExpiryDate: false, pickingExpiryTime: false, pickingUsageLimit: false)
+        initialState = InviteLinkEditControllerState(title: "", usage: .unlimited, time: .unlimited, requestApproval: false, pickingExpiryDate: false, pickingExpiryTime: false, pickingUsageLimit: false)
     }
     
     let statePromise = ValuePromise(initialState, ignoreRepeated: true)
@@ -676,8 +577,6 @@ public func inviteLinkEditController(context: AccountContext, updatedPresentatio
     
     let presentationData = updatedPresentationData?.signal ?? context.sharedContext.presentationData
     
-    let configuration = StarsSubscriptionConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-    
     let previousState = Atomic<InviteLinkEditControllerState?>(value: nil)
     let signal = combineLatest(
         presentationData,
@@ -693,14 +592,7 @@ public func inviteLinkEditController(context: AccountContext, updatedPresentatio
             dismissImpl?()
         })
         
-        var doneIsEnabled = true
-        if state.subscriptionEnabled {
-            if (state.subscriptionFee ?? StarsAmount.zero) == StarsAmount.zero {
-                doneIsEnabled = false
-            }
-        }
-        
-        let rightNavigationButton = ItemListNavigationButton(content: .text(invite == nil ? presentationData.strings.Common_Create : presentationData.strings.Common_Save), style: state.updating ? .activity : .bold, enabled: doneIsEnabled, action: {
+        let rightNavigationButton = ItemListNavigationButton(content: .text(invite == nil ? presentationData.strings.Common_Create : presentationData.strings.Common_Save), style: state.updating ? .activity : .bold, enabled: true, action: {
             updateState { state in
                 var updatedState = state
                 updatedState.updating = true
@@ -723,16 +615,7 @@ public func inviteLinkEditController(context: AccountContext, updatedPresentatio
             var requestNeeded: Bool? = state.requestApproval && !isPublic
             
             if invite == nil {
-                let subscriptionPricing: StarsSubscriptionPricing?
-                if let subscriptionFee = state.subscriptionFee {
-                    subscriptionPricing = StarsSubscriptionPricing(
-                        period: context.account.testingEnvironment ? StarsSubscriptionPricing.testPeriod : StarsSubscriptionPricing.monthPeriod,
-                        amount: subscriptionFee
-                    )
-                } else {
-                    subscriptionPricing = nil
-                }
-                let _ = (context.engine.peers.createPeerExportedInvitation(peerId: peerId, title: title, expireDate: expireDate, usageLimit: requestNeeded == true ? 0 : usageLimit, requestNeeded: requestNeeded, subscriptionPricing: subscriptionPricing)
+                let _ = (context.engine.peers.createPeerExportedInvitation(peerId: peerId, title: title, expireDate: expireDate, usageLimit: requestNeeded == true ? 0 : usageLimit, requestNeeded: requestNeeded)
                 |> timeout(10, queue: Queue.mainQueue(), alternate: .fail(.generic))
                 |> deliverOnMainQueue).start(next: { invite in
                     completion?(invite)
@@ -745,7 +628,7 @@ public func inviteLinkEditController(context: AccountContext, updatedPresentatio
                     }
                     presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Login_UnknownError, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
                 })
-            } else if let initialInvite = invite, case let .link(link, initialTitle, _, initialRequestApproval, _, _, _, _, initialExpireDate, initialUsageLimit, _, _, _) = initialInvite {
+            } else if let initialInvite = invite, case let .link(link, initialTitle, _, initialRequestApproval, _, _, _, _, initialExpireDate, initialUsageLimit, _, _) = initialInvite {
                 if (initialExpireDate ?? 0) == expireDate && (initialUsageLimit ?? 0) == usageLimit && initialRequestApproval == requestNeeded && (initialTitle ?? "") == title {
                     completion?(initialInvite)
                     dismissImpl?()
@@ -780,19 +663,19 @@ public func inviteLinkEditController(context: AccountContext, updatedPresentatio
         
         let previousState = previousState.swap(state)
         var animateChanges = false
-        if let previousState = previousState, previousState.pickingExpiryDate != state.pickingExpiryDate || previousState.pickingExpiryTime != state.pickingExpiryTime || previousState.requestApproval != state.requestApproval || previousState.subscriptionEnabled != state.subscriptionEnabled {
+        if let previousState = previousState, previousState.pickingExpiryDate != state.pickingExpiryDate || previousState.pickingExpiryTime != state.pickingExpiryTime || previousState.requestApproval != state.requestApproval {
             animateChanges = true
         }
         
         let isGroup: Bool
-        if case let .channel(channel) = peer, case .broadcast = channel.info {
+        if let peer = peer, case let .channel(channel) = peer, case .broadcast = channel.info {
             isGroup = false
         } else {
             isGroup = true
         }
         
         let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(invite == nil ? presentationData.strings.InviteLink_Create_Title : presentationData.strings.InviteLink_Create_EditTitle), leftNavigationButton: leftNavigationButton, rightNavigationButton: rightNavigationButton, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back), animateChanges: true)
-        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: inviteLinkEditControllerEntries(invite: invite, state: state, isGroup: isGroup, isPublic: isPublic, presentationData: presentationData, configuration: configuration), style: .blocks, emptyStateItem: nil, crossfadeState: false, animateChanges: animateChanges)
+        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: inviteLinkEditControllerEntries(invite: invite, state: state, isGroup: isGroup, isPublic: isPublic, presentationData: presentationData), style: .blocks, emptyStateItem: nil, crossfadeState: false, animateChanges: animateChanges)
         
         return (controllerState, (listState, arguments))
     }

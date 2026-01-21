@@ -18,7 +18,6 @@ import ChatControllerInteraction
 import ShimmerEffect
 import Markdown
 import ChatMessageBubbleContentNode
-import ChatMessagePollBubbleContentNode
 import ChatMessageItemCommon
 import RoundedRectWithTailPath
 import AvatarNode

@@ -133,8 +133,6 @@ private func noticeKey(peerId: PeerId, key: Int32) -> ValueBoxKey {
 }
 
 private enum ApplicationSpecificGlobalNotice: Int32 {
-    case secretChatInlineBotUsage = 0
-    case secretChatLinkPreviews = 1
     case proxyAdsAcknowledgment = 2
     case chatMediaMediaRecordingTips = 3
     case profileCallTips = 4
@@ -238,7 +236,6 @@ private struct ApplicationSpecificNoticeKeys {
     private static let groupEmojiPackNamespace: Int32 = 9
     private static let dismissedBirthdayPremiumGiftTipNamespace: Int32 = 10
     private static let displayedPeerVerificationNamespace: Int32 = 11
-    private static let dismissedPaidMessageWarningNamespace: Int32 = 11
     
     static func inlineBotLocationRequestNotice(peerId: PeerId) -> NoticeEntryKey {
         return NoticeEntryKey(namespace: noticeNamespace(namespace: inlineBotLocationRequestNamespace), key: noticeKey(peerId: peerId, key: 0))
@@ -265,15 +262,7 @@ private struct ApplicationSpecificNoticeKeys {
     }
     
     static func forcedPasswordSetup() -> NoticeEntryKey {
-        return NoticeEntryKey(namespace: noticeNamespace(namespace: globalNamespace), key: ApplicationSpecificGlobalNotice.secretChatInlineBotUsage.key)
-    }
-    
-    static func secretChatInlineBotUsage() -> NoticeEntryKey {
-        return NoticeEntryKey(namespace: noticeNamespace(namespace: globalNamespace), key: ApplicationSpecificGlobalNotice.secretChatInlineBotUsage.key)
-    }
-    
-    static func secretChatLinkPreviews() -> NoticeEntryKey {
-        return NoticeEntryKey(namespace: noticeNamespace(namespace: globalNamespace), key: ApplicationSpecificGlobalNotice.secretChatLinkPreviews.key)
+        return NoticeEntryKey(namespace: noticeNamespace(namespace: globalNamespace), key: ApplicationSpecificGlobalNotice.forcedPasswordSetup.key)
     }
     
     static func archiveIntroDismissed() -> NoticeEntryKey {
@@ -524,9 +513,6 @@ private struct ApplicationSpecificNoticeKeys {
         return NoticeEntryKey(namespace: noticeNamespace(namespace: displayedPeerVerificationNamespace), key: noticeKey(peerId: peerId, key: 0))
     }
     
-    static func dismissedPaidMessageWarning(peerId: PeerId) -> NoticeEntryKey {
-        return NoticeEntryKey(namespace: noticeNamespace(namespace: dismissedPaidMessageWarningNamespace), key: noticeKey(peerId: peerId, key: 0))
-    }
     
     static func monetizationIntroDismissed() -> NoticeEntryKey {
         return NoticeEntryKey(namespace: noticeNamespace(namespace: globalNamespace), key: ApplicationSpecificGlobalNotice.monetizationIntroDismissed.key)
@@ -650,66 +636,6 @@ public struct ApplicationSpecificNotice {
                 transaction.setNotice(ApplicationSpecificNoticeKeys.inlineBotLocationRequestNotice(peerId: peerId), entry)
             }
         }
-    }
-    
-    public static func getSecretChatInlineBotUsage(accountManager: AccountManager<TelegramAccountManagerTypes>) -> Signal<Bool, NoError> {
-        return accountManager.transaction { transaction -> Bool in
-            if let _ = transaction.getNotice(ApplicationSpecificNoticeKeys.secretChatInlineBotUsage())?.get(ApplicationSpecificBoolNotice.self) {
-                return true
-            } else {
-                return false
-            }
-        }
-    }
-    
-    public static func setSecretChatInlineBotUsage(accountManager: AccountManager<TelegramAccountManagerTypes>) -> Signal<Void, NoError> {
-        return accountManager.transaction { transaction -> Void in
-            if let entry = CodableEntry(ApplicationSpecificBoolNotice()) {
-                transaction.setNotice(ApplicationSpecificNoticeKeys.secretChatInlineBotUsage(), entry)
-            }
-        }
-    }
-    
-    public static func setSecretChatInlineBotUsage(transaction: AccountManagerModifier<TelegramAccountManagerTypes>) {
-        if let entry = CodableEntry(ApplicationSpecificBoolNotice()) {
-            transaction.setNotice(ApplicationSpecificNoticeKeys.secretChatInlineBotUsage(), entry)
-        }
-    }
-    
-    public static func getSecretChatLinkPreviews(accountManager: AccountManager<TelegramAccountManagerTypes>) -> Signal<Bool?, NoError> {
-        return accountManager.transaction { transaction -> Bool? in
-            if let value = transaction.getNotice(ApplicationSpecificNoticeKeys.secretChatLinkPreviews())?.get(ApplicationSpecificVariantNotice.self) {
-                return value.value
-            } else {
-                return nil
-            }
-        }
-    }
-    
-    public static func getSecretChatLinkPreviews(_ entry: CodableEntry) -> Bool? {
-        if let value = entry.get(ApplicationSpecificVariantNotice.self) {
-            return value.value
-        } else {
-            return nil
-        }
-    }
-    
-    public static func setSecretChatLinkPreviews(accountManager: AccountManager<TelegramAccountManagerTypes>, value: Bool) -> Signal<Void, NoError> {
-        return accountManager.transaction { transaction -> Void in
-            if let entry = CodableEntry(ApplicationSpecificVariantNotice(value: value)) {
-                transaction.setNotice(ApplicationSpecificNoticeKeys.secretChatLinkPreviews(), entry)
-            }
-        }
-    }
-    
-    public static func setSecretChatLinkPreviews(transaction: AccountManagerModifier<TelegramAccountManagerTypes>, value: Bool) {
-        if let entry = CodableEntry(ApplicationSpecificVariantNotice(value: value)) {
-            transaction.setNotice(ApplicationSpecificNoticeKeys.secretChatLinkPreviews(), entry)
-        }
-    }
-    
-    public static func secretChatLinkPreviewsKey() -> NoticeEntryKey {
-        return ApplicationSpecificNoticeKeys.secretChatLinkPreviews()
     }
     
     public static func getChatMediaMediaRecordingTips(accountManager: AccountManager<TelegramAccountManagerTypes>) -> Signal<Int32, NoError> {
@@ -2176,28 +2102,6 @@ public struct ApplicationSpecificNotice {
         return accountManager.transaction { transaction -> Void in
             if let entry = CodableEntry(ApplicationSpecificBoolNotice()) {
                 transaction.setNotice(ApplicationSpecificNoticeKeys.displayedPeerVerification(peerId: peerId), entry)
-            }
-        }
-        |> ignoreValues
-    }
-    
-    public static func dismissedPaidMessageWarningNamespace(accountManager: AccountManager<TelegramAccountManagerTypes>, peerId: PeerId) -> Signal<Int64?, NoError> {
-        return accountManager.noticeEntry(key: ApplicationSpecificNoticeKeys.dismissedPaidMessageWarning(peerId: peerId))
-        |> map { view -> Int64? in
-            if let counter = view.value?.get(ApplicationSpecificCounterNotice.self) {
-                return Int64(counter.value)
-            } else {
-                return nil
-            }
-        }
-    }
-    
-    public static func setDismissedPaidMessageWarningNamespace(accountManager: AccountManager<TelegramAccountManagerTypes>, peerId: PeerId, amount: Int64?) -> Signal<Never, NoError> {
-        return accountManager.transaction { transaction -> Void in
-            if let amount, let entry = CodableEntry(ApplicationSpecificCounterNotice(value: Int32(amount))) {
-                transaction.setNotice(ApplicationSpecificNoticeKeys.dismissedPaidMessageWarning(peerId: peerId), entry)
-            } else {
-                transaction.setNotice(ApplicationSpecificNoticeKeys.dismissedPaidMessageWarning(peerId: peerId), nil)
             }
         }
         |> ignoreValues

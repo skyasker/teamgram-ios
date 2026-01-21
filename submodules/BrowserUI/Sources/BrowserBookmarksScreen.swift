@@ -169,7 +169,6 @@ public final class BrowserBookmarksScreen: ViewController {
             }, cancelInteractiveKeyboardGestures: {
             }, dismissTextInput: {
             }, scrollToMessageId: { _ in
-            }, navigateToStory: { _, _ in
             }, attemptedNavigationToPrivateQuote: { _ in
             }, forceUpdateWarpContents: {
             }, playShakeAnimation: {

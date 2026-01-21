@@ -5,7 +5,6 @@
 #import <LegacyComponents/TGMessageEntityTextUrl.h>
 #import <LegacyComponents/TGMessageEntityMention.h>
 #import <LegacyComponents/TGMessageEntityHashtag.h>
-#import <LegacyComponents/TGMessageEntityBotCommand.h>
 #import <LegacyComponents/TGMessageEntityBold.h>
 #import <LegacyComponents/TGMessageEntityItalic.h>
 #import <LegacyComponents/TGMessageEntityCode.h>

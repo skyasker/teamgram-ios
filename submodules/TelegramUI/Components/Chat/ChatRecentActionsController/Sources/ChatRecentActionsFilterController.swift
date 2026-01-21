@@ -273,8 +273,7 @@ private func channelRecentActionsFilterControllerEntries(presentationData: Prese
             ([.deleteMessages], presentationData.strings.Channel_AdminLogFilter_EventsDeletedMessages),
             ([.editMessages], presentationData.strings.Channel_AdminLogFilter_EventsEditedMessages),
             ([.pinnedMessages], presentationData.strings.Channel_AdminLogFilter_EventsPinned),
-            ([.leave], presentationData.strings.Channel_AdminLogFilter_EventsLeaving),
-            ([.calls], presentationData.strings.Channel_AdminLogFilter_EventsCalls)
+            ([.leave], presentationData.strings.Channel_AdminLogFilter_EventsLeaving)
         ]
     } else {
         order = [
@@ -285,8 +284,7 @@ private func channelRecentActionsFilterControllerEntries(presentationData: Prese
             ([.deleteMessages], presentationData.strings.Channel_AdminLogFilter_EventsDeletedMessages),
             ([.editMessages], presentationData.strings.Channel_AdminLogFilter_EventsEditedMessages),
             ([.pinnedMessages], presentationData.strings.Channel_AdminLogFilter_EventsPinned),
-            ([.leave], presentationData.strings.Channel_AdminLogFilter_EventsLeaving),
-            ([.calls], presentationData.strings.Channel_AdminLogFilter_EventsLiveStreams)
+            ([.leave], presentationData.strings.Channel_AdminLogFilter_EventsLeaving)
         ]
     }
     
@@ -501,4 +499,3 @@ public func channelRecentActionsFilterController(context: AccountContext, update
     }
     return controller
 }
-

@@ -2123,13 +2123,7 @@ final class UndoOverlayControllerNode: ViewControllerTracingNode {
                 if case .progress = self.content {
                     
                 } else {
-                    let statusColor: UIColor
-                    if case .starsSent = self.content {
-                        statusColor = self.undoTextColor
-                    } else {
-                        statusColor = .white
-                    }
-                    statusNode.transitionToState(.secretTimeout(color: statusColor, icon: .none, beginTime: CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970, timeout: Double(self.remainingSeconds), sparks: false), completion: {})
+                    statusNode.transitionToState(.none, completion: {})
                 }
                 self.didStartStatusNode = true
             }

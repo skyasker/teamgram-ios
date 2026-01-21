@@ -90,22 +90,13 @@ public struct EngineMessageReplySubject: Codable, Equatable {
 }
 
 public enum EnqueueMessage {
-    case message(text: String, attributes: [MessageAttribute], inlineStickers: [MediaId: Media], mediaReference: AnyMediaReference?, threadId: Int64?, replyToMessageId: EngineMessageReplySubject?, replyToStoryId: StoryId?, localGroupingKey: Int64?, correlationId: Int64?, bubbleUpEmojiOrStickersets: [ItemCollectionId])
+    case message(text: String, attributes: [MessageAttribute], inlineStickers: [MediaId: Media], mediaReference: AnyMediaReference?, threadId: Int64?, replyToMessageId: EngineMessageReplySubject?, localGroupingKey: Int64?, correlationId: Int64?, bubbleUpEmojiOrStickersets: [ItemCollectionId])
     case forward(source: MessageId, threadId: Int64?, grouping: EnqueueMessageGrouping, attributes: [MessageAttribute], correlationId: Int64?)
     
     public func withUpdatedReplyToMessageId(_ replyToMessageId: EngineMessageReplySubject?) -> EnqueueMessage {
         switch self {
-        case let .message(text, attributes, inlineStickers, mediaReference, threadId, _, replyToStoryId, localGroupingKey, correlationId, bubbleUpEmojiOrStickersets):
-            return .message(text: text, attributes: attributes, inlineStickers: inlineStickers, mediaReference: mediaReference, threadId: threadId, replyToMessageId: replyToMessageId, replyToStoryId: replyToStoryId, localGroupingKey: localGroupingKey, correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)
-        case .forward:
-            return self
-        }
-    }
-    
-    public func withUpdatedReplyToStoryId(_ replyToStoryId: StoryId?) -> EnqueueMessage {
-        switch self {
-        case let .message(text, attributes, inlineStickers, mediaReference, threadId, replyToMessageId, _, localGroupingKey, correlationId, bubbleUpEmojiOrStickersets):
-            return .message(text: text, attributes: attributes, inlineStickers: inlineStickers, mediaReference: mediaReference, threadId: threadId, replyToMessageId: replyToMessageId, replyToStoryId: replyToStoryId, localGroupingKey: localGroupingKey, correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)
+        case let .message(text, attributes, inlineStickers, mediaReference, threadId, _, localGroupingKey, correlationId, bubbleUpEmojiOrStickersets):
+            return .message(text: text, attributes: attributes, inlineStickers: inlineStickers, mediaReference: mediaReference, threadId: threadId, replyToMessageId: replyToMessageId, localGroupingKey: localGroupingKey, correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)
         case .forward:
             return self
         }
@@ -113,8 +104,8 @@ public enum EnqueueMessage {
     
     public func withUpdatedAttributes(_ f: ([MessageAttribute]) -> [MessageAttribute]) -> EnqueueMessage {
         switch self {
-        case let .message(text, attributes, inlineStickers, mediaReference, threadId: threadId, replyToMessageId, replyToStoryId, localGroupingKey, correlationId, bubbleUpEmojiOrStickersets):
-            return .message(text: text, attributes: f(attributes), inlineStickers: inlineStickers, mediaReference: mediaReference, threadId: threadId, replyToMessageId: replyToMessageId, replyToStoryId: replyToStoryId, localGroupingKey: localGroupingKey, correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)
+        case let .message(text, attributes, inlineStickers, mediaReference, threadId: threadId, replyToMessageId, localGroupingKey, correlationId, bubbleUpEmojiOrStickersets):
+            return .message(text: text, attributes: f(attributes), inlineStickers: inlineStickers, mediaReference: mediaReference, threadId: threadId, replyToMessageId: replyToMessageId, localGroupingKey: localGroupingKey, correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)
         case let .forward(source, threadId, grouping, attributes, correlationId):
             return .forward(source: source, threadId: threadId, grouping: grouping, attributes: f(attributes), correlationId: correlationId)
         }
@@ -122,8 +113,8 @@ public enum EnqueueMessage {
     
     public func withUpdatedGroupingKey(_ f: (Int64?) -> Int64?) -> EnqueueMessage {
         switch self {
-        case let .message(text, attributes, inlineStickers, mediaReference, threadId, replyToMessageId, replyToStoryId, localGroupingKey, correlationId, bubbleUpEmojiOrStickersets):
-            return .message(text: text, attributes: attributes, inlineStickers: inlineStickers, mediaReference: mediaReference, threadId: threadId, replyToMessageId: replyToMessageId, replyToStoryId: replyToStoryId, localGroupingKey: f(localGroupingKey), correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)
+        case let .message(text, attributes, inlineStickers, mediaReference, threadId, replyToMessageId, localGroupingKey, correlationId, bubbleUpEmojiOrStickersets):
+            return .message(text: text, attributes: attributes, inlineStickers: inlineStickers, mediaReference: mediaReference, threadId: threadId, replyToMessageId: replyToMessageId, localGroupingKey: f(localGroupingKey), correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)
         case .forward:
             return self
         }
@@ -131,8 +122,8 @@ public enum EnqueueMessage {
 
     public func withUpdatedCorrelationId(_ value: Int64?) -> EnqueueMessage {
         switch self {
-        case let .message(text, attributes, inlineStickers, mediaReference, threadId, replyToMessageId, replyToStoryId, localGroupingKey, _, bubbleUpEmojiOrStickersets):
-            return .message(text: text, attributes: attributes, inlineStickers: inlineStickers, mediaReference: mediaReference, threadId: threadId, replyToMessageId: replyToMessageId, replyToStoryId: replyToStoryId, localGroupingKey: localGroupingKey, correlationId: value, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)
+        case let .message(text, attributes, inlineStickers, mediaReference, threadId, replyToMessageId, localGroupingKey, _, bubbleUpEmojiOrStickersets):
+            return .message(text: text, attributes: attributes, inlineStickers: inlineStickers, mediaReference: mediaReference, threadId: threadId, replyToMessageId: replyToMessageId, localGroupingKey: localGroupingKey, correlationId: value, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)
         case let .forward(source, threadId, grouping, attributes, _):
             return .forward(source: source, threadId: threadId, grouping: grouping, attributes: attributes, correlationId: value)
         }
@@ -140,15 +131,15 @@ public enum EnqueueMessage {
     
     public func withUpdatedThreadId(_ threadId: Int64?) -> EnqueueMessage {
         switch self {
-        case let .message(text, attributes, inlineStickers, mediaReference, _, replyToMessageId, replyToStoryId, localGroupingKey, correlationId, bubbleUpEmojiOrStickersets):
-            return .message(text: text, attributes: attributes, inlineStickers: inlineStickers, mediaReference: mediaReference, threadId: threadId, replyToMessageId: replyToMessageId, replyToStoryId: replyToStoryId, localGroupingKey: localGroupingKey, correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)
+        case let .message(text, attributes, inlineStickers, mediaReference, _, replyToMessageId, localGroupingKey, correlationId, bubbleUpEmojiOrStickersets):
+            return .message(text: text, attributes: attributes, inlineStickers: inlineStickers, mediaReference: mediaReference, threadId: threadId, replyToMessageId: replyToMessageId, localGroupingKey: localGroupingKey, correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)
         case let .forward(source, _, grouping, attributes, correlationId):
             return .forward(source: source, threadId: threadId, grouping: grouping, attributes: attributes, correlationId: correlationId)
         }
     }
     
     public var groupingKey: Int64? {
-        if case let .message(_, _, _, _, _, _, _, localGroupingKey, _, _) = self {
+        if case let .message(_, _, _, _, _, _, localGroupingKey, _, _) = self {
             return localGroupingKey
         } else {
             return nil
@@ -157,7 +148,7 @@ public enum EnqueueMessage {
     
     public var attributes: [MessageAttribute] {
         switch self {
-        case let .message(_, attributes, _, _, _, _, _, _, _, _):
+        case let .message(_, attributes, _, _, _, _, _, _, _):
             return attributes
         case let .forward(_, _, _, attributes, _):
             return attributes
@@ -168,7 +159,7 @@ public enum EnqueueMessage {
 private extension EnqueueMessage {
     var correlationId: Int64? {
         switch self {
-        case let .message(_, _, _, _, _, _, _, _, correlationId, _):
+        case let .message(_, _, _, _, _, _, _, correlationId, _):
             return correlationId
         case let .forward(_, _, _, _, correlationId):
             return correlationId
@@ -177,7 +168,7 @@ private extension EnqueueMessage {
     
     var bubbleUpEmojiOrStickersets: [ItemCollectionId] {
         switch self {
-        case let .message(_, _, _, _, _, _, _, _, _, bubbleUpEmojiOrStickersets):
+        case let .message(_, _, _, _, _, _, _, _, bubbleUpEmojiOrStickersets):
             return bubbleUpEmojiOrStickersets
         case .forward:
             return []
@@ -203,22 +194,10 @@ func augmentMediaWithReference(_ mediaReference: AnyMediaReference) -> Media {
     }
 }
 
-private func convertForwardedMediaForSecretChat(_ media: Media) -> Media {
-    if let file = media as? TelegramMediaFile {
-        return TelegramMediaFile(fileId: MediaId(namespace: Namespaces.Media.LocalFile, id: Int64.random(in: Int64.min ... Int64.max)), partialReference: file.partialReference, resource: file.resource, previewRepresentations: file.previewRepresentations, videoThumbnails: file.videoThumbnails, immediateThumbnailData: file.immediateThumbnailData, mimeType: file.mimeType, size: file.size, attributes: file.attributes, alternativeRepresentations: [])
-    } else if let image = media as? TelegramMediaImage {
-        return TelegramMediaImage(imageId: MediaId(namespace: Namespaces.Media.LocalImage, id: Int64.random(in: Int64.min ... Int64.max)), representations: image.representations, immediateThumbnailData: image.immediateThumbnailData, reference: image.reference, partialReference: image.partialReference, flags: [])
-    } else {
-        return media
-    }
-}
-
 private func filterMessageAttributesForOutgoingMessage(_ attributes: [MessageAttribute]) -> [MessageAttribute] {
     return attributes.filter { attribute in
         switch attribute {
         case _ as TextEntitiesMessageAttribute:
-            return true
-        case _ as InlineBotMessageAttribute:
             return true
         case _ as OutgoingMessageInfoAttribute:
             return false
@@ -254,8 +233,6 @@ private func filterMessageAttributesForOutgoingMessage(_ attributes: [MessageAtt
             return true
         case _ as ForwardVideoTimestampAttribute:
             return true
-        case _ as PaidStarsMessageAttribute:
-            return true
         default:
             return false
         }
@@ -266,8 +243,6 @@ private func filterMessageAttributesForForwardedMessage(_ attributes: [MessageAt
     return attributes.filter { attribute in
         switch attribute {
             case _ as TextEntitiesMessageAttribute:
-                return true
-            case _ as InlineBotMessageAttribute:
                 return true
             case _ as NotificationInfoMessageAttribute:
                 return true
@@ -282,8 +257,6 @@ private func filterMessageAttributesForForwardedMessage(_ attributes: [MessageAt
             case _ as MediaSpoilerMessageAttribute:
                 return true
             case _ as InvertMediaMessageAttribute:
-                return true
-            case _ as PaidStarsMessageAttribute:
                 return true
             case let attribute as ReplyMessageAttribute:
                 if attribute.quote != nil {
@@ -321,7 +294,7 @@ private func opportunisticallyTransformOutgoingMedia(network: Network, postbox: 
     var hasMedia = false
     loop: for message in messages {
         switch message {
-            case let .message(_, _, _, mediaReference, _, _, _, _, _, _):
+            case let .message(_, _, _, mediaReference, _, _, _, _, _):
                 if mediaReference != nil {
                     hasMedia = true
                     break loop
@@ -338,11 +311,11 @@ private func opportunisticallyTransformOutgoingMedia(network: Network, postbox: 
     var signals: [Signal<(Bool, EnqueueMessage), NoError>] = []
     for message in messages {
         switch message {
-            case let .message(text, attributes, inlineStickers, mediaReference, threadId, replyToMessageId, replyToStoryId, localGroupingKey, correlationId, bubbleUpEmojiOrStickersets):
+            case let .message(text, attributes, inlineStickers, mediaReference, threadId, replyToMessageId, localGroupingKey, correlationId, bubbleUpEmojiOrStickersets):
                 if let mediaReference = mediaReference {
                     signals.append(opportunisticallyTransformMessageWithMedia(network: network, postbox: postbox, transformOutgoingMessageMedia: transformOutgoingMessageMedia, mediaReference: mediaReference, userInteractive: userInteractive)
                     |> map { result -> (Bool, EnqueueMessage) in
-                        return (result != nil, .message(text: text, attributes: attributes, inlineStickers: inlineStickers, mediaReference: result ?? mediaReference, threadId: threadId, replyToMessageId: replyToMessageId, replyToStoryId: replyToStoryId, localGroupingKey: localGroupingKey, correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets))
+                        return (result != nil, .message(text: text, attributes: attributes, inlineStickers: inlineStickers, mediaReference: result ?? mediaReference, threadId: threadId, replyToMessageId: replyToMessageId, localGroupingKey: localGroupingKey, correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets))
                     })
                 } else {
                     signals.append(.single((false, message)))
@@ -404,19 +377,6 @@ public func resendMessages(account: Account, messageIds: [MessageId]) -> Signal<
     return account.postbox.transaction { transaction -> Void in
         var removeMessageIds: [MessageId] = []
         for (peerId, ids) in messagesIdsGroupedByPeerId(messageIds) {
-            var sendPaidMessageStars: StarsAmount?
-            let peer = transaction.getPeer(peerId)
-            if let user = peer as? TelegramUser, user.flags.contains(.requireStars) {
-                if let cachedUserData = transaction.getPeerCachedData(peerId: user.id) as? CachedUserData {
-                    sendPaidMessageStars = cachedUserData.sendPaidMessageStars
-                }
-            } else if let channel = peer as? TelegramChannel {
-                if channel.flags.contains(.isCreator) || channel.adminRights != nil {
-                } else {
-                    sendPaidMessageStars = channel.sendPaidMessageStars
-                }
-            }
-            
             var messages: [EnqueueMessage] = []
             for id in ids {
                 if let message = transaction.getMessage(id), !message.flags.contains(.Incoming) {
@@ -424,35 +384,25 @@ public func resendMessages(account: Account, messageIds: [MessageId]) -> Signal<
                     
                     var filteredAttributes: [MessageAttribute] = []
                     var replyToMessageId: EngineMessageReplySubject?
-                    var replyToStoryId: StoryId?
                     var bubbleUpEmojiOrStickersets: [ItemCollectionId] = []
                     var forwardSource: MessageId?
                     inner: for attribute in message.attributes {
                         if let attribute = attribute as? ReplyMessageAttribute {
                             replyToMessageId = EngineMessageReplySubject(messageId: attribute.messageId, quote: attribute.quote)
-                        } else if let attribute = attribute as? ReplyStoryAttribute {
-                            replyToStoryId = attribute.storyId
                         } else if let attribute = attribute as? OutgoingMessageInfoAttribute {
                             bubbleUpEmojiOrStickersets = attribute.bubbleUpEmojiOrStickersets
                             continue inner
                         } else if let attribute = attribute as? ForwardSourceInfoAttribute {
                             forwardSource = attribute.messageId
                         } else {
-                            if attribute is PaidStarsMessageAttribute {
-                            } else {
-                                filteredAttributes.append(attribute)
-                            }
+                            filteredAttributes.append(attribute)
                         }
                     }
                     
-                    if let sendPaidMessageStars {
-                        filteredAttributes.append(PaidStarsMessageAttribute(stars: sendPaidMessageStars, postponeSending: false))
-                    }
-
                     if let forwardSource = forwardSource {
                         messages.append(.forward(source: forwardSource, threadId: nil, grouping: .auto, attributes: filteredAttributes, correlationId: nil))
                     } else {
-                        messages.append(.message(text: message.text, attributes: filteredAttributes, inlineStickers: [:], mediaReference: message.media.first.flatMap(AnyMediaReference.standalone), threadId: message.threadId, replyToMessageId: replyToMessageId, replyToStoryId: replyToStoryId, localGroupingKey: message.groupingKey, correlationId: nil, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets))
+                        messages.append(.message(text: message.text, attributes: filteredAttributes, inlineStickers: [:], mediaReference: message.media.first.flatMap(AnyMediaReference.standalone), threadId: message.threadId, replyToMessageId: replyToMessageId, localGroupingKey: message.groupingKey, correlationId: nil, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets))
                     }
                 }
             }
@@ -468,12 +418,7 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
      * not marked as read when chat is opened.
      **/
     if account.isSupportUser {
-        let namespace: MessageId.Namespace
-        if peerId.namespace == Namespaces.Peer.SecretChat {
-            namespace = Namespaces.Message.SecretIncoming
-        } else {
-            namespace = Namespaces.Message.Cloud
-        }
+        let namespace: MessageId.Namespace = Namespaces.Message.Cloud
         if let index = transaction.getTopPeerMessageIndex(peerId: peerId, namespace: namespace) {
             let _ = transaction.applyInteractiveReadMaxIndex(index)
         }
@@ -499,31 +444,12 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
             }
         }
         switch message {
-            case let .message(_, attributes, _, _, threadId, replyToMessageId, _, _, _, _):
-                if let replyToMessageId = replyToMessageId, (replyToMessageId.messageId.peerId != peerId && peerId.namespace == Namespaces.Peer.SecretChat), let replyMessage = transaction.getMessage(replyToMessageId.messageId) {
-                    var canBeForwarded = true
-                    if replyMessage.id.namespace != Namespaces.Message.Cloud {
-                        canBeForwarded = false
-                    }
-                    inner: for media in replyMessage.media {
-                        if media is TelegramMediaAction {
-                            canBeForwarded = false
-                            break inner
-                        }
-                    }
-                    if canBeForwarded {
-                        updatedMessages.append((true, .forward(source: replyToMessageId.messageId, threadId: threadId, grouping: .none, attributes: attributes, correlationId: nil)))
-                    }
-                }
+            case .message:
+                break
             case let .forward(sourceId, threadId, _, _, _):
                 if let sourceMessage = forwardedMessageToBeReuploaded(transaction: transaction, id: sourceId) {
-                    var mediaReference: AnyMediaReference?
-                    if sourceMessage.id.peerId.namespace == Namespaces.Peer.SecretChat {
-                        if let media = sourceMessage.media.first {
-                            mediaReference = .standalone(media: media)
-                        }
-                    }
-                    updatedMessages.append((transformedMedia, .message(text: sourceMessage.text, attributes: sourceMessage.attributes, inlineStickers: [:], mediaReference: mediaReference, threadId: threadId, replyToMessageId: threadId.flatMap { EngineMessageReplySubject(messageId: MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: $0)), quote: nil) }, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])))
+                    let mediaReference: AnyMediaReference? = nil
+                    updatedMessages.append((transformedMedia, .message(text: sourceMessage.text, attributes: sourceMessage.attributes, inlineStickers: [:], mediaReference: mediaReference, threadId: threadId, replyToMessageId: threadId.flatMap { EngineMessageReplySubject(messageId: MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: $0)), quote: nil) }, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])))
                     continue outer
                 }
         }
@@ -565,7 +491,7 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
             globallyUniqueIds.append(randomId)
             
             switch message {
-                case let .message(text, requestedAttributes, inlineStickers, mediaReference, threadId, replyToMessageId, replyToStoryId, localGroupingKey, _, _):
+                case let .message(text, requestedAttributes, inlineStickers, mediaReference, threadId, replyToMessageId, localGroupingKey, _, _):
                     for (_, file) in inlineStickers {
                         transaction.storeMediaIfNotPresent(media: file)
                     }
@@ -579,15 +505,7 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
                     }
                 
                     var peerAutoremoveTimeout: Int32?
-                    if let peer = peer as? TelegramSecretChat {
-                        var isAction = false
-                        if let _ = mediaReference?.media as? TelegramMediaAction {
-                            isAction = true
-                        }
-                        if !disableAutoremove, let messageAutoremoveTimeout = peer.messageAutoremoveTimeout, !isAction {
-                            peerAutoremoveTimeout = messageAutoremoveTimeout
-                        }
-                    } else if let cachedData = transaction.getPeerCachedData(peerId: peer.id), !disableAutoremove {
+                    if let cachedData = transaction.getPeerCachedData(peerId: peer.id), !disableAutoremove {
                         var isScheduled = false
                         for attribute in requestedAttributes {
                             if let _ = attribute as? OutgoingScheduleInfoMessageAttribute {
@@ -619,12 +537,7 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
                     
                     for attribute in filterMessageAttributesForOutgoingMessage(requestedAttributes) {
                         if let attribute = attribute as? AutoremoveTimeoutMessageAttribute {
-                            if let _ = peer as? TelegramSecretChat {
-                                peerAutoremoveTimeout = nil
-                                attributes.append(attribute)
-                            } else {
-                                attributes.append(AutoclearTimeoutMessageAttribute(timeout: attribute.timeout, countdownBeginTime: nil))
-                            }
+                            attributes.append(AutoclearTimeoutMessageAttribute(timeout: attribute.timeout, countdownBeginTime: nil))
                         } else {
                             attributes.append(attribute)
                         }
@@ -658,9 +571,6 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
                         }
                         attributes.append(ReplyMessageAttribute(messageId: replyToMessageId.messageId, threadMessageId: threadMessageId, quote: quote, isQuote: isQuote))
                     }
-                    if let replyToStoryId = replyToStoryId {
-                        attributes.append(ReplyStoryAttribute(storyId: replyToStoryId))
-                    }
                     var mediaList: [Media] = []
                     if let mediaReference = mediaReference {
                         let augmentedMedia = augmentMediaWithReference(mediaReference)
@@ -668,7 +578,7 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
                     }
                     
                     if let file = mediaReference?.media as? TelegramMediaFile, file.isVoice || file.isInstantVideo {
-                        if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup || peerId.namespace == Namespaces.Peer.SecretChat {
+                        if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup {
                             attributes.append(ConsumableContentMessageAttribute(consumed: false))
                         }
                     }
@@ -829,17 +739,7 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
                     if let sourceMessage = sourceMessage, let author = sourceMessage.author ?? sourceMessage.peers[sourceMessage.id.peerId] {
                         var messageText = sourceMessage.text
                         
-                        if let peer = peer as? TelegramSecretChat {
-                            var isAction = false
-                            for media in sourceMessage.media {
-                                if let _ = media as? TelegramMediaAction {
-                                    isAction = true
-                                }
-                            }
-                            if !disableAutoremove, let messageAutoremoveTimeout = peer.messageAutoremoveTimeout, !isAction {
-                                attributes.append(AutoremoveTimeoutMessageAttribute(timeout: messageAutoremoveTimeout, countdownBeginTime: nil))
-                            }
-                        } else if let cachedData = transaction.getPeerCachedData(peerId: peer.id), !disableAutoremove {
+                        if let cachedData = transaction.getPeerCachedData(peerId: peer.id), !disableAutoremove {
                             var isScheduled = false
                             for attribute in attributes {
                                 if let _ = attribute as? OutgoingScheduleInfoMessageAttribute {
@@ -891,7 +791,7 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
                             }
                         }
                         
-                        if sourceMessage.id.namespace == Namespaces.Message.Cloud && peerId.namespace != Namespaces.Peer.SecretChat {
+                        if sourceMessage.id.namespace == Namespaces.Message.Cloud {
                             attributes.append(ForwardSourceInfoAttribute(messageId: sourceMessage.id))
                         
                             if peerId == account.peerId {
@@ -902,12 +802,9 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
                             attributes.append(contentsOf: filterMessageAttributesForForwardedMessage(sourceMessage.attributes, forwardedMessageIds: forwardedMessageIds))
                             
                             var sourceReplyMarkup: ReplyMarkupMessageAttribute? = nil
-                            var sourceSentViaBot = false
                             for attribute in attributes {
                                 if let attribute = attribute as? ReplyMarkupMessageAttribute {
                                     sourceReplyMarkup = attribute
-                                } else if let _ = attribute as? InlineBotMessageAttribute {
-                                    sourceSentViaBot = true
                                 }
                             }
                             
@@ -920,10 +817,6 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
                                             buttons.append(button)
                                         } else if case .urlAuth = button.action {
                                             buttons.append(button)
-                                        } else if case let .switchInline(samePeer, query, peerTypes) = button.action, sourceSentViaBot {
-                                            let samePeer = samePeer && peerId == sourceMessage.id.peerId
-                                            let updatedButton = ReplyMarkupButton(title: button.titleWhenForwarded ?? button.title, titleWhenForwarded: button.titleWhenForwarded,  action: .switchInline(samePeer: samePeer, query: query, peerTypes: peerTypes))
-                                            buttons.append(updatedButton)
                                         } else {
                                             rows.removeAll()
                                             break loop
@@ -1056,12 +949,8 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
                                 }
                         }
                         
-                        var augmentedMediaList = sourceMessage.media.map { media -> Media in
+                        let augmentedMediaList = sourceMessage.media.map { media -> Media in
                             return augmentMediaWithReference(.message(message: MessageReference(sourceMessage), media: media))
-                        }
-                        
-                        if peerId.namespace == Namespaces.Peer.SecretChat {
-                            augmentedMediaList = augmentedMediaList.map(convertForwardedMediaForSecretChat)
                         }
                         
                         if threadId == nil, let channel = transaction.getPeer(peerId) as? TelegramChannel, channel.flags.contains(.isForum) {

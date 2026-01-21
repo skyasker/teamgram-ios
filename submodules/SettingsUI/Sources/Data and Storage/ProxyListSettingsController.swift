@@ -19,17 +19,15 @@ private final class ProxySettingsControllerArguments {
     let editServer: (ProxyServerSettings) -> Void
     let removeServer: (ProxyServerSettings) -> Void
     let setServerWithRevealedOptions: (ProxyServerSettings?, ProxyServerSettings?) -> Void
-    let toggleUseForCalls: (Bool) -> Void
     let shareProxyList: () -> Void
     
-    init(toggleEnabled: @escaping (Bool) -> Void, addNewServer: @escaping () -> Void, activateServer: @escaping (ProxyServerSettings) -> Void, editServer: @escaping (ProxyServerSettings) -> Void, removeServer: @escaping (ProxyServerSettings) -> Void, setServerWithRevealedOptions: @escaping (ProxyServerSettings?, ProxyServerSettings?) -> Void, toggleUseForCalls: @escaping (Bool) -> Void, shareProxyList: @escaping () -> Void) {
+    init(toggleEnabled: @escaping (Bool) -> Void, addNewServer: @escaping () -> Void, activateServer: @escaping (ProxyServerSettings) -> Void, editServer: @escaping (ProxyServerSettings) -> Void, removeServer: @escaping (ProxyServerSettings) -> Void, setServerWithRevealedOptions: @escaping (ProxyServerSettings?, ProxyServerSettings?) -> Void, shareProxyList: @escaping () -> Void) {
         self.toggleEnabled = toggleEnabled
         self.addNewServer = addNewServer
         self.activateServer = activateServer
         self.editServer = editServer
         self.removeServer = removeServer
         self.setServerWithRevealedOptions = setServerWithRevealedOptions
-        self.toggleUseForCalls = toggleUseForCalls
         self.shareProxyList = shareProxyList
     }
 }
@@ -38,7 +36,6 @@ private enum ProxySettingsControllerSection: Int32 {
     case enabled
     case servers
     case share
-    case calls
 }
 
 private enum ProxyServerAvailabilityStatus: Equatable {
@@ -64,8 +61,6 @@ private enum ProxySettingsControllerEntry: ItemListNodeEntry {
     case addServer(PresentationTheme, String, Bool)
     case server(Int, PresentationTheme, PresentationStrings, ProxyServerSettings, Bool, DisplayProxyServerStatus, ProxySettingsServerItemEditing, Bool)
     case shareProxyList(PresentationTheme, String)
-    case useForCalls(PresentationTheme, String, Bool)
-    case useForCallsInfo(PresentationTheme, String)
     
     var section: ItemListSectionId {
         switch self {
@@ -75,8 +70,6 @@ private enum ProxySettingsControllerEntry: ItemListNodeEntry {
                 return ProxySettingsControllerSection.servers.rawValue
             case .shareProxyList:
                 return ProxySettingsControllerSection.share.rawValue
-            case .useForCalls, .useForCallsInfo:
-                return ProxySettingsControllerSection.calls.rawValue
         }
     }
     
@@ -92,10 +85,6 @@ private enum ProxySettingsControllerEntry: ItemListNodeEntry {
                 return .server(settings.host, settings.port, settings.connection)
             case .shareProxyList:
                 return .index(3)
-            case .useForCalls:
-                return .index(4)
-            case .useForCallsInfo:
-                return .index(5)
         }
     }
     
@@ -127,18 +116,6 @@ private enum ProxySettingsControllerEntry: ItemListNodeEntry {
                 }
             case let .shareProxyList(lhsTheme, lhsText):
                 if case let .shareProxyList(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .useForCalls(lhsTheme, lhsText, lhsValue):
-                if case let .useForCalls(rhsTheme, rhsText, rhsValue) = rhs, lhsTheme === rhsTheme, lhsText == rhsText, lhsValue == rhsValue {
-                    return true
-                } else {
-                    return false
-                }
-            case let .useForCallsInfo(lhsTheme, lhsText):
-                if case let .useForCallsInfo(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
                     return true
                 } else {
                     return false
@@ -182,18 +159,7 @@ private enum ProxySettingsControllerEntry: ItemListNodeEntry {
                 switch rhs {
                     case .enabled, .serversHeader, .addServer, .server, .shareProxyList:
                         return false
-                    default:
-                        return true
             }
-            case .useForCalls:
-                switch rhs {
-                    case .enabled, .serversHeader, .addServer, .server, .shareProxyList, .useForCalls:
-                        return false
-                    default:
-                        return true
-                }
-            case .useForCallsInfo:
-                return false
         }
     }
     
@@ -228,12 +194,6 @@ private enum ProxySettingsControllerEntry: ItemListNodeEntry {
                 return ProxySettingsActionItem(presentationData: presentationData, title: text, sectionId: self.section, editing: false, action: {
                     arguments.shareProxyList()
                 })
-            case let .useForCalls(_, text, value):
-                return ItemListSwitchItem(presentationData: presentationData, title: text, value: value, enableInteractiveChanges: true, enabled: true, sectionId: self.section, style: .blocks, updated: { value in
-                    arguments.toggleUseForCalls(value)
-                })
-            case let .useForCallsInfo(_, text):
-                return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
         }
     }
 }
@@ -288,11 +248,6 @@ private func proxySettingsControllerEntries(theme: PresentationTheme, strings: P
     }
     if !proxySettings.servers.isEmpty {
         entries.append(.shareProxyList(theme, strings.SocksProxySetup_ShareProxyList))
-    }
-    
-    if let activeServer = proxySettings.activeServer, case .socks5 = activeServer.connection {
-        entries.append(.useForCalls(theme, strings.SocksProxySetup_UseForCalls, proxySettings.useForCalls))
-        entries.append(.useForCallsInfo(theme, strings.SocksProxySetup_UseForCallsHelp))
     }
     
     return entries
@@ -375,12 +330,6 @@ public func proxySettingsController(accountManager: AccountManager<TelegramAccou
             }
             return state
         }
-    }, toggleUseForCalls: { value in
-        let _ = updateProxySettingsInteractively(accountManager: accountManager, { current in
-            var current = current
-            current.useForCalls = value
-            return current
-        }).start()
     }, shareProxyList: {
        shareProxyListImpl?()
     })

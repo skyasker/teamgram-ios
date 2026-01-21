@@ -19,14 +19,12 @@ import TelegramPermissionsUI
 import PasscodeUI
 import ImageBlur
 import FastBlur
-import WatchBridge
 import SettingsUI
 import AppLock
 import AccountUtils
 import ContextUI
 import AuthorizationUI
 import ChatListUI
-import StoryContainerScreen
 import ChatMessageNotificationItem
 import PhoneNumberFormat
 import AttachmentUI
@@ -61,7 +59,7 @@ final class UnauthorizedApplicationContext {
             self?.authorizationCompleted = true
         }
         
-        self.isReady.set(self.rootController.ready.get())
+        self.isReady.set(.single(true))
         
         account.shouldBeServiceTaskMaster.set(sharedContext.applicationBindings.applicationInForeground |> map { value -> AccountServiceTaskMasterMode in
             if value {
@@ -154,7 +152,7 @@ final class AuthorizedApplicationContext {
     private var showCallsTabDisposable: Disposable?
     private var enablePostboxTransactionsDiposable: Disposable?
     
-    init(sharedApplicationContext: SharedApplicationContext, mainWindow: Window1, watchManagerArguments: Signal<WatchManagerArguments?, NoError>, context: AccountContextImpl, accountManager: AccountManager<TelegramAccountManagerTypes>, showCallsTab: Bool, reinitializedNotificationSettings: @escaping () -> Void) {
+    init(sharedApplicationContext: SharedApplicationContext, mainWindow: Window1, context: AccountContextImpl, accountManager: AccountManager<TelegramAccountManagerTypes>, showCallsTab: Bool, reinitializedNotificationSettings: @escaping () -> Void) {
         self.sharedApplicationContext = sharedApplicationContext
         
         setupLegacyComponents(context: context)
@@ -250,16 +248,7 @@ final class AuthorizedApplicationContext {
         if self.rootController.rootTabController == nil {
             self.rootController.addRootControllers(showCallsTab: self.showCallsTab)
         }
-        if let tabsController = self.rootController.viewControllers.first as? TabBarController, !tabsController.controllers.isEmpty, tabsController.selectedIndex >= 0 {
-            let controller = tabsController.controllers[tabsController.selectedIndex]
-            let combinedReady = combineLatest(tabsController.ready.get(), controller.ready.get())
-            |> map { $0 && $1 }
-            |> filter { $0 }
-            |> take(1)
-            self.isReady.set(combinedReady)
-        } else {
-            self.isReady.set(.single(true))
-        }
+        self.isReady.set(.single(true))
         
         let accountId = context.account.id
         self.loggedOutDisposable.set((context.account.loggedOut
@@ -791,54 +780,6 @@ final class AuthorizedApplicationContext {
             }
         })
         
-        let _ = (watchManagerArguments
-        |> deliverOnMainQueue).start(next: { [weak self] arguments in
-            guard let strongSelf = self else {
-                return
-            }
-            
-            let watchManager = WatchManagerImpl(arguments: arguments)
-            strongSelf.context.watchManager = watchManager
-            
-            strongSelf.watchNavigateToMessageDisposable.set((strongSelf.context.sharedContext.applicationBindings.applicationInForeground |> mapToSignal({ applicationInForeground -> Signal<(Bool, MessageId), NoError> in
-                return watchManager.navigateToMessageRequested
-                |> map { messageId in
-                    return (applicationInForeground, messageId)
-                }
-                |> deliverOnMainQueue
-            })).start(next: { [weak self] applicationInForeground, messageId in
-                if let strongSelf = self {
-                    if applicationInForeground {
-                        var chatIsVisible = false
-                        if let controller = strongSelf.rootController.viewControllers.last as? ChatControllerImpl, case .peer(messageId.peerId) = controller.chatLocation  {
-                            chatIsVisible = true
-                        }
-                        
-                        let navigateToMessage = {
-                            let _ = (strongSelf.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: messageId.peerId))
-                            |> deliverOnMainQueue).start(next: { peer in
-                                guard let peer = peer else {
-                                    return
-                                }
-                                
-                                strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: strongSelf.rootController, context: strongSelf.context, chatLocation: .peer(peer), subject: .message(id: .id(messageId), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: nil, setupReply: false)))
-                            })
-                        }
-                        
-                        if chatIsVisible {
-                            navigateToMessage()
-                        } else {
-                            let presentationData = strongSelf.context.sharedContext.currentPresentationData.with { $0 }
-                            let controller = textAlertController(context: strongSelf.context, title: presentationData.strings.WatchRemote_AlertTitle, text: presentationData.strings.WatchRemote_AlertText, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .genericAction, title: presentationData.strings.WatchRemote_AlertOpen, action:navigateToMessage)])
-                            (strongSelf.rootController.viewControllers.last as? ViewController)?.present(controller, in: .window(.root))
-                        }
-                    } else {
-                        //strongSelf.notificationManager.presentWatchContinuityNotification(context: strongSelf.context, messageId: messageId)
-                    }
-                }
-            }))
-        })
-        
         self.rootController.setForceInCallStatusBar((self.context.sharedContext as! SharedAccountContextImpl).currentCallStatusBarNode)
         if let groupCallController = self.context.sharedContext.currentGroupCallController as? VoiceChatController {
             if let overlayController = groupCallController.currentOverlayController {
@@ -873,76 +814,50 @@ final class AuthorizedApplicationContext {
     }
     
     func startCall(peerId: PeerId, isVideo: Bool) {
-        guard let appLockContext = self.context.sharedContext.appLockContext as? AppLockContextImpl else {
-            return
-        }
-        self.scheduledCallPeerDisposable.set((appLockContext.isCurrentlyLocked
-        |> filter {
-            !$0
-        }
-        |> take(1)
-        |> deliverOnMainQueue).start(next: { [weak self] _ in
-            guard let strongSelf = self else {
-                return
-            }
-            let _ = strongSelf.context.sharedContext.callManager?.requestCall(context: strongSelf.context, peerId: peerId, isVideo: isVideo, endCurrentIfAny: false)
-        }))
+        return
     }
     
-    func openChatWithPeerId(peerId: PeerId, threadId: Int64?, messageId: MessageId? = nil, activateInput: Bool = false, storyId: StoryId?, openAppIfAny: Bool = false) {
-        if let storyId {
-            var controllers = self.rootController.viewControllers
-            controllers = controllers.filter { c in
-                if c is StoryContainerScreen {
-                    return false
-                }
-                return true
-            }
-            self.rootController.setViewControllers(controllers, animated: false)
-            
-            self.rootController.chatListController?.openStoriesFromNotification(peerId: storyId.peerId, storyId: storyId.id)
-        } else {
-            var visiblePeerId: PeerId?
-            if let controller = self.rootController.topViewController as? ChatControllerImpl, controller.chatLocation.peerId == peerId, controller.chatLocation.threadId == threadId {
-                visiblePeerId = peerId
-            }
-            
-            if visiblePeerId != peerId || messageId != nil {
-                let isOutgoingMessage: Signal<Bool, NoError>
-                if let messageId {
-                    let accountPeerId = self.context.account.peerId
-                    isOutgoingMessage = self.context.engine.data.get(TelegramEngine.EngineData.Item.Messages.Message(id: messageId))
-                    |> map { message -> Bool in
-                        if let message {
-                            return !message._asMessage().effectivelyIncoming(accountPeerId)
-                        } else {
-                            return false
-                        }
-                    }
-                } else {
-                    isOutgoingMessage = .single(false)
-                }
-                let _ = combineLatest(
-                    queue: Queue.mainQueue(),
-                    self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)),
-                    isOutgoingMessage
-                ).start(next: { peer, isOutgoingMessage in
-                    guard let peer = peer else {
-                        return
-                    }
-                    
-                    let chatLocation: NavigateToChatControllerParams.Location
-                    if let threadId = threadId {
-                        chatLocation = .replyThread(ChatReplyThreadMessage(
-                            peerId: peerId, threadId: threadId, channelMessageId: nil, isChannelPost: false, isForumPost: true, maxMessage: nil, maxReadIncomingMessageId: nil, maxReadOutgoingMessageId: nil, unreadCount: 0, initialFilledHoles: IndexSet(), initialAnchor: .automatic, isNotAvailable: false
-                        ))
+    func openChatWithPeerId(peerId: PeerId, threadId: Int64?, messageId: MessageId? = nil, activateInput: Bool = false, openAppIfAny: Bool = false) {
+        var visiblePeerId: PeerId?
+        if let controller = self.rootController.topViewController as? ChatControllerImpl, controller.chatLocation.peerId == peerId, controller.chatLocation.threadId == threadId {
+            visiblePeerId = peerId
+        }
+        
+        if visiblePeerId != peerId || messageId != nil {
+            let isOutgoingMessage: Signal<Bool, NoError>
+            if let messageId {
+                let accountPeerId = self.context.account.peerId
+                isOutgoingMessage = self.context.engine.data.get(TelegramEngine.EngineData.Item.Messages.Message(id: messageId))
+                |> map { message -> Bool in
+                    if let message {
+                        return !message._asMessage().effectivelyIncoming(accountPeerId)
                     } else {
-                        chatLocation = .peer(peer)
+                        return false
                     }
-                    
-                    self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: self.rootController, context: self.context, chatLocation: chatLocation, subject: isOutgoingMessage ? messageId.flatMap { .message(id: .id($0), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: nil, setupReply: false) } : nil, activateInput: activateInput ? .text : nil))
-                })
+                }
+            } else {
+                isOutgoingMessage = .single(false)
             }
+            let _ = combineLatest(
+                queue: Queue.mainQueue(),
+                self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)),
+                isOutgoingMessage
+            ).start(next: { peer, isOutgoingMessage in
+                guard let peer = peer else {
+                    return
+                }
+                
+                let chatLocation: NavigateToChatControllerParams.Location
+                if let threadId = threadId {
+                    chatLocation = .replyThread(ChatReplyThreadMessage(
+                        peerId: peerId, threadId: threadId, channelMessageId: nil, isChannelPost: false, isForumPost: true, maxMessage: nil, maxReadIncomingMessageId: nil, maxReadOutgoingMessageId: nil, unreadCount: 0, initialFilledHoles: IndexSet(), initialAnchor: .automatic, isNotAvailable: false
+                    ))
+                } else {
+                    chatLocation = .peer(peer)
+                }
+                
+                self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: self.rootController, context: self.context, chatLocation: chatLocation, subject: isOutgoingMessage ? messageId.flatMap { .message(id: .id($0), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: nil, setupReply: false) } : nil, activateInput: activateInput ? .text : nil))
+            })
         }
     }
     

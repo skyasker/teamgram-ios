@@ -98,9 +98,6 @@ public final class ListMessageItem: ListViewItem {
                     } else if let _ = media as? TelegramMediaImage {
                         viewClassName = ListMessageFileItemNode.self
                         break
-                    } else if let _ = media as? TelegramMediaStory {
-                        viewClassName = ListMessageFileItemNode.self
-                        break
                     }
                 }
             } else {

@@ -3029,7 +3029,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
 
         var canDelete = false
         if let peer = message.peers[message.id.peerId] {
-            if peer is TelegramUser || peer is TelegramSecretChat {
+            if peer is TelegramUser {
                 canDelete = true
             } else if let _ = peer as? TelegramGroup {
                 canDelete = true

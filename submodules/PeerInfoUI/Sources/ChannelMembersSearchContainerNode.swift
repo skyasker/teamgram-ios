@@ -41,7 +41,6 @@ private enum ChannelMembersSearchSection {
     case members
     case banned
     case contacts
-    case bots
     case admins
     case global
     
@@ -55,8 +54,6 @@ private enum ChannelMembersSearchSection {
                 return .exceptions
             case .contacts:
                 return .contacts
-            case .bots:
-                return .bots
             case .admins:
                 return .admins
             case .global:
@@ -207,7 +204,6 @@ struct ChannelMembersSearchContainerTransition {
 private enum GroupMemberCategory {
     case contacts
     case admins
-    case bots
     case members
 }
 
@@ -232,8 +228,6 @@ private func categorySignal(context: AccountContext, peerId: EnginePeer.Id, cate
                 disposableAndLoadMoreControl = context.peerChannelMemberCategoriesContextsManager.admins(engine: context.engine, postbox: context.account.postbox, network: context.account.network, accountPeerId: context.account.peerId, peerId: peerId, searchQuery: nil, updated: processListState)
             case .contacts:
                 disposableAndLoadMoreControl = context.peerChannelMemberCategoriesContextsManager.contacts(engine: context.engine, postbox: context.account.postbox, network: context.account.network, accountPeerId: context.account.peerId, peerId: peerId, searchQuery: nil, updated: processListState)
-            case .bots:
-                disposableAndLoadMoreControl = context.peerChannelMemberCategoriesContextsManager.bots(engine: context.engine, postbox: context.account.postbox, network: context.account.network, accountPeerId: context.account.peerId, peerId: peerId, searchQuery: nil, updated: processListState)
             case .members:
                 disposableAndLoadMoreControl = context.peerChannelMemberCategoriesContextsManager.recent(engine: context.engine, postbox: context.account.postbox, network: context.account.network, accountPeerId: context.account.peerId, peerId: peerId, searchQuery: nil, updated: processListState)
         }
@@ -247,7 +241,6 @@ private func categorySignal(context: AccountContext, peerId: EnginePeer.Id, cate
 private struct GroupMembersSearchContextState {
     var contacts: [RenderedChannelParticipant] = []
     var admins: [RenderedChannelParticipant] = []
-    var bots: [RenderedChannelParticipant] = []
     var members: [RenderedChannelParticipant] = []
 }
 
@@ -257,16 +250,14 @@ public final class GroupMembersSearchContext {
     public init(context: AccountContext, peerId: EnginePeer.Id) {
         assert(Queue.mainQueue().isCurrent())
         
-        let combinedSignal = combineLatest(queue: .mainQueue(), categorySignal(context: context, peerId: peerId, category: .contacts), categorySignal(context: context, peerId: peerId, category: .bots), categorySignal(context: context, peerId: peerId, category: .admins), categorySignal(context: context, peerId: peerId, category: .members))
-        |> map { contacts, bots, admins, members -> GroupMembersSearchContextState in
+        let combinedSignal = combineLatest(queue: .mainQueue(), categorySignal(context: context, peerId: peerId, category: .contacts), categorySignal(context: context, peerId: peerId, category: .admins), categorySignal(context: context, peerId: peerId, category: .members))
+        |> map { contacts, admins, members -> GroupMembersSearchContextState in
             let contactPeerIds = Set(contacts.map({ $0.peer.id }))
             let adminPeerIds = Set(admins.map({ $0.peer.id }))
-            let botPeerIds = Set(bots.map({ $0.peer.id }))
             var excludeMemberPeerIds = contactPeerIds
             excludeMemberPeerIds.formUnion(adminPeerIds)
-            excludeMemberPeerIds.formUnion(botPeerIds)
             let filteredMembers = members.filter({ !excludeMemberPeerIds.contains($0.peer.id) })
-            return GroupMembersSearchContextState(contacts: contacts, admins: admins, bots: bots, members: filteredMembers)
+            return GroupMembersSearchContextState(contacts: contacts, admins: admins, members: filteredMembers)
         }
         self.state.set(combinedSignal)
     }
@@ -570,10 +561,6 @@ public final class ChannelMembersSearchContainerNode: SearchDisplayControllerCon
                     
                     for participant in searchState.contacts {
                         processParticipant(participant: participant, section: .contacts)
-                    }
-                    
-                    for participant in searchState.bots {
-                        processParticipant(participant: participant, section: .bots)
                     }
                     
                     for participant in searchState.admins {

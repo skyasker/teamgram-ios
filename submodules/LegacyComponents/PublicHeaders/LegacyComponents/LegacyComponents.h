@@ -58,12 +58,6 @@
 #import <LegacyComponents/TGAudioWaveform.h>
 #import <LegacyComponents/TGAuthorSignatureMediaAttachment.h>
 #import <LegacyComponents/TGBackdropView.h>
-#import <LegacyComponents/TGBotComandInfo.h>
-#import <LegacyComponents/TGBotContextResultAttachment.h>
-#import <LegacyComponents/TGBotInfo.h>
-#import <LegacyComponents/TGBotReplyMarkup.h>
-#import <LegacyComponents/TGBotReplyMarkupButton.h>
-#import <LegacyComponents/TGBotReplyMarkupRow.h>
 #import <LegacyComponents/TGCache.h>
 #import <LegacyComponents/TGCameraCapturedPhoto.h>
 #import <LegacyComponents/TGCameraCapturedVideo.h>
@@ -157,7 +151,6 @@
 #import <LegacyComponents/TGMessageEntitiesAttachment.h>
 #import <LegacyComponents/TGMessageEntity.h>
 #import <LegacyComponents/TGMessageEntityBold.h>
-#import <LegacyComponents/TGMessageEntityBotCommand.h>
 #import <LegacyComponents/TGMessageEntityCashtag.h>
 #import <LegacyComponents/TGMessageEntityCode.h>
 #import <LegacyComponents/TGMessageEntityEmail.h>
@@ -235,7 +228,6 @@
 #import <LegacyComponents/TGProgressWindow.h>
 #import <LegacyComponents/TGProxyWindow.h>
 #import <LegacyComponents/TGRTLScreenEdgePanGestureRecognizer.h>
-#import <LegacyComponents/TGReplyMarkupAttachment.h>
 #import <LegacyComponents/TGReplyMessageMediaAttachment.h>
 #import <LegacyComponents/TGStaticBackdropAreaData.h>
 #import <LegacyComponents/TGStaticBackdropImageData.h>

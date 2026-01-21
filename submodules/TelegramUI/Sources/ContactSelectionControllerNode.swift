@@ -64,47 +64,8 @@ final class ContactSelectionControllerNode: ASDisplayNode {
         self.displayCallIcons = displayCallIcons
         self.allowChannelsInSearch = allowChannelsInSearch
         
-        var excludeSelf = true
-        
-        let displayTopPeers: ContactListPresentation.TopPeers
-        if case let .starsGifting(birthdays, hasActions, showSelf, selfSubtitle) = mode {
-            if showSelf {
-                excludeSelf = false
-            }
-            if let birthdays {
-                let today = Calendar(identifier: .gregorian).component(.day, from: Date())
-                var sections: [(String, [EnginePeer.Id], Bool)] = []
-                var todayPeers: [EnginePeer.Id] = []
-                var yesterdayPeers: [EnginePeer.Id] = []
-                var tomorrowPeers: [EnginePeer.Id] = []
-                
-                for (peerId, birthday) in birthdays {
-                    if birthday.day == today {
-                        todayPeers.append(peerId)
-                    } else if birthday.day == today - 1 || birthday.day > today + 5 {
-                        yesterdayPeers.append(peerId)
-                    } else if birthday.day == today + 1 || birthday.day < today + 5 {
-                        tomorrowPeers.append(peerId)
-                    }
-                }
-                
-                if !todayPeers.isEmpty {
-                    sections.append((presentationData.strings.Premium_Gift_ContactSelection_BirthdayToday, todayPeers, hasActions))
-                }
-                if !yesterdayPeers.isEmpty {
-                    sections.append((presentationData.strings.Premium_Gift_ContactSelection_BirthdayYesterday, yesterdayPeers, hasActions))
-                }
-                if !tomorrowPeers.isEmpty {
-                    sections.append((presentationData.strings.Premium_Gift_ContactSelection_BirthdayTomorrow, tomorrowPeers, hasActions))
-                }
-                
-                displayTopPeers = .custom(showSelf: showSelf, selfSubtitle: selfSubtitle, sections: sections)
-            } else {
-                displayTopPeers = .recent
-            }
-        } else {
-            displayTopPeers = .none
-        }
+        let excludeSelf = true
+        let displayTopPeers: ContactListPresentation.TopPeers = .none
         
         var filters: [ContactListFilter] = []
         if excludeSelf {
@@ -112,9 +73,6 @@ final class ContactSelectionControllerNode: ASDisplayNode {
         }
         if requirePhoneNumbers {
             filters.append(.excludeWithoutPhoneNumbers)
-        }
-        if case .starsGifting = mode {
-            filters.append(.excludeBots)
         }
         self.filters = filters
         
@@ -124,7 +82,7 @@ final class ContactSelectionControllerNode: ASDisplayNode {
         }
         
         var contextActionImpl: ((EnginePeer, ASDisplayNode, ContextGesture?, CGPoint?) -> Void)?
-        self.contactListNode = ContactListNode(context: context, updatedPresentationData: (presentationData, self.presentationDataPromise.get()), presentation: presentation, filters: filters, onlyWriteable: false, isGroupInvitation: false, displayCallIcons: displayCallIcons, contextAction: multipleSelection ? { peer, node, gesture, _, _ in
+        self.contactListNode = ContactListNode(context: context, updatedPresentationData: (presentationData, self.presentationDataPromise.get()), presentation: presentation, filters: filters, onlyWriteable: false, isGroupInvitation: false, displayCallIcons: displayCallIcons, contextAction: multipleSelection ? { peer, node, gesture, _ in
             contextActionImpl?(peer, node, gesture, nil)
         } : nil, multipleSelection: multipleSelection)
         

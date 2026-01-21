@@ -472,15 +472,10 @@ public func createChannelController(context: AccountContext, mode: CreateChannel
     }, changeProfilePhoto: {
         endEditingImpl?()
         
-        let title = stateValue.with { state -> String in
-            return state.editingName.composedTitle
-        }
-        
         let _ = (context.engine.data.get(
-            TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId),
-            TelegramEngine.EngineData.Item.Configuration.SearchBots()
+            TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId)
         )
-        |> deliverOnMainQueue).start(next: { peer, searchBotsConfiguration in
+        |> deliverOnMainQueue).start(next: { _ in
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
             
             let legacyController = LegacyController(presentation: .custom, theme: presentationData.theme)
@@ -632,16 +627,9 @@ public func createChannelController(context: AccountContext, mode: CreateChannel
             let keyboardInputData = Promise<AvatarKeyboardInputData>()
             keyboardInputData.set(AvatarEditorScreen.inputData(context: context, isGroup: true))
             
-            let mixin = TGMediaAvatarMenuMixin(context: legacyController.context, parentController: emptyController, hasSearchButton: true, hasDeleteButton: stateValue.with({ $0.avatar }) != nil, hasViewButton: false, personalPhoto: false, isVideo: false, saveEditedPhotos: false, saveCapturedMedia: false, signup: false, forum: false, title: nil, isSuggesting: false)!
+            let mixin = TGMediaAvatarMenuMixin(context: legacyController.context, parentController: emptyController, hasSearchButton: false, hasDeleteButton: stateValue.with({ $0.avatar }) != nil, hasViewButton: false, personalPhoto: false, isVideo: false, saveEditedPhotos: false, saveCapturedMedia: false, signup: false, forum: false, title: nil, isSuggesting: false)!
             mixin.stickersContext = LegacyPaintStickersContext(context: context)
             let _ = currentAvatarMixin.swap(mixin)
-            mixin.requestSearchController = { assetsController in
-                let controller = WebSearchController(context: context, peer: peer, chatLocation: nil, configuration: searchBotsConfiguration, mode: .avatar(initialQuery: title, completion: { result in
-                    assetsController?.dismiss()
-                    completedChannelPhotoImpl(result)
-                }))
-                presentControllerImpl?(controller, ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
-            }
 //            mixin.requestAvatarEditor = { imageCompletion, videoCompletion in
 //                guard let imageCompletion, let videoCompletion else {
 //                    return
@@ -715,8 +703,8 @@ public func createChannelController(context: AccountContext, mode: CreateChannel
         context.sharedContext.openExternalUrl(context: context, urlContext: .generic, url: "https://fragment.com/username/\(username)", forceExternal: true, presentationData: context.sharedContext.currentPresentationData.with { $0 }, navigationController: nil, dismissInput: {})
     })
         
-    let signal = combineLatest(context.sharedContext.presentationData, statePromise.get())
-    |> map { presentationData, state -> (ItemListControllerState, (ItemListNodeState, Any)) in
+    let signal: Signal<(ItemListControllerState, (ItemListNodeState, CreateChannelArguments)), NoError> = combineLatest(context.sharedContext.presentationData, statePromise.get())
+    |> map { presentationData, state -> (ItemListControllerState, (ItemListNodeState, CreateChannelArguments)) in
         let rightNavigationButton: ItemListNavigationButton
         if state.creating {
             rightNavigationButton = ItemListNavigationButton(content: .none, style: .activity, enabled: true, action: {})
@@ -754,7 +742,7 @@ public func createChannelController(context: AccountContext, mode: CreateChannel
     dismissImpl = { [weak controller] in
         controller?.dismiss()
     }
-    controller.willDisappear = { _ in
+    controller.willDisappear = { (_: Bool) in
         endEditingImpl?()
     }
     endEditingImpl = { [weak controller] in

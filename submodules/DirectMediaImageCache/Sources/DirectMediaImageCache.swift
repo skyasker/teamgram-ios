@@ -351,14 +351,6 @@ public final class DirectMediaImageCache {
         return self.getProgressiveSize(mediaReference: MediaReference.message(message: MessageReference(message), media: file).abstract, width: width, representations: file.previewRepresentations)
     }
     
-    private func getResource(peer: PeerReference, story: EngineStoryItem, image: TelegramMediaImage, width: Int) -> (resource: MediaResourceReference, size: Int64)? {
-        return self.getProgressiveSize(mediaReference: MediaReference.story(peer: peer, id: story.id, media: image).abstract, width: width, representations: image.representations)
-    }
-
-    private func getResource(peer: PeerReference, story: EngineStoryItem, file: TelegramMediaFile, width: Int) -> (resource: MediaResourceReference, size: Int64)? {
-        return self.getProgressiveSize(mediaReference: MediaReference.story(peer: peer, id: story.id, media: file).abstract, width: width, representations: file.previewRepresentations)
-    }
-
     private func getImageSynchronous(message: Message, userLocation: MediaResourceUserLocation, media: Media, width: Int, aspectRatio: CGFloat, possibleWidths: [Int], includeBlurred: Bool) -> GetMediaResult? {
         var immediateThumbnailData: Data?
         var resource: (resource: MediaResourceReference, size: Int64)?
@@ -445,52 +437,6 @@ public final class DirectMediaImageCache {
         }
     }
     
-    private func getImageSynchronous(peer: PeerReference, story: EngineStoryItem, userLocation: MediaResourceUserLocation, media: Media, width: Int, aspectRatio: CGFloat, possibleWidths: [Int], includeBlurred: Bool) -> GetMediaResult? {
-        var immediateThumbnailData: Data?
-        var resource: (resource: MediaResourceReference, size: Int64)?
-        if let image = media as? TelegramMediaImage {
-            immediateThumbnailData = image.immediateThumbnailData
-            resource = self.getResource(peer: peer, story: story, image: image, width: width)
-        } else if let file = media as? TelegramMediaFile {
-            immediateThumbnailData = file.immediateThumbnailData
-            resource = self.getResource(peer: peer, story: story, file: file, width: width)
-        }
-
-        guard let resource = resource else {
-            return nil
-        }
-        
-        
-        var blurredImage: UIImage?
-        if includeBlurred, let data = immediateThumbnailData.flatMap(decodeTinyThumbnail), let image = loadImage(data: data), let blurredImageValue = generateBlurredThumbnail(image: image, adjustSaturation: true) {
-            blurredImage = blurredImageValue
-        }
-        
-        var resultImage: UIImage?
-        for otherWidth in possibleWidths.reversed() {
-            if otherWidth == width {
-                if let data = try? Data(contentsOf: URL(fileURLWithPath: self.getCachePath(resourceId: resource.resource.resource.id, imageType: .square(width: otherWidth, aspectRatio: aspectRatio)))), let image = loadImage(data: data) {
-                    return GetMediaResult(image: image, blurredImage: blurredImage, loadSignal: nil)
-                }
-            } else {
-                if let data = try? Data(contentsOf: URL(fileURLWithPath: self.getCachePath(resourceId: resource.resource.resource.id, imageType: .square(width: otherWidth, aspectRatio: aspectRatio)))), let image = loadImage(data: data) {
-                    resultImage = image
-                }
-            }
-        }
-
-        if resultImage == nil {
-            if let data = try? Data(contentsOf: URL(fileURLWithPath: self.getCachePath(resourceId: resource.resource.resource.id, imageType: .blurredThumbnail))), let image = loadImage(data: data) {
-                resultImage = image
-            } else if let data = immediateThumbnailData.flatMap(decodeTinyThumbnail), let image = loadImage(data: data) {
-                if let blurredImageValue = generateBlurredThumbnail(image: image) {
-                    resultImage = blurredImageValue
-                }
-            }
-        }
-        
-        return GetMediaResult(image: resultImage, blurredImage: blurredImage, loadSignal: self.getLoadSignal(width: width, aspectRatio: aspectRatio, userLocation: userLocation, userContentType: .image, resource: resource.resource, resourceSizeLimit: resource.size))
-    }
     
     private func getAvatarImageSynchronous(peer: PeerReference, resource: MediaResourceReference, immediateThumbnail: Data?, size: Int, includeBlurred: Bool) -> GetMediaResult? {
         let immediateThumbnailData: Data? = immediateThumbnail
@@ -519,45 +465,6 @@ public final class DirectMediaImageCache {
     }
 
 
-    public func getImage(peer: PeerReference, story: EngineStoryItem, media: Media, width: Int, aspectRatio: CGFloat, possibleWidths: [Int], includeBlurred: Bool = false, synchronous: Bool) -> GetMediaResult? {
-        if synchronous {
-            return self.getImageSynchronous(peer: peer, story: story, userLocation: .peer(peer.id), media: media, width: width, aspectRatio: aspectRatio, possibleWidths: possibleWidths, includeBlurred: includeBlurred)
-        } else {
-            var immediateThumbnailData: Data?
-            if let image = media as? TelegramMediaImage {
-                immediateThumbnailData = image.immediateThumbnailData
-            } else if let file = media as? TelegramMediaFile {
-                immediateThumbnailData = file.immediateThumbnailData
-            }
-            var blurredImage: UIImage?
-            if includeBlurred, let data = immediateThumbnailData.flatMap(decodeTinyThumbnail), let image = loadImage(data: data), let blurredImageValue = generateBlurredThumbnail(image: image, adjustSaturation: true) {
-                blurredImage = blurredImageValue
-            }
-            return GetMediaResult(image: nil, blurredImage: blurredImage, loadSignal: Signal { subscriber in
-                let result = self.getImageSynchronous(peer: peer, story: story, userLocation: .peer(peer.id), media: media, width: width, aspectRatio: aspectRatio, possibleWidths: possibleWidths, includeBlurred: includeBlurred)
-                guard let result = result else {
-                    subscriber.putNext(nil)
-                    subscriber.putCompletion()
-
-                    return EmptyDisposable
-                }
-
-                if let image = result.image {
-                    subscriber.putNext(image)
-                }
-
-                if let signal = result.loadSignal {
-                    return signal.start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
-                } else {
-                    subscriber.putCompletion()
-
-                    return EmptyDisposable
-                }
-            }
-            |> runOn(.concurrentDefaultQueue()))
-        }
-    }
-    
     public func getAvatarImage(peer: PeerReference, resource: MediaResourceReference, immediateThumbnail: Data?, size: Int, includeBlurred: Bool = false, synchronous: Bool) -> GetMediaResult? {
         if synchronous {
             return self.getAvatarImageSynchronous(peer: peer, resource: resource, immediateThumbnail: immediateThumbnail, size: size, includeBlurred: includeBlurred)

@@ -113,7 +113,7 @@ public final class OptionButtonComponent: Component {
                 self.iconView.image = UIImage(bundleImageName: component.icon)?.withRenderingMode(.alwaysTemplate)
             }
             if previousComponent == nil {
-                self.arrowView.image = UIImage(bundleImageName: "Stories/SelectorArrowDown")?.withRenderingMode(.alwaysOriginal)
+                self.arrowView.image = UIImage(bundleImageName: "Chat/Context Menu/ReactionExpandArrow")?.withRenderingMode(.alwaysTemplate)
             }
             if previousComponent?.colors.foreground != component.colors.foreground {
                 self.iconView.tintColor = component.colors.foreground

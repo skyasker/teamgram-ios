@@ -197,39 +197,7 @@ final class HorizontalStickerGridItemNode: GridItemNode {
                     self.stickerFetchedDisposable.set(freeMediaFileResourceInteractiveFetched(account: context.account, userLocation: .other, fileReference: stickerPackFileReference(item.file), resource: chatMessageStickerResource(file: item.file, small: true)).startStrict())
                 }
                 
-                if item.file.isPremiumSticker {
-                    let lockBackground: UIVisualEffectView
-                    let lockIconNode: ASImageNode
-                    if let currentBackground = self.lockBackground, let currentIcon = self.lockIconNode {
-                        lockBackground = currentBackground
-                        lockIconNode = currentIcon
-                    } else {
-                        let effect: UIBlurEffect
-                        if #available(iOS 10.0, *) {
-                            effect = UIBlurEffect(style: .regular)
-                        } else {
-                            effect = UIBlurEffect(style: .light)
-                        }
-                        lockBackground = UIVisualEffectView(effect: effect)
-                        lockBackground.clipsToBounds = true
-                        lockBackground.isUserInteractionEnabled = false
-                        lockIconNode = ASImageNode()
-                        lockIconNode.displaysAsynchronously = false
-                        lockIconNode.image = generateTintedImage(image: UIImage(bundleImageName: "Chat List/PeerPremiumIcon"), color: .white)
-                        lockIconNode.transform = CATransform3DMakeRotation(CGFloat.pi / 2.0, 0.0, 0.0, 1.0)
-                        
-                        let lockTintView = UIView()
-                        lockTintView.backgroundColor = UIColor(rgb: 0x000000, alpha: 0.15)
-                        lockBackground.contentView.addSubview(lockTintView)
-                        
-                        self.lockBackground = lockBackground
-                        self.lockTintView = lockTintView
-                        self.lockIconNode = lockIconNode
-                        
-                        self.view.addSubview(lockBackground)
-                        self.addSubnode(lockIconNode)
-                    }
-                } else if let lockBackground = self.lockBackground, let lockTintView = self.lockTintView, let lockIconNode = self.lockIconNode {
+                if let lockBackground = self.lockBackground, let lockTintView = self.lockTintView, let lockIconNode = self.lockIconNode {
                     self.lockBackground = nil
                     self.lockTintView = nil
                     self.lockIconNode = nil

@@ -43,9 +43,9 @@ public func defaultWebpageImageSizeIsSmall(webpage: TelegramMediaWebpageLoadedCo
     let mainMedia: Media?
     switch type {
     case .instagram, .twitter:
-        mainMedia = webpage.story ?? webpage.image ?? webpage.file
+        mainMedia = webpage.image ?? webpage.file
     default:
-        mainMedia = webpage.story ?? webpage.file ?? webpage.image
+        mainMedia = webpage.file ?? webpage.image
     }
     
     if let image = mainMedia as? TelegramMediaImage {
@@ -61,4 +61,3 @@ public func defaultWebpageImageSizeIsSmall(webpage: TelegramMediaWebpageLoadedCo
     
     return false
 }
-

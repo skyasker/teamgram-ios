@@ -68,19 +68,6 @@ public enum ChatListItemContent {
         }
     }
     
-    public struct StoryState: Equatable {
-        public var stats: EngineChatList.StoryStats
-        public var hasUnseenCloseFriends: Bool
-        
-        public init(
-            stats: EngineChatList.StoryStats,
-            hasUnseenCloseFriends: Bool
-        ) {
-            self.stats = stats
-            self.hasUnseenCloseFriends = hasUnseenCloseFriends
-        }
-    }
-    
     public struct Tag: Equatable {
         public var id: Int32
         public var title: ChatFolderTitle
@@ -130,7 +117,6 @@ public enum ChatListItemContent {
         public var forumTopicData: EngineChatList.ForumTopicData?
         public var topForumTopicItems: [EngineChatList.ForumTopicData]
         public var autoremoveTimeout: Int32?
-        public var storyState: StoryState?
         public var requiresPremiumForMessaging: Bool
         public var displayAsTopicList: Bool
         public var tags: [Tag]
@@ -155,7 +141,6 @@ public enum ChatListItemContent {
             forumTopicData: EngineChatList.ForumTopicData?,
             topForumTopicItems: [EngineChatList.ForumTopicData],
             autoremoveTimeout: Int32?,
-            storyState: StoryState?,
             requiresPremiumForMessaging: Bool,
             displayAsTopicList: Bool,
             tags: [Tag],
@@ -179,7 +164,6 @@ public enum ChatListItemContent {
             self.forumTopicData = forumTopicData
             self.topForumTopicItems = topForumTopicItems
             self.autoremoveTimeout = autoremoveTimeout
-            self.storyState = storyState
             self.requiresPremiumForMessaging = requiresPremiumForMessaging
             self.displayAsTopicList = displayAsTopicList
             self.tags = tags
@@ -193,22 +177,19 @@ public enum ChatListItemContent {
         public var message: EngineMessage?
         public var unreadCount: Int
         public var hiddenByDefault: Bool
-        public var storyState: StoryState?
         
         public init(
             groupId: EngineChatList.Group,
             peers: [EngineChatList.GroupItem.Item],
             message: EngineMessage?,
             unreadCount: Int,
-            hiddenByDefault: Bool,
-            storyState: StoryState?
+            hiddenByDefault: Bool
         ) {
             self.groupId = groupId
             self.peers = peers
             self.message = message
             self.unreadCount = unreadCount
             self.hiddenByDefault = hiddenByDefault
-            self.storyState = storyState
         }
     }
 
@@ -780,9 +761,7 @@ private func leftRevealOptions(strings: PresentationStrings, theme: Presentation
                 if isPinned {
                     options.append(ItemListRevealOption(key: RevealOptionKey.unpin.rawValue, title: strings.DialogList_Unpin, icon: unpinIcon, color: theme.list.itemDisclosureActions.constructive.fillColor, textColor: theme.list.itemDisclosureActions.constructive.foregroundColor))
                 } else {
-                    if filterData == nil || peer.id.namespace != Namespaces.Peer.SecretChat {
-                        options.append(ItemListRevealOption(key: RevealOptionKey.pin.rawValue, title: strings.DialogList_Pin, icon: pinIcon, color: theme.list.itemDisclosureActions.constructive.fillColor, textColor: theme.list.itemDisclosureActions.constructive.foregroundColor))
-                    }
+                    options.append(ItemListRevealOption(key: RevealOptionKey.pin.rawValue, title: strings.DialogList_Pin, icon: pinIcon, color: theme.list.itemDisclosureActions.constructive.fillColor, textColor: theme.list.itemDisclosureActions.constructive.foregroundColor))
                 }
             }
             return options
@@ -1260,7 +1239,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
     var avatarBadgeBackground: ASImageNode?
     let onlineNode: PeerOnlineMarkerNode
     var avatarTimerBadge: AvatarBadgeView?
-    private var starView: StarView?
     let pinnedIconNode: ASImageNode
     var secretIconNode: ASImageNode?
     var verifiedIconView: ComponentHostView<Empty>?
@@ -1635,14 +1613,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             item.interaction.activateChatPreview?(item, threadId, strongSelf.contextContainer, gesture, nil)
         }
         
-        self.onDidLoad { [weak self] _  in
-            guard let self else {
-                return
-            }
-            let avatarTapRecognizer = UITapGestureRecognizer(target: self, action: #selector(self.avatarStoryTapGesture(_:)))
-            self.avatarTapRecognizer = avatarTapRecognizer
-            self.avatarNode.view.addGestureRecognizer(avatarTapRecognizer)
-        }
     }
     
     deinit {
@@ -1660,13 +1630,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         let previousItem = self.item
         self.item = item
         
-        var storyState: ChatListItemContent.StoryState?
-        if case let .peer(peerData) = item.content {
-            storyState = peerData.storyState
-        } else if case let .groupReference(groupReference) = item.content {
-            storyState = groupReference.storyState
-        }
-        
         var peer: EnginePeer?
         var displayAsMessage = false
         var enablePreview = true
@@ -1681,9 +1644,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             } else {
                 peer = peerData.peer.chatMainPeer
             }
-            if peerData.peer.peerId.namespace == Namespaces.Peer.SecretChat {
-                enablePreview = false
-            }
         case let .groupReference(groupReferenceData):
             if let previousItem = previousItem, case let .groupReference(previousGroupReferenceData) = previousItem.content, groupReferenceData.hiddenByDefault != previousGroupReferenceData.hiddenByDefault {
                 UIView.transition(with: self.avatarNode.view, duration: 0.3, options: [.transitionCrossDissolve], animations: {
@@ -1696,18 +1656,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             enablePreview = false
         }
         
-        self.avatarNode.setStoryStats(storyStats: storyState.flatMap { storyState in
-            return AvatarNode.StoryStats(
-                totalCount: storyState.stats.totalCount,
-                unseenCount: storyState.stats.unseenCount,
-                hasUnseenCloseFriendsItems: storyState.hasUnseenCloseFriends
-            )
-        }, presentationParams: AvatarNode.StoryPresentationParams(
+        self.avatarNode.setStoryStats(storyStats: nil, presentationParams: AvatarNode.StoryPresentationParams(
             colors: AvatarNode.Colors(theme: item.presentationData.theme),
             lineWidth: 2.33,
             inactiveLineWidth: 1.33
         ), transition: .immediate)
-        self.avatarNode.isUserInteractionEnabled = storyState != nil
+        self.avatarNode.isUserInteractionEnabled = false
         
         if let peer = peer {
             var overrideImage: AvatarNodeImageOverride?
@@ -1882,7 +1836,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             
             if let item = self.item, case .chatList = item.index {
                 self.onlineNode.setImage(PresentationResourcesChatList.recentStatusOnlineIcon(item.presentationData.theme, state: .highlighted, voiceChat: self.onlineIsVoiceChat), color: nil, transition: transition)
-                self.starView?.setOutlineColor(item.presentationData.theme.chatList.itemHighlightedBackgroundColor, transition: transition)
             }
         } else {
             if self.highlightedBackgroundNode.supernode != nil {
@@ -1901,16 +1854,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             
             if let item = self.item {
                 let onlineIcon: UIImage?
-                let effectiveBackgroundColor: UIColor
                 if item.isPinned {
                     onlineIcon = PresentationResourcesChatList.recentStatusOnlineIcon(item.presentationData.theme, state: .pinned, voiceChat: self.onlineIsVoiceChat)
-                    effectiveBackgroundColor = item.presentationData.theme.chatList.pinnedItemBackgroundColor
                 } else {
                     onlineIcon = PresentationResourcesChatList.recentStatusOnlineIcon(item.presentationData.theme, state: .regular, voiceChat: self.onlineIsVoiceChat)
-                    effectiveBackgroundColor = item.presentationData.theme.chatList.itemBackgroundColor
                 }
                 self.onlineNode.setImage(onlineIcon, color: nil, transition: transition)
-                self.starView?.setOutlineColor(effectiveBackgroundColor, transition: transition)
             }
         }
     }
@@ -2055,7 +2004,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     }
                     
                     switch peerValue.peer {
-                    case .user, .secretChat:
+                    case .user:
                         if let peerPresence = peerPresence, case .present = peerPresence.status {
                             inputActivities = inputActivitiesValue
                         } else {
@@ -2147,10 +2096,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             var currentVerifiedIconContent: EmojiStatusComponent.Content?
             var currentStatusIconContent: EmojiStatusComponent.Content?
             var currentStatusIconParticleColor: UIColor?
-            var currentSecretIconImage: UIImage?
+            let currentSecretIconImage: UIImage? = nil
             var currentForwardedIcon: UIImage?
-            var currentStoryIcon: UIImage?
-            var currentGiftIcon: UIImage?
             var currentLocationIcon: UIImage?
             
             var selectableControlSizeAndApply: (CGFloat, (CGSize, Bool) -> ItemListSelectableControlNode)?
@@ -2302,7 +2249,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 if case let .user(author) = messages.last?.author {
                     if author.id == item.context.account.peerId {
                         inlineAuthorPrefix = item.presentationData.strings.DialogList_You
-                    } else if messages.last?.id.peerId.namespace != Namespaces.Peer.CloudUser && messages.last?.id.peerId.namespace != Namespaces.Peer.SecretChat {
+                    } else if messages.last?.id.peerId.namespace != Namespaces.Peer.CloudUser {
                         inlineAuthorPrefix = EnginePeer.user(author).compactDisplayTitle
                     }
                 }
@@ -2324,8 +2271,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             var forumThread: (id: Int64, title: String, iconId: Int64?, iconColor: Int32, isUnread: Bool)?
             
             var displayForwardedIcon = false
-            var displayStoryReplyIcon = false
-            var displayGiftIcon = false
             var displayLocationIcon = false
             var ignoreForwardedIcon = false
             
@@ -2639,23 +2584,10 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                                 displayForwardedIcon = false
                             } else if let forwardInfo = message.forwardInfo, !forwardInfo.flags.contains(.isImported) && !message.id.peerId.isVerificationCodes {
                                 displayForwardedIcon = true
-                            } else if let _ = message.attributes.first(where: { $0 is ReplyStoryAttribute }) {
-                                displayStoryReplyIcon = true
                             } else {
                                 for media in message.media {
                                     if let _ = media as? TelegramMediaMap {
                                         displayLocationIcon = true
-                                    } else if let action = media as? TelegramMediaAction {
-                                        switch action.action {
-                                        case .giftPremium, .giftStars, .starGift, .starGiftUnique:
-                                            displayGiftIcon = true
-                                        case let .giftCode(_, _, _, boostPeerId, _, _, _, _, _, _, _):
-                                            if boostPeerId == nil {
-                                                displayGiftIcon = true
-                                            }
-                                        default:
-                                            break
-                                        }
                                     }
                                     break
                                 }
@@ -2664,8 +2596,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 
                         var displayMediaPreviews = true
                         if message._asMessage().containsSecretMedia {
-                            displayMediaPreviews = false
-                        } else if let _ = message.peers[message.id.peerId] as? TelegramSecretChat {
                             displayMediaPreviews = false
                         }
                         if displayMediaPreviews {
@@ -2748,20 +2678,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                                     } else if let action = media as? TelegramMediaAction, case let .suggestedProfilePhoto(image) = action.action, let _ = image {
                                         let fitSize = contentImageSize
                                         contentImageSpecs.append(ContentImageSpec(message: message, media: .action(action), size: fitSize))
-                                    } else if let storyMedia = media as? TelegramMediaStory, let story = message.associatedStories[storyMedia.storyId], !story.data.isEmpty, case let .item(storyItem) = story.get(Stories.StoredItem.self) {
-                                        if let image = storyItem.media as? TelegramMediaImage {
-                                            if let _ = largestImageRepresentation(image.representations) {
-                                                let fitSize = contentImageSize
-                                                contentImageSpecs.append(ContentImageSpec(message: message, media: .image(image), size: fitSize))
-                                            }
-                                            break inner
-                                        } else if let file = storyItem.media as? TelegramMediaFile {
-                                            if file.isVideo, !file.isInstantVideo, let _ = file.dimensions {
-                                                let fitSize = contentImageSize
-                                                contentImageSpecs.append(ContentImageSpec(message: message, media: .file(file), size: fitSize))
-                                            }
-                                            break inner
-                                        }
                                     }
                                 }
                             }
@@ -2801,23 +2717,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             }
                         }
                     }
-                    if textString.length == 0, case let .groupReference(data) = item.content, let storyState = data.storyState, storyState.stats.totalCount != 0 {
-                        let storyText: String = item.presentationData.strings.ChatList_ArchiveStoryCount(Int32(storyState.stats.totalCount))
-                        textString.append(NSAttributedString(string: storyText, font: textFont, textColor: theme.messageTextColor))
-                    }
                     attributedText = textString
             }
             
             if displayForwardedIcon {
                 currentForwardedIcon = PresentationResourcesChatList.forwardedIcon(item.presentationData.theme)
-            }
-            
-            if displayStoryReplyIcon {
-                currentStoryIcon = PresentationResourcesChatList.storyReplyIcon(item.presentationData.theme)
-            }
-            
-            if displayGiftIcon {
-                currentGiftIcon = PresentationResourcesChatList.giftIcon(item.presentationData.theme)
             }
             
             if displayLocationIcon {
@@ -2826,24 +2730,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             
             if let currentForwardedIcon {
                 textLeftCutout += currentForwardedIcon.size.width
-                if !contentImageSpecs.isEmpty {
-                    textLeftCutout += forwardedIconSpacing
-                } else {
-                    textLeftCutout += contentImageTrailingSpace
-                }
-            }
-            
-            if let currentStoryIcon {
-                textLeftCutout += currentStoryIcon.size.width
-                if !contentImageSpecs.isEmpty {
-                    textLeftCutout += forwardedIconSpacing
-                } else {
-                    textLeftCutout += contentImageTrailingSpace
-                }
-            }
-            
-            if let currentGiftIcon {
-                textLeftCutout += currentGiftIcon.size.width
                 if !contentImageSpecs.isEmpty {
                     textLeftCutout += forwardedIconSpacing
                 } else {
@@ -2877,13 +2763,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             titleAttributedString = nil
                         } else {
                             if let displayTitle = itemPeer.chatMainPeer?.displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder) {
-                                let textColor: UIColor
-                                if case let .chatList(index) = item.index, index.messageIndex.id.peerId.namespace == Namespaces.Peer.SecretChat {
-                                    textColor = theme.secretTitleColor
-                                } else {
-                                    textColor = theme.titleColor
-                                }
-                                titleAttributedString = NSAttributedString(string: displayTitle, font: titleFont, textColor: textColor)
+                                titleAttributedString = NSAttributedString(string: displayTitle, font: titleFont, textColor: theme.titleColor)
                             }
                         }
                     } else if let threadInfo = threadInfo {
@@ -2903,13 +2783,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     } else if let id = itemPeer.chatMainPeer?.id, id.isAnonymousSavedMessages {
                         titleAttributedString = NSAttributedString(string: item.presentationData.strings.ChatList_AuthorHidden, font: titleFont, textColor: theme.titleColor)
                     } else if let displayTitle = itemPeer.chatMainPeer?.displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder) {
-                        let textColor: UIColor
-                        if case let .chatList(index) = item.index, index.messageIndex.id.peerId.namespace == Namespaces.Peer.SecretChat {
-                            textColor = theme.secretTitleColor
-                        } else {
-                            textColor = theme.titleColor
-                        }
-                        titleAttributedString = NSAttributedString(string: displayTitle, font: titleFont, textColor: textColor)
+                        titleAttributedString = NSAttributedString(string: displayTitle, font: titleFont, textColor: theme.titleColor)
                     }
                 case .group:
                     titleAttributedString = NSAttributedString(string: item.presentationData.strings.ChatList_ArchivedChatsTitle, font: titleFont, textColor: theme.titleColor)
@@ -3078,17 +2952,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 titleIconsWidth += currentMutedIconImage.size.width
             }
     
-            var isSubscription = false
-            var isSecret = false
-            if !isPeerGroup {
-                if case let .chatList(index) = item.index, index.messageIndex.id.peerId.namespace == Namespaces.Peer.SecretChat {
-                    isSecret = true
-                }
-            }
-            if isSecret {
-                currentSecretIconImage = PresentationResourcesChatList.secretIcon(item.presentationData.theme)
-            }
-            
             let premiumConfiguration = PremiumConfiguration.with(appConfiguration: item.context.currentAppConfiguration.with { $0 })
             var isAccountPeer = false
             if case let .chatList(index) = item.index, index.messageIndex.id.peerId == item.context.account.peerId {
@@ -3128,9 +2991,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         break
                     }
                 } else if case let .chat(itemPeer) = contentPeer, let peer = itemPeer.chatMainPeer {
-                    if peer.isSubscription {
-                        isSubscription = true
-                    }
                     if case let .peer(peerData) = item.content, peerData.customMessageListData?.hidePeerStatus == true {
                         currentCredibilityIconContent = nil
                     } else if case .savedMessagesChats = item.chatListLocation, peer.id == item.context.account.peerId {
@@ -3829,37 +3689,14 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     transition.updateSublayerTransformScale(node: strongSelf.onlineNode, scale: (1.0 - onlineInlineNavigationFraction) * 1.0 + onlineInlineNavigationFraction * 0.00001)
                     
                     let onlineIcon: UIImage?
-                    let effectiveBackgroundColor: UIColor
                     if strongSelf.reallyHighlighted {
                         onlineIcon = PresentationResourcesChatList.recentStatusOnlineIcon(item.presentationData.theme, state: .highlighted, voiceChat: onlineIsVoiceChat)
-                        effectiveBackgroundColor = item.presentationData.theme.chatList.itemHighlightedBackgroundColor
                     } else if case let .chatList(index) = item.index, index.pinningIndex != nil {
                         onlineIcon = PresentationResourcesChatList.recentStatusOnlineIcon(item.presentationData.theme, state: .pinned, voiceChat: onlineIsVoiceChat)
-                        effectiveBackgroundColor = item.presentationData.theme.chatList.pinnedItemBackgroundColor
                     } else {
                         onlineIcon = PresentationResourcesChatList.recentStatusOnlineIcon(item.presentationData.theme, state: .regular, voiceChat: onlineIsVoiceChat)
-                        effectiveBackgroundColor = item.presentationData.theme.chatList.itemBackgroundColor
                     }
                     strongSelf.onlineNode.setImage(onlineIcon, color: item.presentationData.theme.list.itemCheckColors.foregroundColor, transition: .immediate)
-                    
-                    if isSubscription, autoremoveTimeout == nil {
-                        let starView: StarView
-                        if let current = strongSelf.starView {
-                            starView = current
-                        } else {
-                            starView = StarView()
-                            strongSelf.starView = starView
-                            strongSelf.contextContainer.view.addSubview(starView)
-                        }
-                        starView.outlineColor = effectiveBackgroundColor
-                        
-                        let starSize = CGSize(width: 20.0, height: 20.0)
-                        let starFrame = CGRect(origin: CGPoint(x: avatarFrame.maxX - starSize.width + 1.0, y: avatarFrame.maxY - starSize.height + 1.0), size: starSize)
-                        transition.updateFrame(view: starView, frame: starFrame)
-                    } else if let starView = strongSelf.starView {
-                        strongSelf.starView = nil
-                        starView.removeFromSuperview()
-                    }
                     
                     let autoremoveTimeoutFraction: CGFloat
                     if online {
@@ -4425,11 +4262,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     if let currentForwardedIcon {
                         messageTypeIcon = currentForwardedIcon
                         messageTypeIconOffset.y += 3.0
-                    } else if let currentStoryIcon {
-                        messageTypeIcon = currentStoryIcon
-                    } else if let currentGiftIcon {
-                        messageTypeIcon = currentGiftIcon
-                        messageTypeIconOffset.y -= 2.0 - UIScreenPixel
                     } else if let currentLocationIcon {
                         messageTypeIcon = currentLocationIcon
                         messageTypeIconOffset.y -= 2.0 - UIScreenPixel
@@ -4844,9 +4676,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         guard case let .peer(peerData) = item.content else {
             return
         }
-        if case let .user(user) = peerData.peer.peer, let botInfo = user.botInfo, botInfo.flags.contains(.hasWebApp) {
-            item.interaction.openWebApp(user)
-        }
+        let _ = peerData
     }
     
     override public func animateInsertion(_ currentTimestamp: Double, duration: Double, options: ListViewItemAnimationOptions) {
@@ -5118,74 +4948,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         }
         
         if let _ = item.interaction.inlineNavigationLocation {
-        } else {
-            if self.avatarNode.storyStats != nil {
-                if let result = self.avatarNode.view.hitTest(self.view.convert(point, to: self.avatarNode.view), with: event) {
-                    return result
-                }
-            }
         }
         
         return super.hitTest(point, with: event)
     }
     
-    @objc private func avatarStoryTapGesture(_ recognizer: UITapGestureRecognizer) {
-        if case .ended = recognizer.state {
-            guard let item = self.item else {
-                return
-            }
-            switch item.content {
-            case .loading:
-                break
-            case let .peer(peerData):
-                item.interaction.openStories(.peer(peerData.peer.peerId), self)
-            case .groupReference:
-                item.interaction.openStories(.archive, self)
-            }
-        }
-    }
-}
-
-private class StarView: UIView {
-    let outline = SimpleLayer()
-    let foreground = SimpleLayer()
-    
-    var outlineColor: UIColor = .white {
-        didSet {
-            self.outline.layerTintColor = self.outlineColor.cgColor
-        }
-    }
-    
-    override init(frame: CGRect) {
-        self.outline.contents = UIImage(bundleImageName: "Premium/Stars/StarMediumOutline")?.cgImage
-        self.foreground.contents = UIImage(bundleImageName: "Premium/Stars/StarMedium")?.cgImage
-        
-        super.init(frame: frame)
-        
-        self.layer.addSublayer(self.outline)
-        self.layer.addSublayer(self.foreground)
-    }
-    
-    required init?(coder: NSCoder) {
-        preconditionFailure()
-    }
-    
-    func setOutlineColor(_ color: UIColor, transition: ContainedViewLayoutTransition) {
-        if case let .animated(duration, curve) = transition, color != self.outlineColor {
-            let snapshotLayer = SimpleLayer()
-            snapshotLayer.layerTintColor = self.outlineColor.cgColor
-            snapshotLayer.contents = self.outline.contents
-            snapshotLayer.frame = self.outline.bounds
-            self.layer.insertSublayer(snapshotLayer, above: self.outline)
-            snapshotLayer.animateAlpha(from: 1.0, to: 0.0, duration: duration, timingFunction: curve.timingFunction, removeOnCompletion: false, completion: { [weak snapshotLayer] _ in
-                snapshotLayer?.removeFromSuperlayer()
-            })
-        }
-        self.outlineColor = color
-    }
-    
-    override func layoutSubviews() {
-        self.outline.frame = self.bounds
-        self.foreground.frame = self.bounds
-    }
 }

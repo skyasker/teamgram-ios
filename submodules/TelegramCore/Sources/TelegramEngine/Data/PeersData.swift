@@ -2,9 +2,6 @@ import SwiftSignalKit
 import Postbox
 
 public typealias EngineExportedPeerInvitation = ExportedInvitation
-public typealias EngineSecretChatKeyFingerprint = SecretChatKeyFingerprint
-
-
 public enum EnginePeerCachedInfoItem<T> {
     case known(T)
     case unknown
@@ -199,13 +196,6 @@ public extension TelegramEngine.EngineData.Item {
                 }
                 peers[peer.id] = EnginePeer(peer)
 
-                if let secretChat = peer as? TelegramSecretChat {
-                    guard let mainPeer = view.peers[secretChat.regularPeerId] else {
-                        return nil
-                    }
-                    peers[mainPeer.id] = EnginePeer(mainPeer)
-                }
-
                 return EngineRenderedPeer(peerId: self.id, peers: peers, associatedMedia: view.media)
             }
         }
@@ -230,11 +220,7 @@ public extension TelegramEngine.EngineData.Item {
                 guard let view = view as? PeerView else {
                     preconditionFailure()
                 }
-                var presencePeerId = self.id
-                if let secretChat = view.peers[self.id] as? TelegramSecretChat {
-                    presencePeerId = secretChat.regularPeerId
-                }
-                guard let presence = view.peerPresences[presencePeerId] else {
+                guard let presence = view.peerPresences[self.id] else {
                     return nil
                 }
                 return EnginePeer.Presence(presence)
@@ -362,69 +348,6 @@ public extension TelegramEngine.EngineData.Item {
             }
         }
         
-        public struct SendPaidMessageStars: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
-            public typealias Result = Optional<StarsAmount>
-
-            fileprivate var id: EnginePeer.Id
-            public var mapKey: EnginePeer.Id {
-                return self.id
-            }
-
-            public init(id: EnginePeer.Id) {
-                self.id = id
-            }
-
-            var key: PostboxViewKey {
-                return .peer(peerId: self.id, components: [.cachedData])
-            }
-
-            func extract(view: PostboxView) -> Result {
-                guard let view = view as? PeerView else {
-                    preconditionFailure()
-                }
-                if let cachedPeerData = view.cachedData as? CachedUserData {
-                    return cachedPeerData.sendPaidMessageStars
-                } else if let channel = peerViewMainPeer(view) as? TelegramChannel {
-                    return channel.sendPaidMessageStars
-                } else {
-                    return nil
-                }
-            }
-        }
-
-        public struct GroupCallDescription: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
-            public typealias Result = Optional<EngineGroupCallDescription>
-
-            fileprivate var id: EnginePeer.Id
-            public var mapKey: EnginePeer.Id {
-                return self.id
-            }
-
-            public init(id: EnginePeer.Id) {
-                self.id = id
-            }
-
-            var key: PostboxViewKey {
-                return .cachedPeerData(peerId: self.id)
-            }
-
-            func extract(view: PostboxView) -> Result {
-                guard let view = view as? CachedPeerDataView else {
-                    preconditionFailure()
-                }
-                guard let cachedPeerData = view.cachedPeerData else {
-                    return nil
-                }
-                switch cachedPeerData {
-                case let channel as CachedChannelData:
-                    return channel.activeCall.flatMap(EngineGroupCallDescription.init)
-                case let group as CachedGroupData:
-                    return group.activeCall.flatMap(EngineGroupCallDescription.init)
-                default:
-                    return nil
-                }
-            }
-        }
 
         public struct ExportedInvitation: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
             public typealias Result = Optional<EngineExportedPeerInvitation>
@@ -761,37 +684,6 @@ public extension TelegramEngine.EngineData.Item {
             }
         }
         
-        public struct StarGiftsCount: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
-            public typealias Result = Int32?
-
-            fileprivate var id: EnginePeer.Id
-            public var mapKey: EnginePeer.Id {
-                return self.id
-            }
-
-            public init(id: EnginePeer.Id) {
-                self.id = id
-            }
-
-            var key: PostboxViewKey {
-                return .cachedPeerData(peerId: self.id)
-            }
-
-            func extract(view: PostboxView) -> Result {
-                guard let view = view as? CachedPeerDataView else {
-                    preconditionFailure()
-                }
-                if let cachedData = view.cachedPeerData as? CachedUserData {
-                    return cachedData.starGiftsCount
-                }
-                if let cachedData = view.cachedPeerData as? CachedChannelData {
-                    return cachedData.starGiftsCount
-                }
-                return nil
-                
-            }
-        }
-                
         public struct LinkedDiscussionPeerId: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
             public typealias Result = EnginePeerCachedInfoItem<EnginePeer.Id?>
 
@@ -1248,34 +1140,6 @@ public extension TelegramEngine.EngineData.Item {
         }
         
         
-        public struct StarGiftsAvailable: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
-            public typealias Result = Bool
-
-            fileprivate var id: EnginePeer.Id
-            public var mapKey: EnginePeer.Id {
-                return self.id
-            }
-
-            public init(id: EnginePeer.Id) {
-                self.id = id
-            }
-
-            var key: PostboxViewKey {
-                return .cachedPeerData(peerId: self.id)
-            }
-
-            func extract(view: PostboxView) -> Result {
-                guard let view = view as? CachedPeerDataView else {
-                    preconditionFailure()
-                }
-                if let cachedData = view.cachedPeerData as? CachedChannelData {
-                    return cachedData.flags.contains(.starGiftsAvailable)
-                } else {
-                    return false
-                }
-            }
-        }
-        
         public struct PaidMediaAllowed: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
             public typealias Result = Bool
 
@@ -1712,73 +1576,6 @@ public extension TelegramEngine.EngineData.Item {
             }
         }
         
-        public struct SecretChatKeyFingerprint: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
-            public typealias Result = EngineSecretChatKeyFingerprint?
-
-            fileprivate var id: EnginePeer.Id
-            public var mapKey: EnginePeer.Id {
-                return self.id
-            }
-
-            public init(id: EnginePeer.Id) {
-                self.id = id
-            }
-
-            var key: PostboxViewKey {
-                return .peerChatState(peerId: self.id)
-            }
-
-            func extract(view: PostboxView) -> Result {
-                guard let view = view as? PeerChatStateView else {
-                    preconditionFailure()
-                }
-                
-                if let peerChatState = view.chatState?.getLegacy() as? SecretChatState {
-                    return peerChatState.keyFingerprint
-                } else {
-                    return nil
-                }
-            }
-        }
-        
-        public struct SecretChatLayer: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
-            public typealias Result = Int?
-
-            fileprivate var id: EnginePeer.Id
-            public var mapKey: EnginePeer.Id {
-                return self.id
-            }
-
-            public init(id: EnginePeer.Id) {
-                self.id = id
-            }
-
-            var key: PostboxViewKey {
-                return .peerChatState(peerId: self.id)
-            }
-
-            func extract(view: PostboxView) -> Result {
-                guard let view = view as? PeerChatStateView else {
-                    preconditionFailure()
-                }
-                
-                if let peerChatState = view.chatState?.getLegacy() as? SecretChatState {
-                    switch peerChatState.embeddedState {
-                    case .terminated:
-                        return nil
-                    case .handshake:
-                        return nil
-                    case .basicLayer:
-                        return 7
-                    case let .sequenceBasedLayer(secretChatSequenceBasedLayerState):
-                        return Int(secretChatSequenceBasedLayerState.layerNegotiationState.activeLayer.rawValue)
-                    }
-                } else {
-                    return nil
-                }
-            }
-        }
-        
         public struct ThreadData: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
             public struct Key: Hashable {
                 public var id: EnginePeer.Id
@@ -1814,35 +1611,6 @@ public extension TelegramEngine.EngineData.Item {
                 }
                 
                 return view.info?.data.get(MessageHistoryThreadData.self)
-            }
-        }
-        
-        public struct StoryStats: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
-            public typealias Result = PeerStoryStats?
-
-            fileprivate var id: EnginePeer.Id
-            public var mapKey: EnginePeer.Id {
-                return self.id
-            }
-
-            public init(id: EnginePeer.Id) {
-                self.id = id
-            }
-
-            var key: PostboxViewKey {
-                return .peerStoryStats(peerIds: Set([self.id]))
-            }
-
-            func extract(view: PostboxView) -> Result {
-                guard let view = view as? PeerStoryStatsView else {
-                    preconditionFailure()
-                }
-                
-                if let result = view.storyStats[self.id] {
-                    return result
-                } else {
-                    return nil
-                }
             }
         }
         
@@ -2065,33 +1833,6 @@ public extension TelegramEngine.EngineData.Item {
             }
         }
         
-        public struct BotBiometricsState: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
-            public typealias Result = TelegramBotBiometricsState?
-
-            fileprivate var id: EnginePeer.Id
-            public var mapKey: EnginePeer.Id {
-                return self.id
-            }
-
-            public init(id: EnginePeer.Id) {
-                self.id = id
-            }
-
-            var key: PostboxViewKey {
-                return .preferences(keys: Set([PreferencesKeys.botBiometricsState(peerId: self.id)]))
-            }
-
-            func extract(view: PostboxView) -> Result {
-                guard let view = view as? PreferencesView else {
-                    preconditionFailure()
-                }
-                if let state = view.values[PreferencesKeys.botBiometricsState(peerId: self.id)]?.get(TelegramBotBiometricsState.self) {
-                    return state
-                } else {
-                    return nil
-                }
-            }
-        }
         
         public struct BusinessChatLinks: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
             public typealias Result = TelegramBusinessChatLinks?
@@ -2229,161 +1970,8 @@ public extension TelegramEngine.EngineData.Item {
             }
         }
 
-        public struct BotMenu: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
-            public typealias Result = Optional<BotMenuButton>
-            
-            fileprivate var id: EnginePeer.Id
-            public var mapKey: EnginePeer.Id {
-                return self.id
-            }
-            
-            public init(id: EnginePeer.Id) {
-                self.id = id
-            }
-            
-            var key: PostboxViewKey {
-                return .cachedPeerData(peerId: self.id)
-            }
-            
-            func extract(view: PostboxView) -> Result {
-                guard let view = view as? CachedPeerDataView else {
-                    preconditionFailure()
-                }
-                if let cachedData = view.cachedPeerData as? CachedUserData {
-                    return cachedData.botInfo?.menuButton
-                } else {
-                    return nil
-                }
-            }
-        }
         
-        public struct BotAppSettings: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
-            public typealias Result = Optional<TelegramCore.BotAppSettings>
-            
-            fileprivate var id: EnginePeer.Id
-            public var mapKey: EnginePeer.Id {
-                return self.id
-            }
-            
-            public init(id: EnginePeer.Id) {
-                self.id = id
-            }
-            
-            var key: PostboxViewKey {
-                return .cachedPeerData(peerId: self.id)
-            }
-            
-            func extract(view: PostboxView) -> Result {
-                guard let view = view as? CachedPeerDataView else {
-                    preconditionFailure()
-                }
-                if let cachedData = view.cachedPeerData as? CachedUserData {
-                    return cachedData.botInfo?.appSettings
-                } else {
-                    return nil
-                }
-            }
-        }
         
-        public struct BotCommands: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
-            public typealias Result = Optional<[BotCommand]>
-            
-            fileprivate var id: EnginePeer.Id
-            public var mapKey: EnginePeer.Id {
-                return self.id
-            }
-            
-            public init(id: EnginePeer.Id) {
-                self.id = id
-            }
-            
-            var key: PostboxViewKey {
-                return .cachedPeerData(peerId: self.id)
-            }
-            
-            func extract(view: PostboxView) -> Result {
-                guard let view = view as? CachedPeerDataView else {
-                    preconditionFailure()
-                }
-                if let cachedData = view.cachedPeerData as? CachedUserData {
-                    return cachedData.botInfo?.commands
-                } else {
-                    return nil
-                }
-            }
-        }
-        
-        public struct BotPrivacyPolicyUrl: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
-            public typealias Result = Optional<String>
-            
-            fileprivate var id: EnginePeer.Id
-            public var mapKey: EnginePeer.Id {
-                return self.id
-            }
-            
-            public init(id: EnginePeer.Id) {
-                self.id = id
-            }
-            
-            var key: PostboxViewKey {
-                return .cachedPeerData(peerId: self.id)
-            }
-            
-            func extract(view: PostboxView) -> Result {
-                guard let view = view as? CachedPeerDataView else {
-                    preconditionFailure()
-                }
-                if let cachedData = view.cachedPeerData as? CachedUserData {
-                    return cachedData.botInfo?.privacyPolicyUrl
-                } else {
-                    return nil
-                }
-            }
-        }
-        
-        public struct StarsReactionDefaultPrivacy: TelegramEngineDataItem, PostboxViewDataItem {
-            public typealias Result = TelegramPaidReactionPrivacy
-            
-            public init() {
-            }
-            
-            var key: PostboxViewKey {
-                return .cachedItem(ItemCacheEntryId(collectionId: Namespaces.CachedItemCollection.starsReactionDefaultToPrivate, key: StarsReactionDefaultToPrivateData.key()))
-            }
-            
-            func extract(view: PostboxView) -> Result {
-                if let value = (view as? CachedItemView)?.value?.get(StarsReactionDefaultToPrivateData.self) {
-                    return value.privacy
-                } else {
-                    return .default
-                }
-            }
-        }
-        
-        public struct StarRefProgram: TelegramEngineDataItem, PostboxViewDataItem {
-            public typealias Result = TelegramStarRefProgram?
-            
-            public let id: EnginePeer.Id
-            
-            public init(id: EnginePeer.Id) {
-                self.id = id
-            }
-            
-            var key: PostboxViewKey {
-                return .cachedPeerData(peerId: self.id)
-            }
-            
-            func extract(view: PostboxView) -> Result {
-                guard let view = view as? CachedPeerDataView else {
-                    preconditionFailure()
-                }
-                if let cachedData = view.cachedPeerData as? CachedUserData {
-                    return cachedData.starRefProgram
-                } else {
-                    return nil
-                }
-            }
-        }
         
         public struct Verification: TelegramEngineDataItem, PostboxViewDataItem {
             public typealias Result = PeerVerification?

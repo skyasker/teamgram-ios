@@ -17,7 +17,6 @@ import ContextUI
 import TranslateUI
 import TelegramUIPreferences
 import TelegramNotices
-import PremiumUI
 
 final class ChatTranslationPanelNode: ASDisplayNode {
     private let context: AccountContext
@@ -154,13 +153,8 @@ final class ChatTranslationPanelNode: ASDisplayNode {
         let closeButtonSize = self.closeButton.measure(CGSize(width: 100.0, height: 100.0))
         self.closeButton.frame = CGRect(origin: CGPoint(x: width - contentRightInset - closeButtonSize.width, y: floorToScreenPixels((panelHeight - closeButtonSize.height) / 2.0)), size: closeButtonSize)
         
-        if interfaceState.isPremium {
-            self.moreButton.isHidden = false
-            self.closeButton.isHidden = true
-        } else {
-            self.moreButton.isHidden = true
-            self.closeButton.isHidden = false
-        }
+        self.moreButton.isHidden = false
+        self.closeButton.isHidden = true
         
         let buttonPadding: CGFloat = 10.0
         let buttonSpacing: CGFloat = 10.0
@@ -186,21 +180,7 @@ final class ChatTranslationPanelNode: ASDisplayNode {
             return
         }
         
-        let isPremium = self.chatInterfaceState?.isPremium ?? false
-        if isPremium {
-            self.interfaceInteraction?.toggleTranslation(translationState.isEnabled ? .original : .translated)
-        } else if !translationState.isEnabled {
-            let context = self.context
-            var replaceImpl: ((ViewController) -> Void)?
-            let controller = PremiumDemoScreen(context: context, subject: .translation, action: {
-                let controller = PremiumIntroScreen(context: context, source: .translation)
-                replaceImpl?(controller)
-            })
-            replaceImpl = { [weak controller] c in
-                controller?.replace(with: c)
-            }
-            self.interfaceInteraction?.chatController()?.push(controller)
-        }
+        self.interfaceInteraction?.toggleTranslation(translationState.isEnabled ? .original : .translated)
     }
     
     @objc private func morePressed(node: ContextReferenceContentNode, gesture: ContextGesture?) {

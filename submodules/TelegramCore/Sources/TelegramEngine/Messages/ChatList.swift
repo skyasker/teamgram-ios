@@ -7,8 +7,6 @@ public final class EngineChatList: Equatable {
     }
 
     public typealias MessageTagSummaryInfo = ChatListMessageTagSummaryInfo
-    public typealias StoryStats = PeerStoryStats
-
     public enum PinnedItem {
         public typealias Id = PinnedItemId
     }
@@ -133,7 +131,6 @@ public final class EngineChatList: Equatable {
         public let hasFailed: Bool
         public let isContact: Bool
         public let autoremoveTimeout: Int32?
-        public let storyStats: StoryStats?
         public let displayAsTopicList: Bool
         public let isPremiumRequiredToMessage: Bool
         public let mediaDraftContentType: EngineChatList.MediaDraftContentType?
@@ -155,7 +152,6 @@ public final class EngineChatList: Equatable {
             hasFailed: Bool,
             isContact: Bool,
             autoremoveTimeout: Int32?,
-            storyStats: StoryStats?,
             displayAsTopicList: Bool,
             isPremiumRequiredToMessage: Bool,
             mediaDraftContentType: EngineChatList.MediaDraftContentType?
@@ -176,7 +172,6 @@ public final class EngineChatList: Equatable {
             self.hasFailed = hasFailed
             self.isContact = isContact
             self.autoremoveTimeout = autoremoveTimeout
-            self.storyStats = storyStats
             self.displayAsTopicList = displayAsTopicList
             self.isPremiumRequiredToMessage = isPremiumRequiredToMessage
             self.mediaDraftContentType = mediaDraftContentType
@@ -229,9 +224,6 @@ public final class EngineChatList: Equatable {
                 return false
             }
             if lhs.autoremoveTimeout != rhs.autoremoveTimeout {
-                return false
-            }
-            if lhs.storyStats != rhs.storyStats {
                 return false
             }
             if lhs.displayAsTopicList != rhs.displayAsTopicList {
@@ -547,7 +539,6 @@ extension EngineChatList.Item {
                 hasFailed: hasFailed,
                 isContact: isContact,
                 autoremoveTimeout: autoremoveTimeout,
-                storyStats: entryData.storyStats,
                 displayAsTopicList: displayAsTopicList,
                 isPremiumRequiredToMessage: isPremiumRequiredToMessage,
                 mediaDraftContentType: mediaDraftContentType

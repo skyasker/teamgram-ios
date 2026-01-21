@@ -785,7 +785,6 @@ private final class NotificationServiceHandler {
             self.accountManager.accountRecords(),
             self.accountManager.sharedData(keys: [
                 ApplicationSpecificSharedDataKeys.inAppNotificationSettings,
-                ApplicationSpecificSharedDataKeys.voiceCallSettings,
                 ApplicationSpecificSharedDataKeys.automaticMediaDownloadSettings,
                 SharedDataKeys.loggingSettings
             ])
@@ -820,13 +819,6 @@ private final class NotificationServiceHandler {
             }
 
             let inAppNotificationSettings = sharedData.entries[ApplicationSpecificSharedDataKeys.inAppNotificationSettings]?.get(InAppNotificationSettings.self) ?? InAppNotificationSettings.defaultSettings
-            
-            let voiceCallSettings: VoiceCallSettings
-            if let value = sharedData.entries[ApplicationSpecificSharedDataKeys.voiceCallSettings]?.get(VoiceCallSettings.self) {
-                voiceCallSettings = value
-            } else {
-                voiceCallSettings = VoiceCallSettings.defaultSettings
-            }
 
             guard let strongSelf = self, let recordId = recordId else {
                 Logger.shared.log("NotificationService \(episode)", "Couldn't find a matching decryption key")
@@ -916,18 +908,6 @@ private final class NotificationServiceHandler {
                     var interactionAuthorId: PeerId?
                     var topicTitle: String?
 
-                    struct CallData {
-                        var id: Int64
-                        var accessHash: Int64
-                        var fromId: PeerId
-                        var updates: String
-                        var accountId: Int64
-                        var peer: EnginePeer?
-                        var localContactId: String?
-                    }
-
-                    var callData: CallData?
-
                     if let messageIdString = payloadJson["msg_id"] as? String {
                         messageId = Int32(messageIdString)
                     }
@@ -947,55 +927,19 @@ private final class NotificationServiceHandler {
                         if let channelIdValue = Int64(channelIdString) {
                             peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelIdValue))
                         }
-                    } else if let encryptionIdString = payloadJson["encryption_id"] as? String {
-                        if let encryptionIdValue = Int64(encryptionIdString) {
-                            peerId = PeerId(namespace: Namespaces.Peer.SecretChat, id: PeerId.Id._internalFromInt64Value(encryptionIdValue))
-                        }
-                    }
-
-                    if let callIdString = payloadJson["call_id"] as? String, let callAccessHashString = payloadJson["call_ah"] as? String, let peerId = peerId, let updates = payloadJson["updates"] as? String {
-                        if let callId = Int64(callIdString), let callAccessHash = Int64(callAccessHashString) {
-                            var peer: EnginePeer?
-                            
-                            var updateString = updates
-                            updateString = updateString.replacingOccurrences(of: "-", with: "+")
-                            updateString = updateString.replacingOccurrences(of: "_", with: "/")
-                            while updateString.count % 4 != 0 {
-                                updateString.append("=")
-                            }
-                            if let updateData = Data(base64Encoded: updateString) {
-                                if let callUpdate = AccountStateManager.extractIncomingCallUpdate(data: updateData) {
-                                    peer = callUpdate.peer
-                                }
-                            }
-                            
-                            callData = CallData(
-                                id: callId,
-                                accessHash: callAccessHash,
-                                fromId: peerId,
-                                updates: updates,
-                                accountId: recordId.int64,
-                                peer: peer
-                            )
-                        }
                     }
 
                     enum Action {
                         case logout
                         case poll(peerId: PeerId, content: NotificationContent, messageId: MessageId?, reportDelivery: Bool)
-                        case pollStories(peerId: PeerId, content: NotificationContent, storyId: Int32, isReaction: Bool)
                         case deleteMessage([MessageId])
                         case readReactions([MessageId])
                         case readMessage(MessageId)
-                        case readStories(peerId: PeerId, maxId: Int32)
-                        case call(CallData)
                     }
 
                     var action: Action?
 
-                    if let callData = callData {
-                        action = .call(callData)
-                    } else if let locKey = payloadJson["loc-key"] as? String {
+                    if let locKey = payloadJson["loc-key"] as? String {
                         switch locKey {
                         case "SESSION_REVOKE":
                             action = .logout
@@ -1036,14 +980,6 @@ private final class NotificationServiceHandler {
                                 if let messageIdString = payloadJson["max_id"] as? String {
                                     if let maxId = Int32(messageIdString) {
                                         action = .readMessage(MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: maxId))
-                                    }
-                                }
-                            }
-                        case "READ_STORIES":
-                            if let peerId = peerId {
-                                if let storyIdString = payloadJson["max_id"] as? String {
-                                    if let maxId = Int32(storyIdString) {
-                                        action = .readStories(peerId: peerId, maxId: maxId)
                                     }
                                 }
                             }
@@ -1104,12 +1040,11 @@ private final class NotificationServiceHandler {
                                 let _ = messageId
                             }
                             
-                            if let storyId = storyId {
-                                interactionAuthorId = peerId
-                                if isReaction {
-                                    peerId = accountPeerId
-                                }
-                                content.userInfo["story_id"] = "\(storyId)"
+                            if storyId != nil {
+                                let content = NotificationContent(isLockedMessage: isLockedMessage)
+                                updateCurrentContent(content)
+                                completed()
+                                return
                             }
 
                             if peerId.namespace == Namespaces.Peer.CloudUser {
@@ -1176,24 +1111,14 @@ private final class NotificationServiceHandler {
                                 content.sound = sound
                             }
 
-                            if let storyId {
-                                if isReaction {
-                                    content.category = "str"
-                                } else {
-                                    content.category = "st"
+                            var reportDelivery = false
+                            if let reportDeliveryUntilDate = aps["report_delivery_until_date"] as? Int32 {
+                                let currentTime = Int32(CFAbsoluteTimeGetCurrent() + kCFAbsoluteTimeIntervalSince1970)
+                                if reportDeliveryUntilDate > currentTime {
+                                    reportDelivery = true
                                 }
-                                
-                                action = .pollStories(peerId: peerId, content: content, storyId: storyId, isReaction: isReaction)
-                            } else {
-                                var reportDelivery = false
-                                if let reportDeliveryUntilDate = aps["report_delivery_until_date"] as? Int32 {
-                                    let currentTime = Int32(CFAbsoluteTimeGetCurrent() + kCFAbsoluteTimeIntervalSince1970)
-                                    if reportDeliveryUntilDate > currentTime {
-                                        reportDelivery = true
-                                    }
-                                }
-                                action = .poll(peerId: peerId, content: content, messageId: messageIdValue, reportDelivery: reportDelivery)
                             }
+                            action = .poll(peerId: peerId, content: content, messageId: messageIdValue, reportDelivery: reportDelivery)
                             
                             updateCurrentContent(content)
                         }
@@ -1201,53 +1126,6 @@ private final class NotificationServiceHandler {
 
                     if let action = action {
                         switch action {
-                        case let .call(callData):
-                            if let stateManager = strongSelf.stateManager {
-                                let content = NotificationContent(isLockedMessage: nil)
-                                updateCurrentContent(content)
-                                
-                                let _ = (stateManager.postbox.transaction { transaction -> String? in
-                                    if let peer = transaction.getPeer(callData.fromId) as? TelegramUser {
-                                        return peer.phone
-                                    } else {
-                                        return nil
-                                    }
-                                }).start(next: { phoneNumber in
-                                    var voipPayload: [AnyHashable: Any] = [
-                                        "call_id": "\(callData.id)",
-                                        "call_ah": "\(callData.accessHash)",
-                                        "from_id": "\(callData.fromId.id._internalGetInt64Value())",
-                                        "updates": callData.updates,
-                                        "accountId": "\(callData.accountId)"
-                                    ]
-                                    if let phoneNumber = phoneNumber {
-                                        voipPayload["phoneNumber"] = phoneNumber
-                                    }
-
-                                    if #available(iOS 14.5, *), voiceCallSettings.enableSystemIntegration {
-                                        Logger.shared.log("NotificationService \(episode)", "Will report voip notification")
-                                        let content = NotificationContent(isLockedMessage: nil)
-                                        updateCurrentContent(content)
-                                        
-                                        CXProvider.reportNewIncomingVoIPPushPayload(voipPayload, completion: { error in
-                                            Logger.shared.log("NotificationService \(episode)", "Did report voip notification, error: \(String(describing: error))")
-
-                                            completed()
-                                        })
-                                    } else {
-                                        var content = NotificationContent(isLockedMessage: nil)
-                                        if let peer = callData.peer {
-                                            content.title = peer.debugDisplayTitle
-                                            content.body = incomingCallMessage
-                                        } else {
-                                            content.body = "Incoming Call"
-                                        }
-                                        
-                                        updateCurrentContent(content)
-                                        completed()
-                                    }
-                                })
-                            }
                         case .logout:
                             Logger.shared.log("NotificationService \(episode)", "Will logout")
 
@@ -1712,274 +1590,6 @@ private final class NotificationServiceHandler {
                             } else {
                                 completed()
                             }
-                        case let .pollStories(peerId, initialContent, storyId, isReaction):
-                            Logger.shared.log("NotificationService \(episode)", "Will poll stories for \(peerId) isReaction: \(isReaction)")
-                            if let stateManager = strongSelf.stateManager {
-                                let pollCompletion: (NotificationContent) -> Void = { content in
-                                    let content = content
-
-                                    queue.async {
-                                        guard let strongSelf = self, let stateManager = strongSelf.stateManager else {
-                                            let content = NotificationContent(isLockedMessage: isLockedMessage)
-                                            updateCurrentContent(content)
-                                            completed()
-                                            return
-                                        }
-                                        
-                                        let shouldKeepConnection = stateManager.network.shouldKeepConnection
-                                        shouldKeepConnection.set(.single(true))
-                                        
-                                        var fetchStoriesSignal: Signal<Void, NoError> = .single(Void())
-                                        fetchStoriesSignal = _internal_pollPeerStories(postbox: stateManager.postbox, network: stateManager.network, accountPeerId: stateManager.accountPeerId, peerId: peerId)
-                                        |> map { _ -> Void in
-                                        }
-                                        |> then(
-                                            stateManager.postbox.transaction { transaction -> (MediaResourceReference, Int64?)? in
-                                                guard let state = transaction.getPeerStoryState(peerId: peerId)?.entry.get(Stories.PeerState.self) else {
-                                                    return nil
-                                                }
-                                                let firstUnseenItem = transaction.getStoryItems(peerId: peerId).first(where: { entry in
-                                                    return entry.id > state.maxReadId
-                                                })
-                                                if isReaction {
-                                                    return nil
-                                                } else {
-                                                    guard let firstUnseenItem, firstUnseenItem.id == storyId else {
-                                                        return nil
-                                                    }
-                                                }
-                                                guard let peer = transaction.getPeer(peerId).flatMap(PeerReference.init) else {
-                                                    return nil
-                                                }
-                                                
-                                                if let storyItem = transaction.getStory(id: StoryId(peerId: peerId, id: storyId))?.get(Stories.StoredItem.self), case let .item(item) = storyItem, let media = item.media {
-                                                    var resource: MediaResource?
-                                                    var fetchSize: Int64?
-                                                    if let image = media as? TelegramMediaImage {
-                                                        resource = largestImageRepresentation(image.representations)?.resource
-                                                    } else if let file = media as? TelegramMediaFile {
-                                                        resource = file.resource
-                                                        for attribute in file.attributes {
-                                                            if case let .Video(_, _, _, preloadSize, _, _) = attribute {
-                                                                fetchSize = preloadSize.flatMap(Int64.init)
-                                                            }
-                                                        }
-                                                    }
-                                                    
-                                                    guard let resource else {
-                                                        return nil
-                                                    }
-                                                    return (MediaResourceReference.media(media: .story(peer: peer, id: storyId, media: media), resource: resource), fetchSize)
-                                                }
-                                                
-                                                return nil
-                                            }
-                                            |> mapToSignal { resourceData -> Signal<Void, NoError> in
-                                                guard let (resource, _) = resourceData, let resourceValue = resource.resource as? TelegramMultipartFetchableResource else {
-                                                    return .single(Void())
-                                                }
-                                                
-                                                let intervals: Signal<[(Range<Int64>, MediaBoxFetchPriority)], NoError> = .single([(0 ..< Int64.max, MediaBoxFetchPriority.maximum)])
-                                                return Signal<Void, NoError> { subscriber in
-                                                    let collectedData = Atomic<Data>(value: Data())
-                                                    return standaloneMultipartFetch(
-                                                        accountPeerId: stateManager.accountPeerId,
-                                                        postbox: stateManager.postbox,
-                                                        network: stateManager.network,
-                                                        resource: resourceValue,
-                                                        datacenterId: resourceValue.datacenterId,
-                                                        size: nil,
-                                                        intervals: intervals,
-                                                        parameters: MediaResourceFetchParameters(
-                                                            tag: nil,
-                                                            info: resourceFetchInfo(reference: resource),
-                                                            location: .init(peerId: peerId, messageId: nil),
-                                                            contentType: .other,
-                                                            isRandomAccessAllowed: true
-                                                        ),
-                                                        encryptionKey: nil,
-                                                        decryptedSize: nil,
-                                                        continueInBackground: false,
-                                                        useMainConnection: true
-                                                    ).start(next: { result in
-                                                        switch result {
-                                                        case let .dataPart(_, data, _, _):
-                                                            let _ = collectedData.modify { current in
-                                                                var current = current
-                                                                current.append(data)
-                                                                return current
-                                                            }
-                                                        default:
-                                                            break
-                                                        }
-                                                    }, error: { _ in
-                                                        subscriber.putNext(Void())
-                                                        subscriber.putCompletion()
-                                                    }, completed: {
-                                                        stateManager.postbox.mediaBox.storeResourceData(resource.resource.id, data: collectedData.with({ $0 }))
-                                                        subscriber.putNext(Void())
-                                                        subscriber.putCompletion()
-                                                    })
-                                                }
-                                            }
-                                        )
-                                        |> afterDisposed { [weak shouldKeepConnection] in
-                                            shouldKeepConnection?.set(.single(false))
-                                        }
-
-                                        let fetchMediaSignal: Signal<Data?, NoError> = .single(nil)
-                                        
-                                        var fetchNotificationSoundSignal: Signal<Data?, NoError> = .single(nil)
-                                        if let (downloadNotificationSound, _, _) = downloadNotificationSound {
-                                            var fetchResource: TelegramMultipartFetchableResource?
-                                            fetchResource = downloadNotificationSound.resource as? TelegramMultipartFetchableResource
-
-                                            if let resource = fetchResource {
-                                                if let path = strongSelf.stateManager?.postbox.mediaBox.completedResourcePath(resource), let data = try? Data(contentsOf: URL(fileURLWithPath: path)) {
-                                                    fetchNotificationSoundSignal = .single(data)
-                                                } else {
-                                                    let intervals: Signal<[(Range<Int64>, MediaBoxFetchPriority)], NoError> = .single([(0 ..< Int64.max, MediaBoxFetchPriority.maximum)])
-                                                    fetchNotificationSoundSignal = Signal { subscriber in
-                                                        let collectedData = Atomic<Data>(value: Data())
-                                                        return standaloneMultipartFetch(
-                                                            accountPeerId: stateManager.accountPeerId,
-                                                            postbox: stateManager.postbox,
-                                                            network: stateManager.network,
-                                                            resource: resource,
-                                                            datacenterId: resource.datacenterId,
-                                                            size: nil,
-                                                            intervals: intervals,
-                                                            parameters: MediaResourceFetchParameters(
-                                                                tag: nil,
-                                                                info: resourceFetchInfo(resource: resource),
-                                                                location: nil,
-                                                                contentType: .other,
-                                                                isRandomAccessAllowed: true
-                                                            ),
-                                                            encryptionKey: nil,
-                                                            decryptedSize: nil,
-                                                            continueInBackground: false,
-                                                            useMainConnection: true
-                                                        ).start(next: { result in
-                                                            switch result {
-                                                            case let .dataPart(_, data, _, _):
-                                                                let _ = collectedData.modify { current in
-                                                                    var current = current
-                                                                    current.append(data)
-                                                                    return current
-                                                                }
-                                                            default:
-                                                                break
-                                                            }
-                                                        }, error: { _ in
-                                                            subscriber.putNext(nil)
-                                                            subscriber.putCompletion()
-                                                        }, completed: {
-                                                            subscriber.putNext(collectedData.with({ $0 }))
-                                                            subscriber.putCompletion()
-                                                        })
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        
-                                        let wasDisplayed: Signal<Bool, NoError>
-                                        if isReaction {
-                                            wasDisplayed = .single(false)
-                                        } else {
-                                            wasDisplayed = stateManager.postbox.transaction { transaction -> Bool in
-                                                return _internal_getStoryNotificationWasDisplayed(transaction: transaction, id: StoryId(peerId: peerId, id: storyId))
-                                            }
-                                        }
-
-                                        Logger.shared.log("NotificationService \(episode)", "Will fetch media")
-                                        let _ = (combineLatest(queue: queue,
-                                            fetchMediaSignal
-                                            |> timeout(10.0, queue: queue, alternate: .single(nil)),
-                                            fetchNotificationSoundSignal
-                                            |> timeout(10.0, queue: queue, alternate: .single(nil)),
-                                            fetchStoriesSignal
-                                            |> timeout(10.0, queue: queue, alternate: .single(Void())),
-                                            wasDisplayed
-                                        )
-                                        |> deliverOn(queue)).start(next: { mediaData, notificationSoundData, _, wasDisplayed in
-                                            guard let strongSelf = self, let stateManager = strongSelf.stateManager else {
-                                                completed()
-                                                return
-                                            }
-
-                                            Logger.shared.log("NotificationService \(episode)", "Did fetch media \(mediaData == nil ? "Non-empty" : "Empty")")
-                                            
-                                            if let notificationSoundData = notificationSoundData {
-                                                Logger.shared.log("NotificationService \(episode)", "Did fetch notificationSoundData")
-                                                
-                                                if let (_, filePath, _) = downloadNotificationSound {
-                                                    let _ = try? notificationSoundData.write(to: URL(fileURLWithPath: filePath))
-                                                }
-                                            }
-                                            
-                                            var content = content
-                                            if wasDisplayed {
-                                                content = NotificationContent(isLockedMessage: nil)
-                                            } else {
-                                                let _ = (stateManager.postbox.transaction { transaction -> Void in
-                                                    _internal_setStoryNotificationWasDisplayed(transaction: transaction, id: StoryId(peerId: peerId, id: storyId))
-                                                }).start()
-                                            }
-
-                                            Logger.shared.log("NotificationService \(episode)", "Updating content to \(content)")
-
-                                            updateCurrentContent(content)
-
-                                            completed()
-                                        })
-                                    }
-                                }
-
-                                let pollWithUpdatedContent: Signal<NotificationContent, NoError>
-                                if interactionAuthorId != nil || messageId != nil {
-                                    pollWithUpdatedContent = stateManager.postbox.transaction { transaction -> NotificationContent in
-                                        var content = initialContent
-                                        
-                                        if let interactionAuthorId = interactionAuthorId {
-                                            if inAppNotificationSettings.displayNameOnLockscreen, let peer = transaction.getPeer(interactionAuthorId) {
-                                                var foundLocalId: String?
-                                                transaction.enumerateDeviceContactImportInfoItems({ _, value in
-                                                    if let value = value as? TelegramDeviceContactImportedData {
-                                                        switch value {
-                                                        case let .imported(data, _, peerId):
-                                                            if peerId == interactionAuthorId {
-                                                                foundLocalId = data.localIdentifiers.first
-                                                                return false
-                                                            }
-                                                        default:
-                                                            break
-                                                        }
-                                                    }
-                                                    return true
-                                                })
-                                                
-                                                content.addSenderInfo(mediaBox: stateManager.postbox.mediaBox, accountPeerId: stateManager.accountPeerId, peer: peer, topicTitle: topicTitle, contactIdentifier: foundLocalId, isStory: false)
-                                            }
-                                        }
-
-                                        return content
-                                    }
-                                } else {
-                                    pollWithUpdatedContent = .complete()
-                                }
-                                
-                                
-
-                                var updatedContent = initialContent
-                                strongSelf.pollDisposable.set(pollWithUpdatedContent.start(next: { content in
-                                    updatedContent = content
-                                }, completed: {
-                                    pollCompletion(updatedContent)
-                                }))
-                            } else {
-                                completed()
-                            }
                         case let .deleteMessage(ids):
                             Logger.shared.log("NotificationService \(episode)", "Will delete messages \(ids)")
                             let mediaBox = stateManager.postbox.mediaBox
@@ -2114,39 +1724,6 @@ private final class NotificationServiceHandler {
 
                                             completed()
                                         })
-                                    }
-
-                                    if !removeIdentifiers.isEmpty {
-                                        Logger.shared.log("NotificationService \(episode)", "Will try to remove \(removeIdentifiers.count) notifications")
-                                        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: removeIdentifiers)
-                                        queue.after(1.0, {
-                                            completeRemoval()
-                                        })
-                                    } else {
-                                        completeRemoval()
-                                    }
-                                })
-                            })
-                        case let .readStories(peerId, maxId):
-                            Logger.shared.log("NotificationService \(episode)", "Will read stories peerId: \(peerId) maxId: \(maxId)")
-                            let _ = (stateManager.postbox.transaction { transaction -> Void in
-                            }
-                            |> deliverOn(strongSelf.queue)).start(completed: {
-                                UNUserNotificationCenter.current().getDeliveredNotifications(completionHandler: { notifications in
-                                    var removeIdentifiers: [String] = []
-                                    for notification in notifications {
-                                        if let peerIdString = notification.request.content.userInfo["peerId"] as? String, let peerIdValue = Int64(peerIdString), let messageIdString = notification.request.content.userInfo["story_id"] as? String, let messageIdValue = Int32(messageIdString) {
-                                            if PeerId(peerIdValue) == peerId && messageIdValue <= maxId {
-                                                removeIdentifiers.append(notification.request.identifier)
-                                            }
-                                        }
-                                    }
-
-                                    let completeRemoval: () -> Void = {
-                                        let content = NotificationContent(isLockedMessage: nil)
-                                        updateCurrentContent(content)
-                                        
-                                        completed()
                                     }
 
                                     if !removeIdentifiers.isEmpty {

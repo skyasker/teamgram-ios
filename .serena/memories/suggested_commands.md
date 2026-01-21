@@ -25,7 +25,7 @@ python3 build-system/Make/Make.py \
 
 ## Device install/logs
 ```
-ideviceinstaller -i bazel-bin/Telegram/Telegram.ipa
+ideviceinstaller install bazel-bin/Telegram/Telegram.ipa
 idevicesyslog -u <device-udid>
 idevicesyslog -u <device-udid> | rg -i "Telegram"
 ```

@@ -43,8 +43,6 @@ public class ChatMessageActionBubbleContentNode: ChatMessageBubbleContentNode {
     private var videoStartTimestamp: Double?
     private let fetchDisposable = MetaDisposable()
     
-    private var leadingIconView: UIImageView?
-
     private var cachedMaskBackgroundImage: (CGPoint, UIImage, [CGRect])?
     private var absoluteRect: (CGRect, CGSize)?
     
@@ -160,12 +158,7 @@ public class ChatMessageActionBubbleContentNode: ChatMessageBubbleContentNode {
         let cachedMaskBackgroundImage = self.cachedMaskBackgroundImage
         
         return { item, layoutConstants, _, _, _, _ in
-            var isDetached = false
-            if let _ = item.message.paidStarsAttribute {
-                isDetached = true
-            }
-            
-            let contentProperties = ChatMessageBubbleContentProperties(hidesSimpleAuthorHeader: true, headerSpacing: 0.0, hidesBackground: .always, forceFullCorners: false, forceAlignment: .center, isDetached: isDetached)
+            let contentProperties = ChatMessageBubbleContentProperties(hidesSimpleAuthorHeader: true, headerSpacing: 0.0, hidesBackground: .always, forceFullCorners: false, forceAlignment: .center, isDetached: false)
             
             let backgroundImage = PresentationResourcesChat.chatActionPhotoBackgroundImage(item.presentationData.theme.theme, wallpaper: !item.presentationData.theme.wallpaper.isEmpty)
             
@@ -183,7 +176,6 @@ public class ChatMessageActionBubbleContentNode: ChatMessageBubbleContentNode {
                 let attributedString = attributedServiceMessageString(theme: item.presentationData.theme, strings: item.presentationData.strings, nameDisplayOrder: item.presentationData.nameDisplayOrder, dateTimeFormat: item.presentationData.dateTimeFormat, message: item.message, messageCount: messageCount, accountPeerId: item.context.account.peerId, forForumOverview: forForumOverview)
             
                 var image: TelegramMediaImage?
-                var story: TelegramMediaStory?
                 for media in item.message.media {
                     if let action = media as? TelegramMediaAction {
                         switch action.action {
@@ -192,21 +184,12 @@ public class ChatMessageActionBubbleContentNode: ChatMessageBubbleContentNode {
                         default:
                             break
                         }
-                    } else if let media = media as? TelegramMediaStory {
-                        story = media
                     }
                 }
                 
                 let imageSize = CGSize(width: 212.0, height: 212.0)
                 
-                var updatedAttributedString = attributedString
-                if story != nil, let attributedString {
-                    let mutableString = NSMutableAttributedString(attributedString: attributedString)
-                    mutableString.insert(NSAttributedString(string: "    ", font: Font.regular(13.0), textColor: .clear), at: 0)
-                    updatedAttributedString = mutableString
-                }
-                
-                let (labelLayout, apply) = makeLabelLayout(TextNodeLayoutArguments(attributedString: updatedAttributedString, backgroundColor: nil, maximumNumberOfLines: 0, truncationType: .end, constrainedSize: CGSize(width: constrainedSize.width - 32.0, height: CGFloat.greatestFiniteMagnitude), alignment: .center, cutout: nil, insets: UIEdgeInsets()))
+                let (labelLayout, apply) = makeLabelLayout(TextNodeLayoutArguments(attributedString: attributedString, backgroundColor: nil, maximumNumberOfLines: 0, truncationType: .end, constrainedSize: CGSize(width: constrainedSize.width - 32.0, height: CGFloat.greatestFiniteMagnitude), alignment: .center, cutout: nil, insets: UIEdgeInsets()))
             
                 var labelRects = labelLayout.linesRects()
                 if labelRects.count > 1 {
@@ -331,27 +314,6 @@ public class ChatMessageActionBubbleContentNode: ChatMessageBubbleContentNode {
                             ))
                             
                             let labelFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((boundingWidth - labelLayout.size.width) / 2.0) - 1.0, y: image != nil ? 2.0 : floorToScreenPixels((backgroundSize.height - labelLayout.size.height) / 2.0) - 1.0), size: labelLayout.size)
-                            
-                            if story != nil {
-                                let leadingIconView: UIImageView
-                                if let current = strongSelf.leadingIconView {
-                                    leadingIconView = current
-                                } else {
-                                    leadingIconView = UIImageView()
-                                    strongSelf.leadingIconView = leadingIconView
-                                    strongSelf.view.addSubview(leadingIconView)
-                                }
-                                
-                                leadingIconView.image = PresentationResourcesChat.chatExpiredStoryIndicatorIcon(item.presentationData.theme.theme, type: .free)
-                                
-                                if let lineRect = labelLayout.linesRects().first, let iconImage = leadingIconView.image {
-                                    let iconSize = iconImage.size
-                                    leadingIconView.frame = CGRect(origin: CGPoint(x: lineRect.minX + labelFrame.minX - 1.0, y: labelFrame.minY), size: iconSize)
-                                }
-                            } else if let leadingIconView = strongSelf.leadingIconView {
-                                strongSelf.leadingIconView = nil
-                                leadingIconView.removeFromSuperview()
-                            }
                             
                             animation.animator.updateFrame(layer: strongSelf.labelNode.textNode.layer, frame: labelFrame, completion: nil)
                             strongSelf.backgroundColorNode.backgroundColor = selectDateFillStaticColor(theme: item.presentationData.theme.theme, wallpaper: item.presentationData.theme.wallpaper)
@@ -571,11 +533,7 @@ public class ChatMessageActionBubbleContentNode: ChatMessageBubbleContentNode {
         }
         
         if let backgroundNode = self.backgroundNode, backgroundNode.frame.contains(point) {
-            if let item = self.item, item.message.media.contains(where: { $0 is TelegramMediaStory }) {
-                return ChatMessageBubbleContentTapAction(content: .none)
-            } else {
-                return ChatMessageBubbleContentTapAction(content: .openMessage)
-            }
+            return ChatMessageBubbleContentTapAction(content: .openMessage)
         } else {
             return ChatMessageBubbleContentTapAction(content: .none)
         }

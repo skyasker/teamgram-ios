@@ -485,7 +485,7 @@ final class ChatSearchTitleAccessoryPanelNode: ChatTitleAccessoryPanelNode, Chat
                 case let .custom(fileId):
                     customFileIds.append(fileId)
                 case .stars:
-                    break
+                    continue
                 }
             }
             
@@ -512,7 +512,7 @@ final class ChatSearchTitleAccessoryPanelNode: ChatTitleAccessoryPanelNode, Chat
                 let title = savedMessageTags?.tags.first(where: { $0.reaction == reaction })?.title
                 
                 switch reaction {
-                case .builtin, .stars:
+                case .builtin:
                     if let availableReactions {
                         inner: for availableReaction in availableReactions.reactions {
                             if availableReaction.value == reaction {
@@ -527,6 +527,8 @@ final class ChatSearchTitleAccessoryPanelNode: ChatTitleAccessoryPanelNode, Chat
                     if let file = files[fileId] {
                         self.items.append(Item(reaction: reaction, count: count, title: title, file: file))
                     }
+                case .stars:
+                    break
                 }
             }
             self.items.sort(by: { lhs, rhs in
@@ -580,37 +582,9 @@ final class ChatSearchTitleAccessoryPanelNode: ChatTitleAccessoryPanelNode, Chat
         let hadItemViews = !self.itemViews.isEmpty
         var isFirst = true
         
-        if !params.interfaceState.isPremium {
-            let promoView: PromoView
-            var itemTransition = transition
-            if let current = self.promoView {
-                promoView = current
-            } else {
-                itemTransition = .immediate
-                promoView = PromoView(action: { [weak self] in
-                    guard let self, let interfaceInteraction = self.interfaceInteraction else {
-                        return
-                    }
-                    (interfaceInteraction.chatController() as? ChatControllerImpl)?.presentTagPremiumPaywall()
-                })
-                self.promoView = promoView
-                self.scrollView.addSubview(promoView)
-            }
-            
-            let itemSize = promoView.update(theme: params.interfaceState.theme, strings: params.interfaceState.strings, height: panelHeight, isUnlock: !self.items.isEmpty, transition: .immediate)
-            let itemFrame = CGRect(origin: CGPoint(x: contentSize.width, y: -5.0), size: itemSize)
-            
-            itemTransition.updatePosition(layer: promoView.layer, position: itemFrame.center)
-            promoView.bounds = CGRect(origin: CGPoint(), size: itemFrame.size)
-            
-            contentSize.width += itemSize.width
-            
-            isFirst = false
-        } else {
-            if let promoView = self.promoView {
-                self.promoView = nil
-                promoView.removeFromSuperview()
-            }
+        if let promoView = self.promoView {
+            self.promoView = nil
+            promoView.removeFromSuperview()
         }
             
         for item in self.items {
@@ -636,13 +610,6 @@ final class ChatSearchTitleAccessoryPanelNode: ChatTitleAccessoryPanelNode, Chat
                         return
                     }
                     
-                    if !params.interfaceState.isPremium {
-                        if let chatController = self.interfaceInteraction?.chatController() {
-                            (chatController as? ChatControllerImpl)?.presentTagPremiumPaywall()
-                        }
-                        return
-                    }
-                    
                     let tag = ReactionsMessageAttribute.messageTag(reaction: reaction)
                     
                     var updatedFilter: ChatPresentationInterfaceState.HistoryFilter?
@@ -657,17 +624,12 @@ final class ChatSearchTitleAccessoryPanelNode: ChatTitleAccessoryPanelNode, Chat
                         return updatedFilter
                     })
                 }, contextGesture: { [weak self] gesture, sourceNode in
-                    guard let self, let params = self.params, let interfaceInteraction = self.interfaceInteraction, let chatController = interfaceInteraction.chatController() else {
+                    guard let self, let interfaceInteraction = self.interfaceInteraction, let chatController = interfaceInteraction.chatController() else {
                         gesture.cancel()
                         return
                     }
                     guard let item = self.items.first(where: { $0.reaction == reaction }) else {
                         gesture.cancel()
-                        return
-                    }
-                    
-                    if !params.interfaceState.isPremium {
-                        (chatController as? ChatControllerImpl)?.presentTagPremiumPaywall()
                         return
                     }
                     
@@ -703,7 +665,7 @@ final class ChatSearchTitleAccessoryPanelNode: ChatTitleAccessoryPanelNode, Chat
                     isSelected = true
                 }
             }
-            let itemSize = itemView.update(item: item, isSelected: isSelected, isLocked: !params.interfaceState.isPremium, theme: params.interfaceState.theme, height: panelHeight, transition: .immediate)
+            let itemSize = itemView.update(item: item, isSelected: isSelected, isLocked: false, theme: params.interfaceState.theme, height: panelHeight, transition: .immediate)
             let itemFrame = CGRect(origin: CGPoint(x: contentSize.width, y: -5.0), size: itemSize)
             
             itemTransition.updatePosition(layer: itemView.layer, position: itemFrame.center)
@@ -765,7 +727,7 @@ final class ChatSearchTitleAccessoryPanelNode: ChatTitleAccessoryPanelNode, Chat
         
         let reactionFile: Signal<TelegramMediaFile?, NoError>
         switch reaction {
-        case .builtin, .stars:
+        case .builtin:
             reactionFile = self.context.engine.stickers.availableReactions()
             |> take(1)
             |> map { availableReactions -> TelegramMediaFile? in
@@ -776,6 +738,8 @@ final class ChatSearchTitleAccessoryPanelNode: ChatTitleAccessoryPanelNode, Chat
             |> map { files -> TelegramMediaFile? in
                 return files.values.first
             }
+        case .stars:
+            return
         }
         
         let _ = (combineLatest(

@@ -81,14 +81,10 @@ public func fetchedMediaResource(
     preferBackgroundReferenceRevalidation: Bool = false,
     continueInBackground: Bool = false
 ) -> Signal<FetchResourceSourceType, FetchResourceError> {
-    var isRandomAccessAllowed = true
+    let isRandomAccessAllowed = true
     switch reference {
-    case let .media(media, _):
-        if let file = media.media as? TelegramMediaFile {
-            if file.fileId.namespace == Namespaces.Media.CloudSecretFile {
-                isRandomAccessAllowed = false
-            }
-        }
+    case .media:
+        break
     default:
         break
     }
@@ -329,11 +325,8 @@ private enum MediaReferenceRevalidationKey: Hashable {
     case wallpapers
     case themes
     case peerAvatars(peer: PeerReference)
-    case attachBot(peer: PeerReference)
     case notificationSoundList
     case customEmoji(fileId: Int64)
-    case story(peer: PeerReference, id: Int32)
-    case starsTransaction(transaction: StarsTransactionReference)
 }
 
 private final class MediaReferenceRevalidationItemContext {
@@ -726,74 +719,6 @@ final class MediaReferenceRevalidationContext {
         }
     }
     
-    func attachBot(accountPeerId: PeerId, postbox: Postbox, network: Network, background: Bool, peer: PeerReference) -> Signal<AttachMenuBot, RevalidateMediaReferenceError> {
-        return self.genericItem(key: .attachBot(peer: peer), background: background, request: { next, error in
-            return (_internal_getAttachMenuBot(accountPeerId: accountPeerId, postbox: postbox, network: network, botId: peer.id, cached: false)
-            |> mapError { _ -> RevalidateMediaReferenceError in
-                return .generic
-            }).start(next: { value in
-                next(value)
-            }, error: { _ in
-                error(.generic)
-            })
-        }) |> mapToSignal { next -> Signal<AttachMenuBot, RevalidateMediaReferenceError> in
-            if let next = next as? AttachMenuBot {
-                return .single(next)
-            } else {
-                return .fail(.generic)
-            }
-        }
-    }
-    
-    func story(accountPeerId: PeerId, postbox: Postbox, network: Network, background: Bool, peer: PeerReference, id: Int32) -> Signal<Stories.StoredItem, RevalidateMediaReferenceError> {
-        return self.genericItem(key: .story(peer: peer, id: id), background: background, request: { next, error in
-            return (_internal_getStoriesById(accountPeerId: accountPeerId, postbox: postbox, network: network, peer: peer, ids: [id])
-            |> castError(RevalidateMediaReferenceError.self)
-            |> mapToSignal { result -> Signal<Stories.StoredItem, RevalidateMediaReferenceError> in
-                if let item = result.first {
-                    return .single(item)
-                } else {
-                    return .fail(.generic)
-                }
-            }).start(next: { value in
-                next(value)
-            }, error: { _ in
-                error(.generic)
-            })
-        })
-        |> mapToSignal { next -> Signal<Stories.StoredItem, RevalidateMediaReferenceError> in
-            if let next = next as? Stories.StoredItem {
-                return .single(next)
-            } else {
-                return .fail(.generic)
-            }
-        }
-    }
-    
-    func starsTransaction(accountPeerId: PeerId, postbox: Postbox, network: Network, background: Bool, transaction: StarsTransactionReference) -> Signal<StarsContext.State.Transaction, RevalidateMediaReferenceError> {
-        return self.genericItem(key: .starsTransaction(transaction: transaction), background: background, request: { next, error in
-            return (_internal_getStarsTransaction(accountPeerId: accountPeerId, postbox: postbox, network: network, transactionReference: transaction)
-            |> castError(RevalidateMediaReferenceError.self)
-            |> mapToSignal { result -> Signal<StarsContext.State.Transaction, RevalidateMediaReferenceError> in
-                if let result {
-                    return .single(result)
-                } else {
-                    return .fail(.generic)
-                }
-            }).start(next: { value in
-                next(value)
-            }, error: { _ in
-                error(.generic)
-            })
-        }) |> mapToSignal { next -> Signal<StarsContext.State.Transaction, RevalidateMediaReferenceError> in
-            if let next = next as? StarsContext.State.Transaction {
-                return .single(next)
-            } else {
-                return .fail(.generic)
-            }
-        }
-    }
-    
     func notificationSoundList(postbox: Postbox, network: Network, background: Bool) -> Signal<[TelegramMediaFile], RevalidateMediaReferenceError> {
         return self.genericItem(key: .notificationSoundList, background: background, request: { next, error in
             return (requestNotificationSoundList(network: network, hash: 0)
@@ -956,43 +881,6 @@ func revalidateMediaResourceReference(accountPeerId: PeerId, postbox: Postbox, n
                         }
                         return .fail(.generic)
                     }
-                case let .attachBot(peer, _):
-                    return revalidationContext.attachBot(accountPeerId: accountPeerId, postbox: postbox, network: network, background: info.preferBackgroundReferenceRevalidation, peer: peer)
-                    |> mapToSignal { attachBot -> Signal<RevalidatedMediaResource, RevalidateMediaReferenceError> in
-                        for (_, icon) in attachBot.icons {
-                            if let updatedResource = findUpdatedMediaResource(media: icon, previousMedia: nil, resource: resource) {
-                                return .single(RevalidatedMediaResource(updatedResource: updatedResource, updatedReference: nil))
-                            }
-                        }
-                        return .fail(.generic)
-                    }
-                case let .story(peer, id, _):
-                    return revalidationContext.story(accountPeerId: accountPeerId, postbox: postbox, network: network, background: info.preferBackgroundReferenceRevalidation, peer: peer, id: id)
-                    |> mapToSignal { storyItem -> Signal<RevalidatedMediaResource, RevalidateMediaReferenceError> in
-                        guard case let .item(item) = storyItem, let media = item.media else {
-                            return .fail(.generic)
-                        }
-                        if let updatedResource = findUpdatedMediaResource(media: media, previousMedia: nil, resource: resource) {
-                            return .single(RevalidatedMediaResource(updatedResource: updatedResource, updatedReference: nil))
-                        } else {
-                            for alternativeMediaValue in item.alternativeMediaList {
-                                if let updatedResource = findUpdatedMediaResource(media: alternativeMediaValue, previousMedia: nil, resource: resource) {
-                                    return .single(RevalidatedMediaResource(updatedResource: updatedResource, updatedReference: nil))
-                                }
-                            }
-                            return .fail(.generic)
-                        }
-                    }
-                case let .starsTransaction(transaction, _):
-                    return revalidationContext.starsTransaction(accountPeerId: accountPeerId, postbox: postbox, network: network, background: info.preferBackgroundReferenceRevalidation, transaction: transaction)
-                    |> mapToSignal { transaction -> Signal<RevalidatedMediaResource, RevalidateMediaReferenceError> in
-                        for transactionMedia in transaction.media {
-                            if let updatedResource = findUpdatedMediaResource(media: transactionMedia, previousMedia: nil, resource: resource) {
-                                return .single(RevalidatedMediaResource(updatedResource: updatedResource, updatedReference: nil))
-                            }
-                        }
-                        return .fail(.generic)
-                    }
                 case let .standalone(media):
                     if let file = media as? TelegramMediaFile {
                         for attribute in file.attributes {
@@ -1013,6 +901,8 @@ func revalidateMediaResourceReference(accountPeerId: PeerId, postbox: Postbox, n
                             }
                         }
                     }
+                    return .fail(.generic)
+                case .attachBot, .story:
                     return .fail(.generic)
                 case let .customEmoji(media):
                     if let file = media as? TelegramMediaFile {

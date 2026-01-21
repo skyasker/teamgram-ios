@@ -30,11 +30,7 @@ import TelegramIntents
 private func getUserPeer(engine: TelegramEngine, peerId: EnginePeer.Id) -> Signal<(EnginePeer?, EnginePeer.StatusSettings?), NoError> {
     return engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
     |> mapToSignal { peer -> Signal<EnginePeer?, NoError> in
-        if case let .secretChat(secretChat) = peer {
-            return engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: secretChat.regularPeerId))
-        } else {
-            return .single(peer)
-        }
+        return .single(peer)
     }
     |> mapToSignal { peer -> Signal<(EnginePeer?, EnginePeer.StatusSettings?), NoError> in
         guard let peer = peer else {

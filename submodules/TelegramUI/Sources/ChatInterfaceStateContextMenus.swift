@@ -22,17 +22,8 @@ import AnimatedAvatarSetNode
 import AvatarNode
 import AdUI
 import TelegramNotices
-import ReactionListContextMenuContent
-
-// Stubs for removed call-related functions
-private func callLogNameForId(id: Int64, account: Account) -> String? {
-    return nil
-}
-
-private func callLogsPath(account: Account) -> String {
-    return ""
-}
 import TelegramUIPreferences
+import ReactionListContextMenuContent
 import TranslateUI
 import DebugSettingsUI
 import ChatPresentationInterfaceState
@@ -79,7 +70,7 @@ private func canEditMessage(accountPeerId: PeerId, limitsConfiguration: EngineCo
         }
     } else if message.id.namespace == Namespaces.Message.QuickReplyCloud {
         hasEditRights = true
-    } else if message.id.peerId.namespace == Namespaces.Peer.SecretChat || message.id.namespace != Namespaces.Message.Cloud {
+    } else if message.id.namespace != Namespaces.Message.Cloud {
         hasEditRights = false
     } else if let author = message.author, author.id == accountPeerId, let peer = message.peers[message.id.peerId] {
         hasEditRights = true
@@ -103,11 +94,7 @@ private func canEditMessage(accountPeerId: PeerId, limitsConfiguration: EngineCo
             }
         }
     } else if let author = message.author, message.author?.id != message.id.peerId, author.id.namespace == Namespaces.Peer.CloudChannel && message.id.peerId.namespace == Namespaces.Peer.CloudChannel, !message.flags.contains(.Incoming) {
-        if message.media.contains(where: { $0 is TelegramMediaInvoice }) {
-            hasEditRights = false
-        } else {
-            hasEditRights = true
-        }
+        hasEditRights = true
     } else if message.author?.id == message.id.peerId, let peer = message.peers[message.id.peerId] {
         if let peer = peer as? TelegramChannel {
             switch peer.info {
@@ -159,15 +146,6 @@ private func canEditMessage(accountPeerId: PeerId, limitsConfiguration: EngineCo
             } else if let _ = media as? TelegramMediaDice {
                 hasUneditableAttributes = true
                 break
-            } else if let _ = media as? TelegramMediaGame {
-                hasUneditableAttributes = true
-                break
-            } else if let _ = media as? TelegramMediaInvoice {
-                hasUneditableAttributes = true
-                break
-            } else if let _ = media as? TelegramMediaStory {
-                hasUneditableAttributes = true
-                break
             } else if let _ = media as? TelegramMediaGiveaway {
                 hasUneditableAttributes = true
                 break
@@ -193,7 +171,7 @@ private func canEditFactCheck(appConfig: AppConfiguration) -> Bool {
     return false
 }
 
-private func canViewReadStats(message: Message, participantCount: Int?, isMessageRead: Bool, isPremium: Bool, appConfig: AppConfiguration) -> Bool {
+private func canViewReadStats(message: Message, participantCount: Int?, isMessageRead: Bool, appConfig: AppConfiguration) -> Bool {
     guard let peer = message.peers[message.id.peerId] else {
         return false
     }
@@ -263,18 +241,8 @@ private func canViewReadStats(message: Message, participantCount: Int?, isMessag
             return false
         }
     case let user as TelegramUser:
-        if user.botInfo != nil {
-            return false
-        }
         if user.flags.contains(.isSupport) {
             return false
-        }
-        
-        if !isPremium {
-            let premiumConfiguration = PremiumConfiguration.with(appConfiguration: appConfig)
-            if premiumConfiguration.isPremiumDisabled {
-                return false
-            }
         }
     default:
         return false
@@ -385,9 +353,6 @@ enum ChatMessageContextMenuAction {
 }
 
 func messageMediaEditingOptions(message: Message) -> MessageMediaEditingOptions {
-    if message.id.peerId.namespace == Namespaces.Peer.SecretChat {
-        return []
-    }
     for attribute in message.attributes {
         if attribute is AutoclearTimeoutMessageAttribute {
             return []
@@ -609,25 +574,6 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 controllerInteraction.navigationController()?.pushViewController(AdInfoScreen(context: context, forceDark: true))
             })))
             
-            let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-            if !chatPresentationInterfaceState.isPremium && !premiumConfiguration.isPremiumDisabled {
-                actions.append(.action(ContextMenuActionItem(text: presentationData.strings.SponsoredMessageMenu_Hide, textColor: .primary, textLayout: .twoLinesMax, textFont: .custom(font: Font.regular(presentationData.listsFontSize.baseDisplaySize - 1.0), height: nil, verticalOffset: nil), badge: nil, icon: { theme in
-                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Clear"), color: theme.actionSheet.primaryTextColor)
-                }, iconSource: nil, action: { c, _ in
-                    c?.dismiss(completion: {
-                        var replaceImpl: ((ViewController) -> Void)?
-                        let controller = context.sharedContext.makePremiumDemoController(context: context, subject: .noAds, forceDark: false, action: {
-                            let controller = context.sharedContext.makePremiumIntroController(context: context, source: .ads, forceDark: false, dismissed: nil)
-                            replaceImpl?(controller)
-                        }, dismissed: nil)
-                        replaceImpl = { [weak controller] c in
-                            controller?.replace(with: c)
-                        }
-                        controllerInteraction.navigationController()?.pushViewController(controller)
-                    })
-                })))
-            }
-            
             actions.append(.separator)
             
             if chatPresentationInterfaceState.copyProtectionEnabled {
@@ -717,10 +663,6 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 }
             } else if let dice = media as? TelegramMediaDice {
                 diceEmoji = dice.emoji
-            } else if let story = media as? TelegramMediaStory {
-                if story.isMention {
-                    isAction = true
-                }
             }
         }
     }
@@ -779,7 +721,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         if peer.isDeleted {
             canPin = false
         }
-        if !(peer is TelegramSecretChat) && messages[0].id.namespace != Namespaces.Message.Cloud {
+        if messages[0].id.namespace != Namespaces.Message.Cloud {
             canPin = false
             canReply = false
         }
@@ -787,16 +729,6 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
     
     if !canSendMessagesToChat(chatPresentationInterfaceState) && (chatPresentationInterfaceState.copyProtectionEnabled || message.isCopyProtected()) {
         canReply = false
-    }
-    
-    for media in messages[0].media {
-        if let story = media as? TelegramMediaStory {
-            if let story = message.associatedStories[story.storyId], story.data.isEmpty {
-                canPin = false
-            } else if story.isMention {
-                canPin = false
-            }
-        }
     }
     
     var loadStickerSaveStatusSignal: Signal<Bool?, NoError> = .single(nil)
@@ -932,9 +864,8 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
     
     return dataSignal
     |> deliverOnMainQueue
-    |> map { data, updatingMessageMedia, infoSummaryData, appConfig, isMessageRead, messageViewsPrivacyTips, availableReactions, translationSettings, loggingSettings, notificationSoundList, accountPeer -> ContextController.Items in
-        let isPremium = accountPeer?.isPremium ?? false
-        
+    |> map { dataTuple -> ContextController.Items in
+        let (data, updatingMessageMedia, infoSummaryData, appConfig, isMessageRead, _, availableReactions, translationSettings, loggingSettings, notificationSoundList, _) = dataTuple
         var actions: [ContextMenuItem] = []
         
         var isPinnedMessages = false
@@ -943,79 +874,12 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         }
         
         if let starStatus = data.starStatus {
-            var isPremiumSticker = false
-            for media in messages[0].media {
-                if let file = media as? TelegramMediaFile, file.isPremiumSticker {
-                    isPremiumSticker = true
-                    break
-                }
-            }
-            if !isPremiumSticker || chatPresentationInterfaceState.isPremium {
-                actions.append(.action(ContextMenuActionItem(text: starStatus ? chatPresentationInterfaceState.strings.Stickers_RemoveFromFavorites : chatPresentationInterfaceState.strings.Stickers_AddToFavorites, icon: { theme in
-                    return generateTintedImage(image: starStatus ? UIImage(bundleImageName: "Chat/Context Menu/Unfave") : UIImage(bundleImageName: "Chat/Context Menu/Fave"), color: theme.actionSheet.primaryTextColor)
-                }, action: { _, f in
-                    interfaceInteraction.toggleMessageStickerStarred(messages[0].id)
-                    f(.default)
-                })))
-            }
-        }
-        
-        if data.messageActions.options.contains(.rateCall) {
-            var callId: CallId?
-            var isVideo: Bool = false
-            for media in message.media {
-                if let action = media as? TelegramMediaAction, case let .phoneCall(id, discardReason, _, isVideoValue) = action.action {
-                    isVideo = isVideoValue
-                    if discardReason != .busy && discardReason != .missed {
-                        if let logName = callLogNameForId(id: id, account: context.account) {
-                            let logsPath = callLogsPath(account: context.account)
-                            let logPath = logsPath + "/" + logName
-                            let start = logName.index(logName.startIndex, offsetBy: "\(id)".count + 1)
-                            let end: String.Index
-                            if logName.hasSuffix(".log.json") {
-                                end = logName.index(logName.endIndex, offsetBy: -4 - 5)
-                            } else {
-                                end = logName.index(logName.endIndex, offsetBy: -4)
-                            }
-                            let accessHash = logName[start..<end]
-                            if let accessHash = Int64(accessHash) {
-                                callId = CallId(id: id, accessHash: accessHash)
-                            }
-                            
-                            actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Call_ShareStats, icon: { theme in
-                                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Forward"), color: theme.actionSheet.primaryTextColor)
-                            }, action: { _, f in
-                                f(.dismissWithoutContent)
-                                
-                                let controller = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.onlyWriteable, .excludeDisabled], selectForumThreads: true))
-                                controller.peerSelected = { [weak controller] peer, _ in
-                                    let peerId = peer.id
-                                    
-                                    if let strongController = controller {
-                                        strongController.dismiss()
-                                        
-                                        let id = Int64.random(in: Int64.min ... Int64.max)
-                                        let file = TelegramMediaFile(fileId: MediaId(namespace: Namespaces.Media.LocalFile, id: id), partialReference: nil, resource: LocalFileReferenceMediaResource(localFilePath: logPath, randomId: id), previewRepresentations: [], videoThumbnails: [], immediateThumbnailData: nil, mimeType: "application/text", size: nil, attributes: [.FileName(fileName: "CallStats.log")], alternativeRepresentations: [])
-                                        let message: EnqueueMessage = .message(text: "", attributes: [], inlineStickers: [:], mediaReference: .standalone(media: file), threadId: nil, replyToMessageId: nil, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])
-                                        
-                                        let _ = enqueueMessages(account: context.account, peerId: peerId, messages: [message]).startStandalone()
-                                    }
-                                }
-                                controllerInteraction.navigationController()?.pushViewController(controller)
-                            })))
-                        }
-                    }
-                    break
-                }
-            }
-            if let callId = callId {
-                actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Call_RateCall, icon: { theme in
-                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Rate"), color: theme.actionSheet.primaryTextColor)
-                }, action: { _, f in
-                    let _ = controllerInteraction.rateCall(message, callId, isVideo)
-                    f(.dismissWithoutContent)
-                })))
-            }
+            actions.append(.action(ContextMenuActionItem(text: starStatus ? chatPresentationInterfaceState.strings.Stickers_RemoveFromFavorites : chatPresentationInterfaceState.strings.Stickers_AddToFavorites, icon: { theme in
+                return generateTintedImage(image: starStatus ? UIImage(bundleImageName: "Chat/Context Menu/Unfave") : UIImage(bundleImageName: "Chat/Context Menu/Fave"), color: theme.actionSheet.primaryTextColor)
+            }, action: { _, f in
+                interfaceInteraction.toggleMessageStickerStarred(messages[0].id)
+                f(.default)
+            })))
         }
         
         var audioTranscription: AudioTranscriptionMessageAttribute?
@@ -1059,8 +923,8 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
                         actions.append(.action(ContextMenuActionItem(text: presentationData.strings.Chat_SaveForNotifications, icon: { theme in
                             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/DownloadTone"), color: theme.actionSheet.primaryTextColor)
-                        }, action: { _, f in
-                            f(.default)
+                        }, action: { action in
+                            action.dismissWithResult(.default)
                             
                             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
                             
@@ -1084,7 +948,6 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
         }
         
-        var isDownloading = false
         let resourceAvailable: Bool
         if let resourceStatus = data.resourceStatus {
             if case .Local = resourceStatus {
@@ -1092,67 +955,8 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             } else {
                 resourceAvailable = false
             }
-            if case .Fetching = resourceStatus {
-                isDownloading = true
-            }
         } else {
             resourceAvailable = false
-        }
-        
-        if !isPremium && isDownloading {
-            var isLargeFile = false
-            for media in message.media {
-                if let file = media as? TelegramMediaFile {
-                    if let size = file.size, size >= 150 * 1024 * 1024 {
-                        isLargeFile = true
-                    }
-                    break
-                }
-            }
-            if isLargeFile {
-                actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_IncreaseSpeed, icon: { theme in
-                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Speed"), color: theme.actionSheet.primaryTextColor)
-                }, action: { _, f in
-                    let context = context
-                    var replaceImpl: ((ViewController) -> Void)?
-                    let controller = context.sharedContext.makePremiumDemoController(context: context, subject: .fasterDownload, forceDark: false, action: {
-                        let controller = context.sharedContext.makePremiumIntroController(context: context, source: .fasterDownload, forceDark: false, dismissed: nil)
-                        replaceImpl?(controller)
-                    }, dismissed: nil)
-                    replaceImpl = { [weak controller] c in
-                        controller?.replace(with: c)
-                    }
-                    controllerInteraction.navigationController()?.pushViewController(controller)
-                    f(.dismissWithoutContent)
-                })))
-                actions.append(.separator)
-            }
-        }
-        
-        if data.messageActions.options.contains(.sendGift), !message.id.peerId.isTelegramNotifications {
-            let sendGiftTitle: String
-            var isIncoming = message.effectivelyIncoming(context.account.peerId)
-            for media in message.media {
-                if let action = media as? TelegramMediaAction, case let .starGiftUnique(_, isUpgrade, _, _, _, _, _, _, _, _) = action.action {
-                    if isUpgrade && message.author?.id == context.account.peerId {
-                        isIncoming = true
-                    }
-                }
-            }
-            if message.id.peerId == context.account.peerId {
-                sendGiftTitle = chatPresentationInterfaceState.strings.Conversation_ContextMenuBuyGift
-            } else if isIncoming {
-                let peerName = message.peers[message.id.peerId].flatMap(EnginePeer.init)?.compactDisplayTitle ?? ""
-                sendGiftTitle = chatPresentationInterfaceState.strings.Conversation_ContextMenuSendGiftTo(peerName).string
-            } else {
-                sendGiftTitle = chatPresentationInterfaceState.strings.Conversation_ContextMenuSendAnotherGift
-            }
-            actions.append(.action(ContextMenuActionItem(text: sendGiftTitle, icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Gift"), color: theme.actionSheet.primaryTextColor)
-            }, action: { _, f in
-                let _ = controllerInteraction.sendGift(message.id.peerId)
-                f(.dismissWithoutContent)
-            })))
         }
         
         var isReplyThreadHead = false
@@ -1563,9 +1367,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             } else {
                 var hasEditRights = false
                 if messages[0].id.namespace == Namespaces.Message.Cloud {
-                    if message.id.peerId.namespace == Namespaces.Peer.SecretChat {
-                        hasEditRights = false
-                    } else if let author = message.author, author.id == context.account.peerId {
+                    if let author = message.author, author.id == context.account.peerId {
                         hasEditRights = true
                     } else if message.author?.id == message.id.peerId, let peer = message.peers[message.id.peerId] {
                         if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
@@ -1667,9 +1469,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                             break
                         }
                     }
-                    if message.id.peerId.namespace == Namespaces.Peer.SecretChat {
-                        
-                    } else if let file = media as? TelegramMediaFile, !isCopyProtected {
+                    if let file = media as? TelegramMediaFile, !isCopyProtected {
                         if file.isVideo {
                             if file.isAnimated && !file.isVideoSticker {
                                 actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_SaveGif, icon: { theme in
@@ -1682,22 +1482,25 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                                             switch result {
                                                 case .generic:
                                                     controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .universal(animation: "anim_gif", scale: 0.075, colors: [:], title: nil, text: presentationData.strings.Gallery_GifSaved, customUndoText: nil, timeout: nil), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
-                                                case let .limitExceeded(limit, premiumLimit):
-                                                    let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-                                                    let text: String
-                                                    if limit == premiumLimit || premiumConfiguration.isPremiumDisabled {
-                                                        text = presentationData.strings.Premium_MaxSavedGifsFinalText
-                                                    } else {
-                                                        text = presentationData.strings.Premium_MaxSavedGifsText("\(premiumLimit)").string
-                                                    }
-                                                    controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .universal(animation: "anim_gif", scale: 0.075, colors: [:], title: presentationData.strings.Premium_MaxSavedGifsTitle("\(limit)").string, text: text, customUndoText: nil, timeout: nil), elevatedLayout: false, animateInAsReplacement: false, action: { action in
-                                                        if case .info = action {
-                                                            let controller = context.sharedContext.makePremiumIntroController(context: context, source: .savedGifs, forceDark: false, dismissed: nil)
-                                                            controllerInteraction.navigationController()?.pushViewController(controller)
-                                                            return true
-                                                        }
-                                                        return false
-                                                    }), nil)
+                                                case let .limitExceeded(limit, _):
+                                                    controllerInteraction.presentControllerInCurrent(
+                                                        UndoOverlayController(
+                                                            presentationData: presentationData,
+                                                            content: .universal(
+                                                                animation: "anim_gif",
+                                                                scale: 0.075,
+                                                                colors: [:],
+                                                                title: presentationData.strings.Premium_MaxSavedGifsTitle("\(limit)").string,
+                                                                text: presentationData.strings.Premium_MaxSavedGifsFinalText,
+                                                                customUndoText: nil,
+                                                                timeout: nil
+                                                            ),
+                                                            elevatedLayout: false,
+                                                            animateInAsReplacement: false,
+                                                            action: { _ in return false }
+                                                        ),
+                                                        nil
+                                                    )
                                             }
                                         }
                                     })
@@ -1900,7 +1703,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         
         let canViewStats: Bool
         if let messageReadStatsAreHidden = infoSummaryData.messageReadStatsAreHidden, !messageReadStatsAreHidden {
-            canViewStats = canViewReadStats(message: message, participantCount: infoSummaryData.participantCount, isMessageRead: isMessageRead, isPremium: isPremium, appConfig: appConfig)
+            canViewStats = canViewReadStats(message: message, participantCount: infoSummaryData.participantCount, isMessageRead: isMessageRead, appConfig: appConfig)
         } else {
             canViewStats = false
         }
@@ -1965,43 +1768,15 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 actions.insert(.custom(ChatReadReportContextItem(context: context, message: message, hasReadReports: hasReadReports, isEdit: false, stats: readStats, action: { c, f, stats, customReactionEmojiPacks, firstCustomEmojiReaction in
                     if message.id.peerId.namespace == Namespaces.Peer.CloudUser {
                         if let stats, stats.peers.isEmpty {
-                            c.dismiss(completion: {
-                                let controller = context.sharedContext.makePremiumPrivacyControllerController(context: context, subject: .readTime, peerId: peer.id)
-                                controllerInteraction.navigationController()?.pushViewController(controller)
-                            })
+                            c.dismiss(completion: {})
+                            return
                         }
                     } else if reactionCount == 0, let stats = stats, stats.peers.count == 1, !"".isEmpty {
                         c.dismiss(completion: {
                             controllerInteraction.openPeer(stats.peers[0], .default, nil, .default)
                         })
                     } else if (stats != nil && !stats!.peers.isEmpty) || reactionCount != 0 {
-                        var tip: ContextController.Tip?
-                        
-                        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                        let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-                        
-                        if !premiumConfiguration.isPremiumDisabled {
-                            if customReactionEmojiPacks.count == 1, let firstCustomEmojiReaction = firstCustomEmojiReaction {
-                                tip = .animatedEmoji(
-                                    text: presentationData.strings.ChatContextMenu_ReactionEmojiSetSingle(customReactionEmojiPacks[0].title).string,
-                                    arguments: TextNodeWithEntities.Arguments(
-                                        context: context,
-                                        cache: controllerInteraction.presentationContext.animationCache,
-                                        renderer: controllerInteraction.presentationContext.animationRenderer,
-                                        placeholderColor: .clear,
-                                        attemptSynchronous: true
-                                    ),
-                                    file: firstCustomEmojiReaction,
-                                    action: {
-                                        (interfaceInteraction.chatController() as? ChatControllerImpl)?.presentEmojiList(references: customReactionEmojiPacks.map { pack -> StickerPackReference in .id(id: pack.id.id, accessHash: pack.accessHash) })
-                                    }
-                                )
-                            } else if customReactionEmojiPacks.count > 1 {
-                                tip = .animatedEmoji(text: presentationData.strings.ChatContextMenu_ReactionEmojiSet(Int32(customReactionEmojiPacks.count)), arguments: nil, file: nil, action: {
-                                    (interfaceInteraction.chatController() as? ChatControllerImpl)?.presentEmojiList(references: customReactionEmojiPacks.map { pack -> StickerPackReference in .id(id: pack.id.id, accessHash: pack.accessHash) })
-                                })
-                            }
-                        }
+                        let tip: ContextController.Tip? = nil
                         
                         var displayReadTimestamps = false
                         if let stats, !stats.readTimestamps.isEmpty {
@@ -2145,9 +1920,6 @@ private func canPerformDeleteActions(limits: LimitsConfiguration, accountPeerId:
     if message.id.peerId == accountPeerId {
         return true
     }
-    if message.id.peerId.namespace == Namespaces.Peer.SecretChat {
-        return true
-    }
     
     if !message.flags.contains(.Incoming) {
         let timestamp = Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
@@ -2174,13 +1946,6 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
     )
     |> take(keepUpdated ? Int.max : 1)
     |> map { limitsConfiguration, peerMap, messageMap, accountPeer -> ChatAvailableMessageActions in
-        let isPremium: Bool
-        if let accountPeer {
-            isPremium = accountPeer.isPremium
-        } else {
-            isPremium = false
-        }
-        
         var optionsMap: [MessageId: ChatAvailableMessageActionOptions] = [:]
         var banPeer: Peer?
         var banPeers: [Peer] = []
@@ -2188,8 +1953,8 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
         var hadBanPeerId = false
         var disableDelete = false
         var isCopyProtected = false
-        var isShareProtected = false
-        var isExternalShareProtected = false
+        let isShareProtected = false
+        let isExternalShareProtected = false
         
         var setTag = false
         var commonTags: Set<MessageReaction.Reaction>?
@@ -2244,11 +2009,7 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
                     isCopyProtected = true
                 }
                 for media in message.media {
-                    if let invoice = media as? TelegramMediaInvoice, let _ = invoice.extendedMedia {
-                        isShareProtected = true
-                    } else if let _ = media as? TelegramMediaPaidContent {
-                        isExternalShareProtected = true
-                    } else if let file = media as? TelegramMediaFile, file.isSticker {
+                    if let file = media as? TelegramMediaFile, file.isSticker {
                         for case let .Sticker(_, packReference, _) in file.attributes {
                             if let _ = packReference {
                                 optionsMap[id]!.insert(.viewStickerPack)
@@ -2257,18 +2018,8 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
                         }
                     } else if let action = media as? TelegramMediaAction {
                         switch action.action {
-                        case .phoneCall:
-                            optionsMap[id]!.insert(.rateCall)
-                        case .starGift, .starGiftUnique:
-                            optionsMap[id]!.insert(.sendGift)
                         default:
                             break
-                        }
-                    } else if let story = media as? TelegramMediaStory {
-                        if let story = message.associatedStories[story.storyId], story.data.isEmpty {
-                            isShareProtected = true
-                        } else if story.isMention {
-                            isShareProtected = true
                         }
                     }
                 }
@@ -2346,7 +2097,7 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
                             }
                         }
                         if !message.containsSecretMedia && !isAction && !isShareProtected {
-                            if message.id.peerId.namespace != Namespaces.Peer.SecretChat && !message.isCopyProtected() {
+                            if !message.isCopyProtected() {
                                 if !(message.flags.isSending || message.flags.contains(.Failed)) {
                                     optionsMap[id]!.insert(.forward)
                                 }
@@ -2361,7 +2112,7 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
                             }
                         }
                     } else if let group = peer as? TelegramGroup {
-                        if message.id.peerId.namespace != Namespaces.Peer.SecretChat && !message.containsSecretMedia {
+                        if !message.containsSecretMedia {
                             if !isAction && !message.isCopyProtected() && !isShareProtected {
                                 if !(message.flags.isSending || message.flags.contains(.Failed)) {
                                     optionsMap[id]!.insert(.forward)
@@ -2380,8 +2131,8 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
                             }
                             optionsMap[id]!.insert(.report)
                         }
-                    } else if let user = peer as? TelegramUser {
-                        if !isScheduled && message.id.peerId.namespace != Namespaces.Peer.SecretChat && !message.containsSecretMedia && !isAction && !message.id.peerId.isReplies && !message.isCopyProtected() && !isShareProtected {
+                    } else if peer is TelegramUser {
+                        if !isScheduled && !message.containsSecretMedia && !isAction && !message.id.peerId.isReplies && !message.isCopyProtected() && !isShareProtected {
                             if !(message.flags.isSending || message.flags.contains(.Failed)) {
                                 optionsMap[id]!.insert(.forward)
                             }
@@ -2393,10 +2144,6 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
                         } else if limitsConfiguration.canRemoveIncomingMessagesInPrivateChats {
                             canDeleteGlobally = true
                         }
-                        if user.botInfo != nil {
-                            canDeleteGlobally = false
-                        }
-                        
                         let timestamp = Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
                         if isDice && Int64(message.timestamp) + 60 * 60 * 24 > Int64(timestamp) {
                             canDeleteGlobally = false
@@ -2415,26 +2162,6 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
                                     disableDelete = true
                                 }
                             }
-                        }
-                        if user.botInfo != nil && message.flags.contains(.Incoming) && !user.id.isReplies && !isAction {
-                            optionsMap[id]!.insert(.report)
-                        }
-                    } else if let _ = peer as? TelegramSecretChat {
-                        var isNonRemovableServiceAction = false
-                        for media in message.media {
-                            if let action = media as? TelegramMediaAction {
-                                switch action.action {
-                                    case .historyScreenshot:
-                                        isNonRemovableServiceAction = true
-                                        disableDelete = true
-                                    default:
-                                        break
-                                }
-                            }
-                        }
-                       
-                        if !isNonRemovableServiceAction {
-                            optionsMap[id]!.insert(.deleteGlobally)
                         }
                     } else {
                         assertionFailure()
@@ -2456,11 +2183,6 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
             }
             if hadPersonalIncoming && optionsMap.values.contains(where: { $0.contains(.deleteGlobally) }) && !reducedOptions.contains(.deleteGlobally) {
                 reducedOptions.insert(.unsendPersonal)
-            }
-            
-            if !isPremium {
-                setTag = false
-                commonTags = nil
             }
             
             return ChatAvailableMessageActions(options: reducedOptions, banAuthor: banPeer, banAuthors: banPeers, disableDelete: disableDelete, isCopyProtected: isCopyProtected, setTag: setTag, editTags: commonTags ?? Set())

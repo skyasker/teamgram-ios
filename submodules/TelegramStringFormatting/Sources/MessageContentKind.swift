@@ -377,8 +377,6 @@ public func mediaContentKind(_ media: EngineMedia, message: EngineMessage? = nil
         } else {
             return .invoice(invoice.title)
         }
-    case .story:
-        return .story
     case .giveaway, .giveawayResults:
         return .giveaway
     case let .webpage(webpage):

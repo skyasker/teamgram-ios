@@ -23,16 +23,8 @@ func addMessageMediaResourceIdsToRemove(message: Message, resourceIds: inout [Me
 }
 
 public func _internal_deleteMessages(transaction: Transaction, mediaBox: MediaBox, ids: [MessageId], deleteMedia: Bool = true, manualAddMessageThreadStatsDifference: ((MessageThreadKey, Int, Int) -> Void)? = nil) {
-    var resourceIds: [MediaResourceId] = []
-    if deleteMedia {
-        for id in ids {
-            if id.peerId.namespace == Namespaces.Peer.SecretChat {
-                if let message = transaction.getMessage(id) {
-                    addMessageMediaResourceIdsToRemove(message: message, resourceIds: &resourceIds)
-                }
-            }
-        }
-    }
+    let resourceIds: [MediaResourceId] = []
+    let _ = deleteMedia
     if !resourceIds.isEmpty {
         let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).start()
     }
@@ -77,33 +69,14 @@ func _internal_deleteAllMessagesWithForwardAuthor(transaction: Transaction, medi
 }
 
 func _internal_clearHistory(transaction: Transaction, mediaBox: MediaBox, peerId: PeerId, threadId: Int64?, namespaces: MessageIdNamespaces) {
-    if peerId.namespace == Namespaces.Peer.SecretChat {
-        var resourceIds: [MediaResourceId] = []
-        transaction.withAllMessages(peerId: peerId, { message in
-            addMessageMediaResourceIdsToRemove(message: message, resourceIds: &resourceIds)
-            return true
-        })
-        if !resourceIds.isEmpty {
-            let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).start()
-        }
-    }
+    let _ = peerId
+    let _ = mediaBox
     transaction.clearHistory(peerId, threadId: threadId, minTimestamp: nil, maxTimestamp: nil, namespaces: namespaces, forEachMedia: { _ in
     })
 }
 
 func _internal_clearHistoryInRange(transaction: Transaction, mediaBox: MediaBox, peerId: PeerId, threadId: Int64?, minTimestamp: Int32, maxTimestamp: Int32, namespaces: MessageIdNamespaces) {
-    if peerId.namespace == Namespaces.Peer.SecretChat {
-        var resourceIds: [MediaResourceId] = []
-        transaction.withAllMessages(peerId: peerId, { message in
-            if message.timestamp >= minTimestamp && message.timestamp <= maxTimestamp {
-                addMessageMediaResourceIdsToRemove(message: message, resourceIds: &resourceIds)
-            }
-            return true
-        })
-        if !resourceIds.isEmpty {
-            let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).start()
-        }
-    }
+    let _ = mediaBox
     transaction.clearHistory(peerId, threadId: threadId, minTimestamp: minTimestamp, maxTimestamp: maxTimestamp, namespaces: namespaces, forEachMedia: { _ in
     })
 }

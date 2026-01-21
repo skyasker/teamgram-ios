@@ -115,7 +115,6 @@ public final class ChatListNodeInteraction {
     let performActiveSessionAction: (NewSessionReview, Bool) -> Void
     let openChatFolderUpdates: () -> Void
     let hideChatFolderUpdates: () -> Void
-    let openStories: (ChatListNode.OpenStoriesSubject, ASDisplayNode?) -> Void
     let openStarsTopup: (Int64?) -> Void
     let dismissNotice: (ChatListNotice) -> Void
     let editPeer: (ChatListItem) -> Void
@@ -174,7 +173,6 @@ public final class ChatListNodeInteraction {
         performActiveSessionAction: @escaping (NewSessionReview, Bool) -> Void,
         openChatFolderUpdates: @escaping () -> Void,
         hideChatFolderUpdates: @escaping () -> Void,
-        openStories: @escaping (ChatListNode.OpenStoriesSubject, ASDisplayNode?) -> Void,
         openStarsTopup: @escaping (Int64?) -> Void,
         dismissNotice: @escaping (ChatListNotice) -> Void,
         editPeer: @escaping (ChatListItem) -> Void,
@@ -220,7 +218,6 @@ public final class ChatListNodeInteraction {
         self.performActiveSessionAction = performActiveSessionAction
         self.openChatFolderUpdates = openChatFolderUpdates
         self.hideChatFolderUpdates = hideChatFolderUpdates
-        self.openStories = openStories
         self.openStarsTopup = openStarsTopup
         self.dismissNotice = dismissNotice
         self.editPeer = editPeer
@@ -261,16 +258,6 @@ private func areFoundPeerArraysEqual(_ lhs: [(EnginePeer, EnginePeer?)], _ rhs: 
 }
 
 public struct ChatListNodeState: Equatable {
-    public struct StoryState: Equatable {
-        public var stats: EngineChatList.StoryStats
-        public var hasUnseenCloseFriends: Bool
-        
-        public init(stats: EngineChatList.StoryStats, hasUnseenCloseFriends: Bool) {
-            self.stats = stats
-            self.hasUnseenCloseFriends = hasUnseenCloseFriends
-        }
-    }
-    
     public struct ItemId: Hashable {
         public var peerId: EnginePeer.Id
         public var threadId: Int64?
@@ -294,7 +281,6 @@ public struct ChatListNodeState: Equatable {
     public var foundPeers: [(EnginePeer, EnginePeer?)]
     public var selectedPeerMap: [EnginePeer.Id: EnginePeer]
     public var selectedThreadIds: Set<Int64>
-    public var archiveStoryState: StoryState?
     
     public init(
         presentationData: ChatListPresentationData,
@@ -309,8 +295,7 @@ public struct ChatListNodeState: Equatable {
         pendingClearHistoryPeerIds: Set<ItemId>,
         hiddenItemShouldBeTemporaryRevealed: Bool,
         hiddenPsaPeerId: EnginePeer.Id?,
-        selectedThreadIds: Set<Int64>,
-        archiveStoryState: StoryState?
+        selectedThreadIds: Set<Int64>
     ) {
         self.presentationData = presentationData
         self.editing = editing
@@ -325,7 +310,6 @@ public struct ChatListNodeState: Equatable {
         self.hiddenItemShouldBeTemporaryRevealed = hiddenItemShouldBeTemporaryRevealed
         self.hiddenPsaPeerId = hiddenPsaPeerId
         self.selectedThreadIds = selectedThreadIds
-        self.archiveStoryState = archiveStoryState
     }
     
     public static func ==(lhs: ChatListNodeState, rhs: ChatListNodeState) -> Bool {
@@ -366,9 +350,6 @@ public struct ChatListNodeState: Equatable {
             return false
         }
         if lhs.selectedThreadIds != rhs.selectedThreadIds {
-            return false
-        }
-        if lhs.archiveStoryState != rhs.archiveStoryState {
             return false
         }
         return true
@@ -450,7 +431,6 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                                 forumTopicData: forumTopicData,
                                 topForumTopicItems: topForumTopicItems,
                                 autoremoveTimeout: peerEntry.autoremoveTimeout,
-                                storyState: nil,
                                 requiresPremiumForMessaging: peerEntry.requiresPremiumForMessaging,
                                 displayAsTopicList: peerEntry.displayAsTopicList,
                                 tags: chatListItemTags(location: location, accountPeerId: context.account.peerId, isPremium: isPremium, peer: peer.chatMainPeer, isUnread: combinedReadState?.isUnread ?? false, isMuted: isRemovedFromTotalUnreadCount, isContact: isContact, hasUnseenMentions: hasUnseenMentions, chatListFilters: chatListFilters)
@@ -497,7 +477,7 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                             if filter.contains(.onlyPrivateChats) {
                                 if let peer = peer.peers[peer.peerId] {
                                     switch peer {
-                                    case .user, .secretChat:
+                                    case .user:
                                         break
                                     default:
                                         enabled = false
@@ -693,8 +673,7 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                         peers: groupReferenceEntry.peers,
                         message: groupReferenceEntry.message,
                         unreadCount: groupReferenceEntry.unreadCount,
-                        hiddenByDefault: groupReferenceEntry.hiddenByDefault,
-                        storyState: nil
+                        hiddenByDefault: groupReferenceEntry.hiddenByDefault
                     )),
                     editing: groupReferenceEntry.editing,
                     hasActiveRevealControls: false,
@@ -763,8 +742,6 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                             nodeInteraction?.openPremiumGift(peers, birthdays)
                         case .reviewLogin:
                             break
-                        case let .starsSubscriptionLowBalance(amount, _):
-                            nodeInteraction?.openStarsTopup(amount.value)
                         case .setupPhoto:
                             nodeInteraction?.openPhotoSetup()
                         }
@@ -835,7 +812,6 @@ private func mappedUpdateEntries(context: AccountContext, nodeInteraction: ChatL
                                 forumTopicData: forumTopicData,
                                 topForumTopicItems: topForumTopicItems,
                                 autoremoveTimeout: peerEntry.autoremoveTimeout,
-                                storyState: nil,
                                 requiresPremiumForMessaging: peerEntry.requiresPremiumForMessaging,
                                 displayAsTopicList: peerEntry.displayAsTopicList,
                                 tags: chatListItemTags(location: location, accountPeerId: context.account.peerId, isPremium: isPremium, peer: peer.chatMainPeer, isUnread: combinedReadState?.isUnread ?? false, isMuted: isRemovedFromTotalUnreadCount, isContact: isContact, hasUnseenMentions: hasUnseenMentions, chatListFilters: chatListFilters)
@@ -1029,8 +1005,7 @@ private func mappedUpdateEntries(context: AccountContext, nodeInteraction: ChatL
                             peers: groupReferenceEntry.peers,
                             message: groupReferenceEntry.message,
                             unreadCount: groupReferenceEntry.unreadCount,
-                            hiddenByDefault: groupReferenceEntry.hiddenByDefault,
-                            storyState: nil
+                            hiddenByDefault: groupReferenceEntry.hiddenByDefault
                         )),
                         editing: groupReferenceEntry.editing,
                         hasActiveRevealControls: false,
@@ -1099,8 +1074,6 @@ private func mappedUpdateEntries(context: AccountContext, nodeInteraction: ChatL
                             nodeInteraction?.openPremiumGift(peers, birthdays)
                         case .reviewLogin:
                             break
-                        case let .starsSubscriptionLowBalance(amount, _):
-                            nodeInteraction?.openStarsTopup(amount.value)
                         case .setupPhoto:
                             nodeInteraction?.openPhotoSetup()
                         }
@@ -1177,11 +1150,6 @@ public enum ChatListNodeEmptyState: Equatable {
 }
 
 public final class ChatListNode: ListView {
-    public enum OpenStoriesSubject {
-        case peer(EnginePeer.Id)
-        case archive
-    }
-    
     private let fillPreloadItems: Bool
     private let context: AccountContext
     private let location: ChatListControllerLocation
@@ -1219,7 +1187,6 @@ public final class ChatListNode: ListView {
     public var toggleArchivedFolderHiddenByDefault: (() -> Void)?
     public var hidePsa: ((EnginePeer.Id) -> Void)?
     public var activateChatPreview: ((ChatListItem, Int64?, ASDisplayNode, ContextGesture?, CGPoint?) -> Void)?
-    public var openStories: ((ChatListNode.OpenStoriesSubject, ASDisplayNode?) -> Void)?
     public var openBirthdaySetup: (() -> Void)?
     public var openPremiumManagement: (() -> Void)?
     public var openStarsTopup: ((Int64?) -> Void)?
@@ -1379,7 +1346,7 @@ public final class ChatListNode: ListView {
             isSelecting = true
         }
         
-        self.currentState = ChatListNodeState(presentationData: ChatListPresentationData(theme: theme, fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameSortOrder: nameSortOrder, nameDisplayOrder: nameDisplayOrder, disableAnimations: disableAnimations), editing: isSelecting, peerIdWithRevealedOptions: nil, selectedPeerIds: Set(), foundPeers: [], selectedPeerMap: [:], selectedAdditionalCategoryIds: Set(), peerInputActivities: nil, pendingRemovalItemIds: Set(), pendingClearHistoryPeerIds: Set(), hiddenItemShouldBeTemporaryRevealed: false, hiddenPsaPeerId: nil, selectedThreadIds: Set(), archiveStoryState: nil)
+        self.currentState = ChatListNodeState(presentationData: ChatListPresentationData(theme: theme, fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameSortOrder: nameSortOrder, nameDisplayOrder: nameDisplayOrder, disableAnimations: disableAnimations), editing: isSelecting, peerIdWithRevealedOptions: nil, selectedPeerIds: Set(), foundPeers: [], selectedPeerMap: [:], selectedAdditionalCategoryIds: Set(), peerInputActivities: nil, pendingRemovalItemIds: Set(), pendingClearHistoryPeerIds: Set(), hiddenItemShouldBeTemporaryRevealed: false, hiddenPsaPeerId: nil, selectedThreadIds: Set())
         self.statePromise = ValuePromise(self.currentState, ignoreRepeated: true)
         
         self.theme = theme
@@ -1783,11 +1750,6 @@ public final class ChatListNode: ListView {
                     let _ = self.context.engine.peers.hideChatFolderUpdates(folderId: localFilterId).startStandalone()
                 }
             })
-        }, openStories: { [weak self] subject, itemNode in
-            guard let self else {
-                return
-            }
-            self.openStories?(subject, itemNode)
         }, openStarsTopup: { [weak self] amount in
             guard let self else {
                 return
@@ -1814,8 +1776,6 @@ public final class ChatListNode: ListView {
                 let _ = self.context.engine.notices.dismissServerProvidedSuggestion(suggestion: .gracePremium).startStandalone()
             case .setupPhoto:
                 let _ = self.context.engine.notices.dismissServerProvidedSuggestion(suggestion: .setupPhoto).startStandalone()
-            case .starsSubscriptionLowBalance:
-                let _ = self.context.engine.notices.dismissServerProvidedSuggestion(suggestion: .starsSubscriptionLowBalance).startStandalone()
             default:
                 break
             }
@@ -2212,7 +2172,6 @@ public final class ChatListNode: ListView {
                     case let .peers(filter, _, _, _, _, _):
                         guard !filter.contains(.excludeSavedMessages) || peer.peerId != currentPeerId else { return false }
                         guard !filter.contains(.excludeSavedMessages) || !peer.peerId.isReplies else { return false }
-                        guard !filter.contains(.excludeSecretChats) || peer.peerId.namespace != Namespaces.Peer.SecretChat else { return false }
                         guard !filter.contains(.onlyPrivateChats) || peer.peerId.namespace == Namespaces.Peer.CloudUser else { return false }
                         
                         if let peer = peer.peer {
@@ -2246,8 +2205,6 @@ public final class ChatListNode: ListView {
                                         return false
                                     }
                                 }
-                            default:
-                                break
                             }
                         }
                         
@@ -2683,7 +2640,6 @@ public final class ChatListNode: ListView {
                     strongSelf.enqueueHistoryPreloadUpdate()
                 }
                 
-                var refreshStoryPeerIds: [PeerId] = []
                 var isHiddenItemVisible = false
                 if let range = range.visibleRange {
                     let entryCount = chatListView.filteredEntries.count
@@ -2700,10 +2656,6 @@ public final class ChatListNode: ListView {
                                     isHiddenItemVisible = true
                                 }
                             
-                                if let peer = peerEntry.peer.chatMainPeer, !peerEntry.isContact, case let .user(user) = peer {
-                                    refreshStoryPeerIds.append(user.id)
-                                }
-                            
                                 break
                             case .GroupReferenceEntry:
                                 isHiddenItemVisible = true
@@ -2718,9 +2670,6 @@ public final class ChatListNode: ListView {
                         state.hiddenItemShouldBeTemporaryRevealed = false
                         return state
                     }
-                }
-                if !refreshStoryPeerIds.isEmpty {
-                    strongSelf.context.account.viewTracker.refreshStoryStatsForPeerIds(peerIds: refreshStoryPeerIds)
                 }
             }
         }
@@ -3703,8 +3652,8 @@ public final class ChatListNode: ListView {
         switch position {
         case let .top(adjustForTempInset):
             if adjustForTempInset {
-                additionalDelta = ChatListNavigationBar.storiesScrollHeight
-                self.tempTopInset = ChatListNavigationBar.storiesScrollHeight
+                additionalDelta = 0.0
+                self.tempTopInset = 0.0
             }
         }
         
@@ -4186,12 +4135,6 @@ private func statusStringForPeerType(accountPeerId: EnginePeer.Id, strings: Pres
             } else {
                 return (NSAttributedString(string: strings.ChatList_PeerTypeNonContactUser), false, false, nil)
             }
-        }
-    } else if case .secretChat = peer {
-        if isContact {
-            return (NSAttributedString(string: strings.ChatList_PeerTypeContact), false, false, nil)
-        } else {
-            return (NSAttributedString(string: strings.ChatList_PeerTypeNonContactUser), false, false, nil)
         }
     } else if case .legacyGroup = peer {
         return (NSAttributedString(string: strings.ChatList_PeerTypeGroup), false, false, nil)

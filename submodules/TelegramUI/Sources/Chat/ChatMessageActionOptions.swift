@@ -17,7 +17,6 @@ import ChatMessageItemView
 import ChatMessageBubbleItemNode
 import TelegramNotices
 import ChatMessageWebpageBubbleContentNode
-import PremiumUI
 import UndoUI
 import WebsiteType
 
@@ -95,10 +94,7 @@ private func chatForwardOptions(selfController: ChatControllerImpl, sourceNode: 
     
     let forwardOptions = selfController.presentationInterfaceStatePromise.get()
     |> map { state -> ChatControllerSubject.ForwardOptions in
-        var hideNames = state.interfaceState.forwardOptionsState?.hideNames ?? false
-        if peerId.namespace == Namespaces.Peer.SecretChat {
-            hideNames = true
-        }
+        let hideNames = state.interfaceState.forwardOptionsState?.hideNames ?? false
         return ChatControllerSubject.ForwardOptions(hideNames: hideNames, hideCaptions: state.interfaceState.forwardOptionsState?.hideCaptions ?? false)
     }
     |> distinctUntilChanged
@@ -170,9 +166,6 @@ private func chatForwardOptions(selfController: ChatControllerImpl, sourceNode: 
         }
         
         var canHideNames = hasNotOwnMessages && hasOther
-        if case let .peer(peerId) = selfController.chatLocation, peerId.namespace == Namespaces.Peer.SecretChat {
-            canHideNames = false
-        }
         if hasPaid {
             canHideNames = false
         }
@@ -411,10 +404,6 @@ private func generateChatReplyOptionItems(selfController: ChatControllerImpl, ch
             for media in message.media {
                 if media is TelegramMediaAction || media is TelegramMediaExpiredContent {
                     isAction = true
-                } else if let story = media as? TelegramMediaStory {
-                    if story.isMention {
-                        isAction = true
-                    }
                 }
             }
             
@@ -422,9 +411,6 @@ private func generateChatReplyOptionItems(selfController: ChatControllerImpl, ch
                 canReplyInAnotherChat = false
             }
             if message.isCopyProtected() {
-                canReplyInAnotherChat = false
-            }
-            if message.id.peerId.namespace == Namespaces.Peer.SecretChat {
                 canReplyInAnotherChat = false
             }
             if message.minAutoremoveOrClearTimeout == viewOnceTimeout {
@@ -579,30 +565,7 @@ func moveReplyMessageToAnotherChat(selfController: ChatControllerImpl, replySubj
             case .generic:
                 controller.present(textAlertController(context: context, updatedPresentationData: selfController.updatedPresentationData, title: nil, text: presentationData.strings.Forward_ErrorDisabledForChat, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), in: .window(.root))
             case .premiumRequired:
-                controller.forEachController { c in
-                    if let c = c as? UndoOverlayController {
-                        c.dismiss()
-                    }
-                    return true
-                }
-                
-                var hasAction = false
-                let premiumConfiguration = PremiumConfiguration.with(appConfiguration: selfController.context.currentAppConfiguration.with { $0 })
-                if !premiumConfiguration.isPremiumDisabled {
-                    hasAction = true
-                }
-                
-                controller.present(UndoOverlayController(presentationData: presentationData, content: .premiumPaywall(title: nil, text: presentationData.strings.Chat_ToastMessagingRestrictedToPremium_Text(peer.compactDisplayTitle).string, customUndoText: hasAction ? presentationData.strings.Chat_ToastMessagingRestrictedToPremium_Action : nil, timeout: nil, linkAction: { _ in
-                }), elevatedLayout: false, animateInAsReplacement: true, action: { [weak selfController, weak controller] action in
-                    guard let selfController, let controller else {
-                        return false
-                    }
-                    if case .undo = action {
-                        let premiumController = PremiumIntroScreen(context: selfController.context, source: .settings)
-                        controller.push(premiumController)
-                    }
-                    return false
-                }), in: .current)
+                controller.present(textAlertController(context: context, updatedPresentationData: selfController.updatedPresentationData, title: nil, text: presentationData.strings.Forward_ErrorDisabledForChat, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), in: .window(.root))
             }
         }
         controller.peerSelected = { [weak selfController, weak controller] peer, threadId in

@@ -45,7 +45,6 @@ public final class MessageInputPanelComponent: Component {
     }
     
     public enum Style {
-        case story
         case editor
         case media
     }
@@ -160,7 +159,6 @@ public final class MessageInputPanelComponent: Component {
     public let strings: PresentationStrings
     public let style: Style
     public let placeholder: Placeholder
-    public let sendPaidMessageStars: StarsAmount?
     public let maxLength: Int?
     public let queryTypes: ContextQueryTypes
     public let alwaysDarkWhenHasText: Bool
@@ -209,7 +207,6 @@ public final class MessageInputPanelComponent: Component {
     public let disabledPlaceholder: DisabledPlaceholder?
     public let header: AnyComponent<Empty>?
     public let isChannel: Bool
-    public let storyItem: EngineStoryItem?
     public let chatLocation: ChatLocation?
     
     public init(
@@ -219,7 +216,7 @@ public final class MessageInputPanelComponent: Component {
         strings: PresentationStrings,
         style: Style,
         placeholder: Placeholder,
-        sendPaidMessageStars: StarsAmount?,
+
         maxLength: Int?,
         queryTypes: ContextQueryTypes,
         alwaysDarkWhenHasText: Bool,
@@ -268,7 +265,6 @@ public final class MessageInputPanelComponent: Component {
         disabledPlaceholder: DisabledPlaceholder?,
         header: AnyComponent<Empty>?,
         isChannel: Bool,
-        storyItem: EngineStoryItem?,
         chatLocation: ChatLocation?
     ) {
         self.externalState = externalState
@@ -278,7 +274,6 @@ public final class MessageInputPanelComponent: Component {
         self.style = style
         self.nextInputMode = nextInputMode
         self.placeholder = placeholder
-        self.sendPaidMessageStars = sendPaidMessageStars
         self.maxLength = maxLength
         self.queryTypes = queryTypes
         self.alwaysDarkWhenHasText = alwaysDarkWhenHasText
@@ -326,7 +321,6 @@ public final class MessageInputPanelComponent: Component {
         self.disabledPlaceholder = disabledPlaceholder
         self.header = header
         self.isChannel = isChannel
-        self.storyItem = storyItem
         self.chatLocation = chatLocation
     }
     
@@ -347,9 +341,6 @@ public final class MessageInputPanelComponent: Component {
             return false
         }
         if lhs.placeholder != rhs.placeholder {
-            return false
-        }
-        if lhs.sendPaidMessageStars != rhs.sendPaidMessageStars {
             return false
         }
         if lhs.maxLength != rhs.maxLength {
@@ -448,9 +439,6 @@ public final class MessageInputPanelComponent: Component {
         if lhs.isChannel != rhs.isChannel {
             return false
         }
-        if lhs.storyItem != rhs.storyItem {
-            return false
-        }
         if lhs.chatLocation != rhs.chatLocation {
             return false
         }
@@ -506,10 +494,6 @@ public final class MessageInputPanelComponent: Component {
         private var viewForOverlayContent: ViewForOverlayContent?
         private var currentEmojiSuggestionView: ComponentHostView<Empty>?
         private var currentEmojiSearchView: ComponentHostView<Empty>?
-        
-        private var viewsIconView: UIImageView?
-        private var viewStatsCountText: AnimatedCountLabelView?
-        private var reactionStatsCountText: AnimatedCountLabelView?
         
         private var didDisplayCaptionPositionTooltip = false
         
@@ -781,12 +765,8 @@ public final class MessageInputPanelComponent: Component {
             
             let baseFieldHeight: CGFloat = 40.0
             
-            var transition = transition
+            let transition = transition
             let previousComponent = self.component
-            if transition.animation.isImmediate, let previousComponent, previousComponent.storyItem?.id == component.storyItem?.id, component.isChannel {
-                transition = transition.withAnimation(.curve(duration: 0.3, curve: .spring))
-            }
-
             self.component = component
             self.state = state
             
@@ -1041,7 +1021,7 @@ public final class MessageInputPanelComponent: Component {
             transition.setAlpha(view: self.bottomGradientView, alpha: component.displayGradient ? 1.0 : 0.0)
 
             let placeholderOriginX: CGFloat
-            if isEditing || component.style == .story {
+            if isEditing {
                 placeholderOriginX = 16.0
             } else {
                 placeholderOriginX = floorToScreenPixels(fieldBackgroundFrame.minX + (fieldBackgroundFrame.width - placeholderSize.width) / 2.0)
@@ -1075,86 +1055,6 @@ public final class MessageInputPanelComponent: Component {
             var size = CGSize(width: availableSize.width, height: textFieldSize.height + insets.top + insets.bottom + headerHeight)
             if hasMediaRecording || hasMediaEditing {
                 size.height = baseFieldHeight + insets.top + insets.bottom
-            }
-            
-            var rightButtonsOffsetX: CGFloat = 0.0
-            if component.isChannel, let storyItem = component.storyItem {
-                var viewsTransition = transition
-                
-                let viewsIconView: UIImageView
-                if let current = self.viewsIconView {
-                    viewsIconView = current
-                } else {
-                    viewsTransition = viewsTransition.withAnimation(.none)
-                    viewsIconView = UIImageView(image: UIImage(bundleImageName: "Stories/EmbeddedViewIcon"))
-                    self.viewsIconView = viewsIconView
-                    self.addSubview(viewsIconView)
-                }
-                
-                let viewStatsCountText: AnimatedCountLabelView
-                if let current = self.viewStatsCountText {
-                    viewStatsCountText = current
-                } else {
-                    viewStatsCountText = AnimatedCountLabelView(frame: CGRect())
-                    self.viewStatsCountText = viewStatsCountText
-                    self.addSubview(viewStatsCountText)
-                }
-                
-                let reactionStatsCountText: AnimatedCountLabelView
-                if let current = self.reactionStatsCountText {
-                    reactionStatsCountText = current
-                } else {
-                    reactionStatsCountText = AnimatedCountLabelView(frame: CGRect())
-                    self.reactionStatsCountText = reactionStatsCountText
-                    self.addSubview(reactionStatsCountText)
-                }
-                
-                var viewCount = storyItem.views?.seenCount ?? 0
-                if viewCount == 0 {
-                    viewCount = 1
-                }
-                var reactionCount = storyItem.views?.reactedCount ?? 0
-                if reactionCount == 0, storyItem.myReaction != nil {
-                    reactionCount += 1
-                }
-                
-                var regularSegments: [AnimatedCountLabelView.Segment] = []
-                regularSegments.append(.number(viewCount, NSAttributedString(string: "\(viewCount)", font: Font.with(size: 15.0, traits: .monospacedNumbers), textColor: .white)))
-                
-                var reactionSegments: [AnimatedCountLabelView.Segment] = []
-                reactionSegments.append(.number(reactionCount, NSAttributedString(string: "\(reactionCount)", font: Font.with(size: 15.0, traits: .monospacedNumbers), textColor: .white)))
-                
-                let viewStatsTextLayout = viewStatsCountText.update(size: CGSize(width: availableSize.width, height: size.height), segments: regularSegments, transition: viewsTransition.containedViewLayoutTransition)
-                let reactionStatsTextLayout = reactionStatsCountText.update(size: CGSize(width: availableSize.width, height: size.height), segments: reactionSegments, transition: viewsTransition.containedViewLayoutTransition)
-                
-                var contentX: CGFloat = 16.0
-                
-                if let image = viewsIconView.image {
-                    let viewsIconFrame = CGRect(origin: CGPoint(x: contentX, y: size.height - insets.bottom - baseFieldHeight + floor((baseFieldHeight - image.size.height) * 0.5)), size: image.size)
-                    viewsTransition.setPosition(view: viewsIconView, position: viewsIconFrame.center)
-                    viewsTransition.setBounds(view: viewsIconView, bounds: CGRect(origin: CGPoint(), size: viewsIconFrame.size))
-                    
-                    contentX += image.size.width + 5.0
-                }
-                
-                transition.setFrame(view: viewStatsCountText, frame: CGRect(origin: CGPoint(x: contentX, y: size.height - insets.bottom - baseFieldHeight + floor((baseFieldHeight - viewStatsTextLayout.size.height) * 0.5)), size: viewStatsTextLayout.size))
-                
-                transition.setFrame(view: reactionStatsCountText, frame: CGRect(origin: CGPoint(x: availableSize.width - 11.0 - reactionStatsTextLayout.size.width, y: size.height - insets.bottom - baseFieldHeight + floor((baseFieldHeight - reactionStatsTextLayout.size.height) * 0.5)), size: reactionStatsTextLayout.size))
-                
-                rightButtonsOffsetX -= reactionStatsTextLayout.size.width + 4.0
-            } else {
-                if let viewsIconView = self.viewsIconView {
-                    self.viewsIconView = nil
-                    viewsIconView.removeFromSuperview()
-                }
-                if let viewStatsCountText = self.viewStatsCountText {
-                    self.viewStatsCountText = nil
-                    viewStatsCountText.removeFromSuperview()
-                }
-                if let reactionStatsCountText = self.reactionStatsCountText {
-                    self.reactionStatsCountText = nil
-                    reactionStatsCountText.removeFromSuperview()
-                }
             }
             
             if let textFieldView = self.textField.view as? TextFieldComponent.View {
@@ -1303,7 +1203,6 @@ public final class MessageInputPanelComponent: Component {
                     transition: transition,
                     component: AnyComponent(MessageInputActionButtonComponent(
                         mode: attachmentButtonMode,
-                        storyId: component.storyItem?.id,
                         action: { [weak self] mode, action, sendAction in
                             guard let self, let component = self.component, case .up = action else {
                                 return
@@ -1452,11 +1351,7 @@ public final class MessageInputPanelComponent: Component {
                     inputActionButtonMode = .send
                 } else {
                     if self.textFieldExternalState.hasText {
-                        if let sendPaidMessageStars = component.sendPaidMessageStars, "".isEmpty {
-                            inputActionButtonMode = .stars(sendPaidMessageStars.value)
-                        } else {
-                            inputActionButtonMode = .send
-                        }
+                        inputActionButtonMode = .send
                     } else if !isEditing && component.forwardAction != nil {
                         inputActionButtonMode = .forward
                     } else {
@@ -1472,7 +1367,6 @@ public final class MessageInputPanelComponent: Component {
                 transition: transition,
                 component: AnyComponent(MessageInputActionButtonComponent(
                     mode: inputActionButtonMode,
-                    storyId: component.storyItem?.id,
                     action: { [weak self] mode, action, sendAction in
                         guard let self, let component = self.component else {
                             return
@@ -1586,24 +1480,14 @@ public final class MessageInputPanelComponent: Component {
             }
             
             var inputActionButtonOriginX: CGFloat
-            if rightButtonsOffsetX != 0.0 {
-                inputActionButtonOriginX = availableSize.width - 3.0 + rightButtonsOffsetX
-                if displayLikeAction {
-                    inputActionButtonOriginX -= 39.0
-                }
-                if component.forwardAction != nil {
-                    inputActionButtonOriginX -= 46.0
-                }
+            if component.setMediaRecordingActive != nil || isEditing {
+                inputActionButtonOriginX = fieldBackgroundFrame.maxX + floorToScreenPixels((41.0 - inputActionButtonSize.width) * 0.5)
             } else {
-                if component.setMediaRecordingActive != nil || isEditing {
-                    inputActionButtonOriginX = fieldBackgroundFrame.maxX + floorToScreenPixels((41.0 - inputActionButtonSize.width) * 0.5)
-                } else {
-                    inputActionButtonOriginX = size.width
-                }
-                
-                if hasLikeAction {
-                    inputActionButtonOriginX += 3.0
-                }
+                inputActionButtonOriginX = size.width
+            }
+            
+            if hasLikeAction {
+                inputActionButtonOriginX += 3.0
             }
             
             if let inputActionButtonView = self.inputActionButton.view {
@@ -1621,14 +1505,8 @@ public final class MessageInputPanelComponent: Component {
                 transition.setBounds(view: inputActionButtonView, bounds: CGRect(origin: CGPoint(), size: inputActionButtonFrame.size))
                 transition.setAlpha(view: inputActionButtonView, alpha: likeActionReplacesInputAction ? 0.0 : inputActionButtonAlpha)
                 
-                if rightButtonsOffsetX != 0.0 {
-                    if hasLikeAction {
-                        inputActionButtonOriginX += 46.0
-                    }
-                } else {
-                    if hasLikeAction {
-                        inputActionButtonOriginX += 41.0
-                    }
+                if hasLikeAction {
+                    inputActionButtonOriginX += 41.0
                 }
             }
             
@@ -1636,7 +1514,6 @@ public final class MessageInputPanelComponent: Component {
                 transition: transition,
                 component: AnyComponent(MessageInputActionButtonComponent(
                     mode: .like(reaction: component.myReaction?.reaction, file: component.myReaction?.file, animationFileId: component.myReaction?.animationFileId),
-                    storyId: component.storyItem?.id,
                     action: { [weak self] _, action, _ in
                         guard let self, let component = self.component else {
                             return
@@ -1671,7 +1548,7 @@ public final class MessageInputPanelComponent: Component {
                     self.addSubview(likeButtonView)
                 }
                 var likeButtonFrame = CGRect(origin: CGPoint(x: inputActionButtonOriginX, y: size.height - insets.bottom - baseFieldHeight + floor((baseFieldHeight - likeButtonSize.height) * 0.5)), size: likeButtonSize)
-                if component.forwardAction == nil && rightButtonsOffsetX == 0.0 {
+                if component.forwardAction == nil {
                     likeButtonFrame.origin.x += 3.0
                 }
                 transition.setPosition(view: likeButtonView, position: likeButtonFrame.center)
@@ -1829,7 +1706,7 @@ public final class MessageInputPanelComponent: Component {
                 lightFieldColor = UIColor(white: 0.2, alpha: 0.45)
             } else if self.textFieldExternalState.hasText && component.alwaysDarkWhenHasText {
                 fieldBackgroundIsDark = true
-            } else if isEditing || component.style == .story || component.style == .editor {
+            } else if isEditing || component.style == .editor {
                 fieldBackgroundIsDark = true
             }
             self.fieldBackgroundView.updateColor(color: fieldBackgroundIsDark ? UIColor(white: 0.0, alpha: 0.5) : lightFieldColor, transition: transition.containedViewLayoutTransition)

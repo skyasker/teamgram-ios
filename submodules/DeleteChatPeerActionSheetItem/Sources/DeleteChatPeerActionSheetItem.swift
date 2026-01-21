@@ -115,8 +115,6 @@ private final class DeleteChatPeerActionSheetItemNode: ActionSheetItemNode {
                     text = strings.ChatList_LeaveGroupConfirmation(chatPeer.title)
                 } else if case let .channel(chatPeer) = chatPeer {
                     text = strings.ChatList_LeaveGroupConfirmation(chatPeer.title)
-                } else if case .secretChat = chatPeer {
-                    text = strings.ChatList_DeleteSecretChatConfirmation(peer.displayTitle(strings: strings, displayOrder: nameOrder))
                 } else {
                     text = strings.ChatList_DeleteChatConfirmation(peer.displayTitle(strings: strings, displayOrder: nameOrder))
                 }
@@ -127,8 +125,6 @@ private final class DeleteChatPeerActionSheetItemNode: ActionSheetItemNode {
                     text = strings.ChatList_DeleteAndLeaveGroupConfirmation(chatPeer.title)
                 } else if case let .channel(chatPeer) = chatPeer {
                     text = strings.ChatList_DeleteAndLeaveGroupConfirmation(chatPeer.title)
-                } else if case .secretChat = chatPeer {
-                    text = strings.ChatList_DeleteSecretChatConfirmation(peer.displayTitle(strings: strings, displayOrder: nameOrder))
                 } else {
                     text = strings.ChatList_DeleteChatConfirmation(peer.displayTitle(strings: strings, displayOrder: nameOrder))
                 }

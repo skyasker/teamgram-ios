@@ -114,19 +114,7 @@ func managedSynchronizePinnedChatsOperations(postbox: Postbox, network: Network,
 
 private func synchronizePinnedChats(transaction: Transaction, postbox: Postbox, network: Network, accountPeerId: PeerId, stateManager: AccountStateManager, groupId: PeerGroupId, operation: SynchronizePinnedChatsOperation) -> Signal<Void, NoError> {
     let initialRemoteItemIds = operation.previousItemIds
-    let initialRemoteItemIdsWithoutSecretChats = initialRemoteItemIds.filter { item in
-        switch item {
-            case let .peer(peerId):
-                return peerId.namespace != Namespaces.Peer.SecretChat
-        }
-    }
     let localItemIds = transaction.getPinnedItemIds(groupId: groupId)
-    let localItemIdsWithoutSecretChats = localItemIds.filter { item in
-        switch item {
-            case let .peer(peerId):
-                return peerId.namespace != Namespaces.Peer.SecretChat
-        }
-    }
     
     return network.request(Api.functions.messages.getPinnedDialogs(folderId: groupId.rawValue))
     |> retryRequest
@@ -205,8 +193,8 @@ private func synchronizePinnedChats(transaction: Transaction, postbox: Postbox, 
             if initialRemoteItemIds == localItemIds {
                 resultingItemIds = remoteItemIds
             } else {
-                let locallyRemovedFromRemoteItemIds = Set(initialRemoteItemIdsWithoutSecretChats).subtracting(Set(localItemIdsWithoutSecretChats))
-                let remotelyRemovedItemIds = Set(initialRemoteItemIdsWithoutSecretChats).subtracting(Set(remoteItemIds))
+                let locallyRemovedFromRemoteItemIds = Set(initialRemoteItemIds).subtracting(Set(localItemIds))
+                let remotelyRemovedItemIds = Set(initialRemoteItemIds).subtracting(Set(remoteItemIds))
                 
                 resultingItemIds = localItemIds.filter { !remotelyRemovedItemIds.contains($0) }
                 resultingItemIds.append(contentsOf: remoteItemIds.filter { !locallyRemovedFromRemoteItemIds.contains($0) && !resultingItemIds.contains($0) })

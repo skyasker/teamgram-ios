@@ -8,7 +8,6 @@ include "TelegramPeerUsername.fbs";
 include "Optional.fbs";
 include "PeerNameColor.fbs";
 include "PeerEmojiStatus.fbs";
-include "StarsAmount.fbs";
 
 namespace TelegramCore;
 
@@ -54,7 +53,6 @@ table TelegramChannel {
     approximateBoostLevel:int32 (id: 21);
     subscriptionUntilDate:int32 (id: 22);
     verificationIconFileId:int64 (id: 23);
-    sendPaidMessageStars:StarsAmount (id: 24);
 }
 
 root_type TelegramChannel;

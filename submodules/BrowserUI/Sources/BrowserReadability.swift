@@ -141,7 +141,6 @@ private func parseJson(_ input: [String: Any], url: String) -> TelegramMediaWebp
                 imageIsVideoCover: false,
                 image: nil,
                 file: nil,
-                story: nil,
                 attributes: [],
                 instantPage: InstantPage(
                     blocks: blocks,

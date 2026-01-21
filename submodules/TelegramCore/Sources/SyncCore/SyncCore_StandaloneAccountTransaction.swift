@@ -47,7 +47,7 @@ public let telegramPostboxSeedConfiguration: SeedConfiguration = {
         messageTagsWithSummary: [.unseenPersonalMessage, .pinned, .video, .photo, .gif, .music, .voiceOrInstantVideo, .webPage, .file, .unseenReaction],
         messageTagsWithThreadSummary: [.unseenPersonalMessage, .unseenReaction],
         existingGlobalMessageTags: GlobalMessageTags.all,
-        peerNamespacesRequiringMessageTextIndex: [Namespaces.Peer.SecretChat],
+        peerNamespacesRequiringMessageTextIndex: [],
         peerSummaryCounterTags: { peer, isContact in
             if let peer = peer as? TelegramUser {
                 if peer.botInfo != nil {
@@ -59,8 +59,6 @@ public let telegramPostboxSeedConfiguration: SeedConfiguration = {
                 }
             } else if let _ = peer as? TelegramGroup {
                 return .group
-            } else if let _ = peer as? TelegramSecretChat {
-                return .nonContact
             } else if let channel = peer as? TelegramChannel {
                 switch channel.info {
                 case .broadcast:
@@ -91,7 +89,7 @@ public let telegramPostboxSeedConfiguration: SeedConfiguration = {
         additionalChatListIndexNamespace: Namespaces.Message.Cloud,
         messageNamespacesRequiringGroupStatsValidation: [Namespaces.Message.Cloud],
         defaultMessageNamespaceReadStates: [Namespaces.Message.Local: .idBased(maxIncomingReadId: 0, maxOutgoingReadId: 0, maxKnownId: 0, count: 0, markedUnread: false)],
-        chatMessagesNamespaces: Set([Namespaces.Message.Cloud, Namespaces.Message.Local, Namespaces.Message.SecretIncoming]),
+        chatMessagesNamespaces: Set([Namespaces.Message.Cloud, Namespaces.Message.Local]),
         getGlobalNotificationSettings: { transaction -> PostboxGlobalNotificationSettings? in
             (transaction.getPreferencesEntry(key: PreferencesKeys.globalNotifications)?.get(GlobalNotificationSettings.self)).flatMap { settings in
                 return PostboxGlobalNotificationSettings(defaultIncludePeer: { peer in

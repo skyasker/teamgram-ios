@@ -28,7 +28,6 @@ final class PeerInfoAvatarListNode: ASDisplayNode {
     
     var itemsUpdated: (([PeerInfoAvatarListItem]) -> Void)?
     var animateOverlaysFadeIn: (() -> Void)?
-    var openStories: (() -> Void)?
     
     init(context: AccountContext, readyWhenGalleryLoads: Bool, isSettings: Bool) {
         self.isSettings = isSettings
@@ -120,12 +119,6 @@ final class PeerInfoAvatarListNode: ASDisplayNode {
             strongSelf.listContainerNode.contentNode.updateIsInPinchMode(false)
         }
         
-        self.listContainerNode.openStories = { [weak self] in
-            guard let self else {
-                return
-            }
-            self.openStories?()
-        }
     }
     
     func update(size: CGSize, avatarSize: CGFloat, isExpanded: Bool, peer: Peer?, isForum: Bool, threadId: Int64?, threadInfo: EngineMessageHistoryThread.Info?, theme: PresentationTheme, transition: ContainedViewLayoutTransition) {

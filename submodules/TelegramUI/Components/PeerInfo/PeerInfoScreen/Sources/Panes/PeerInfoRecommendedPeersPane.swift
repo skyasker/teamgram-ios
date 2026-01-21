@@ -107,10 +107,6 @@ extension RecommendedChannels: RecommendedPeers {
     
 }
 
-extension RecommendedBots: RecommendedPeers {
-    
-}
-
 final class PeerInfoRecommendedPeersPaneNode: ASDisplayNode, PeerInfoPaneNode {
     private let context: AccountContext
     private let chatControllerInteraction: ChatControllerInteraction
@@ -168,10 +164,7 @@ final class PeerInfoRecommendedPeersPaneNode: ASDisplayNode, PeerInfoPaneNode {
         
         let signal: Signal<RecommendedPeers?, NoError>
         if peerId.namespace == Namespaces.Peer.CloudUser {
-            signal = context.engine.peers.recommendedBots(peerId: peerId)
-            |> map {
-                $0 as RecommendedPeers?
-            }
+            signal = .single(nil)
         } else {
             signal = context.engine.peers.recommendedChannels(peerId: peerId)
             |> map {
@@ -252,8 +245,6 @@ final class PeerInfoRecommendedPeersPaneNode: ASDisplayNode, PeerInfoPaneNode {
     private func updateState(recommendedPeers: RecommendedPeers?, isPremium: Bool, presentationData: PresentationData) {
         if let recommendedChannels = recommendedPeers as? RecommendedChannels {
             self.updateState(recommendedChannels: recommendedChannels, isPremium: isPremium, presentationData: presentationData)
-        } else if let recommendedBots = recommendedPeers as? RecommendedBots {
-            self.updateState(recommendedBots: recommendedBots, isPremium: isPremium, presentationData: presentationData)
         }
     }
     
@@ -279,36 +270,6 @@ final class PeerInfoRecommendedPeersPaneNode: ASDisplayNode, PeerInfoPaneNode {
         if let recommendedChannels {
             self.statusPromise.set(.single(
                 PeerInfoStatusData(text: presentationData.strings.SharedMedia_SimilarChannelCount(recommendedChannels.count), isActivity: true, key: .similarChannels)
-            ))
-        }
-    }
-    
-    private func updateState(recommendedBots: RecommendedBots?, isPremium: Bool, presentationData: PresentationData) {
-        var entries: [RecommendedPeersListEntry] = []
-                                
-        if let bots = recommendedBots?.bots {
-            for bot in bots {
-                var subscriberCount: Int32 = 0
-                if case let .user(user) = bot {
-                    subscriberCount = user.subscriberCount ?? 0
-                }
-                entries.append(.peer(theme: presentationData.theme, index: entries.count, peer: bot, subscribers: subscriberCount))
-            }
-        }
-        
-        let transaction = preparedTransition(from: self.currentEntries, to: entries, context: self.context, presentationData: presentationData, action: { [weak self] peer in
-            self?.chatControllerInteraction.openPeer(peer, .info(nil), nil, .default)
-        }, openPeerContextAction: { [weak self] peer, node, gesture in
-            self?.openPeerContextAction(true, peer, node, gesture)
-        })
-        
-        self.currentEntries = entries
-        self.enqueuedTransactions.append(transaction)
-        self.dequeueTransaction()
-        
-        if let recommendedBots {
-            self.statusPromise.set(.single(
-                PeerInfoStatusData(text: presentationData.strings.SharedMedia_SimilarBotCount(recommendedBots.count), isActivity: true, key: .similarBots)
             ))
         }
     }
@@ -347,11 +308,6 @@ final class PeerInfoRecommendedPeersPaneNode: ASDisplayNode, PeerInfoPaneNode {
                 self.unlockBackground = unlockBackground
             }
             
-            var isBots = false
-            if let (state, _) = self.currentState, state is RecommendedBots {
-                isBots = true
-            }
-                                    
             if let current = self.unlockButton {
                 unlockButton = current
             } else {
@@ -362,7 +318,7 @@ final class PeerInfoRecommendedPeersPaneNode: ASDisplayNode, PeerInfoPaneNode {
                 unlockButton.animationLoopTime = 2.5
                 unlockButton.animation = "premium_unlock"
                 unlockButton.iconPosition = .right
-                unlockButton.title = isBots ? presentationData.strings.PeerInfo_SimilarBots_ShowMore : presentationData.strings.Channel_SimilarChannels_ShowMore
+                unlockButton.title = presentationData.strings.Channel_SimilarChannels_ShowMore
                 
                 unlockButton.pressed = { [weak self] in
                     self?.unlockPressed()
@@ -393,7 +349,7 @@ final class PeerInfoRecommendedPeersPaneNode: ASDisplayNode, PeerInfoPaneNode {
                 transition: .immediate,
                 component: AnyComponent(
                     MultilineTextComponent(
-                        text: .markdown(text: isBots ? presentationData.strings.PeerInfo_SimilarBots_ShowMoreInfo : presentationData.strings.Channel_SimilarChannels_ShowMoreInfo, attributes: markdownAttributes),
+                        text: .markdown(text: presentationData.strings.Channel_SimilarChannels_ShowMoreInfo, attributes: markdownAttributes),
                         horizontalAlignment: .center,
                         maximumNumberOfLines: 0,
                         lineSpacing: 0.2

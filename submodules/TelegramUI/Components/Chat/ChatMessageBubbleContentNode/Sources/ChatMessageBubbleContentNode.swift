@@ -309,10 +309,6 @@ open class ChatMessageBubbleContentNode: ASDisplayNode {
         return nil
     }
     
-    open func targetForStoryTransition(id: StoryId) -> UIView? {
-        return nil
-    }
-    
     open func getStatusNode() -> ASDisplayNode? {
         return nil
     }

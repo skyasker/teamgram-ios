@@ -485,19 +485,12 @@
 "DialogList.Typing" = "typing";
 "DialogList.ClearHistoryConfirmation" = "Clear History";
 "DialogList.DeleteConversationConfirmation" = "Delete and Exit";
-"DialogList.AwaitingEncryption" = "Waiting for %@ to get online...";
-"DialogList.EncryptionRejected" = "Secret chat cancelled";
-"DialogList.EncryptionProcessing" = "Exchanging encryption keys...";
-"DialogList.EncryptedChatStartedOutgoing" = "%@ joined your secret chat.";
-"DialogList.EncryptedChatStartedIncoming" = "%@ created a secret chat.";
 
 // Compose
 "Compose.TokenListPlaceholder" = "Whom would you like to message?";
 "Compose.NewMessage" = "New Message";
 "Compose.NewGroup" = "New Group";
 "Compose.NewGroupTitle" = "New Group";
-"Compose.NewEncryptedChat" = "New Secret Chat";
-"Compose.NewEncryptedChatTitle" = "New Secret Chat";
 "Compose.Create" = "Create";
 
 // Contacts
@@ -548,13 +541,6 @@
 "Conversation.EncryptionWaiting" = "Waiting for %@ to get online...";
 "Conversation.EncryptionProcessing" = "Exchanging encryption keys...";
 "Conversation.EmptyPlaceholder" = "No messages here yet...";
-"Conversation.EncryptedPlaceholderTitleIncoming" = "%@ invited you to join a secret chat.";
-"Conversation.EncryptedPlaceholderTitleOutgoing" = "You have invited %@ to join a secret chat.";
-"Conversation.EncryptedDescriptionTitle" = "Secret chats:";
-"Conversation.EncryptedDescription1" = "Use end-to-end encryption";
-"Conversation.EncryptedDescription2" = "Leave no trace on our servers";
-"Conversation.EncryptedDescription3" = "Have a self-destruct timer";
-"Conversation.EncryptedDescription4" = "Do not allow forwarding";
 "Conversation.ContextMenuCopy" = "Copy";
 "Conversation.ContextMenuDelete" = "Delete";
 "Conversation.ContextMenuForward" = "Forward";
@@ -658,8 +644,6 @@
 "SearchImages.NoImagesFound" = "No images found";
 
 // User Profile
-"Profile.CreateEncryptedChatError" = "An error occurred.";
-"Profile.CreateEncryptedChatOutdatedError" = "Cannot create a secret chat with %@.\n%@ is using an older version of Teamgram and needs to update first.";
 "Profile.CreateNewContact" = "Create New Contact";
 "Profile.AddToExisting" = "Add to Existing Contact";
 "Profile.EncryptionKey" = "Encryption Key";
@@ -680,9 +664,6 @@
 "UserInfo.SendMessage" = "Send Message";
 "UserInfo.AddContact" = "Add Contact";
 "UserInfo.ShareContact" = "Share Contact";
-"UserInfo.StartSecretChat" = "Start Secret Chat";
-"UserInfo.StartSecretChatConfirmation" = "Are you sure you want to start a secret chat with %@?";
-"UserInfo.StartSecretChatStart" = "Start";
 "UserInfo.DeleteContact" = "Delete Contact";
 "UserInfo.CreateNewContact" = "Create New Contact";
 "UserInfo.AddToExisting" = "Add to Existing";
@@ -698,9 +679,6 @@
 
 // Phone Label
 "PhoneLabel.Title" = "Label";
-
-// Secret Chat
-"SecretChat.Title" = "Secret Chat";
 
 // Group Info
 "GroupInfo.Title" = "Group Info";
@@ -726,10 +704,6 @@
 "GroupInfo.AddParticipantTitle" = "Contacts";
 "GroupInfo.AddParticipantConfirmation" = "Add %@ to the group?";
 "GroupInfo.LeftStatus" = "You have left the group";
-
-// Encryption Key
-"EncryptionKey.Title" = "Encryption Key";
-"EncryptionKey.Description" = "This image and text were derived from the encryption key for this secret chat with %1$@.\n\n If they look the same on %2$@'s device, end-to-end encryption is guaranteed.\n\nLearn more at teamgram.net";
 
 // Conversation media
 "ConversationMedia.Title" = "Media";
@@ -842,13 +816,10 @@
 "Wallpaper.Set" = "Set";
 "Wallpaper.Wallpaper" = "Wallpaper";
 
-"Notification.SecretChatMessageScreenshot" = "%@ took a screenshot!";
-"Notification.SecretChatScreenshot" = "Screenshot taken!";
-
 "BroadcastListInfo.AddRecipient" = "Add Recipient";
 
 "Settings.LogoutConfirmationTitle" = "Log out?";
-"Settings.LogoutConfirmationText" = "\nNote that you can seamlessly use Teamgram on all your devices at once.\n\nRemember, logging out kills all your Secret Chats.";
+"Settings.LogoutConfirmationText" = "\nNote that you can seamlessly use Teamgram on all your devices at once.";
 
 "Login.PadPhoneHelp" = "\nYou can use your main mobile number to log in to Teamgram on all devices.\nDon't use your iPad's SIM number here — we'll need to send you an SMS.\n\nIs this number correct?\n{number}";
 "Login.PadPhoneHelpTitle" = "Your Number";
@@ -1241,7 +1212,7 @@
 "PasscodeSettings.TurnPasscodeOn" = "Turn Passcode On";
 "PasscodeSettings.TurnPasscodeOff" = "Turn Passcode Off";
 "PasscodeSettings.ChangePasscode" = "Change Passcode";
-"PasscodeSettings.Help" = "When you set up an additional passcode, a lock icon will appear on the chats page. Tap it to lock and unlock the app.\n\nNote: if you forget the passcode, you'll need to delete and reinstall the app. All secret chats will be lost.";
+"PasscodeSettings.Help" = "When you set up an additional passcode, a lock icon will appear on the chats page. Tap it to lock and unlock the app.\n\nNote: if you forget the passcode, you'll need to delete and reinstall the app.";
 "PasscodeSettings.UnlockWithTouchId" = "Unlock with Touch ID";
 "PasscodeSettings.SimplePasscode" = "Simple Passcode";
 "PasscodeSettings.SimplePasscodeHelp" = "A simple passcode is a 4 digit number.";
@@ -1525,7 +1496,7 @@
 "StickerPacksSettings.ShowStickersButtonHelp" = "A sticker icon will appear in the input field.";
 
 "StickerPacksSettings.StickerPacksSection" = "STICKER SETS";
-"StickerPacksSettings.ManagingHelp" = "Artists are welcome to add their own sticker sets using our @stickers bot.\n\nTap on a sticker to view and add the whole set.";
+"StickerPacksSettings.ManagingHelp" = "Artists are welcome to add their own sticker sets.\n\nTap on a sticker to view and add the whole set.";
 
 "StickerPack.BuiltinPackName" = "Great Minds";
 "StickerPack.StickerCount_1" = "1 sticker";
@@ -1981,9 +1952,6 @@
 "KeyCommand.JumpToNextUnreadChat" = "Jump to Next Unread Chat";
 "KeyCommand.SendMessage" = "Send Message";
 "KeyCommand.ChatInfo" = "Chat Info";
-
-"Conversation.SecretLinkPreviewAlert" = "Would you like to enable extended link previews in Secret Chats? Note that link previews are generated on Teamgram servers.";
-"Conversation.SecretChatContextBotAlert" = "Please note that inline bots are provided by third-party developers. For the bot to work, the symbols you type after the bot's username are sent to the respective developer.";
 
 "Map.OpenInWaze" = "Open in Waze";
 
@@ -2442,13 +2410,13 @@ Unused sets are archived when you add more.";
 
 "Checkout.ShippingOption.Title" = "Shipping Method";
 
-"Checkout.ErrorProviderAccountInvalid" = "This bot can't accept payments at the moment. Please try again later.";
-"Checkout.ErrorProviderAccountTimeout" = "This bot can't process payments at the moment. Please try again later.";
+"Checkout.ErrorProviderAccountInvalid" = "This payment can't accept payments at the moment. Please try again later.";
+"Checkout.ErrorProviderAccountTimeout" = "This payment can't be processed at the moment. Please try again later.";
 "Checkout.ErrorInvoiceAlreadyPaid" = "You have already paid for this item.";
 
 "Checkout.ErrorGeneric" = "An error occurred while processing your payment. Your card has not been billed.";
 "Checkout.ErrorPaymentFailed" = "Payment failed. Your card has not been billed.";
-"Checkout.ErrorPrecheckoutFailed" = "The bot couldn't process your payment. Your card has not been billed.";
+"Checkout.ErrorPrecheckoutFailed" = "The payment couldn't be processed. Your card has not been billed.";
 
 "CheckoutInfo.Title" = "Shipping Information";
 "CheckoutInfo.ShippingInfoTitle" = "SHIPPING ADDRESS";
@@ -2930,8 +2898,6 @@ Unused sets are archived when you add more.";
 
 "PhotoEditor.TiltShift" = "Tilt Shift";
 
-"Notification.SecretChatMessageScreenshotSelf" = "You took a screenshot!";
-
 "Settings.AboutEmpty" = "Add";
 
 "SecretImage.NotViewedYet" = "%@ hasn't opened this photo yet";
@@ -2971,7 +2937,7 @@ Unused sets are archived when you add more.";
 "Channel.Stickers.Searching" = "Searching...";
 "Channel.Stickers.NotFound" = "No such sticker set found";
 "Channel.Stickers.NotFoundHelp" = "Try again or choose from the list below";
-"Channel.Stickers.CreateYourOwn" = "You can create your own custom sticker set using @stickers bot.";
+"Channel.Stickers.CreateYourOwn" = "You can create your own custom sticker set.";
 
 "MediaPicker.TimerTooltip" = "You can now set a self-destruct timer";
 
@@ -3139,7 +3105,7 @@ Unused sets are archived when you add more.";
 "TwoStepAuth.AdditionalPassword" = "Additional Password";
 
 "PasscodeSettings.HelpTop" = "When you set up an additional passcode, a lock icon will appear on the chats page. Tap it to lock and unlock the app.";
-"PasscodeSettings.HelpBottom" = "Note: if you forget the passcode, you'll need to delete and reinstall the app. All secret chats will be lost.";
+"PasscodeSettings.HelpBottom" = "Note: if you forget the passcode, you'll need to delete and reinstall the app.";
 
 "Channel.Setup.TypePublicHelp" = "Public channels can be found in search, channel history is available to everyone and anyone can join.";
 "Channel.Setup.TypePrivateHelp" = "Private channels can only be joined if you were invited or have an invite link.";
@@ -3260,7 +3226,7 @@ Unused sets are archived when you add more.";
 "AuthSessions.LogOutApplicationsHelp" = "You can log in on websites that support signing in with Teamgram.";
 "AuthSessions.LoggedInWithTelegram" = "CONNECTED WEBSITES";
 "AuthSessions.LogOut" = "Disconnect";
-"AuthSessions.Message" = "You allowed this bot to message you when you logged in on %@.";
+"AuthSessions.Message" = "You allowed this account to message you when you logged in on %@.";
 
 "Conversation.ContextMenuReport" = "Report";
 
@@ -3313,10 +3279,6 @@ Unused sets are archived when you add more.";
 "SocksProxySetup.AdNoticeHelp" = "This proxy may display a sponsored channel in your chat list. This doesn't reveal your Teamgram traffic.";
 
 "SocksProxySetup.ShareProxyList" = "Share Proxy List";
-
-"Privacy.SecretChatsTitle" = "SECRET CHATS";
-"Privacy.SecretChatsLinkPreviews" = "Link Previews";
-"Privacy.SecretChatsLinkPreviewsHelp" = "Link previews will be generated on Teamgram servers. We do not store data about the links you send.";
 
 "Privacy.ContactsTitle" = "CONTACTS";
 "Privacy.ContactsSync" = "Sync Contacts";
@@ -3579,7 +3541,7 @@ Unused sets are archived when you add more.";
 
 "Privacy.TopPeers" = "Suggest Frequent Contacts";
 "Privacy.TopPeersHelp" = "Display people you message frequently at the top of the search section for quick access.";
-"Privacy.TopPeersWarning" = "This will delete all data about the people you message frequently as well the inline bots you are likely to use.";
+"Privacy.TopPeersWarning" = "This will delete all data about the people you message frequently.";
 "Privacy.TopPeersDelete" = "Delete";
 
 "Conversation.EditingCaptionPanelTitle" = "Edit Caption";
@@ -4117,7 +4079,6 @@ Unused sets are archived when you add more.";
 
 "ChatList.DeleteChat" = "Delete Chat";
 "ChatList.DeleteChatConfirmation" = "Are you sure you want to delete chat\nwith %@?";
-"ChatList.DeleteSecretChatConfirmation" = "Are you sure you want to delete secret chat\nwith %@?";
 "ChatList.LeaveGroupConfirmation" = "Are you sure you want to leave %@?";
 "ChatList.DeleteAndLeaveGroupConfirmation" = "Are you sure you want to leave and delete %@?";
 "ChatList.DeleteSavedMessagesConfirmation" = "Are you sure you want to delete\nSaved Messages?";
@@ -4127,7 +4088,6 @@ Unused sets are archived when you add more.";
 "Undo.ChatCleared" = "Chat cleared";
 "Undo.ChatClearedForBothSides" = "Chat cleared for both sides";
 "Undo.ChatClearedForEveryone" = "Chat cleared for everyone";
-"Undo.SecretChatDeleted" = "Secret Chat deleted";
 "Undo.LeftChannel" = "Left channel";
 "Undo.LeftGroup" = "Left group";
 "Undo.DeletedChannel" = "Deleted channel";
@@ -4239,7 +4199,7 @@ Unused sets are archived when you add more.";
 "LogoutOptions.ContactSupportTitle" = "Contact Support";
 "LogoutOptions.ContactSupportText" = "Tell us about any issues; logging out doesn't usually help.";
 "LogoutOptions.LogOut" = "Log Out";
-"LogoutOptions.LogOutInfo" = "Remember, logging out kills all your Secret Chats.";
+"LogoutOptions.LogOutInfo" = "Logging out will remove this session from this device.";
 
 "GroupPermission.PermissionGloballyDisabled" = "This permission is disabled in this group.";
 
@@ -4356,7 +4316,6 @@ Unused sets are archived when you add more.";
 "SettingsSearch.Synonyms.Privacy.Data.TopPeers" = " ";
 "SettingsSearch.Synonyms.Privacy.Data.DeleteDrafts" = " ";
 "SettingsSearch.Synonyms.Privacy.Data.ClearPaymentsInfo" = " ";
-"SettingsSearch.Synonyms.Privacy.Data.SecretChatLinkPreview" = " ";
 
 "SettingsSearch.Synonyms.Data.Title" = " ";
 "SettingsSearch.Synonyms.Data.Storage.Title" = "Cache";
@@ -4987,7 +4946,6 @@ Sorry for the inconvenience.";
 "ChatList.Context.Delete" = "Delete";
 
 "ContactList.Context.SendMessage" = "Send Message";
-"ContactList.Context.StartSecretChat" = "Start Secret Chat";
 "ContactList.Context.Call" = "Call";
 "ContactList.Context.VideoCall" = "Video Call";
 
@@ -5075,8 +5033,6 @@ Sorry for the inconvenience.";
 
 "Appearance.ColorThemeNight" = "COLOR THEME — AUTO-NIGHT MODE";
 
-"UserInfo.StartSecretChatConfirmation" = "Are you sure you want to start a secret chat with\n%@?";
-"UserInfo.StartSecretChatStart" = "Start";
 
 "GroupInfo.ShowMoreMembers_0" = "%@ more";
 "GroupInfo.ShowMoreMembers_1" = "%@ more";
@@ -6928,7 +6884,7 @@ Sorry for the inconvenience.";
 "Appstore.Private" = "**Private**\nYour data is never disclosed.\nOnly you are in control.";
 "Appstore.Private.Chat" = "**You**\nNo limits on the size of your cats.";
 "Appstore.Private.Chat.Name" = "**Beatrice**";
-"Appstore.Public" = "**Public**\nPublic channels, open groups,\nbots for integrations.";
+"Appstore.Public" = "**Public**\nPublic channels, open groups.";
 "Appstore.Public.Chat1" = "**Financial Times**\nTruth is like the sun. You can shut it out for a time, but it ain’t goin’ away.";
 "Appstore.Public.Chat2" = "**Bloomberg**\nWe'll be sending you a few big stories daily, which you can expect to start...";
 "Appstore.Public.Chat3" = "**Health and Safety**\nIf you're looking for official news about the Novel Coronavirus and COVID-19";
@@ -7228,7 +7184,6 @@ Sorry for the inconvenience.";
 "AuthSessions.View.LocationInfo" = "This location estimate is based on the IP address and may not always be accurate.";
 
 "AuthSessions.View.AcceptTitle" = "Accept on This Device";
-"AuthSessions.View.AcceptSecretChats" = "New Secret Chats";
 "AuthSessions.View.AcceptIncomingCalls" = "Incoming Calls";
 
 "Conversation.SendMesageAs" = "Send Message As...";
@@ -7883,7 +7838,7 @@ Sorry for the inconvenience.";
 "DeleteAccount.GroupsAndChannelsInfo" = "You can transfer group and channel ownership to other users via Chat Info > Edit > Admins.";
 
 "DeleteAccount.MessageHistoryTitle" = "Your Message History";
-"DeleteAccount.MessageHistoryText" = "Your chat partners will keep their message history with you, including the messages you shared in secret chats.\n\nYou can remove any messages for both sides at any time, but this will not be possible if you delete your account.";
+"DeleteAccount.MessageHistoryText" = "Your chat partners will keep their message history with you.\n\nYou can remove any messages for both sides at any time, but this will not be possible if you delete your account.";
 
 "DeleteAccount.DeleteMessagesURL" = "https://teamgram.net/faq#q-can-i-delete-my-messages";
 
@@ -8013,7 +7968,7 @@ Sorry for the inconvenience.";
 
 "EmojiPacksSettings.Title" = "Emoji";
 
-"EmojiStickerSettings.Info" = "Artists are welcome to add their own emoji sets using our @stickers bot.\n\nTap on a message to view and add the whole set.";
+"EmojiStickerSettings.Info" = "Artists are welcome to add their own emoji sets.\n\nTap on a message to view and add the whole set.";
 
 "StickerPack.MaskCount_1" = "1 mask";
 "StickerPack.MaskCount_any" = "%@ masks";
@@ -9895,7 +9850,7 @@ Sorry for the inconvenience.";
 "Story.ViewList.ViewerCount_1" = "1 Viewer";
 "Story.ViewList.ViewerCount_any" = "%d Viewers";
 
-"AuthSessions.MessageApp" = "You allowed this bot to message you when you opened %@.";
+"AuthSessions.MessageApp" = "You allowed this account to message you when you opened %@.";
 "Notification.BotWriteAllowedMenu" = "You allowed this bot to message you when you added it to your attachment menu.";
 "Notification.BotWriteAllowedRequest" = "You allowed this bot to message you in the app.";
 
@@ -9959,7 +9914,7 @@ Sorry for the inconvenience.";
 "WebApp.AllowWriteTitle" = "Allow Sending Messages?";
 "WebApp.AllowWriteConfirmation" = "This will allow the bot **%@** to message you on Teamgram.";
 
-"AuthSessions.MessageApp" = "You allowed this bot to message you when you opened %@.";
+"AuthSessions.MessageApp" = "You allowed this account to message you when you opened %@.";
 
 "Notification.BotWriteAllowedMenu" = "You allowed this bot to message you when you added it to your attachment menu.";
 "Notification.BotWriteAllowedRequest" = "You allowed this bot to message you in the app.";
@@ -12060,7 +12015,7 @@ Sorry for the inconvenience.";
 "StickerPack.Delete" = "Delete";
 "StickerPack.Delete.DeleteForEveyone" = "Delete for Everyone";
 "StickerPack.Delete.RemoveForMe" = "Remove for Me";
-"StickerPack.EditInfo" = "Check [@stickers]() bot for more options.";
+"StickerPack.EditInfo" = "Check sticker info for more options.";
 "StickerPack.CreateNew" = "Create a New Sticker";
 "StickerPack.AddExisting" = "Add an Existing Sticker";
 

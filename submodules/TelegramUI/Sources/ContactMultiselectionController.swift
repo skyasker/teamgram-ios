@@ -14,7 +14,6 @@ import PresentationDataUtils
 import ContactListUI
 import CounterControllerTitleView
 import EditableTokenListNode
-import PremiumUI
 import UndoUI
 import ContextUI
 
@@ -169,37 +168,8 @@ class ContactMultiselectionControllerImpl: ViewController, ContactMultiselection
                 
                 strongSelf.updateTitle()
             })
-        case let .premiumGifting(birthdays, selectToday, _):
-            if let birthdays, selectToday {
-                let today = Calendar(identifier: .gregorian).component(.day, from: Date())
-                var todayPeers: [EnginePeer.Id] = []
-                for (peerId, birthday) in birthdays {
-                    if birthday.day == today {
-                        todayPeers.append(peerId)
-                    }
-                }
-                
-                let _ = (self.context.engine.data.get(
-                    EngineDataList(
-                        todayPeers.map(TelegramEngine.EngineData.Item.Peer.Peer.init)
-                    )
-                )
-                |> deliverOnMainQueue).startStandalone(next: { [weak self] peerList in
-                    guard let strongSelf = self else {
-                        return
-                    }
-                    let peers = peerList.compactMap { $0 }
-                    strongSelf.contactsNode.editableTokens.append(contentsOf: peers.map { peer -> EditableTokenListToken in
-                        return EditableTokenListToken(id: peer.id, title: peerTokenTitle(accountPeerId: params.context.account.peerId, peer: peer._asPeer(), strings: strongSelf.presentationData.strings, nameDisplayOrder: strongSelf.presentationData.nameDisplayOrder), fixedPosition: nil, subject: .peer(peer))
-                    })
-                    strongSelf._peersReady.set(.single(true))
-                    if strongSelf.isNodeLoaded {
-                        strongSelf.requestLayout(transition: .immediate)
-                    }
-                })
-            } else {
-                self._peersReady.set(.single(true))
-            }
+        case .premiumGifting:
+            self._peersReady.set(.single(true))
         default:
             self._peersReady.set(.single(true))
         }
@@ -256,13 +226,13 @@ class ContactMultiselectionControllerImpl: ViewController, ContactMultiselection
                 self.rightNavigationButton = rightNavigationButton
                 self.navigationItem.rightBarButtonItem = self.rightNavigationButton
             }
-        case let .premiumGifting(_, _, hasActions):
+        case .premiumGifting:
             let maxCount: Int32 = self.limit ?? 10
             var count = 0
             if case let .contacts(contactsNode) = self.contactsNode.contentNode {
                 count = contactsNode.selectionState?.selectedPeerIndices.count ?? 0
             }
-            self.titleView.title = CounterControllerTitle(title: self.params.title ?? (hasActions ? self.presentationData.strings.Premium_Gift_ContactSelection_Title : self.presentationData.strings.Stars_Purchase_GiftStars), counter: "\(count)/\(maxCount)")
+            self.titleView.title = CounterControllerTitle(title: self.params.title ?? self.presentationData.strings.RequestPeer_SelectUsers, counter: "\(count)/\(maxCount)")
         case .requestedUsersSelection:
             let maxCount: Int32 = self.limit ?? 10
             var count = 0
@@ -424,7 +394,7 @@ class ContactMultiselectionControllerImpl: ViewController, ContactMultiselection
             let presentationData = self.presentationData
             
             var items: [ContextMenuItem] = []
-            items.append(.action(ContextMenuActionItem(text: presentationData.strings.Premium_Gift_ContactSelection_SendMessage, icon: { theme in
+            items.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_ContextMenuSendMessage, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/MessageBubble"), color: theme.contextMenu.primaryColor)
             }, iconPosition: .left, action: { [weak self] _, a in
                 a(.default)
@@ -434,7 +404,7 @@ class ContactMultiselectionControllerImpl: ViewController, ContactMultiselection
                 }
             })))
             
-            items.append(.action(ContextMenuActionItem(text: presentationData.strings.Premium_Gift_ContactSelection_OpenProfile, icon: { theme in
+            items.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_ContextMenuOpenProfile, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/User"), color: theme.contextMenu.primaryColor)
             }, iconPosition: .left, action: { [weak self] _, a in
                 a(.default)
@@ -448,39 +418,7 @@ class ContactMultiselectionControllerImpl: ViewController, ContactMultiselection
             self.present(contextController, in: .window(.root))
         }
         
-        self.contactsNode.openDisabledPeer = { [weak self] peer, reason in
-            guard let self else {
-                return
-            }
-            switch reason {
-            case .generic:
-                break
-            case .premiumRequired:
-                self.forEachController { c in
-                    if let c = c as? UndoOverlayController {
-                        c.dismiss()
-                    }
-                    return true
-                }
-                
-                var hasAction = false
-                let premiumConfiguration = PremiumConfiguration.with(appConfiguration: self.context.currentAppConfiguration.with { $0 })
-                if !premiumConfiguration.isPremiumDisabled {
-                    hasAction = true
-                }
-                
-                self.present(UndoOverlayController(presentationData: presentationData, content: .premiumPaywall(title: nil, text: presentationData.strings.Chat_ToastMessagingRestrictedToPremium_Text(peer.compactDisplayTitle).string, customUndoText: hasAction ? self.presentationData.strings.Chat_ToastMessagingRestrictedToPremium_Action : nil, timeout: nil, linkAction: { _ in
-                }), elevatedLayout: false, animateInAsReplacement: true, action: { [weak self] action in
-                    guard let self else {
-                        return false
-                    }
-                    if case .undo = action {
-                        let premiumController = PremiumIntroScreen(context: self.context, source: .settings)
-                        self.push(premiumController)
-                    }
-                    return false
-                }), in: .current)
-            }
+        self.contactsNode.openDisabledPeer = { _, _ in
         }
         
         self.contactsNode.removeSelectedPeer = { [weak self] peerId in
@@ -543,7 +481,7 @@ class ContactMultiselectionControllerImpl: ViewController, ContactMultiselection
                             strongSelf.titleView.title = CounterControllerTitle(title: strongSelf.presentationData.strings.Compose_NewGroupTitle, counter: "\(updatedCount)/\(maxCount)")
                         case .premiumGifting:
                             let maxCount: Int32 = strongSelf.limit ?? 10
-                            strongSelf.titleView.title = CounterControllerTitle(title: strongSelf.presentationData.strings.Premium_Gift_ContactSelection_Title, counter: "\(updatedCount)/\(maxCount)")
+                            strongSelf.titleView.title = CounterControllerTitle(title: strongSelf.presentationData.strings.RequestPeer_SelectUsers, counter: "\(updatedCount)/\(maxCount)")
                         case .requestedUsersSelection:
                             let maxCount: Int32 = strongSelf.limit ?? 10
                             strongSelf.titleView.title = CounterControllerTitle(title: strongSelf.presentationData.strings.RequestPeer_SelectUsers, counter: "\(updatedCount)/\(maxCount)")

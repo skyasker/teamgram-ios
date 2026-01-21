@@ -16,7 +16,6 @@ import AccountContext
 import ComponentFlow
 import EmojiStatusComponent
 import AvatarVideoNode
-import AvatarStoryIndicatorComponent
 import ComponentDisplayAdapters
 
 private let normalFont = avatarPlaceholderFont(size: 16.0)
@@ -220,39 +219,9 @@ public final class ChatAvatarNavigationNode: ASDisplayNode {
     }
     
     public func updateStoryView(transition: ContainedViewLayoutTransition, theme: PresentationTheme) {
-        if let storyData = self.storyData {
-            let avatarStoryView: ComponentView<Empty>
-            if let current = self.avatarStoryView {
-                avatarStoryView = current
-            } else {
-                avatarStoryView = ComponentView()
-                self.avatarStoryView = avatarStoryView
-            }
-            
-            let _ = avatarStoryView.update(
-                transition: ComponentTransition(transition),
-                component: AnyComponent(AvatarStoryIndicatorComponent(
-                    hasUnseen: storyData.hasUnseen,
-                    hasUnseenCloseFriendsItems: storyData.hasUnseenCloseFriends,
-                    colors: AvatarStoryIndicatorComponent.Colors(theme: theme),
-                    activeLineWidth: 1.0,
-                    inactiveLineWidth: 1.0,
-                    counters: nil
-                )),
-                environment: {},
-                containerSize: self.avatarNode.bounds.insetBy(dx: 2.0, dy: 2.0).size
-            )
-            if let avatarStoryComponentView = avatarStoryView.view {
-                if avatarStoryComponentView.superview == nil {
-                    self.containerNode.view.insertSubview(avatarStoryComponentView, at: 0)
-                }
-                avatarStoryComponentView.frame = self.avatarNode.frame
-            }
-        } else {
-            if let avatarStoryView = self.avatarStoryView {
-                self.avatarStoryView = nil
-                avatarStoryView.view?.removeFromSuperview()
-            }
+        if let avatarStoryView = self.avatarStoryView {
+            self.avatarStoryView = nil
+            avatarStoryView.view?.removeFromSuperview()
         }
     }
     

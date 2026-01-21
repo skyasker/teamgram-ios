@@ -216,7 +216,7 @@ private final class ProxySettingsServerItemNode: ItemListRevealOptionsItemNode {
             
             if currentItem?.theme !== item.theme {
                 updatedTheme = item.theme
-                updateInfoIconImage = PresentationResourcesCallList.infoButton(item.theme)
+                updateInfoIconImage = PresentationResourcesRootController.navigationInfoIcon(item.theme)
             }
             
             if currentItem?.theme !== item.theme || currentItem?.color != item.color {

@@ -238,9 +238,7 @@ final class PeerNameColorProfilePreviewItemNode: ListViewItemNode {
                 let avatarFrame = CGRect(origin: CGPoint(x: floor((coverFrame.width - avatarSize) * 0.5), y: coverFrame.minY + item.topInset + 24.0), size: CGSize(width: avatarSize, height: avatarSize))
                 
                 let subject: PeerInfoCoverComponent.Subject?
-                if let status = item.peer?.emojiStatus, case .starGift = status.content {
-                    subject = .status(status)
-                } else if let peer = item.peer {
+                if let peer = item.peer {
                     subject = .peer(peer)
                 } else {
                     subject = nil
@@ -322,9 +320,7 @@ final class PeerNameColorProfilePreviewItemNode: ListViewItemNode {
                 }
                 
                 let statusColor: UIColor
-                if let status = item.peer?.emojiStatus, case .starGift = status.content {
-                    statusColor = .white
-                } else if let peer = item.peer, peer.profileColor != nil {
+                if let peer = item.peer, peer.profileColor != nil {
                     statusColor = .white
                 } else {
                     statusColor = item.theme.list.itemCheckColors.fillColor
@@ -349,13 +345,8 @@ final class PeerNameColorProfilePreviewItemNode: ListViewItemNode {
                 let backgroundColor: UIColor
                 let titleColor: UIColor
                 let subtitleColor: UIColor
-                var particleColor: UIColor?
-                if let status = item.peer?.emojiStatus, case let .starGift(_, _, _, _, _, _, outerColor, _, _) = status.content {
-                    titleColor = .white
-                    backgroundColor = UIColor(rgb: UInt32(bitPattern: outerColor))
-                    subtitleColor = UIColor(white: 1.0, alpha: 0.6).blitOver(backgroundColor.withMultiplied(hue: 1.0, saturation: 2.2, brightness: 1.5), alpha: 1.0)
-                    particleColor = .white
-                } else if let peer = item.peer, let profileColor = peer.profileColor {
+                let particleColor: UIColor? = nil
+                if let peer = item.peer, let profileColor = peer.profileColor {
                     titleColor = .white
                     backgroundColor = item.context.peerNameColors.getProfile(profileColor).main
                     subtitleColor = UIColor(white: 1.0, alpha: 0.6).blitOver(backgroundColor.withMultiplied(hue: 1.0, saturation: 2.2, brightness: 1.5), alpha: 1.0)

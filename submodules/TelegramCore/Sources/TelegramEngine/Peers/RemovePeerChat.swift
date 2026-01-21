@@ -9,20 +9,6 @@ func _internal_removePeerChat(account: Account, peerId: PeerId, reportChatSpam: 
     }
 }
 
-func _internal_terminateSecretChat(transaction: Transaction, peerId: PeerId, requestRemoteHistoryRemoval: Bool) {
-    if let state = transaction.getPeerChatState(peerId) as? SecretChatState, state.embeddedState != .terminated {
-        let updatedState = addSecretChatOutgoingOperation(transaction: transaction, peerId: peerId, operation: SecretChatOutgoingOperationContents.terminate(reportSpam: false, requestRemoteHistoryRemoval: requestRemoteHistoryRemoval), state: state).withUpdatedEmbeddedState(.terminated)
-        if updatedState != state {
-            transaction.setPeerChatState(peerId, state: updatedState)
-            if let peer = transaction.getPeer(peerId) as? TelegramSecretChat {
-                updatePeersCustom(transaction: transaction, peers: [peer.withUpdatedEmbeddedState(updatedState.embeddedState.peerState)], update: { _, updated in
-                    return updated
-                })
-            }
-        }
-    }
-}
-
 func _internal_removePeerChat(account: Account, transaction: Transaction, mediaBox: MediaBox, peerId: PeerId, reportChatSpam: Bool, deleteGloballyIfPossible: Bool) {
     if let _ = transaction.getPeerChatInterfaceState(peerId) {
         transaction.setPeerChatInterfaceState(peerId, state: nil)
@@ -46,32 +32,15 @@ func _internal_removePeerChat(account: Account, transaction: Transaction, mediaB
         }
         return updatedFilters
     })
-    if peerId.namespace == Namespaces.Peer.SecretChat {
-        if let state = transaction.getPeerChatState(peerId) as? SecretChatState, state.embeddedState != .terminated {
-            let updatedState = addSecretChatOutgoingOperation(transaction: transaction, peerId: peerId, operation: SecretChatOutgoingOperationContents.terminate(reportSpam: reportChatSpam, requestRemoteHistoryRemoval: deleteGloballyIfPossible), state: state).withUpdatedEmbeddedState(.terminated)
-            if updatedState != state {
-                transaction.setPeerChatState(peerId, state: updatedState)
-                if let peer = transaction.getPeer(peerId) as? TelegramSecretChat {
-                    updatePeersCustom(transaction: transaction, peers: [peer.withUpdatedEmbeddedState(updatedState.embeddedState.peerState)], update: { _, updated in
-                        return updated
-                    })
-                }
-            }
-        }
-        _internal_clearHistory(transaction: transaction, mediaBox: mediaBox, peerId: peerId, threadId: nil, namespaces: .all)
+    cloudChatAddRemoveChatOperation(transaction: transaction, peerId: peerId, reportChatSpam: reportChatSpam, deleteGloballyIfPossible: deleteGloballyIfPossible)
+    if peerId.namespace == Namespaces.Peer.CloudUser  {
         transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
-        transaction.removeOrderedItemListItem(collectionId: Namespaces.OrderedItemList.RecentlySearchedPeerIds, itemId: RecentPeerItemId(peerId).rawValue)
+        _internal_clearHistory(transaction: transaction, mediaBox: mediaBox, peerId: peerId, threadId: nil, namespaces: .all)
+    } else if peerId.namespace == Namespaces.Peer.CloudGroup {
+        transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
+        _internal_clearHistory(transaction: transaction, mediaBox: mediaBox, peerId: peerId, threadId: nil, namespaces: .all)
     } else {
-        cloudChatAddRemoveChatOperation(transaction: transaction, peerId: peerId, reportChatSpam: reportChatSpam, deleteGloballyIfPossible: deleteGloballyIfPossible)
-        if peerId.namespace == Namespaces.Peer.CloudUser  {
-            transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
-            _internal_clearHistory(transaction: transaction, mediaBox: mediaBox, peerId: peerId, threadId: nil, namespaces: .all)
-        } else if peerId.namespace == Namespaces.Peer.CloudGroup {
-            transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
-            _internal_clearHistory(transaction: transaction, mediaBox: mediaBox, peerId: peerId, threadId: nil, namespaces: .all)
-        } else {
-            transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
-        }
+        transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
     }
     transaction.removeOrderedItemListItem(collectionId: Namespaces.OrderedItemList.RecentlySearchedPeerIds, itemId: RecentPeerItemId(peerId).rawValue)
     

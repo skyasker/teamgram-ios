@@ -219,7 +219,6 @@ public final class SharedNotificationManager {
             
             var readMessageId: MessageId?
             var isForcedLogOut = false
-            var isCall = false
             var isAnnouncement = false
             var isLocationPolling = false
             var notificationRequestId: NotificationManagedNotificationRequestId?
@@ -247,8 +246,6 @@ public final class SharedNotificationManager {
             if let locKey = payload["loc-key"] as? String {
                 if locKey == "SESSION_REVOKE" {
                     isForcedLogOut = true
-                } else if locKey == "PHONE_CALL_REQUEST" {
-                    isCall = true
                 } else if locKey == "GEO_LIVE_PENDING" {
                     isLocationPolling = true
                 } else if locKey == "MESSAGE_MUTED" {
@@ -300,10 +297,6 @@ public final class SharedNotificationManager {
                 apnsSound = sound
             }
             
-            if payload["call_id"] != nil {
-                isCall = true
-            }
-            
             if payload["announcement"] != nil {
                 isAnnouncement = true
             }
@@ -337,11 +330,7 @@ public final class SharedNotificationManager {
                         }
                     } else if let randomId = payload["random_id"] {
                         let randomIdValue = randomId as! NSString
-                        var peerId: PeerId?
-                        if let encryptionIdString = payload["encryption_id"] as? String, let encryptionId = Int64(encryptionIdString) {
-                            peerId = PeerId(namespace: Namespaces.Peer.SecretChat, id: PeerId.Id._internalFromInt64Value(encryptionId))
-                        }
-                        notificationRequestId = .globallyUniqueId(randomIdValue.longLongValue, peerId)
+                        notificationRequestId = .globallyUniqueId(randomIdValue.longLongValue, nil)
                     } else {
                         shouldPollState = true
                     }
@@ -379,7 +368,7 @@ public final class SharedNotificationManager {
                 return
             }
             
-            if notificationRequestId != nil || shouldPollState || isCall {
+            if notificationRequestId != nil || shouldPollState {
                 if !self.inForeground || !isCurrent {
                     self.beginPollingState(account: account)
                 }
@@ -411,98 +400,7 @@ public final class SharedNotificationManager {
         }
     }
     
-    private var currentNotificationCall: (peer: EnginePeer?, internalId: CallSessionInternalId)?
-    private func updateNotificationCall(call: (peer: EnginePeer?, internalId: CallSessionInternalId)?, strings: PresentationStrings, nameOrder: PresentationPersonNameOrder) {
-        if let previousCall = currentNotificationCall {
-            if #available(iOS 10.0, *) {
-                let center = UNUserNotificationCenter.current()
-                center.removeDeliveredNotifications(withIdentifiers: ["call_\(previousCall.internalId)"])
-            } else {
-                if let notifications = self.application.scheduledLocalNotifications {
-                    for notification in notifications {
-                        if let userInfo = notification.userInfo, let callId = userInfo["callId"] as? String, callId == String(describing: previousCall.internalId) {
-                            self.application.cancelLocalNotification(notification)
-                        }
-                    }
-                }
-            }
-        }
-        self.currentNotificationCall = call
-        
-        if let notificationCall = call {
-            let rawText = strings.PUSH_PHONE_CALL_REQUEST(notificationCall.peer?.displayTitle(strings: strings, displayOrder: nameOrder) ?? "").string
-            let title: String?
-            let body: String
-            if let index = rawText.firstIndex(of: "|") {
-                title = String(rawText[rawText.startIndex ..< index])
-                body = String(rawText[rawText.index(after: index)...])
-            } else {
-                title = nil
-                body = rawText
-            }
-            
-            if #available(iOS 10.0, *) {
-                let content = UNMutableNotificationContent()
-                if let title = title {
-                    content.title = title
-                }
-                content.body = body
-                content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: "0.m4a"))
-                content.categoryIdentifier = "incomingCall"
-                content.userInfo = [:]
-                
-                let request = UNNotificationRequest(identifier: "call_\(notificationCall.internalId)", content: content, trigger: nil)
-                
-                let center = UNUserNotificationCenter.current()
-                Logger.shared.log("NotificationManager", "adding call \(notificationCall.internalId)")
-                center.add(request, withCompletionHandler: { error in
-                    if let error = error {
-                        Logger.shared.log("NotificationManager", "error adding call \(notificationCall.internalId), error: \(String(describing: error))")
-                    }
-                })
-                
-            } else {
-                let notification = UILocalNotification()
-                
-                notification.alertTitle = title
-                notification.alertBody = body
-                
-                notification.category = "incomingCall"
-                notification.userInfo = ["callId": String(describing: notificationCall.internalId)]
-                notification.soundName = "0.m4a"
-                self.application.presentLocalNotificationNow(notification)
-            }
-        }
-    }
-    
-    private let notificationCallStateDisposable = MetaDisposable()
-    private(set) var notificationCall: PresentationCall?
-    
     func setNotificationCall(_ call: PresentationCall?, strings: PresentationStrings) {
-        if self.notificationCall?.internalId != call?.internalId {
-            self.notificationCall = call
-            if let notificationCall = self.notificationCall {
-                let peer = notificationCall.peer
-                let internalId = notificationCall.internalId
-                let isIntegratedWithCallKit = notificationCall.isIntegratedWithCallKit
-                self.notificationCallStateDisposable.set((notificationCall.state
-                    |> map { state -> (EnginePeer?, CallSessionInternalId)? in
-                        if isIntegratedWithCallKit {
-                            return nil
-                        }
-                        if case .ringing = state.state {
-                            return (peer, internalId)
-                        } else {
-                            return nil
-                        }
-                    }
-                    |> distinctUntilChanged(isEqual: { $0?.1 == $1?.1 })).startStrict(next: { [weak self] peerAndInternalId in
-                        self?.updateNotificationCall(call: peerAndInternalId, strings: strings, nameOrder: .firstLast)
-                    }))
-            } else {
-                self.notificationCallStateDisposable.set(nil)
-                self.updateNotificationCall(call: nil, strings: strings, nameOrder: .firstLast)
-            }
-        }
+        return
     }
 }

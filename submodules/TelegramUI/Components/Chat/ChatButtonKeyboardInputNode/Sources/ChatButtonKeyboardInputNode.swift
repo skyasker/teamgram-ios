@@ -374,72 +374,13 @@ public final class ChatButtonKeyboardInputNode: ChatInputNode {
         if let button = button as? ChatButtonKeyboardInputButtonNode, let markupButton = button.button {
             var dismissIfOnce = false
             switch markupButton.action {
-                case .text:
-                    self.controllerInteraction.sendMessage(markupButton.title)
-                    dismissIfOnce = true
-                case let .url(url):
-                    self.controllerInteraction.openUrl(ChatControllerInteraction.OpenUrl(url: url, concealed: true, progress: Promise()))
-                case .requestMap:
-                    self.controllerInteraction.shareCurrentLocation()
-                case .requestPhone:
-                    self.controllerInteraction.shareAccountContact()
-                case .openWebApp:
-                    if let message = self.message {
-                        self.controllerInteraction.requestMessageActionCallback(message.id, nil, true, false)
-                    }
-                case let .callback(requiresPassword, data):
-                    if let message = self.message {
-                        self.controllerInteraction.requestMessageActionCallback(message.id, data, false, requiresPassword)
-                    }
-                case let .switchInline(samePeer, query, _):
-                    if let message = message {
-                        var botPeer: Peer?
-                        
-                        var found = false
-                        for attribute in message.attributes {
-                            if let attribute = attribute as? InlineBotMessageAttribute, let peerId = attribute.peerId {
-                                botPeer = message.peers[peerId]
-                                found = true
-                            }
-                        }
-                        if !found {
-                            botPeer = message.author
-                        }
-                        
-                        var peer: Peer?
-                        if samePeer {
-                            peer = message.peers[message.id.peerId]
-                        } else {
-                            peer = botPeer
-                        }
-                        if let peer = peer, let botPeer = botPeer, let addressName = botPeer.addressName {
-                            self.controllerInteraction.openPeer(EnginePeer(peer), .chat(textInputState: ChatTextInputState(inputText: NSAttributedString(string: "@\(addressName) \(query)")), subject: nil, peekData: nil), nil, .default)
-                        }
-                    }
-                case .payment:
-                    break
-                case let .urlAuth(url, buttonId):
-                    if let message = self.message {
-                        self.controllerInteraction.requestMessageActionUrlAuth(url, .message(id: message.id, buttonId: buttonId))
-                    }
-                case let .setupPoll(isQuiz):
-                    self.controllerInteraction.openPollCreation(isQuiz)
-                case let .openUserProfile(peerId):
-                    let _ = (self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
-                    |> deliverOnMainQueue).startStandalone(next: { [weak self] peer in
-                        guard let self, let peer else {
-                            return
-                        }
-                        self.controllerInteraction.openPeer(peer, .info(nil), nil, .default)
-                    })
-                case let .openWebView(url, simple):
-                    self.controllerInteraction.openWebView(markupButton.title, url, simple, .generic)
-                case let .requestPeer(peerType, buttonId, maxQuantity):
-                    if let message = self.message {
-                        self.controllerInteraction.openRequestedPeerSelection(message.id, peerType, buttonId, maxQuantity)
-                    }
-                case let .copyText(payload):
-                    self.controllerInteraction.copyText(payload)
+            case .text:
+                self.controllerInteraction.sendMessage(markupButton.title)
+                dismissIfOnce = true
+            case let .url(url):
+                self.controllerInteraction.openUrl(ChatControllerInteraction.OpenUrl(url: url, concealed: true, progress: Promise()))
+            default:
+                break
             }
             if dismissIfOnce {
                 if let message = self.message {

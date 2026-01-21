@@ -81,7 +81,6 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
         public let message: Message?
         public let replyForward: QuotedReplyMessageAttribute?
         public let quote: (quote: EngineMessageReplyQuote, isQuote: Bool)?
-        public let story: StoryId?
         public let parentMessage: Message
         public let constrainedSize: CGSize
         public let animationCache: AnimationCache?
@@ -96,7 +95,6 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
             message: Message?,
             replyForward: QuotedReplyMessageAttribute?,
             quote: (quote: EngineMessageReplyQuote, isQuote: Bool)?,
-            story: StoryId?,
             parentMessage: Message,
             constrainedSize: CGSize,
             animationCache: AnimationCache?,
@@ -110,7 +108,6 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
             self.message = message
             self.replyForward = replyForward
             self.quote = quote
-            self.story = story
             self.parentMessage = parentMessage
             self.constrainedSize = constrainedSize
             self.animationCache = animationCache
@@ -135,7 +132,6 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
     private var dustNode: InvisibleInkDustNode?
     private var imageNode: TransformImageNode?
     private var previousMediaReference: AnyMediaReference?
-    private var expiredStoryIconView: UIImageView?
     
     private var currentProgressDisposable: Disposable?
     
@@ -190,8 +186,6 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
             var textString: NSAttributedString
             let isMedia: Bool
             let isText: Bool
-            var isExpiredStory: Bool = false
-            var isStory: Bool = false
             
             let titleColor: UIColor
             let mainColor: UIColor
@@ -358,39 +352,6 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                     isMedia = false
                 }
                 isText = replyForward.quote?.text != nil && replyForward.quote?.text != ""
-            } else if let story = arguments.story {
-                if let authorPeer = arguments.parentMessage.peers[story.peerId] {
-                    let rawTitleString = EnginePeer(authorPeer).displayTitle(strings: arguments.strings, displayOrder: arguments.presentationData.nameDisplayOrder)
-                    titleString = NSAttributedString(string: rawTitleString, font: titleFont, textColor: titleColor)
-                } else {
-                    let rawTitleString = arguments.strings.User_DeletedAccount
-                    titleString = NSAttributedString(string: rawTitleString, font: titleFont, textColor: titleColor)
-                }
-                isText = false
-                
-                var hideStory = false
-                if let peer = arguments.parentMessage.peers[story.peerId] as? TelegramChannel, peer.username == nil, peer.usernames.isEmpty {
-                    switch peer.participationStatus {
-                    case .member:
-                        break
-                    case .kicked, .left:
-                        hideStory = true
-                    }
-                }
-                
-                if let storyItem = arguments.parentMessage.associatedStories[story], storyItem.data.isEmpty {
-                    isExpiredStory = true
-                    textString = NSAttributedString(string: arguments.strings.Chat_ReplyExpiredStory)
-                    isMedia = false
-                } else if hideStory {
-                    isExpiredStory = true
-                    textString = NSAttributedString(string: arguments.strings.Chat_ReplyStoryPrivateChannel)
-                    isMedia = false
-                } else {
-                    isStory = true
-                    textString = NSAttributedString(string: arguments.strings.Chat_ReplyStory)
-                    isMedia = true
-                }
             } else {
                 titleString = NSAttributedString(string: " ", font: titleFont, textColor: titleColor)
                 textString = NSAttributedString(string: " ")
@@ -406,9 +367,7 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
             
             switch arguments.type {
                 case let .bubble(incoming):
-                    if isExpiredStory || isStory {
-                        textColor = incoming ? arguments.presentationData.theme.theme.chat.message.incoming.accentTextColor : arguments.presentationData.theme.theme.chat.message.outgoing.accentTextColor
-                    } else if isMedia {
+                    if isMedia {
                         textColor = incoming ? arguments.presentationData.theme.theme.chat.message.incoming.secondaryTextColor : arguments.presentationData.theme.theme.chat.message.outgoing.secondaryTextColor
                     } else {
                         textColor = incoming ? arguments.presentationData.theme.theme.chat.message.incoming.primaryTextColor : arguments.presentationData.theme.theme.chat.message.outgoing.primaryTextColor
@@ -505,23 +464,6 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                         break
                     }
                 }
-            } else if let story = arguments.story, let storyPeer = arguments.parentMessage.peers[story.peerId], let storyItem = arguments.parentMessage.associatedStories[story] {
-                if let itemValue = storyItem.get(Stories.StoredItem.self), case let .item(item) = itemValue, let peerReference = PeerReference(storyPeer) {
-                    if let image = item.media as? TelegramMediaImage {
-                        updatedMediaReference = .story(peer: peerReference, id: story.id, media: image)
-                        if let representation = largestRepresentationForPhoto(image) {
-                            imageDimensions = representation.dimensions.cgSize
-                        }
-                    } else if let file = item.media as? TelegramMediaFile, file.isVideo && !file.isVideoSticker {
-                        updatedMediaReference = .story(peer: peerReference, id: story.id, media: file)
-                        
-                        if let dimensions = file.dimensions {
-                            imageDimensions = dimensions.cgSize
-                        } else if let representation = largestImageRepresentation(file.previewRepresentations), !file.isSticker {
-                            imageDimensions = representation.dimensions.cgSize
-                        }
-                    }
-                }
             } else if let replyForward = arguments.replyForward, let media = replyForward.quote?.media {
                 if let image = media as? TelegramMediaImage {
                     updatedMediaReference = .message(message: MessageReference(arguments.parentMessage), media: image)
@@ -549,7 +491,7 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
             
             let maximumTextWidth = max(0.0, arguments.constrainedSize.width - 8.0 - imageTextInset)
             
-            var contrainedTextSize = CGSize(width: maximumTextWidth, height: arguments.constrainedSize.height)
+            let contrainedTextSize = CGSize(width: maximumTextWidth, height: arguments.constrainedSize.height)
             
             let textInsets = UIEdgeInsets(top: 3.0, left: 0.0, bottom: 3.0, right: 0.0)
             
@@ -579,10 +521,6 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
             }
             
             let (titleLayout, titleApply) = titleNodeLayout(TextNodeLayoutArguments(attributedString: titleString, backgroundColor: nil, maximumNumberOfLines: maxTitleNumberOfLines, truncationType: .end, constrainedSize: CGSize(width: contrainedTextSize.width - additionalTitleWidth, height: contrainedTextSize.height), alignment: .natural, cutout: nil, insets: textInsets))
-            if isExpiredStory || isStory {
-                contrainedTextSize.width -= 26.0
-            }
-            
             if titleLayout.numberOfLines > 1 {
                 textCutout = nil
             }
@@ -604,9 +542,7 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                     imageSize.width += 2.0
                     imageSize.height += 2.0
                 }
-                if !isExpiredStory {
-                    applyImage = imageNodeLayout(TransformImageArguments(corners: ImageCorners(radius: radius), imageSize: imageSize, boundingSize: boundingSize, intrinsicInsets: UIEdgeInsets(), emptyColor: placeholderColor))
-                }
+                applyImage = imageNodeLayout(TransformImageArguments(corners: ImageCorners(radius: radius), imageSize: imageSize, boundingSize: boundingSize, intrinsicInsets: UIEdgeInsets(), emptyColor: placeholderColor))
             }
             
             var mediaUpdated = false
@@ -646,10 +582,6 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
             size.width = max(titleLayout.size.width + additionalTitleWidth - textInsets.left - textInsets.right, textLayout.size.width - textInsets.left - textInsets.right - textCutoutWidth) + leftInset + 6.0
             size.height = titleLayout.size.height + textLayout.size.height - 2 * (textInsets.top + textInsets.bottom) + 2 * spacing
             size.height += 2.0
-            if isExpiredStory || isStory {
-                size.width += 16.0
-            }
-            
             return (size, { realSize, attemptSynchronous, animation in
                 let node: ChatMessageReplyInfoNode
                 if let maybeNode = maybeNode {
@@ -714,7 +646,7 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                 titleNode.frame = CGRect(origin: CGPoint(x: leftInset - textInsets.left - 2.0, y: spacing - textInsets.top + 1.0), size: titleLayout.size)
                 
                 let textFrame = CGRect(origin: CGPoint(x: leftInset - textInsets.left - 2.0 - textCutoutWidth, y: titleNode.frame.maxY - textInsets.bottom + spacing - textInsets.top - 2.0), size: textLayout.size)
-                let effectiveTextFrame = textFrame.offsetBy(dx: (isExpiredStory || isStory) ? 18.0 : 0.0, dy: 0.0)
+                let effectiveTextFrame = textFrame
                 
                 if textNode.textNode.bounds.isEmpty || !animation.isAnimated || textNode.textNode.bounds.height == effectiveTextFrame.height {
                     textNode.textNode.frame = effectiveTextFrame
@@ -735,43 +667,6 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                             textNode.textNode.layer.animate(from: previousTextContents, to: updatedContents, keyPath: "contents", timingFunction: CAMediaTimingFunctionName.easeInEaseOut.rawValue, duration: 0.2)
                         }
                     }
-                }
-                
-                if isExpiredStory || isStory {
-                    let expiredStoryIconView: UIImageView
-                    if let current = node.expiredStoryIconView {
-                        expiredStoryIconView = current
-                    } else {
-                        expiredStoryIconView = UIImageView()
-                        node.expiredStoryIconView = expiredStoryIconView
-                        node.view.addSubview(expiredStoryIconView)
-                    }
-                    
-                    let imageType: ChatExpiredStoryIndicatorType
-                    switch arguments.type {
-                    case .standalone:
-                        imageType = .free
-                    case let .bubble(incoming):
-                        imageType = incoming ? .incoming : .outgoing
-                    }
-                    
-                    if isExpiredStory {
-                        expiredStoryIconView.image = PresentationResourcesChat.chatExpiredStoryIndicatorIcon(arguments.presentationData.theme.theme, type: imageType)
-                    } else {
-                        expiredStoryIconView.image = PresentationResourcesChat.chatReplyStoryIndicatorIcon(arguments.presentationData.theme.theme, type: imageType)
-                    }
-                    if let image = expiredStoryIconView.image {
-                        let imageSize: CGSize
-                        if isExpiredStory {
-                            imageSize = CGSize(width: floor(image.size.width * 1.22), height: floor(image.size.height * 1.22))
-                            expiredStoryIconView.frame = CGRect(origin: CGPoint(x: textFrame.minX - 2.0, y: textFrame.minY + 2.0), size: imageSize)
-                        } else {
-                            imageSize = image.size
-                            expiredStoryIconView.frame = CGRect(origin: CGPoint(x: textFrame.minX - 1.0, y: textFrame.minY + 3.0 + UIScreenPixel), size: imageSize)
-                        }
-                    }
-                } else if let expiredStoryIconView = node.expiredStoryIconView {
-                    expiredStoryIconView.removeFromSuperview()
                 }
                 
                 if !textLayout.spoilers.isEmpty {

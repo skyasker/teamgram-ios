@@ -13,7 +13,6 @@ import EntityKeyboard
 import PagerComponent
 import MultilineTextComponent
 import EmojiStatusComponent
-import PremiumUI
 import ProgressNavigationButtonNode
 import Postbox
 import SwitchComponent
@@ -418,7 +417,6 @@ private final class ForumCreateTopicScreenComponent: CombinedComponent {
     let iconUpdated: (Int64?) -> Void
     let iconColorUpdated: (Int32) -> Void
     let isHiddenUpdated: (Bool) -> Void
-    let openPremium: () -> Void
     
     init(
         context: AccountContext,
@@ -428,8 +426,7 @@ private final class ForumCreateTopicScreenComponent: CombinedComponent {
         titleUpdated:  @escaping (String) -> Void,
         iconUpdated: @escaping (Int64?) -> Void,
         iconColorUpdated: @escaping (Int32) -> Void,
-        isHiddenUpdated: @escaping (Bool) -> Void,
-        openPremium: @escaping () -> Void
+        isHiddenUpdated: @escaping (Bool) -> Void
     ) {
         self.context = context
         self.ready = ready
@@ -439,7 +436,6 @@ private final class ForumCreateTopicScreenComponent: CombinedComponent {
         self.iconUpdated = iconUpdated
         self.iconColorUpdated = iconColorUpdated
         self.isHiddenUpdated = isHiddenUpdated
-        self.openPremium = openPremium
     }
     
     static func ==(lhs: ForumCreateTopicScreenComponent, rhs: ForumCreateTopicScreenComponent) -> Bool {
@@ -462,12 +458,9 @@ private final class ForumCreateTopicScreenComponent: CombinedComponent {
         private let iconUpdated: (Int64?) -> Void
         private let iconColorUpdated: (Int32) -> Void
         private let isHiddenUpdated: (Bool) -> Void
-        private let openPremium: () -> Void
         
         var emojiContent: EmojiPagerContentComponent?
         private let emojiContentDisposable = MetaDisposable()
-        
-        private var isPremiumDisposable: Disposable?
         
         private var defaultIconFilesDisposable: Disposable?
         private var defaultIconFiles = Set<Int64>()
@@ -478,16 +471,13 @@ private final class ForumCreateTopicScreenComponent: CombinedComponent {
         var iconColor: Int32
         var isHidden: Bool
         
-        private var hasPremium: Bool = false
-        
-        init(context: AccountContext, ready: Promise<Bool>, mode: ForumCreateTopicScreen.Mode, titleUpdated: @escaping (String) -> Void, iconUpdated: @escaping (Int64?) -> Void, iconColorUpdated: @escaping (Int32) -> Void, isHiddenUpdated: @escaping (Bool) -> Void, openPremium: @escaping () -> Void) {
+        init(context: AccountContext, ready: Promise<Bool>, mode: ForumCreateTopicScreen.Mode, titleUpdated: @escaping (String) -> Void, iconUpdated: @escaping (Int64?) -> Void, iconColorUpdated: @escaping (Int32) -> Void, isHiddenUpdated: @escaping (Bool) -> Void) {
             self.context = context
             self.ready = ready
             self.titleUpdated = titleUpdated
             self.iconUpdated = iconUpdated
             self.iconColorUpdated = iconColorUpdated
             self.isHiddenUpdated = isHiddenUpdated
-            self.openPremium = openPremium
             
             switch mode {
             case .create:
@@ -528,17 +518,6 @@ private final class ForumCreateTopicScreenComponent: CombinedComponent {
                 self?.updated(transition: .immediate)
             }))
             
-            self.isPremiumDisposable = (context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
-            |> map { peer -> Bool in
-                guard case let .user(user) = peer else {
-                    return false
-                }
-                return user.isPremium
-            }
-            |> distinctUntilChanged).start(next: { [weak self] hasPremium in
-                self?.hasPremium = hasPremium
-            })
-            
             self.defaultIconFilesDisposable = (context.engine.stickers.loadedStickerPack(reference: .iconTopicEmoji, forceActualized: false)
             |> deliverOnMainQueue).start(next: { [weak self] result in
                 guard let strongSelf = self else {
@@ -556,7 +535,6 @@ private final class ForumCreateTopicScreenComponent: CombinedComponent {
         deinit {
             self.emojiContentDisposable.dispose()
             self.defaultIconFilesDisposable?.dispose()
-            self.isPremiumDisposable?.dispose()
         }
         
         func updateTitle(_ text: String) {
@@ -616,11 +594,6 @@ private final class ForumCreateTopicScreenComponent: CombinedComponent {
             }
             
             if let fileId = item.itemFile?.fileId.id {
-                if !self.hasPremium && !self.defaultIconFiles.contains(fileId) {
-                    self.openPremium()
-                    return
-                }
-                
                 self.fileId = fileId
             } else {
                 self.fileId = 0
@@ -640,8 +613,7 @@ private final class ForumCreateTopicScreenComponent: CombinedComponent {
             titleUpdated: self.titleUpdated,
             iconUpdated: self.iconUpdated,
             iconColorUpdated: self.iconColorUpdated,
-            isHiddenUpdated: self.isHiddenUpdated,
-            openPremium: self.openPremium
+            isHiddenUpdated: self.isHiddenUpdated
         )
     }
     
@@ -998,7 +970,6 @@ public class ForumCreateTopicScreen: ViewControllerComponentContainer {
         var iconUpdatedImpl: ((Int64?) -> Void)?
         var iconColorUpdatedImpl: ((Int32) -> Void)?
         var isHiddenUpdatedImpl: ((Bool) -> Void)?
-        var openPremiumImpl: (() -> Void)?
         
         let componentReady = Promise<Bool>()
         super.init(context: context, component: ForumCreateTopicScreenComponent(context: context, ready: componentReady, peerId: peerId, mode: mode, titleUpdated: { title in
@@ -1009,8 +980,6 @@ public class ForumCreateTopicScreen: ViewControllerComponentContainer {
             iconColorUpdatedImpl?(iconColor)
         }, isHiddenUpdated: { isHidden in
             isHiddenUpdatedImpl?(isHidden)
-        }, openPremium: {
-            openPremiumImpl?()
         }), navigationBarAppearance: .transparent)
         
         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
@@ -1071,20 +1040,6 @@ public class ForumCreateTopicScreen: ViewControllerComponentContainer {
             strongSelf.state = (strongSelf.state.title, strongSelf.state.icon, strongSelf.state.iconColor, isHidden)
         }
         
-        openPremiumImpl = { [weak self] in
-            guard let strongSelf = self else {
-                return
-            }
-            var replaceImpl: ((ViewController) -> Void)?
-            let controller = PremiumDemoScreen(context: context, subject: .animatedEmoji, action: {
-                let controller = PremiumIntroScreen(context: context, source: .animatedEmoji)
-                replaceImpl?(controller)
-            })
-            replaceImpl = { [weak controller] c in
-                controller?.replace(with: c)
-            }
-            strongSelf.push(controller)
-        }
     }
     
     required public init(coder aDecoder: NSCoder) {

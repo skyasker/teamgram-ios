@@ -267,64 +267,48 @@ public extension TelegramEngine {
             return _internal_createGroup(account: self.account, title: title, peerIds: peerIds, ttlPeriod: ttlPeriod)
         }
 
-        public func createSecretChat(peerId: PeerId) -> Signal<PeerId, CreateSecretChatError> {
-            return _internal_createSecretChat(account: self.account, peerId: peerId)
-        }
-
         public func setChatMessageAutoremoveTimeoutInteractively(peerId: PeerId, timeout: Int32?) -> Signal<Never, SetChatMessageAutoremoveTimeoutError> {
-            if peerId.namespace == Namespaces.Peer.SecretChat {
-                return _internal_setSecretChatMessageAutoremoveTimeoutInteractively(account: self.account, peerId: peerId, timeout: timeout)
-                |> ignoreValues
-                    |> castError(SetChatMessageAutoremoveTimeoutError.self)
-            } else {
-                return _internal_setChatMessageAutoremoveTimeoutInteractively(account: self.account, peerId: peerId, timeout: timeout)
-            }
+            return _internal_setChatMessageAutoremoveTimeoutInteractively(account: self.account, peerId: peerId, timeout: timeout)
         }
         
         public func setChatMessageAutoremoveTimeouts(peerIds: [EnginePeer.Id], timeout: Int32?) -> Signal<Never, NoError> {
             return self.account.postbox.transaction { transaction -> Void in
                 for peerId in peerIds {
-                    if peerId.namespace == Namespaces.Peer.SecretChat {
-                        _internal_setSecretChatMessageAutoremoveTimeoutInteractively(transaction: transaction, account: self.account, peerId: peerId, timeout: timeout)
-                    } else {
-                        var canManage = false
-                        guard let peer = transaction.getPeer(peerId) else {
-                            continue
-                        }
-                        if let user = peer as? TelegramUser {
-                            if user.botInfo == nil {
-                                canManage = true
-                            }
-                        } else if let _ = peer as? TelegramSecretChat {
+                    var canManage = false
+                    guard let peer = transaction.getPeer(peerId) else {
+                        continue
+                    }
+                    if let user = peer as? TelegramUser {
+                        if user.botInfo == nil {
                             canManage = true
-                        } else if let group = peer as? TelegramGroup {
-                            canManage = !group.hasBannedPermission(.banChangeInfo)
-                        } else if let channel = peer as? TelegramChannel {
-                            canManage = channel.hasPermission(.changeInfo)
                         }
-                        
-                        if !canManage {
-                            continue
+                    } else if let group = peer as? TelegramGroup {
+                        canManage = !group.hasBannedPermission(.banChangeInfo)
+                    } else if let channel = peer as? TelegramChannel {
+                        canManage = channel.hasPermission(.changeInfo)
+                    }
+                    
+                    if !canManage {
+                        continue
+                    }
+                    
+                    let cachedData = transaction.getPeerCachedData(peerId: peerId)
+                    var currentValue: Int32?
+                    if let cachedData = cachedData as? CachedUserData {
+                        if case let .known(value) = cachedData.autoremoveTimeout {
+                            currentValue = value?.effectiveValue
                         }
-                        
-                        let cachedData = transaction.getPeerCachedData(peerId: peerId)
-                        var currentValue: Int32?
-                        if let cachedData = cachedData as? CachedUserData {
-                            if case let .known(value) = cachedData.autoremoveTimeout {
-                                currentValue = value?.effectiveValue
-                            }
-                        } else if let cachedData = cachedData as? CachedGroupData {
-                            if case let .known(value) = cachedData.autoremoveTimeout {
-                                currentValue = value?.effectiveValue
-                            }
-                        } else if let cachedData = cachedData as? CachedChannelData {
-                            if case let .known(value) = cachedData.autoremoveTimeout {
-                                currentValue = value?.effectiveValue
-                            }
+                    } else if let cachedData = cachedData as? CachedGroupData {
+                        if case let .known(value) = cachedData.autoremoveTimeout {
+                            currentValue = value?.effectiveValue
                         }
-                        if currentValue != timeout {
-                            let _ = _internal_setChatMessageAutoremoveTimeoutInteractively(account: self.account, peerId: peerId, timeout: timeout).start()
+                    } else if let cachedData = cachedData as? CachedChannelData {
+                        if case let .known(value) = cachedData.autoremoveTimeout {
+                            currentValue = value?.effectiveValue
                         }
+                    }
+                    if currentValue != timeout {
+                        let _ = _internal_setChatMessageAutoremoveTimeoutInteractively(account: self.account, peerId: peerId, timeout: timeout).start()
                     }
                 }
             }
@@ -556,10 +540,6 @@ public extension TelegramEngine {
             return _internal_updateGroupDiscussionForChannel(network: self.account.network, postbox: self.account.postbox, channelId: channelId, groupId: groupId)
         }
 
-        public func peerCommands(id: PeerId) -> Signal<PeerCommands, NoError> {
-            return _internal_peerCommands(account: self.account, id: id)
-        }
-
         public func addGroupAdmin(peerId: PeerId, adminId: PeerId) -> Signal<Void, AddGroupAdminError> {
             return _internal_addGroupAdmin(account: self.account, peerId: peerId, adminId: adminId)
         }
@@ -607,15 +587,8 @@ public extension TelegramEngine {
         public func removePeerChats(peerIds: [PeerId], deleteGloballyIfPossible: Bool = false) -> Signal<Never, NoError> {
             return self.account.postbox.transaction { transaction -> Void in
                 for peerId in peerIds {
-                    _internal_removePeerChat(account: self.account, transaction: transaction, mediaBox: self.account.postbox.mediaBox, peerId: peerId, reportChatSpam: false, deleteGloballyIfPossible: peerId.namespace == Namespaces.Peer.SecretChat || deleteGloballyIfPossible)
+                    _internal_removePeerChat(account: self.account, transaction: transaction, mediaBox: self.account.postbox.mediaBox, peerId: peerId, reportChatSpam: false, deleteGloballyIfPossible: deleteGloballyIfPossible)
                 }
-            }
-            |> ignoreValues
-        }
-
-        public func terminateSecretChat(peerId: PeerId, requestRemoteHistoryRemoval: Bool) -> Signal<Never, NoError> {
-            return self.account.postbox.transaction { transaction -> Void in
-                _internal_terminateSecretChat(transaction: transaction, peerId: peerId, requestRemoteHistoryRemoval: requestRemoteHistoryRemoval)
             }
             |> ignoreValues
         }
@@ -660,23 +633,6 @@ public extension TelegramEngine {
             return _internal_updateRecentPeersEnabled(postbox: self.account.postbox, network: self.account.network, enabled: enabled)
         }
 
-        public func addRecentlyUsedInlineBot(peerId: PeerId) -> Signal<Void, NoError> {
-            return _internal_addRecentlyUsedInlineBot(postbox: self.account.postbox, peerId: peerId)
-        }
-
-        public func recentlyUsedInlineBots() -> Signal<[(EnginePeer, Double)], NoError> {
-            return _internal_recentlyUsedInlineBots(postbox: self.account.postbox)
-            |> map { list -> [(EnginePeer, Double)] in
-                return list.map { peer, rating in
-                    return (EnginePeer(peer), rating)
-                }
-            }
-        }
-
-        public func removeRecentlyUsedInlineBot(peerId: PeerId) -> Signal<Void, NoError> {
-            return _internal_removeRecentlyUsedInlineBot(account: self.account, peerId: peerId)
-        }
-        
         public func removeRecentlyUsedApp(peerId: PeerId) -> Signal<Void, NoError> {
             return _internal_removeRecentlyUsedApp(account: self.account, peerId: peerId)
         }
@@ -745,11 +701,11 @@ public extension TelegramEngine {
         }
 
         public func checkPeerChatServiceActions(peerId: PeerId) -> Signal<Void, NoError> {
-            return _internal_checkPeerChatServiceActions(postbox: self.account.postbox, peerId: peerId)
+            return .single(())
         }
 
-        public func createPeerExportedInvitation(peerId: PeerId, title: String?, expireDate: Int32?, usageLimit: Int32?, requestNeeded: Bool?, subscriptionPricing: StarsSubscriptionPricing?) -> Signal<ExportedInvitation?, CreatePeerExportedInvitationError> {
-            return _internal_createPeerExportedInvitation(account: self.account, peerId: peerId, title: title, expireDate: expireDate, usageLimit: usageLimit, requestNeeded: requestNeeded, subscriptionPricing: subscriptionPricing)
+        public func createPeerExportedInvitation(peerId: PeerId, title: String?, expireDate: Int32?, usageLimit: Int32?, requestNeeded: Bool?) -> Signal<ExportedInvitation?, CreatePeerExportedInvitationError> {
+            return _internal_createPeerExportedInvitation(account: self.account, peerId: peerId, title: title, expireDate: expireDate, usageLimit: usageLimit, requestNeeded: requestNeeded)
         }
 
         public func editPeerExportedInvitation(peerId: PeerId, link: String, title: String?, expireDate: Int32?, usageLimit: Int32?, requestNeeded: Bool?) -> Signal<ExportedInvitation?, EditPeerExportedInvitationError> {
@@ -846,22 +802,6 @@ public extension TelegramEngine {
             return _internal_updatePeerDescription(account: self.account, peerId: peerId, description: description)
         }
         
-        public func updateBotName(peerId: PeerId, name: String) -> Signal<Void, UpdateBotInfoError> {
-            return _internal_updateBotName(account: self.account, peerId: peerId, name: name)
-        }
-        
-        public func updateBotAbout(peerId: PeerId, about: String) -> Signal<Void, UpdateBotInfoError> {
-            return _internal_updateBotAbout(account: self.account, peerId: peerId, about: about)
-        }
-        
-        public func toggleBotEmojiStatusAccess(peerId: PeerId, enabled: Bool) -> Signal<Never, ToggleBotEmojiStatusAccessError> {
-            return _internal_toggleBotEmojiStatusAccess(account: self.account, peerId: peerId, enabled: enabled)
-        }
-        
-        public func updateCustomVerification(botId: PeerId, peerId: PeerId, value: UpdateCustomVerificationValue) -> Signal<Never, UpdateCustomVerificationError> {
-            return _internal_updateCustomVerification(account: self.account, botId: botId, peerId: peerId, value: value)
-        }
-        
         public func updatePeerNameColorAndEmoji(peerId: EnginePeer.Id, nameColor: PeerNameColor, backgroundEmojiId: Int64?, profileColor: PeerNameColor?, profileBackgroundEmojiId: Int64?) -> Signal<Void, UpdatePeerNameColorAndEmojiError> {
             return _internal_updatePeerNameColorAndEmoji(account: self.account, peerId: peerId, nameColor: nameColor, backgroundEmojiId: backgroundEmojiId, profileColor: profileColor, profileBackgroundEmojiId: profileBackgroundEmojiId)
         }
@@ -878,28 +818,12 @@ public extension TelegramEngine {
             return _internal_updatePeerEmojiStatus(account: self.account, peerId: peerId, fileId: fileId, expirationDate: expirationDate)
         }
         
-        public func updatePeerStarGiftStatus(peerId: EnginePeer.Id, starGift: StarGift.UniqueGift, expirationDate: Int32?) -> Signal<Never, UpdatePeerEmojiStatusError> {
-            return _internal_updatePeerStarGiftStatus(account: self.account, peerId: peerId, starGift: starGift, expirationDate: expirationDate)
-        }
-        
         public func checkChannelRevenueWithdrawalAvailability() -> Signal<Never, RequestRevenueWithdrawalError> {
             return _internal_checkChannelRevenueWithdrawalAvailability(account: self.account)
         }
         
         public func requestChannelRevenueWithdrawalUrl(peerId: EnginePeer.Id, password: String) -> Signal<String, RequestRevenueWithdrawalError> {
             return _internal_requestChannelRevenueWithdrawalUrl(account: self.account, peerId: peerId, password: password)
-        }
-        
-        public func checkStarsRevenueWithdrawalAvailability() -> Signal<Never, RequestStarsRevenueWithdrawalError> {
-            return _internal_checkStarsRevenueWithdrawalAvailability(account: self.account)
-        }
-        
-        public func requestStarsRevenueWithdrawalUrl(peerId: EnginePeer.Id, amount: Int64, password: String) -> Signal<String, RequestStarsRevenueWithdrawalError> {
-            return _internal_requestStarsRevenueWithdrawalUrl(account: self.account, peerId: peerId, amount: amount, password: password)
-        }
-        
-        public func requestStarsRevenueAdsAccountlUrl(peerId: EnginePeer.Id) -> Signal<String?, NoError> {
-            return _internal_requestStarsRevenueAdsAccountlUrl(account: self.account, peerId: peerId)
         }
         
         public func getChatListPeers(filterPredicate: ChatListFilterPredicate) -> Signal<[EnginePeer], NoError> {
@@ -1184,31 +1108,6 @@ public extension TelegramEngine {
             return _internal_storedMessageFromSearchPeers(account: self.account, peers: peers.map { $0._asPeer() })
         }
         
-        public func mostRecentSecretChat(id: EnginePeer.Id) -> Signal<EnginePeer.Id?, NoError> {
-            return self.account.postbox.transaction { transaction -> EnginePeer.Id? in
-                let filteredPeerIds = Array(transaction.getAssociatedPeerIds(id)).filter { $0.namespace == Namespaces.Peer.SecretChat }
-                var activeIndices: [ChatListIndex] = []
-                for associatedId in filteredPeerIds {
-                    if let state = (transaction.getPeer(associatedId) as? TelegramSecretChat)?.embeddedState {
-                        switch state {
-                        case .active, .handshake:
-                            if let (_, index) = transaction.getPeerChatListIndex(associatedId) {
-                                activeIndices.append(index)
-                            }
-                        default:
-                            break
-                        }
-                    }
-                }
-                activeIndices.sort()
-                if let index = activeIndices.last {
-                    return index.messageIndex.id.peerId
-                } else {
-                    return nil
-                }
-            }
-        }
-        
         public func updatePeersGroupIdInteractively(peerIds: [EnginePeer.Id], groupId: EngineChatList.Group) -> Signal<Never, NoError> {
             return self.account.postbox.transaction { transaction -> Void in
                 for peerId in peerIds {
@@ -1458,10 +1357,6 @@ public extension TelegramEngine {
             return stringIndexTokens(string, transliteration: transliteration)
         }
         
-        public func updatePeerStoriesHidden(id: PeerId, isHidden: Bool) {
-            let _ = _internal_updatePeerStoriesHidden(account: self.account, id: id, isHidden: isHidden).start()
-        }
-        
         public func getChannelBoostStatus(peerId: EnginePeer.Id) -> Signal<ChannelBoostStatus?, NoError> {
             return _internal_getChannelBoostStatus(account: self.account, peerId: peerId)
         }
@@ -1472,18 +1367,6 @@ public extension TelegramEngine {
 
         public func applyChannelBoost(peerId: EnginePeer.Id, slots: [Int32]) -> Signal<MyBoostStatus?, NoError> {
             return _internal_applyChannelBoost(account: self.account, peerId: peerId, slots: slots)
-        }
-        
-        public func getPaidMessagesRevenue(peerId: EnginePeer.Id) -> Signal<StarsAmount?, NoError> {
-            return _internal_getPaidMessagesRevenue(account: self.account, peerId: peerId)
-        }
-        
-        public func addNoPaidMessagesException(peerId: EnginePeer.Id, refundCharged: Bool) -> Signal<Never, NoError> {
-            return _internal_addNoPaidMessagesException(account: self.account, peerId: peerId, refundCharged: refundCharged)
-        }
-        
-        public func updateChannelPaidMessagesStars(peerId: EnginePeer.Id, stars: StarsAmount?) -> Signal<Never, NoError> {
-            return _internal_updateChannelPaidMessagesStars(account: self.account, peerId: peerId, stars: stars)
         }
         
         public func recommendedChannels(peerId: EnginePeer.Id?) -> Signal<RecommendedChannels?, NoError> {
@@ -1514,14 +1397,6 @@ public extension TelegramEngine {
             return _internal_requestRecommendedApps(account: self.account, forceUpdate: false)
         }
 
-        public func recommendedBots(peerId: EnginePeer.Id) -> Signal<RecommendedBots?, NoError> {
-            return _internal_recommendedBots(account: self.account, peerId: peerId)
-        }
-        
-        public func requestRecommendedBots(peerId: EnginePeer.Id, forceUpdate: Bool = false) -> Signal<Never, NoError> {
-            return _internal_requestRecommendedBots(account: self.account, peerId: peerId, forceUpdate: forceUpdate)
-        }
-                
         public func isPremiumRequiredToContact(_ peerIds: [EnginePeer.Id]) -> Signal<[EnginePeer.Id: RequirementToContact], NoError> {
             return _internal_updateIsPremiumRequiredToContact(account: self.account, peerIds: peerIds)
         }
@@ -1653,80 +1528,6 @@ public extension TelegramEngine {
             }
         }
         
-        public func updateBotBiometricsState(peerId: EnginePeer.Id, update: @escaping (TelegramBotBiometricsState?) -> TelegramBotBiometricsState) {
-            let _ = _internal_updateBotBiometricsState(account: self.account, peerId: peerId, update: update).startStandalone()
-        }
-        
-        public func botsWithBiometricState() -> Signal<Set<EnginePeer.Id>, NoError> {
-            return _internal_botsWithBiometricState(account: self.account)
-        }
-        
-        public func toggleChatManagingBotIsPaused(chatId: EnginePeer.Id) {
-            let _ = _internal_toggleChatManagingBotIsPaused(account: self.account, chatId: chatId).startStandalone()
-        }
-        
-        public func removeChatManagingBot(chatId: EnginePeer.Id) {
-            let _ = _internal_removeChatManagingBot(account: self.account, chatId: chatId).startStandalone()
-        }
-        
-        public func resolveMessageLink(slug: String) -> Signal<TelegramResolvedMessageLink?, NoError> {
-            return self.account.network.request(Api.functions.account.resolveBusinessChatLink(slug: slug))
-            |> map(Optional.init)
-            |> `catch` { _ -> Signal<Api.account.ResolvedBusinessChatLinks?, NoError> in
-                return .single(nil)
-            }
-            |> mapToSignal { result -> Signal<TelegramResolvedMessageLink?, NoError> in
-                guard let result else {
-                    return .single(nil)
-                }
-                return self.account.postbox.transaction { transaction -> TelegramResolvedMessageLink? in
-                    switch result {
-                    case let .resolvedBusinessChatLinks(_, peer, message, entities, chats, users):
-                        updatePeers(transaction: transaction, accountPeerId: self.account.peerId, peers: AccumulatedPeers(transaction: transaction, chats: chats, users: users))
-                        
-                        guard let peer = transaction.getPeer(peer.peerId) else {
-                            return nil
-                        }
-                        
-                        return TelegramResolvedMessageLink(
-                            peer: EnginePeer(peer),
-                            message: message,
-                            entities: messageTextEntitiesFromApiEntities(entities ?? [])
-                        )
-                    }
-                }
-            }
-        }
-        
-        public func setStarsReactionDefaultPrivacy(privacy: TelegramPaidReactionPrivacy) {
-            let _ = self.account.postbox.transaction({ transaction in
-                _internal_setStarsReactionDefaultPrivacy(privacy: privacy, transaction: transaction)
-            }).startStandalone()
-        }
-        
-        public func updateStarRefProgram(id: EnginePeer.Id, program: (commissionPermille: Int32, durationMonths: Int32?)?) -> Signal<Never, NoError> {
-            return _internal_updateStarRefProgram(account: self.account, id: id, program: program)
-        }
-        
-        public func connectedStarRefBots(id: EnginePeer.Id) -> EngineConnectedStarRefBotsContext {
-            return EngineConnectedStarRefBotsContext(account: self.account, peerId: id)
-        }
-        
-        public func suggestedStarRefBots(id: EnginePeer.Id, sortMode: EngineSuggestedStarRefBotsContext.SortMode) -> EngineSuggestedStarRefBotsContext {
-            return EngineSuggestedStarRefBotsContext(account: self.account, peerId: id, sortMode: sortMode)
-        }
-        
-        public func connectStarRefBot(id: EnginePeer.Id, botId: EnginePeer.Id) -> Signal<EngineConnectedStarRefBotsContext.Item, ConnectStarRefBotError> {
-            return _internal_connectStarRefBot(account: self.account, id: id, botId: botId)
-        }
-        
-        public func getStarRefBotConnection(id: EnginePeer.Id, targetId: EnginePeer.Id) -> Signal<EngineConnectedStarRefBotsContext.Item?, NoError> {
-            return _internal_getStarRefBotConnection(account: self.account, id: id, targetId: targetId)
-        }
-        
-        public func getPossibleStarRefBotTargets() -> Signal<[EnginePeer], NoError> {
-            return _internal_getPossibleStarRefBotTargets(account: self.account)
-        }
     }
 }
 

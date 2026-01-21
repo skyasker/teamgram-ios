@@ -12,15 +12,15 @@ enum PeerInfoMemberRole {
 }
 
 enum PeerInfoMember: Equatable {
-    case channelMember(participant: RenderedChannelParticipant, storyStats: PeerStoryStats?)
-    case legacyGroupMember(peer: RenderedPeer, role: PeerInfoMemberRole, invitedBy: PeerId?, presence: TelegramUserPresence?, storyStats: PeerStoryStats?)
+    case channelMember(participant: RenderedChannelParticipant)
+    case legacyGroupMember(peer: RenderedPeer, role: PeerInfoMemberRole, invitedBy: PeerId?, presence: TelegramUserPresence?)
     case account(peer: RenderedPeer)
     
     var id: PeerId {
         switch self {
-        case let .channelMember(participant, _):
+        case let .channelMember(participant):
             return participant.peer.id
-        case let .legacyGroupMember(peer, _, _, _, _):
+        case let .legacyGroupMember(peer, _, _, _):
             return peer.peerId
         case let .account(peer):
             return peer.peerId
@@ -29,9 +29,9 @@ enum PeerInfoMember: Equatable {
     
     var peer: Peer {
         switch self {
-        case let .channelMember(participant, _):
+        case let .channelMember(participant):
             return participant.peer
-        case let .legacyGroupMember(peer, _, _, _, _):
+        case let .legacyGroupMember(peer, _, _, _):
             return peer.peers[peer.peerId]!
         case let .account(peer):
             return peer.peers[peer.peerId]!
@@ -40,9 +40,9 @@ enum PeerInfoMember: Equatable {
     
     var presence: TelegramUserPresence? {
         switch self {
-        case let .channelMember(participant, _):
+        case let .channelMember(participant):
             return participant.presences[participant.peer.id] as? TelegramUserPresence
-        case let .legacyGroupMember(_, _, _, presence, _):
+        case let .legacyGroupMember(_, _, _, presence):
             return presence
         case .account:
             return nil
@@ -51,7 +51,7 @@ enum PeerInfoMember: Equatable {
     
     var role: PeerInfoMemberRole {
         switch self {
-        case let .channelMember(participant, _):
+        case let .channelMember(participant):
             switch participant.participant {
             case .creator:
                 return .creator
@@ -62,7 +62,7 @@ enum PeerInfoMember: Equatable {
                     return .member
                 }
             }
-        case let .legacyGroupMember(_, role, _, _, _):
+        case let .legacyGroupMember(_, role, _, _):
             return role
         case .account:
             return .member
@@ -71,7 +71,7 @@ enum PeerInfoMember: Equatable {
     
     var rank: String? {
         switch self {
-            case let .channelMember(participant, _):
+            case let .channelMember(participant):
                 switch participant.participant {
                 case let .creator(_, _, rank):
                     return rank
@@ -82,17 +82,6 @@ enum PeerInfoMember: Equatable {
                 return nil
             case .account:
                 return nil
-        }
-    }
-    
-    var storyStats: PeerStoryStats? {
-        switch self {
-        case let .channelMember(_, value):
-            return value
-        case let .legacyGroupMember(_, _, _, _, value):
-            return value
-        case .account:
-            return nil
         }
     }
 }
@@ -166,7 +155,7 @@ private final class PeerInfoMembersContextImpl {
                         return
                     }
                     let unsortedMembers = state.list.map { item -> PeerInfoMember in
-                        return .channelMember(participant: item, storyStats: state.peerStoryStats[item.peer.id])
+                        return .channelMember(participant: item)
                     }
                     let members: [PeerInfoMember]
                     if unsortedMembers.count <= 50 {
@@ -243,7 +232,7 @@ private final class PeerInfoMembersContextImpl {
                             role = .member
                             invitedBy = invitedByValue
                         }
-                        unsortedMembers.append(.legacyGroupMember(peer: RenderedPeer(peer: peer), role: role, invitedBy: invitedBy, presence: view.peerPresences[participant.peerId] as? TelegramUserPresence, storyStats: view.memberStoryStats[participant.peerId]))
+                        unsortedMembers.append(.legacyGroupMember(peer: RenderedPeer(peer: peer), role: role, invitedBy: invitedBy, presence: view.peerPresences[participant.peerId] as? TelegramUserPresence))
                     }
                 }
                 

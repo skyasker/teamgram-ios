@@ -171,16 +171,12 @@ private final class AttachButtonComponent: CombinedComponent {
     
     static var body: Body {
         let icon = Child(IconComponent.self)
-        let animatedIcon = Child(AnimatedStickerComponent.self)
         let title = Child(MultilineTextComponent.self)
         let button = Child(Rectangle.self)
 
         return { context in
             let name: String
             let imageName: String
-            var imageFile: TelegramMediaFile?
-            var animationFile: TelegramMediaFile?
-            var botPeer: EnginePeer?
             
             let component = context.component
             let strings = component.strings
@@ -201,24 +197,9 @@ private final class AttachButtonComponent: CombinedComponent {
             case .poll:
                 name = strings.Attachment_Poll
                 imageName = "Chat/Attach Menu/Poll"
-            case .gift:
-                name = strings.Attachment_Gift
-                imageName = "Chat/Attach Menu/Gift"
-            case let .app(bot):
-                botPeer = bot.peer
-                name = bot.shortName
-                imageName = ""
-                if let file = bot.icons[.iOSAnimated] {
-                    animationFile = file
-                } else if let file = bot.icons[.iOSStatic] {
-                    imageFile = file
-                } else if let file = bot.icons[.default] {
-                    imageFile = file
-                }
             case .standalone:
                 name = ""
                 imageName = ""
-                imageFile = nil
             case .quickReply:
                 name = strings.Attachment_Reply
                 imageName = "Chat/Attach Menu/Reply"
@@ -231,46 +212,20 @@ private final class AttachButtonComponent: CombinedComponent {
             let spacing: CGFloat = 15.0 + UIScreenPixel
             
             let iconFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((context.availableSize.width - iconSize.width) / 2.0), y: topInset), size: iconSize)
-            if let animationFile = animationFile {
-                let icon = animatedIcon.update(
-                    component: AnimatedStickerComponent(
-                        account: component.context.account,
-                        animation: AnimatedStickerComponent.Animation(
-                            source: .file(media: animationFile),
-                            scale: UIScreenScale,
-                            loop: false
-                        ),
-                        tintColor: tintColor,
-                        isAnimating: component.isSelected,
-                        size: CGSize(width: iconSize.width, height: iconSize.height)
-                    ),
-                    availableSize: iconSize,
-                    transition: context.transition
-                )
-                context.add(icon
-                    .position(CGPoint(x: iconFrame.midX, y: iconFrame.midY))
-                )
-            } else {
-                var fileReference: FileMediaReference?
-                if let peer = botPeer.flatMap({ PeerReference($0._asPeer())}), let imageFile = imageFile {
-                    fileReference = .attachBot(peer: peer, media: imageFile)
-                }
-                
-                let icon = icon.update(
-                    component: IconComponent(
-                        account: component.context.account,
-                        name: imageName,
-                        fileReference: fileReference,
-                        animationName: nil,
-                        tintColor: tintColor
-                    ),
-                    availableSize: iconSize,
-                    transition: context.transition
-                )
-                context.add(icon
-                    .position(CGPoint(x: iconFrame.midX, y: iconFrame.midY))
-                )
-            }
+            let icon = icon.update(
+                component: IconComponent(
+                    account: component.context.account,
+                    name: imageName,
+                    fileReference: nil,
+                    animationName: nil,
+                    tintColor: tintColor
+                ),
+                availableSize: iconSize,
+                transition: context.transition
+            )
+            context.add(icon
+                .position(CGPoint(x: iconFrame.midX, y: iconFrame.midY))
+            )
 
             let title = title.update(
                 component: MultilineTextComponent(
@@ -824,7 +779,6 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate {
     private var presentationData: PresentationData
     private var updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?
     private var presentationDataDisposable: Disposable?
-    private var peerDisposable: Disposable?
     
     private var iconDisposables: [MediaId: Disposable] = [:]
     
@@ -1170,8 +1124,7 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate {
                             forwardMessageIds: strongSelf.presentationInterfaceState.interfaceState.forwardMessageIds ?? [],
                             canMakePaidContent: canMakePaidContent,
                             currentPrice: currentPrice,
-                            hasTimers: hasTimers,
-                            sendPaidMessageStars: strongSelf.presentationInterfaceState.sendPaidMessageStars
+                            hasTimers: hasTimers
                         )),
                         hasEntityKeyboard: hasEntityKeyboard,
                         gesture: gesture,
@@ -1267,30 +1220,10 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate {
             }
         }).strict()
         
-        if let peerId = chatLocation?.peerId {
-            self.peerDisposable = ((self.context.account.viewTracker.peerView(peerId)
-            |> map { view -> StarsAmount? in
-                if let data = view.cachedData as? CachedUserData {
-                    return data.sendPaidMessageStars
-                } else if let channel = peerViewMainPeer(view) as? TelegramChannel {
-                    return channel.sendPaidMessageStars
-                } else {
-                    return nil
-                }
-            }
-            |> distinctUntilChanged
-            |> deliverOnMainQueue).start(next: { [weak self] amount in
-                guard let self else {
-                    return
-                }
-                self.updateChatPresentationInterfaceState({ $0.updatedSendPaidMessageStars(amount) })
-            }))
-        }
     }
     
     deinit {
         self.presentationDataDisposable?.dispose()
-        self.peerDisposable?.dispose()
         for (_, disposable) in self.iconDisposables {
             disposable.dispose()
         }
@@ -1395,35 +1328,6 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate {
                 self.scrollNode.view.addSubview(buttonView)
             }
             
-            if case let .app(bot) = type {
-                for (name, file) in bot.icons {
-                    if [.default, .iOSAnimated, .iOSSettingsStatic, .placeholder].contains(name) {
-                        if self.iconDisposables[file.fileId] == nil, let peer = PeerReference(bot.peer._asPeer()) {
-                            if case .placeholder = name {
-                                let account = self.context.account
-                                let path = account.postbox.mediaBox.cachedRepresentationCompletePath(file.resource.id, representation: CachedPreparedSvgRepresentation())
-                                if !FileManager.default.fileExists(atPath: path) {
-                                    let accountFullSizeData = Signal<(Data?, Bool), NoError> { subscriber in
-                                        let accountResource = account.postbox.mediaBox.cachedResourceRepresentation(file.resource, representation: CachedPreparedSvgRepresentation(), complete: false, fetch: true)
-                                        
-                                        let fetchedFullSize = fetchedMediaResource(mediaBox: account.postbox.mediaBox, userLocation: .other, userContentType: MediaResourceUserContentType(file: file), reference: .media(media: .attachBot(peer: peer, media: file), resource: file.resource))
-                                        let fetchedFullSizeDisposable = fetchedFullSize.start()
-                                        let fullSizeDisposable = accountResource.start()
-                                        
-                                        return ActionDisposable {
-                                            fetchedFullSizeDisposable.dispose()
-                                            fullSizeDisposable.dispose()
-                                        }
-                                    }
-                                    self.iconDisposables[file.fileId] = accountFullSizeData.start()
-                                }
-                            } else {
-                                self.iconDisposables[file.fileId] = freeMediaFileInteractiveFetched(account: self.context.account, userLocation: .other, fileReference: .attachBot(peer: peer, media: file)).startStrict()
-                            }
-                        }
-                    }
-                }
-            }
             let _ = buttonView.update(
                 transition: buttonTransition,
                 component: AnyComponent(AttachButtonComponent(
@@ -1465,10 +1369,6 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate {
                 accessibilityTitle = self.presentationData.strings.Attachment_Contact
             case .poll:
                 accessibilityTitle = self.presentationData.strings.Attachment_Poll
-            case .gift:
-                accessibilityTitle = self.presentationData.strings.Attachment_Gift
-            case let .app(bot):
-                accessibilityTitle = bot.shortName
             case .standalone:
                 accessibilityTitle = ""
             case .quickReply:
@@ -1928,4 +1828,3 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate {
         self.updateViews(transition: .immediate)
     }
 }
-

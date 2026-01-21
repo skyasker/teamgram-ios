@@ -320,33 +320,6 @@ func _internal_searchMessages(account: Account, location: SearchMessagesLocation
     let remoteSearchResult: Signal<(Api.messages.Messages?, Api.messages.Messages?), NoError>
     switch location {
         case let .peer(peerId, fromId, tags, reactions, threadId, minDate, maxDate):
-            if peerId.namespace == Namespaces.Peer.SecretChat {
-                return account.postbox.transaction { transaction -> (SearchMessagesResult, SearchMessagesState) in
-                    var readStates: [PeerId: CombinedPeerReadState] = [:]
-                    var threadInfo: [MessageId: MessageHistoryThreadData] = [:]
-                    if let readState = transaction.getCombinedPeerReadState(peerId) {
-                        readStates[peerId] = readState
-                    }
-                    let result = transaction.searchMessages(peerId: peerId, query: query, tags: tags)
-                    
-                    for message in result {
-                        for attribute in message.attributes {
-                            if let attribute = attribute as? ReplyMessageAttribute {
-                                if let threadMessageId = attribute.threadMessageId {
-                                    let threadId = Int64(threadMessageId.id)
-                                    if let data = transaction.getMessageHistoryThreadInfo(peerId: peerId, threadId: threadId)?.data.get(MessageHistoryThreadData.self) {
-                                        threadInfo[message.id] = data
-                                        break
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    
-                    return (SearchMessagesResult(messages: result, readStates: readStates, threadInfo: threadInfo, totalCount: Int32(result.count), completed: true), SearchMessagesState(main: SearchMessagesPeerState(messages: [], readStates: [:], threadInfo: [:], totalCount: 0, completed: true, nextRate: nil), additional: nil))
-                }
-            }
-            
             let filter: Api.MessagesFilter = tags.flatMap { messageFilterForTagMask($0) } ?? .inputMessagesFilterEmpty
             remoteSearchResult = account.postbox.transaction { transaction -> (peer: Peer, additionalPeer: Peer?, from: Peer?, subPeer: Peer?)? in
                 guard let peer = transaction.getPeer(peerId) else {
@@ -788,9 +761,7 @@ func fetchRemoteMessage(accountPeerId: PeerId, postbox: Postbox, source: FetchMe
 
 func _internal_searchMessageIdByTimestamp(account: Account, peerId: PeerId, threadId: Int64?, timestamp: Int32) -> Signal<MessageId?, NoError> {
     return account.postbox.transaction { transaction -> Signal<MessageId?, NoError> in
-        if peerId.namespace == Namespaces.Peer.SecretChat {
-            return .single(transaction.findClosestMessageIdByTimestamp(peerId: peerId, timestamp: timestamp))
-        } else if let peer = transaction.getPeer(peerId), let inputPeer = apiInputPeer(peer) {
+        if let peer = transaction.getPeer(peerId), let inputPeer = apiInputPeer(peer) {
             if let threadId = threadId {
                 if peerId.namespace == Namespaces.Peer.CloudChannel {
                     let primaryIndex = account.network.request(Api.functions.messages.getReplies(peer: inputPeer, msgId: Int32(clamping: threadId), offsetId: 0, offsetDate: timestamp, addOffset: -1, limit: 1, maxId: 0, minId: 0, hash: 0))

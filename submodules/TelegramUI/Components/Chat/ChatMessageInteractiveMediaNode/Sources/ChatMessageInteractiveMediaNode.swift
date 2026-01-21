@@ -4,7 +4,6 @@ import AsyncDisplayKit
 import Postbox
 import SwiftSignalKit
 import Display
-import ComponentFlow
 import TelegramCore
 import TelegramPresentationData
 import TelegramUIPreferences
@@ -25,14 +24,12 @@ import ChatMessageInteractiveMediaBadge
 import ContextUI
 import InvisibleInkDustNode
 import ChatControllerInteraction
-import StoryContainerScreen
 import ChatMessageDateAndStatusNode
 import ChatHistoryEntry
 import ChatMessageItemCommon
 import WallpaperPreviewMedia
 import TextNodeWithEntities
 import RangeSet
-import GiftItemComponent
 import MediaResources
 
 private struct FetchControls {
@@ -417,14 +414,6 @@ private class ExtendedMediaOverlayNode: ASDisplayNode {
     }
 }
 
-private func selectStoryMedia(item: Stories.Item, preferredHighQuality: Bool) -> Media? {
-    if !preferredHighQuality, let alternativeMediaValue = item.alternativeMediaList.first {
-        return alternativeMediaValue
-    } else {
-        return item.media
-    }
-}
-
 public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTransitionNode {
     private let pinchContainerNode: PinchSourceContainerNode
     private let imageNode: TransformImageNode
@@ -436,7 +425,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
     private var videoNode: UniversalVideoNode?
     private var videoContent: UniversalVideoContent?
     private var animatedStickerNode: AnimatedStickerNode?
-    private var giftView: ComponentView<Empty>?
     private var statusNode: RadialStatusNode?
     public var videoNodeDecoration: ChatBubbleVideoDecoration?
     public var decoration: UniversalVideoDecoration? {
@@ -698,21 +686,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                             } else if let media = media as? TelegramMediaImage, let resource = largestImageRepresentation(media.representations)?.resource {
                                 messageMediaImageCancelInteractiveFetch(context: context, messageId: message.id, image: media, resource: resource)
                             }
-                        } else if let storyMedia = media as? TelegramMediaStory, let storyItem = message.associatedStories[storyMedia.storyId]?.get(Stories.StoredItem.self) {
-                            if case let .item(item) = storyItem, let media = item.media {
-                                if let media = media as? TelegramMediaFile {
-                                    messageMediaFileCancelInteractiveFetch(context: context, messageId: message.id, file: media)
-                                } else if let media = media as? TelegramMediaImage, let resource = largestImageRepresentation(media.representations)?.resource {
-                                    messageMediaImageCancelInteractiveFetch(context: context, messageId: message.id, image: media, resource: resource)
-                                }
-                                if let alternativeMediaValue = item.alternativeMediaList.first {
-                                    if let media = alternativeMediaValue as? TelegramMediaFile {
-                                        messageMediaFileCancelInteractiveFetch(context: context, messageId: message.id, file: media)
-                                    } else if let media = alternativeMediaValue as? TelegramMediaImage, let resource = largestImageRepresentation(media.representations)?.resource {
-                                        messageMediaImageCancelInteractiveFetch(context: context, messageId: message.id, image: media, resource: resource)
-                                    }
-                                }
-                            }
                         }
                     }
                     if let cancel = self.fetchControls.with({ return $0?.cancel }) {
@@ -748,23 +721,11 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                         media = fullMedia
                     }
                     
-                    if let storyMedia = media as? TelegramMediaStory, let storyItem = self.message?.associatedStories[storyMedia.storyId]?.get(Stories.StoredItem.self) {
-                        if case let .item(item) = storyItem, let _ = item.media {
-                            media = selectStoryMedia(item: item, preferredHighQuality: self.preferredStoryHighQuality)
-                        }
-                    }
-                    
                     videoContentMatch = self.message?.stableId == stableId && media?.id == mediaId
                 } else if let content = self.videoContent as? PlatformVideoContent, case let .message(_, stableId, mediaId) = content.nativeId {
                     var media = self.media
                     if let invoice = media as? TelegramMediaInvoice, let extendedMedia = invoice.extendedMedia, case let .full(fullMedia) = extendedMedia {
                         media = fullMedia
-                    }
-                    
-                    if let storyMedia = media as? TelegramMediaStory, let storyItem = self.message?.associatedStories[storyMedia.storyId]?.get(Stories.StoredItem.self) {
-                        if case let .item(item) = storyItem, let _ = item.media {
-                            media = selectStoryMedia(item: item, preferredHighQuality: self.preferredStoryHighQuality)
-                        }
                     }
                     
                     videoContentMatch = self.message?.stableId == stableId && media?.id == mediaId
@@ -780,10 +741,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                         self.activateLocalContent(.default)
                     } else if let _ = self.media as? TelegramMediaPaidContent {
                         self.activateLocalContent(.default)
-                    } else if let storyMedia = media as? TelegramMediaStory, let storyItem = self.message?.associatedStories[storyMedia.storyId]?.get(Stories.StoredItem.self) {
-                        if case let .item(item) = storyItem, let _ = item.media {
-                            self.activateLocalContent(.default)
-                        }
                     } else {
                         self.progressPressed(canActivate: true)
                     }
@@ -917,18 +874,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
             var nativeSize: CGSize
             
             let isSecretMedia = message.containsSecretMedia
-            var secretBeginTimeAndTimeout: (Double, Double)?
-            if isSecretMedia {
-                if let attribute = message.autoclearAttribute {
-                    if let countdownBeginTime = attribute.countdownBeginTime {
-                        secretBeginTimeAndTimeout = (Double(countdownBeginTime), Double(attribute.timeout))
-                    }
-                } else if let attribute = message.autoremoveAttribute {
-                    if let countdownBeginTime = attribute.countdownBeginTime {
-                        secretBeginTimeAndTimeout = (Double(countdownBeginTime), Double(attribute.timeout))
-                    }
-                }
-            }
             
             var storeToDownloadsPeerId: EnginePeer.Id?
             for media in message.media {
@@ -943,27 +888,10 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
             var isSticker = false
             var maxDimensions = layoutConstants.image.maxDimensions
             var maxHeight = layoutConstants.image.maxDimensions.height
-            var isStory = false
-            var isGift = false
             
-            let _ = isStory
-            
-            var additionalWidthConstrainment = false
+            let additionalWidthConstrainment = false
             var unboundSize: CGSize
-            if let story = media as? TelegramMediaStory {
-                if message.media.contains(where: { $0 is TelegramMediaWebpage }) {
-                    additionalWidthConstrainment = true
-                    unboundSize = CGSize(width: 174.0, height: 239.0)
-                } else {
-                    unboundSize = CGSize(width: 1080, height: 1920)
-                }
-                
-                if let storyItem = message.associatedStories[story.storyId]?.get(Stories.StoredItem.self), case let .item(item) = storyItem, let media = item.media {
-                    if let file = media as? TelegramMediaFile {
-                        isInlinePlayableVideo = file.isVideo && !isSecretMedia
-                    }
-                }
-            } else if let image = media as? TelegramMediaImage, let dimensions = largestImageRepresentation(image.representations)?.dimensions {
+            if let image = media as? TelegramMediaImage, let dimensions = largestImageRepresentation(image.representations)?.dimensions {
                 unboundSize = CGSize(width: max(10.0, floor(dimensions.cgSize.width * 0.5)), height: max(10.0, floor(dimensions.cgSize.height * 0.5)))
             } else if let file = media as? TelegramMediaFile, var dimensions = file.dimensions {
                 if let thumbnail = file.previewRepresentations.first {
@@ -1021,9 +949,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                     case .color, .gradient, .emoticon:
                         unboundSize = CGSize(width: 128.0, height: 128.0)
                 }
-            } else if let _ = media as? UniqueGiftPreviewMedia {
-                isGift = true
-                unboundSize = CGSize(width: 200.0, height: 200.0)
             } else {
                 var extendedMedia: TelegramExtendedMedia?
                 if let invoice = media as? TelegramMediaInvoice, let selectedMedia = invoice.extendedMedia {
@@ -1077,7 +1002,7 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
             
             switch sizeCalculation {
                 case let .constrained(constrainedSize):
-                    if isSticker || isGift {
+                    if isSticker {
                         nativeSize = unboundSize.aspectFittedOrSmaller(constrainedSize)
                     } else {
                         var constrainedSize = constrainedSize
@@ -1213,20 +1138,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                     if let currentMedia = currentMedia {
                         mediaUpdated = !media.isSemanticallyEqual(to: currentMedia)
                         
-                        if !mediaUpdated, let media = media as? TelegramMediaStory {
-                            if message.associatedStories[media.storyId] != currentMessage?.associatedStories[media.storyId] {
-                                let previousStory = message.associatedStories[media.storyId]
-                                let updatedStory = currentMessage?.associatedStories[media.storyId]
-                                
-                                if let previousItem = previousStory?.get(Stories.StoredItem.self), let updatedItem = updatedStory?.get(Stories.StoredItem.self), case let .item(previousItemValue) = previousItem, case let .item(updatedItemValue) = updatedItem {
-                                    if let previousItemMedia = previousItemValue.media, let updatedItemMedia = updatedItemValue.media {
-                                        mediaUpdated = !previousItemMedia.isSemanticallyEqual(to: updatedItemMedia)
-                                    }
-                                } else {
-                                    mediaUpdated = true
-                                }
-                            }
-                        }
                     } else {
                         mediaUpdated = true
                     }
@@ -1320,153 +1231,7 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                                 }
                             }
                         }
-                        
-                        if let story = media as? TelegramMediaStory {
-                            isStory = true
-                            
-                            if hasCurrentVideoNode {
-                                replaceVideoNode = true
-                            }
-                            if hasCurrentAnimatedStickerNode {
-                                replaceAnimatedStickerNode = true
-                            }
-                            
-                            if let storyItem = message.associatedStories[story.storyId]?.get(Stories.StoredItem.self), case let .item(item) = storyItem, let media = selectStoryMedia(item: item, preferredHighQuality: associatedData.preferredStoryHighQuality) {
-                                if let image = media as? TelegramMediaImage {
-                                    if hasCurrentVideoNode {
-                                        replaceVideoNode = true
-                                    }
-                                    if hasCurrentAnimatedStickerNode {
-                                        replaceAnimatedStickerNode = true
-                                    }
-                                    if isSecretMedia {
-                                        updateImageSignal = { synchronousLoad, _ in
-                                            return chatSecretPhoto(account: context.account, userLocation: .peer(message.id.peerId), photoReference: .message(message: MessageReference(message), media: image))
-                                        }
-                                    } else {
-                                        updateImageSignal = { synchronousLoad, highQuality in
-                                            return storyPreviewWithAddedReactions(context: context, storyItem: item, signal: chatMessagePhoto(postbox: context.account.postbox, userLocation: .peer(message.id.peerId), photoReference: .message(message: MessageReference(message), media: image), synchronousLoad: synchronousLoad, highQuality: highQuality))
-                                        }
-                                        updateBlurredImageSignal = { synchronousLoad, _ in
-                                            return chatSecretPhoto(account: context.account, userLocation: .peer(message.id.peerId), photoReference: .message(message: MessageReference(message), media: image), ignoreFullSize: true, synchronousLoad: true)
-                                        }
-                                    }
-                                    
-                                    updatedFetchControls = FetchControls(fetch: { manual in
-                                        if let strongSelf = self {
-                                            if let representation = largestRepresentationForPhoto(image) {
-                                                strongSelf.fetchDisposable.set(messageMediaImageInteractiveFetched(context: context, message: message, image: image, resource: representation.resource, range: representationFetchRangeForDisplayAtSize(representation: representation, dimension: nil/*isSecretMedia ? nil : 600*/), userInitiated: manual, storeToDownloadsPeerId: storeToDownloadsPeerId).startStrict())
-                                            }
-                                        }
-                                    }, cancel: {
-                                        chatMessagePhotoCancelInteractiveFetch(account: context.account, photoReference: .message(message: MessageReference(message), media: image))
-                                        if let resource = largestRepresentationForPhoto(image)?.resource {
-                                            messageMediaImageCancelInteractiveFetch(context: context, messageId: message.id, image: image, resource: resource)
-                                        }
-                                    })
-                                } else if var file = media as? TelegramMediaFile {
-                                    if isSecretMedia {
-                                        updateImageSignal = { synchronousLoad, _ in
-                                            return chatSecretMessageVideo(account: context.account, userLocation: .peer(message.id.peerId), videoReference: .message(message: MessageReference(message), media: file))
-                                        }
-                                    } else {
-                                        if file.isAnimatedSticker {
-                                            let dimensions = file.dimensions ?? PixelDimensions(width: 512, height: 512)
-                                            updateImageSignal = { synchronousLoad, _ in
-                                                return chatMessageAnimatedSticker(postbox: context.account.postbox, userLocation: .peer(message.id.peerId), file: file, small: false, size: dimensions.cgSize.aspectFitted(CGSize(width: 400.0, height: 400.0)))
-                                            }
-                                        } else if file.isSticker || file.isVideoSticker {
-                                            updateImageSignal = { synchronousLoad, _ in
-                                                return chatMessageSticker(account: context.account, userLocation: .peer(message.id.peerId), file: file, small: false)
-                                            }
-                                        } else {
-                                            onlyFullSizeVideoThumbnail = isSendingUpdated
-                                            updateImageSignal = { synchronousLoad, _ in
-                                                return storyPreviewWithAddedReactions(context: context, storyItem: item, signal: mediaGridMessageVideo(postbox: context.account.postbox, userLocation: .peer(message.id.peerId), videoReference: .message(message: MessageReference(message), media: file), onlyFullSize: currentMedia?.id?.namespace == Namespaces.Media.LocalFile, autoFetchFullSizeThumbnail: true))
-                                            }
-                                            updateBlurredImageSignal = { synchronousLoad, _ in
-                                                return chatSecretMessageVideo(account: context.account, userLocation: .peer(message.id.peerId), videoReference: .message(message: MessageReference(message), media: file), synchronousLoad: true)
-                                            }
-                                        }
-                                    }
-                                    
-                                    var uploading = false
-                                    if file.resource is VideoLibraryMediaResource {
-                                        uploading = true
-                                    }
-                                    
-                                    if file.isVideo && !file.isVideoSticker && !isSecretMedia && automaticPlayback && !uploading {
-                                        loadHLSRangeVideoFile = file
-                                        
-                                        var passFile = true
-                                        if NativeVideoContent.isHLSVideo(file: file), let minimizedQualityFile = HLSVideoContent.minimizedHLSQuality(file: .message(message: MessageReference(message), media: file), codecConfiguration: HLSCodecConfiguration(context: context)) {
-                                            if !useInlineHLS {
-                                                file = minimizedQualityFile.file.media
-                                            }
-                                            if hlsInlinePlaybackRange == nil {
-                                                passFile = false
-                                            }
-                                        }
-                                        
-                                        if passFile {
-                                            updateVideoFile = file
-                                            if hasCurrentVideoNode {
-                                                if let currentFile = currentMedia as? TelegramMediaFile {
-                                                    if currentFile.resource is EmptyMediaResource {
-                                                        replaceVideoNode = true
-                                                    } else if currentFile.fileId.namespace == Namespaces.Media.CloudFile && file.fileId.namespace == Namespaces.Media.CloudFile && currentFile.fileId != file.fileId {
-                                                        replaceVideoNode = true
-                                                    } else if currentFile.fileId != file.fileId && file.fileId.namespace == Namespaces.Media.CloudSecretFile {
-                                                        replaceVideoNode = true
-                                                    } else if file.isAnimated && currentFile.fileId.namespace == Namespaces.Media.LocalFile && file.fileId.namespace == Namespaces.Media.CloudFile {
-                                                        replaceVideoNode = true
-                                                    }
-                                                }
-                                            } else if !(file.resource is LocalFileVideoMediaResource) {
-                                                replaceVideoNode = true
-                                            }
-                                        } else if hasCurrentVideoNode {
-                                            replaceVideoNode = true
-                                        }
-                                    } else {
-                                        if hasCurrentVideoNode {
-                                            replaceVideoNode = false
-                                        }
-                                        
-                                        if file.isAnimatedSticker || file.isVideoSticker {
-                                            updateAnimatedStickerFile = file
-                                            if hasCurrentAnimatedStickerNode {
-                                                if let currentMedia = currentMedia {
-                                                    if !currentMedia.isSemanticallyEqual(to: file) {
-                                                        replaceAnimatedStickerNode = true
-                                                    }
-                                                } else {
-                                                    replaceAnimatedStickerNode = true
-                                                }
-                                            } else {
-                                                replaceAnimatedStickerNode = true
-                                            }
-                                        }
-                                    }
-                                    
-                                    updatedFetchControls = FetchControls(fetch: { manual in
-                                        if let strongSelf = self {
-                                            if file.isAnimated {
-                                                strongSelf.fetchDisposable.set(fetchedMediaResource(mediaBox: context.account.postbox.mediaBox, userLocation: .peer(message.id.peerId), userContentType: MediaResourceUserContentType(file: file), reference: AnyMediaReference.message(message: MessageReference(message), media: file).resourceReference(file.resource), statsCategory: statsCategoryForFileWithAttributes(file.attributes)).startStrict())
-                                            } else {
-                                                strongSelf.fetchDisposable.set(messageMediaFileInteractiveFetched(context: context, message: message, file: file, userInitiated: manual, storeToDownloadsPeerId: storeToDownloadsPeerId).startStrict())
-                                            }
-                                        }
-                                    }, cancel: {
-                                        if file.isAnimated {
-                                            context.account.postbox.mediaBox.cancelInteractiveResourceFetch(file.resource)
-                                        } else {
-                                            messageMediaFileCancelInteractiveFetch(context: context, messageId: message.id, file: file)
-                                        }
-                                    })
-                                }
-                            }
-                        } else if let image = media as? TelegramMediaImage {
+                        if let image = media as? TelegramMediaImage {
                             if hasCurrentVideoNode {
                                 replaceVideoNode = true
                             }
@@ -1542,8 +1307,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                                             if currentFile.resource is EmptyMediaResource {
                                                 replaceVideoNode = true
                                             } else if currentFile.fileId.namespace == Namespaces.Media.CloudFile && file.fileId.namespace == Namespaces.Media.CloudFile && currentFile.fileId != file.fileId {
-                                                replaceVideoNode = true
-                                            } else if currentFile.fileId != file.fileId && file.fileId.namespace == Namespaces.Media.CloudSecretFile {
                                                 replaceVideoNode = true
                                             } else if file.isAnimated && currentFile.fileId.namespace == Namespaces.Media.LocalFile && file.fileId.namespace == Namespaces.Media.CloudFile {
                                                 replaceVideoNode = true
@@ -1698,12 +1461,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                             isExtendedMedia = true
                             media = fullMedia
                         }
-                        if let storyMedia = media as? TelegramMediaStory, let storyItem = message.associatedStories[storyMedia.storyId]?.get(Stories.StoredItem.self) {
-                            if case let .item(item) = storyItem, let mediaValue = selectStoryMedia(item: item, preferredHighQuality: associatedData.preferredStoryHighQuality) {
-                                media = mediaValue
-                            }
-                        }
-                        
                         if let image = media as? TelegramMediaImage {
                             if message.flags.isSending {
                                 updatedStatusSignal = combineLatest(chatMessagePhotoStatus(context: context, messageId: message.id, photoReference: .message(message: MessageReference(message), media: image)), context.account.pendingMessageManager.pendingMessageStatus(message.id) |> map { $0.0 })
@@ -1814,8 +1571,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                                 case .themeSettings, .color, .gradient, .image, .emoticon:
                                     updatedStatusSignal = .single((.Local, nil))
                             }
-                        } else if let _ = media as? UniqueGiftPreviewMedia {
-                            updatedStatusSignal = .single((.Local, nil))
                         }
                     }
 
@@ -2159,41 +1914,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                                 animatedStickerNode.updateLayout(size: imageFrame.size)
                             }
                             
-                            if let giftPreview = media as? UniqueGiftPreviewMedia, let gift = giftPreview.content {
-                                let giftView: ComponentView<Empty>
-                                if let current = strongSelf.giftView {
-                                    giftView = current
-                                } else {
-                                    giftView = ComponentView()
-                                    strongSelf.giftView = giftView
-                                }
-                                
-                                let _ = giftView.update(
-                                    transition: .immediate,
-                                    component: AnyComponent(
-                                        GiftItemComponent(
-                                            context: context,
-                                            theme: presentationData.theme.theme,
-                                            strings: presentationData.strings,
-                                            subject: .uniqueGift(gift: gift),
-                                            mode: .preview
-                                        )
-                                    ),
-                                    environment: {},
-                                    containerSize: imageFrame.size
-                                )
-                                
-                                if let giftView = giftView.view {
-                                    if giftView.superview == nil {
-                                        strongSelf.pinchContainerNode.contentNode.view.addSubview(giftView)
-                                    }
-                                    giftView.frame = imageFrame
-                                }
-                            } else if let giftView = strongSelf.giftView {
-                                strongSelf.giftView = nil
-                                giftView.view?.removeFromSuperview()
-                            }
-                            
                             if let updateImageSignal = updateImageSignal {
                                 strongSelf.imageNode.captureProtected = message.isCopyProtected() || isExtendedMedia
                                 strongSelf.imageNode.setSignal(updateImageSignal(synchronousLoads, false), attemptSynchronously: synchronousLoads)
@@ -2218,15 +1938,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                                 }
                             }
                                                         
-                            if let _ = secretBeginTimeAndTimeout {
-                                if updatedStatusSignal == nil, let fetchStatus = strongSelf.fetchStatus, case .Local = fetchStatus {
-                                    if let statusNode = strongSelf.statusNode, case .secretTimeout = statusNode.state {   
-                                    } else {
-                                        updatedStatusSignal = .single((fetchStatus, nil))
-                                    }
-                                }
-                            }
-                            
                             if let updatedStatusSignal = updatedStatusSignal {
                                 strongSelf.statusDisposable.set((updatedStatusSignal
                                 |> deliverOnMainQueue).startStrict(next: { [weak strongSelf] status, actualFetchStatus in
@@ -2278,12 +1989,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                                 if let extendedMedia, case let .full(fullMedia) = extendedMedia {
                                     media = fullMedia
                                 }
-                                if let storyMedia = media as? TelegramMediaStory, let storyItem = message.associatedStories[storyMedia.storyId]?.get(Stories.StoredItem.self) {
-                                    if case let .item(item) = storyItem, let mediaValue = selectStoryMedia(item: item, preferredHighQuality: associatedData.preferredStoryHighQuality) {
-                                        media = mediaValue
-                                    }
-                                }
-                                
                                 if automaticDownload != .none, let file = media as? TelegramMediaFile, NativeVideoContent.isHLSVideo(file: file) {
                                     let postbox = context.account.postbox
                                     let fetchSignal = HLSVideoContent.minimizedHLSQualityPreloadData(postbox: context.account.postbox, file: .message(message: MessageReference(message), media: file), userLocation: .peer(message.id.peerId), prefixSeconds: 10, autofetchPlaylist: true, codecConfiguration: HLSCodecConfiguration(context: context))
@@ -2329,7 +2034,7 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                                         }
                                         strongSelf.fetchDisposable.set(visibilityAwareFetchSignal.startStrict())
                                     }
-                                } else if case .prefetch = automaticDownload, message.id.namespace != Namespaces.Message.SecretIncoming /*&& message.id.namespace != Namespaces.Message.Local*/ {
+                                } else if case .prefetch = automaticDownload {
                                     if let file = media as? TelegramMediaFile {
                                         let fetchSignal = preloadVideoResource(postbox: context.account.postbox, userLocation: .peer(message.id.peerId), userContentType: MediaResourceUserContentType(file: file), resourceReference: AnyMediaReference.message(message: MessageReference(message), media: file).resourceReference(file.resource), duration: 4.0)
                                         let visibilityAwareFetchSignal = strongSelf.visibilityPromise.get()
@@ -2434,8 +2139,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
             }
         }
         
-        var isStory: Bool = false
-        
         var game: TelegramMediaGame?
         var webpage: TelegramMediaWebpage?
         var invoice: TelegramMediaInvoice?
@@ -2449,9 +2152,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                 paidContent = media
             } else if let media = media as? TelegramMediaGame {
                 game = media
-            } else if let _ = media as? TelegramMediaStory {
-                isStory = true
-                automaticPlayback = false
             }
         }
         
@@ -2473,8 +2173,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                         } else if let file = content.file, file.isVideo, !file.isAnimated && !file.isVideoSticker {
                             progressRequired = true
                         }
-                    } else if isStory {
-                        progressRequired = true
                     }
                 case .Remote, .Fetching, .Paused:
                     if let webpage = webpage, let automaticDownload = self.automaticDownload, case .full = automaticDownload, case let .Loaded(content) = webpage.content {
@@ -2630,12 +2328,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
             if let extendedMedia, case let .full(fullMedia) = extendedMedia {
                 media = fullMedia
             }
-            if let storyMedia = media as? TelegramMediaStory, let storyItem = message.associatedStories[storyMedia.storyId]?.get(Stories.StoredItem.self) {
-                if case let .item(item) = storyItem, let mediaValue = selectStoryMedia(item: item, preferredHighQuality: self.preferredStoryHighQuality) {
-                    media = mediaValue
-                }
-            }
-            
             switch fetchStatus {
                 case let .Fetching(_, progress):
                     let adjustedProgress = max(progress, 0.027)
@@ -2738,11 +2430,7 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                     }
                 case .Local:
                     state = .none
-                    if isSecretMedia, let (maybeBeginTime, timeout) = secretBeginTimeAndTimeout, let beginTime = maybeBeginTime, Int32(timeout) != viewOnceTimeout {
-                        state = .secretTimeout(color: messageTheme.mediaOverlayControlColors.foregroundColor, icon: .flame, beginTime: beginTime, timeout: timeout, sparks: true)
-                    } else if isSecretMedia {
-                        state = .staticTimeout
-                    } else if let file = media as? TelegramMediaFile, !file.isVideoSticker {
+                    if let file = media as? TelegramMediaFile, !file.isVideoSticker {
                         let isInlinePlayableVideo = file.isVideo && !isSecretMedia && (self.automaticPlayback ?? false)
                         if (!isInlinePlayableVideo) && file.isVideo {
                             state = .play(messageTheme.mediaOverlayControlColors.foregroundColor)

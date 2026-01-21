@@ -376,16 +376,6 @@ public func chatListItemStrings(strings: PresentationStrings, nameDisplayOrder: 
                         }
                     case let dice as TelegramMediaDice:
                         messageText = dice.emoji
-                    case let story as TelegramMediaStory:
-                        if story.isMention, let peer {
-                            if message.flags.contains(.Incoming) {
-                                messageText = strings.Conversation_StoryMentionTextIncoming(peer.compactDisplayTitle).string
-                            } else {
-                                messageText = strings.Conversation_StoryMentionTextOutgoing(peer.compactDisplayTitle).string
-                            }
-                        } else {
-                            messageText = strings.Notification_Story
-                        }
                     case _ as TelegramMediaGiveaway:
                         if let forwardInfo = message.forwardInfo, let author = forwardInfo.author {
                             messageText = strings.Message_GiveawayStartedOther(EnginePeer(author).compactDisplayTitle).string
@@ -414,28 +404,6 @@ public func chatListItemStrings(strings: PresentationStrings, nameDisplayOrder: 
     } else {
         peer = chatPeer.chatMainPeer
         messageText = ""
-        if chatPeer.peerId.namespace == Namespaces.Peer.SecretChat {
-            if case let .secretChat(secretChat) = chatPeer.peers[chatPeer.peerId] {
-                switch secretChat.embeddedState {
-                    case .active:
-                        switch secretChat.role {
-                            case .creator:
-                                messageText = strings.DialogList_EncryptedChatStartedOutgoing(peer?.compactDisplayTitle ?? "").string
-                            case .participant:
-                                messageText = strings.DialogList_EncryptedChatStartedIncoming(peer?.compactDisplayTitle ?? "").string
-                        }
-                    case .terminated:
-                        messageText = strings.DialogList_EncryptionRejected
-                    case .handshake:
-                        switch secretChat.role {
-                            case .creator:
-                                messageText = strings.DialogList_AwaitingEncryption(peer?.compactDisplayTitle ?? "").string
-                            case .participant:
-                                messageText = strings.DialogList_EncryptionProcessing
-                        }
-                }
-            }
-        }
     }
     
     return (peer, hideAuthor, messageText, spoilers, customEmojiRanges)

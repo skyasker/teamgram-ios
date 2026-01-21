@@ -110,7 +110,7 @@ extension ChatControllerImpl {
                     }))
                 })))
 
-                if enableMessageRangeDeletion && (peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.SecretChat) {
+                if enableMessageRangeDeletion && peerId.namespace == Namespaces.Peer.CloudUser {
                     items.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.DialogList_ClearHistoryConfirmation, textColor: .destructive, icon: { theme in
                         return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.destructiveColor)
                     }, action: { _, f in

@@ -98,7 +98,7 @@ final class ContactMultiselectionControllerNode: ASDisplayNode {
         var proceedImpl: (() -> Void)?
         
         var placeholder: String
-        var shortPlaceholder: String?
+        let shortPlaceholder: String? = nil
         var includeChatList = false
         switch mode {
         case let .peerSelection(_, searchGroups, searchChannels):
@@ -110,11 +110,8 @@ final class ContactMultiselectionControllerNode: ASDisplayNode {
             }
             self.footerPanelNode = nil
         case .premiumGifting:
-            placeholder = self.presentationData.strings.Premium_Gift_ContactSelection_Placeholder
-            shortPlaceholder = self.presentationData.strings.Common_Search
-            self.footerPanelNode = FooterPanelNode(theme: self.presentationData.theme, strings: self.presentationData.strings, action: {
-                proceedImpl?()
-            })
+            placeholder = self.presentationData.strings.Contacts_SearchLabel
+            self.footerPanelNode = nil
         case .requestedUsersSelection:
             placeholder = self.presentationData.strings.RequestPeer_SelectUsers_SearchPlaceholder
             self.footerPanelNode = FooterPanelNode(theme: self.presentationData.theme, strings: self.presentationData.strings, action: {
@@ -170,7 +167,7 @@ final class ContactMultiselectionControllerNode: ASDisplayNode {
             }
             
             placeholder = placeholderValue
-            let chatListNode = ChatListNode(context: context, location: .chatList(groupId: .root), chatListFilter: chatListFilter, previewing: false, fillPreloadItems: false, mode: .peers(filter: [.excludeSecretChats], isSelecting: true, additionalCategories: additionalCategories?.categories ?? [], chatListFilters: chatListFilters, displayAutoremoveTimeout: chatSelection.displayAutoremoveTimeout, displayPresence: chatSelection.displayPresence), isPeerEnabled: isPeerEnabled, theme: self.presentationData.theme, fontSize: self.presentationData.listsFontSize, strings: self.presentationData.strings, dateTimeFormat: self.presentationData.dateTimeFormat, nameSortOrder: self.presentationData.nameSortOrder, nameDisplayOrder: self.presentationData.nameDisplayOrder, animationCache: self.animationCache, animationRenderer: self.animationRenderer, disableAnimations: true, isInlineMode: false, autoSetReady: true, isMainTab: false)
+            let chatListNode = ChatListNode(context: context, location: .chatList(groupId: .root), chatListFilter: chatListFilter, previewing: false, fillPreloadItems: false, mode: .peers(filter: [], isSelecting: true, additionalCategories: additionalCategories?.categories ?? [], chatListFilters: chatListFilters, displayAutoremoveTimeout: chatSelection.displayAutoremoveTimeout, displayPresence: chatSelection.displayPresence), isPeerEnabled: isPeerEnabled, theme: self.presentationData.theme, fontSize: self.presentationData.listsFontSize, strings: self.presentationData.strings, dateTimeFormat: self.presentationData.dateTimeFormat, nameSortOrder: self.presentationData.nameSortOrder, nameDisplayOrder: self.presentationData.nameDisplayOrder, animationCache: self.animationCache, animationRenderer: self.animationRenderer, disableAnimations: true, isInlineMode: false, autoSetReady: true, isMainTab: false)
             chatListNode.passthroughPeerSelection = true
             chatListNode.disabledPeerSelected = { peer, _, reason in
                 attemptDisabledItemSelection?(peer, reason)
@@ -197,43 +194,8 @@ final class ContactMultiselectionControllerNode: ASDisplayNode {
             self.contentNode = .chats(chatListNode)
         } else {
             let displayTopPeers: ContactListPresentation.TopPeers
-            var selectedPeers: [EnginePeer.Id] = []
-            if case let .premiumGifting(birthdays, selectToday, hasActions) = mode {
-                if let birthdays {
-                    let today = Calendar(identifier: .gregorian).component(.day, from: Date())
-                    var sections: [(String, [EnginePeer.Id], Bool)] = []
-                    var todayPeers: [EnginePeer.Id] = []
-                    var yesterdayPeers: [EnginePeer.Id] = []
-                    var tomorrowPeers: [EnginePeer.Id] = []
-                    
-                    for (peerId, birthday) in birthdays {
-                        if birthday.day == today {
-                            todayPeers.append(peerId)
-                            if selectToday {
-                                selectedPeers.append(peerId)
-                            }
-                        } else if birthday.day == today - 1 || birthday.day > today + 5 {
-                            yesterdayPeers.append(peerId)
-                        } else if birthday.day == today + 1 || birthday.day < today + 5 {
-                            tomorrowPeers.append(peerId)
-                        }
-                    }
-                    
-                    if !todayPeers.isEmpty {
-                        sections.append((presentationData.strings.Premium_Gift_ContactSelection_BirthdayToday, todayPeers, hasActions))
-                    }
-                    if !yesterdayPeers.isEmpty {
-                        sections.append((presentationData.strings.Premium_Gift_ContactSelection_BirthdayYesterday, yesterdayPeers, hasActions))
-                    }
-                    if !tomorrowPeers.isEmpty {
-                        sections.append((presentationData.strings.Premium_Gift_ContactSelection_BirthdayTomorrow, tomorrowPeers, hasActions))
-                    }
-                    
-                    displayTopPeers = .custom(showSelf: false, selfSubtitle: nil, sections: sections)
-                } else {
-                    displayTopPeers = .recent
-                }
-            } else if case .requestedUsersSelection = mode {
+            let selectedPeers: [EnginePeer.Id] = []
+            if case .requestedUsersSelection = mode {
                 displayTopPeers = .recent
             } else {
                 displayTopPeers = .none
@@ -520,7 +482,7 @@ private final class FooterPanelNode: ASDisplayNode {
     var count: Int = 0 {
         didSet {
             if self.count != oldValue && self.count > 0 {
-                self.button.title = self.strings.Premium_Gift_ContactSelection_Proceed
+                self.button.title = self.strings.Common_Next
                 self.button.badge = "\(self.count)"
                 
                 if let (width, sideInset, bottomInset) = self.validLayout {

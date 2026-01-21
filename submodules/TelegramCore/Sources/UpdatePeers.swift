@@ -38,28 +38,14 @@ func minTimestampForPeerInclusion(_ peer: Peer) -> Int32? {
     }
 }
 
-func shouldKeepUserStoriesInFeed(peerId: PeerId, isContactOrMember: Bool) -> Bool {
-    if peerId.namespace == Namespaces.Peer.CloudUser && (peerId.id._internalGetInt64Value() == 777000 || peerId.id._internalGetInt64Value() == 333000) {
-        return true
-    }
-    return isContactOrMember
-}
-
 func updatePeers(transaction: Transaction, accountPeerId: PeerId, peers: AccumulatedPeers) {
     var parsedPeers: [Peer] = []
     for (_, user) in peers.users {
         if let telegramUser = TelegramUser.merge(transaction.getPeer(user.peerId) as? TelegramUser, rhs: user) {
             parsedPeers.append(telegramUser)
             switch user {
-            case let .user(flags, flags2, _, _, _, _, _, _, _, _, _, _, _, _, _, _, storiesMaxId, _, _, _, _, _):
+            case let .user(flags, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _):
                 let isMin = (flags & (1 << 20)) != 0
-                let storiesUnavailable = (flags2 & (1 << 4)) != 0
-                
-                if let storiesMaxId = storiesMaxId {
-                    transaction.setStoryItemsInexactMaxId(peerId: user.peerId, id: storiesMaxId)
-                } else if !isMin && storiesUnavailable {
-                    transaction.clearStoryItemsInexactMaxId(peerId: user.peerId)
-                }
                 
                 if !isMin {
                     let isContact = (flags & (1 << 11)) != 0
@@ -72,15 +58,8 @@ func updatePeers(transaction: Transaction, accountPeerId: PeerId, peers: Accumul
     }
     for (_, chat) in peers.chats {
         switch chat {
-        case let .channel(flags, flags2, _, _, _, _, _, _, _, _, _, _, _, _, storiesMaxId, _, _, _, _, _, _, _):
-            let isMin = (flags & (1 << 12)) != 0
-            let storiesUnavailable = (flags2 & (1 << 3)) != 0
-            
-            if let storiesMaxId = storiesMaxId {
-                transaction.setStoryItemsInexactMaxId(peerId: chat.peerId, id: storiesMaxId)
-            } else if !isMin && storiesUnavailable {
-                transaction.clearStoryItemsInexactMaxId(peerId: chat.peerId)
-            }
+        case .channel:
+            break
         default:
             break
         }
@@ -94,98 +73,16 @@ func updatePeers(transaction: Transaction, accountPeerId: PeerId, peers: Accumul
 }
 
 func _internal_updatePeerIsContact(transaction: Transaction, user: TelegramUser, isContact: Bool) {
-    let previousValue = shouldKeepUserStoriesInFeed(peerId: user.id, isContactOrMember: transaction.isPeerContact(peerId: user.id))
-    let updatedValue = shouldKeepUserStoriesInFeed(peerId: user.id, isContactOrMember: isContact)
-    
-    if previousValue != updatedValue, let storiesHidden = user.storiesHidden {
-        if updatedValue {
-            if storiesHidden {
-                if transaction.storySubscriptionsContains(key: .filtered, peerId: user.id) {
-                    var (state, peerIds) = transaction.getAllStorySubscriptions(key: .filtered)
-                    peerIds.removeAll(where: { $0 == user.id })
-                    transaction.replaceAllStorySubscriptions(key: .filtered, state: state, peerIds: peerIds)
-                }
-                if !transaction.storySubscriptionsContains(key: .hidden, peerId: user.id) {
-                    var (state, peerIds) = transaction.getAllStorySubscriptions(key: .hidden)
-                    if !peerIds.contains(user.id) {
-                        peerIds.append(user.id)
-                        transaction.replaceAllStorySubscriptions(key: .hidden, state: state, peerIds: peerIds)
-                    }
-                }
-            } else {
-                if transaction.storySubscriptionsContains(key: .hidden, peerId: user.id) {
-                    var (state, peerIds) = transaction.getAllStorySubscriptions(key: .hidden)
-                    peerIds.removeAll(where: { $0 == user.id })
-                    transaction.replaceAllStorySubscriptions(key: .hidden, state: state, peerIds: peerIds)
-                }
-                if !transaction.storySubscriptionsContains(key: .filtered, peerId: user.id) {
-                    var (state, peerIds) = transaction.getAllStorySubscriptions(key: .filtered)
-                    if !peerIds.contains(user.id) {
-                        peerIds.append(user.id)
-                        transaction.replaceAllStorySubscriptions(key: .filtered, state: state, peerIds: peerIds)
-                    }
-                }
-            }
-        } else {
-            if transaction.storySubscriptionsContains(key: .filtered, peerId: user.id) {
-                var (state, peerIds) = transaction.getAllStorySubscriptions(key: .filtered)
-                peerIds.removeAll(where: { $0 == user.id })
-                transaction.replaceAllStorySubscriptions(key: .filtered, state: state, peerIds: peerIds)
-            }
-            if transaction.storySubscriptionsContains(key: .hidden, peerId: user.id) {
-                var (state, peerIds) = transaction.getAllStorySubscriptions(key: .hidden)
-                peerIds.removeAll(where: { $0 == user.id })
-                transaction.replaceAllStorySubscriptions(key: .hidden, state: state, peerIds: peerIds)
-            }
-        }
-    }
+    let _ = transaction
+    let _ = user
+    let _ = isContact
 }
 
 private func _internal_updateChannelMembership(transaction: Transaction, channel: TelegramChannel, isMember: Bool, justJoined: Bool) {
-    if isMember, let storiesHidden = channel.storiesHidden {
-        if storiesHidden {
-            if transaction.storySubscriptionsContains(key: .filtered, peerId: channel.id) {
-                var (state, peerIds) = transaction.getAllStorySubscriptions(key: .filtered)
-                peerIds.removeAll(where: { $0 == channel.id })
-                transaction.replaceAllStorySubscriptions(key: .filtered, state: state, peerIds: peerIds)
-            }
-            if !transaction.storySubscriptionsContains(key: .hidden, peerId: channel.id) {
-                var (state, peerIds) = transaction.getAllStorySubscriptions(key: .hidden)
-                if !peerIds.contains(channel.id) {
-                    peerIds.append(channel.id)
-                    transaction.replaceAllStorySubscriptions(key: .hidden, state: state, peerIds: peerIds)
-                }
-            }
-        } else {
-            if transaction.storySubscriptionsContains(key: .hidden, peerId: channel.id) {
-                var (state, peerIds) = transaction.getAllStorySubscriptions(key: .hidden)
-                peerIds.removeAll(where: { $0 == channel.id })
-                transaction.replaceAllStorySubscriptions(key: .hidden, state: state, peerIds: peerIds)
-            }
-            if !transaction.storySubscriptionsContains(key: .filtered, peerId: channel.id) {
-                var (state, peerIds) = transaction.getAllStorySubscriptions(key: .filtered)
-                if !peerIds.contains(channel.id) {
-                    peerIds.append(channel.id)
-                    transaction.replaceAllStorySubscriptions(key: .filtered, state: state, peerIds: peerIds)
-                }
-            }
-        }
-        
-        if justJoined {
-            _internal_addSynchronizePeerStoriesOperation(peerId: channel.id, transaction: transaction)
-        }
-    } else {
-        if transaction.storySubscriptionsContains(key: .filtered, peerId: channel.id) {
-            var (state, peerIds) = transaction.getAllStorySubscriptions(key: .filtered)
-            peerIds.removeAll(where: { $0 == channel.id })
-            transaction.replaceAllStorySubscriptions(key: .filtered, state: state, peerIds: peerIds)
-        }
-        if transaction.storySubscriptionsContains(key: .hidden, peerId: channel.id) {
-            var (state, peerIds) = transaction.getAllStorySubscriptions(key: .hidden)
-            peerIds.removeAll(where: { $0 == channel.id })
-            transaction.replaceAllStorySubscriptions(key: .hidden, state: state, peerIds: peerIds)
-        }
-    }
+    let _ = transaction
+    let _ = channel
+    let _ = isMember
+    let _ = justJoined
 }
 
 public func updatePeersCustom(transaction: Transaction, peers: [Peer], update: (Peer?, Peer) -> Peer?) {
@@ -198,58 +95,13 @@ public func updatePeersCustom(transaction: Transaction, peers: [Peer], update: (
             updated = TelegramUser.merge(lhs: previous, rhs: updatedUser)
         }
         
-        if let updatedChannel = updated as? TelegramChannel {
-            var wasMember = false
-            var wasHidden: Bool?
-            if let previous = previous as? TelegramChannel {
-                wasMember = previous.participationStatus == .member
-                wasHidden = previous.storiesHidden
-                updated = mergeChannel(lhs: previous, rhs: updatedChannel)
-            }
-            
-            if let updated = updated as? TelegramChannel {
-                let isMember = updated.participationStatus == .member
-                if isMember != wasMember || updated.storiesHidden != wasHidden {
-                    _internal_updateChannelMembership(transaction: transaction, channel: updated, isMember: isMember, justJoined: previous == nil || wasHidden == nil)
-                }
-            }
+        if let updatedChannel = updated as? TelegramChannel, let previous = previous as? TelegramChannel {
+            updated = mergeChannel(lhs: previous, rhs: updatedChannel)
         }
         
         switch peerId.namespace {
             case Namespaces.Peer.CloudUser:
-                if let updated = updated as? TelegramUser, let previous = previous as? TelegramUser {
-                    if let storiesHidden = updated.storiesHidden, storiesHidden != previous.storiesHidden {
-                        if storiesHidden {
-                            if transaction.storySubscriptionsContains(key: .filtered, peerId: updated.id) {
-                                var (state, peerIds) = transaction.getAllStorySubscriptions(key: .filtered)
-                                peerIds.removeAll(where: { $0 == updated.id })
-                                transaction.replaceAllStorySubscriptions(key: .filtered, state: state, peerIds: peerIds)
-                                
-                                if !transaction.storySubscriptionsContains(key: .hidden, peerId: updated.id) {
-                                    var (state, peerIds) = transaction.getAllStorySubscriptions(key: .hidden)
-                                    if !peerIds.contains(updated.id) {
-                                        peerIds.append(updated.id)
-                                        transaction.replaceAllStorySubscriptions(key: .hidden, state: state, peerIds: peerIds)
-                                    }
-                                }
-                            }
-                        } else {
-                            if transaction.storySubscriptionsContains(key: .hidden, peerId: updated.id) {
-                                var (state, peerIds) = transaction.getAllStorySubscriptions(key: .hidden)
-                                peerIds.removeAll(where: { $0 == updated.id })
-                                transaction.replaceAllStorySubscriptions(key: .hidden, state: state, peerIds: peerIds)
-                                
-                                if !transaction.storySubscriptionsContains(key: .filtered, peerId: updated.id) {
-                                    var (state, peerIds) = transaction.getAllStorySubscriptions(key: .filtered)
-                                    if !peerIds.contains(updated.id) {
-                                        peerIds.append(updated.id)
-                                        transaction.replaceAllStorySubscriptions(key: .filtered, state: state, peerIds: peerIds)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                break
             case Namespaces.Peer.CloudGroup:
                 if let group = updated as? TelegramGroup {
                     if group.flags.contains(.deactivated) {
@@ -279,19 +131,6 @@ public func updatePeersCustom(transaction: Transaction, peers: [Peer], update: (
                             transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
                         }
                     }
-                } else {
-                    assertionFailure()
-                }
-            case Namespaces.Peer.SecretChat:
-                if let secretChat = updated as? TelegramSecretChat {
-                    let isActive: Bool
-                    switch secretChat.embeddedState {
-                        case .active, .handshake:
-                            isActive = true
-                        case .terminated:
-                            isActive = false
-                    }
-                    updatePeerChatInclusionWithMinTimestamp(transaction: transaction, id: peerId, minTimestamp: secretChat.creationDate, forceRootGroupIfNotExists: isActive)
                 } else {
                     assertionFailure()
                 }

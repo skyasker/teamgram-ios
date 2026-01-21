@@ -337,7 +337,6 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                 var mediaDuration: Double? = nil
                 var isSeekableWebMedia = false
                 var isUnsupportedMedia = false
-                var story: Stories.Item?
                 var invoice: TelegramMediaInvoice?
                 for media in item.message.media {
                     if let file = media as? TelegramMediaFile, let duration = file.duration {
@@ -349,21 +348,12 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                         isSeekableWebMedia = true
                     } else if media is TelegramMediaUnsupported {
                         isUnsupportedMedia = true
-                    } else if let storyMedia = media as? TelegramMediaStory {
-                        if let value = item.message.associatedStories[storyMedia.storyId]?.get(Stories.StoredItem.self) {
-                            if case let .item(storyValue) = value {
-                                story = storyValue
-                            }
-                        }
                     }
                 }
                 
                 var isTranslating = false
                 if let invoice {
                     rawText = invoice.description
-                } else if let story {
-                    rawText = story.text
-                    messageEntities = story.entities
                 } else if isUnsupportedMedia {
                     rawText = item.presentationData.strings.Conversation_UnsupportedMediaPlaceholder
                     messageEntities = [MessageTextEntity(range: 0..<rawText.count, type: .Italic)]
@@ -438,9 +428,6 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                                 generateEntities = true
                                 break
                             }
-                        }
-                        if message.id.peerId.namespace == Namespaces.Peer.SecretChat {
-                           generateEntities = true
                         }
                         if generateEntities {
                             let parsedEntities = generateTextEntities(rawText, enabledTypes: .all)
@@ -1390,7 +1377,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                 if !item.controllerInteraction.canSendMessages() && !enableCopy {
                     enableQuote = false
                 }
-                if item.message.id.peerId.namespace == Namespaces.Peer.SecretChat || item.message.id.peerId.isVerificationCodes {
+                if item.message.id.peerId.isVerificationCodes {
                     enableQuote = false
                 }
                 if item.message.containsSecretMedia {

@@ -674,8 +674,6 @@ public final class ChatInlineSearchResultsListComponent: Component {
                         },
                         hideChatFolderUpdates: {
                         },
-                        openStories: { _, _ in
-                        },
                         openStarsTopup: { _ in
                         },
                         dismissNotice: { _ in
@@ -829,7 +827,6 @@ public final class ChatInlineSearchResultsListComponent: Component {
                                 forumTopicData: nil,
                                 topForumTopicItems: [],
                                 autoremoveTimeout: nil,
-                                storyState: nil,
                                 requiresPremiumForMessaging: false,
                                 displayAsTopicList: false,
                                 tags: []

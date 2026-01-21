@@ -39,11 +39,6 @@ func _internal_removePeerMember(account: Account, peerId: PeerId, memberId: Peer
                                 }
                                 updatedData = updatedData.withUpdatedParticipants(CachedGroupParticipants(participants: updatedParticipants, version: participants.version))
                                 
-                                if let memberPeer = memberPeer as? TelegramUser, let _ = memberPeer.botInfo {
-                                    let filteredBotInfos = updatedData.botInfos.filter { $0.peerId != memberPeer.id }
-                                    updatedData = updatedData.withUpdatedBotInfos(filteredBotInfos)
-                                }
-                                
                                 return updatedData
                             } else {
                                 return cachedData

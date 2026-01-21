@@ -1839,7 +1839,6 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         paidMediaAllowed: Bool = false,
         subject: Subject,
         forCollage: Bool = false,
-        sendPaidMessageStars: Int64? = nil,
         editingContext: TGMediaEditingContext? = nil,
         selectionContext: TGMediaSelectionContext? = nil,
         saveEditedPhotos: Bool = false,
@@ -2134,8 +2133,6 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             }
         }, selectionState: selectionContext, editingState: editingContext ?? TGMediaEditingContext())
         self.interaction?.selectionState?.grouping = true
-        
-        self.interaction?.editingState.sendPaidMessageStars = sendPaidMessageStars ?? 0
         
         if case let .media(media) = self.subject {
             for item in media {
@@ -2606,10 +2603,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             case .more:
                 let selectionCount = self.selectionCount
             
-                var isSpoilerAvailable = true
-                if let peer = self.peer, case .secretChat = peer {
-                    isSpoilerAvailable = false
-                }
+                let isSpoilerAvailable = true
             
                 var hasSpoilers = false
                 var price: Int64?
@@ -2705,38 +2699,6 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                                         editingContext.setSpoiler(hasGeneric, for: item)
                                     }
                                 }
-                            })))
-                        }
-                        if isPaidAvailable {
-                            let title: String
-                            let titleLayout: ContextMenuActionItemTextLayout
-                            if let price {
-                                title = strings.Attachment_Paid_EditPrice
-                                titleLayout = .secondLineWithValue(strings.Attachment_Paid_EditPrice_Stars(Int32(price)))
-                            } else {
-                                title = strings.Attachment_Paid_Create
-                                titleLayout = .twoLinesMax
-                            }
-                            items.append(.action(ContextMenuActionItem(text: title, textLayout: titleLayout, icon: { theme in
-                                return generateTintedImage(image: UIImage(bundleImageName: "Media Grid/Paid"), color: theme.contextMenu.primaryColor)
-                            }, action: { [weak self]  _, f in
-                                f(.default)
-                                guard let  self else {
-                                    return
-                                }
-                                
-                                let controller = self.context.sharedContext.makeStarsAmountScreen(context: self.context, initialValue: price, completion: { [weak self] amount in
-                                    guard let strongSelf = self else {
-                                        return
-                                    }
-                                    if let selectionContext = strongSelf.interaction?.selectionState, let editingContext = strongSelf.interaction?.editingState {
-                                        selectionContext.selectionLimit = 10
-                                        for case let item as TGMediaEditableItem in selectionContext.selectedItems() {
-                                            editingContext.setPrice(NSNumber(value: amount), for: item)
-                                        }
-                                    }
-                                })
-                                self.parentController()?.push(controller)
                             })))
                         }
                     }
@@ -3106,24 +3068,7 @@ public func mediaPickerController(
             controller.dismiss(animated: true)
         }
         if hasSearch {
-            mediaPickerController.presentWebSearch = { [weak mediaPickerController] groups, activateOnDisplay in
-                let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Configuration.SearchBots())
-                |> deliverOnMainQueue).start(next: { configuration in
-                    let webSearchController = WebSearchController(
-                        context: context,
-                        updatedPresentationData: updatedPresentationData,
-                        peer: nil,
-                        chatLocation: nil,
-                        configuration: configuration,
-                        mode: .editor(completion: { [weak mediaPickerController] image in
-                            completion(image)
-                            mediaPickerController?.dismiss(animated: true)
-                        }),
-                        activateOnDisplay: activateOnDisplay
-                    )
-                    mediaPickerController?.present(webSearchController, in: .current)
-                })
-            }
+            mediaPickerController.presentWebSearch = { _, _ in }
         }
         present(mediaPickerController, mediaPickerController.mediaPickerContext)
     }

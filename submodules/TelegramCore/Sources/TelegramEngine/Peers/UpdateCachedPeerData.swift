@@ -21,15 +21,7 @@ func fetchAndUpdateSupplementalCachedPeerData(peerId rawPeerId: PeerId, accountP
                 return .single(false)
             }
             
-            let peer: Peer
-            if let secretChat = rawPeer as? TelegramSecretChat {
-                guard let user = transaction.getPeer(secretChat.regularPeerId) else {
-                    return .single(false)
-                }
-                peer = user
-            } else {
-                peer = rawPeer
-            }
+            let peer: Peer = rawPeer
                 
             let cachedData = transaction.getPeerCachedData(peerId: peer.id)
             
@@ -45,36 +37,9 @@ func fetchAndUpdateSupplementalCachedPeerData(peerId rawPeerId: PeerId, accountP
                 if cachedData.peerStatusSettings != nil {
                     return .single(true)
                 }
-            } else if let cachedData = cachedData as? CachedSecretChatData {
-                if cachedData.peerStatusSettings != nil {
-                    return .single(true)
-                }
             }
             
-            if peer.id.namespace == Namespaces.Peer.SecretChat {
-                return postbox.transaction { transaction -> Bool in
-                    var peerStatusSettings: PeerStatusSettings
-                    if let peer = transaction.getPeer(peer.id), let associatedPeerId = peer.associatedPeerId, !transaction.isPeerContact(peerId: associatedPeerId) {
-                        if let peer = peer as? TelegramSecretChat, case .creator = peer.role {
-                            peerStatusSettings = PeerStatusSettings(flags: [], managingBot: nil)
-                        } else {
-                            peerStatusSettings = PeerStatusSettings(flags: [.canReport], managingBot: nil)
-                        }
-                    } else {
-                        peerStatusSettings = PeerStatusSettings(flags: [], managingBot: nil)
-                    }
-                    
-                    transaction.updatePeerCachedData(peerIds: [peer.id], update: { peerId, current in
-                        if let current = current as? CachedSecretChatData {
-                            return current.withUpdatedPeerStatusSettings(peerStatusSettings)
-                        } else {
-                            return CachedSecretChatData(peerStatusSettings: peerStatusSettings)
-                        }
-                    })
-                    
-                    return true
-                }
-            } else if let inputPeer = apiInputPeer(peer) {
+            if let inputPeer = apiInputPeer(peer) {
                 return network.request(Api.functions.messages.getPeerSettings(peer: inputPeer))
                 |> retryRequest
                 |> mapToSignal { peerSettings -> Signal<Bool, NoError> in
@@ -157,105 +122,28 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                 }
             }
             
-            let peer: Peer
-            if let secretChat = rawPeer as? TelegramSecretChat {
-                guard let user = transaction.getPeer(secretChat.regularPeerId) else {
-                    return (nil, nil, rawPeerId)
-                }
-                peer = user
-            } else {
-                peer = rawPeer
-            }
-            
             if rawPeerId == accountPeerId {
                 return (.inputUserSelf, rawPeer, rawPeerId)
             } else {
-                return (apiInputUser(peer), peer, peer.id)
+                return (apiInputUser(rawPeer), rawPeer, rawPeer.id)
             }
         }
         |> mapToSignal { inputUser, maybePeer, peerId -> Signal<Bool, NoError> in
             if let inputUser = inputUser {
-                let editableBotInfo: Signal<EditableBotInfo?, NoError>
-                if let user = maybePeer as? TelegramUser, let botInfo = user.botInfo, botInfo.flags.contains(.canEdit) {
-                    let flags: Int32 = (1 << 0)
-                    editableBotInfo = network.request(Api.functions.bots.getBotInfo(flags: flags, bot: inputUser, langCode: ""))
-                    |> map(Optional.init)
-                    |> `catch` { _ -> Signal<Api.bots.BotInfo?, NoError> in
-                        return .single(nil)
-                    }
-                    |> mapToSignal { result -> Signal<EditableBotInfo?, NoError> in
-                        if let result = result {
-                            switch result {
-                            case let .botInfo(name, about, description):
-                                return .single(EditableBotInfo(name: name, about: about, description: description))
-                            }
-                        } else {
-                            return .single(nil)
-                        }
-                    }
-                } else {
-                    editableBotInfo = .single(nil)
-                }
-                
-                let botPreview: Signal<CachedUserData.BotPreview?, NoError>
-                if let user = maybePeer as? TelegramUser, let botInfo = user.botInfo {
-                    if botInfo.flags.contains(.canEdit) {
-                        botPreview = _internal_requestBotAdminPreview(network: network, peerId: user.id, inputUser: inputUser, language: nil)
-                    } else {
-                        botPreview = _internal_requestBotUserPreview(network: network, peerId: user.id, inputUser: inputUser)
-                    }
-                } else {
-                    botPreview = .single(nil)
-                }
-                
-                var additionalConnectedBots: Signal<Api.account.ConnectedBots?, NoError> = .single(nil)
-                if rawPeerId == accountPeerId {
-                    additionalConnectedBots = network.request(Api.functions.account.getConnectedBots())
-                    |> map(Optional.init)
-                    |> `catch` { _ -> Signal<Api.account.ConnectedBots?, NoError> in
-                        return .single(nil)
-                    }
-                }
-
-                return combineLatest(
-                    network.request(Api.functions.users.getFullUser(id: inputUser))
-                    |> retryRequest,
-                    editableBotInfo,
-                    botPreview,
-                    additionalConnectedBots
-                )
-                |> mapToSignal { result, editableBotInfo, botPreview, additionalConnectedBots -> Signal<Bool, NoError> in
+                return (network.request(Api.functions.users.getFullUser(id: inputUser))
+                |> retryRequest)
+                |> mapToSignal { result -> Signal<Bool, NoError> in
                     return postbox.transaction { transaction -> Bool in
                         switch result {
                         case let .userFull(fullUser, chats, users):
                             var accountUser: Api.User?
-                            var parsedPeers = AccumulatedPeers(transaction: transaction, chats: chats, users: users)
+                            let parsedPeers = AccumulatedPeers(transaction: transaction, chats: chats, users: users)
                             for user in users {
                                 if user.peerId == accountPeerId {
                                     accountUser = user
                                 }
                             }
                             let _ = accountUser
-                            
-                            var mappedConnectedBot: TelegramAccountConnectedBot?
-                            
-                            if let additionalConnectedBots {
-                                switch additionalConnectedBots {
-                                case let .connectedBots(connectedBots, users):
-                                    parsedPeers = parsedPeers.union(with: AccumulatedPeers(transaction: transaction, chats: [], users: users))
-                                    
-                                    if let apiBot = connectedBots.first {
-                                        switch apiBot {
-                                        case let .connectedBot(flags, botId, recipients):
-                                            mappedConnectedBot = TelegramAccountConnectedBot(
-                                                id: PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(botId)),
-                                                recipients: TelegramBusinessRecipients(apiValue: recipients),
-                                                canReply: (flags & (1 << 0)) != 0
-                                            )
-                                        }
-                                    }
-                                }
-                            }
                             
                             switch fullUser {
                             case let .userFull(_, _, _, _, _, _, _, _, userFullNotifySettings, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _):
@@ -270,8 +158,7 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                     previous = CachedUserData()
                                 }
                                 switch fullUser {
-                                    case let .userFull(userFullFlags, userFullFlags2, _, userFullAbout, userFullSettings, personalPhoto, profilePhoto, fallbackPhoto, _, userFullBotInfo, userFullPinnedMsgId, userFullCommonChatsCount, _, userFullTtlPeriod, userFullThemeEmoticon, _, _, _, userWallpaper, _, businessWorkHours, businessLocation, greetingMessage, awayMessage, businessIntro, birthday, personalChannelId, personalChannelMessage, starGiftsCount, starRefProgram, verification, sendPaidMessageStars):
-                                        let botInfo = userFullBotInfo.flatMap(BotInfo.init(apiBotInfo:))
+                                    case let .userFull(userFullFlags, userFullFlags2, _, userFullAbout, userFullSettings, personalPhoto, profilePhoto, fallbackPhoto, _, _, userFullPinnedMsgId, userFullCommonChatsCount, _, userFullTtlPeriod, userFullThemeEmoticon, _, _, _, userWallpaper, _, businessWorkHours, businessLocation, greetingMessage, awayMessage, businessIntro, birthday, personalChannelId, personalChannelMessage, _, _, verification, _):
                                         let isBlocked = (userFullFlags & (1 << 0)) != 0
                                         let voiceCallsAvailable = (userFullFlags & (1 << 4)) != 0
                                         let videoCallsAvailable = (userFullFlags & (1 << 13)) != 0
@@ -281,7 +168,6 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                         let translationsDisabled = (userFullFlags & (1 << 23)) != 0
                                         let adsEnabled = (userFullFlags2 & (1 << 7)) != 0
                                         let canViewRevenue = (userFullFlags2 & (1 << 9)) != 0
-                                        let botCanManageEmojiStatus = (userFullFlags2 & (1 << 10)) != 0
 
                                         var flags: CachedUserFlags = previous.flags
                                         if premiumRequired {
@@ -309,12 +195,6 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                         } else {
                                             flags.remove(.canViewRevenue)
                                         }
-                                        if botCanManageEmojiStatus {
-                                            flags.insert(.botCanManageEmojiStatus)
-                                        } else {
-                                            flags.remove(.botCanManageEmojiStatus)
-                                        }
-                                    
                                         let callsPrivate = (userFullFlags & (1 << 5)) != 0
                                         let canPinMessages = (userFullFlags & (1 << 7)) != 0
                                         let pinnedMessageId = userFullPinnedMsgId.flatMap({ MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: $0) })
@@ -381,18 +261,9 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                             )
                                         }
                                     
-                                        var mappedStarRefProgram: TelegramStarRefProgram?
-                                        if let starRefProgram {
-                                            mappedStarRefProgram = TelegramStarRefProgram(apiStarRefProgram: starRefProgram)
-                                        }
-                                    
                                         let verification = verification.flatMap { PeerVerification(apiBotVerification: $0) }
                                         
-                                        let sendPaidMessageStars = sendPaidMessageStars.flatMap { StarsAmount(value: $0, nanos: 0) }
-                                    
                                         return previous.withUpdatedAbout(userFullAbout)
-                                            .withUpdatedBotInfo(botInfo)
-                                            .withUpdatedEditableBotInfo(editableBotInfo)
                                             .withUpdatedCommonGroupCount(userFullCommonChatsCount)
                                             .withUpdatedIsBlocked(isBlocked)
                                             .withUpdatedVoiceCallsAvailable(voiceCallsAvailable)
@@ -414,15 +285,11 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                             .withUpdatedBusinessLocation(mappedBusinessLocation)
                                             .withUpdatedGreetingMessage(mappedGreetingMessage)
                                             .withUpdatedAwayMessage(mappedAwayMessage)
-                                            .withUpdatedConnectedBot(mappedConnectedBot)
                                             .withUpdatedBusinessIntro(mappedBusinessIntro)
                                             .withUpdatedBirthday(mappedBirthday)
                                             .withUpdatedPersonalChannel(personalChannel)
-                                            .withUpdatedBotPreview(botPreview)
-                                            .withUpdatedStarGiftsCount(starGiftsCount)
-                                            .withUpdatedStarRefProgram(mappedStarRefProgram)
                                             .withUpdatedVerification(verification)
-                                            .withUpdatedSendPaidMessageStars(sendPaidMessageStars)
+                                        
                                 }
                             })
                         }
@@ -444,18 +311,7 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                             }
                             
                             switch fullChat {
-                            case let .chatFull(chatFullFlags, _, chatFullAbout, chatFullParticipants, chatFullChatPhoto, _, chatFullExportedInvite, chatFullBotInfo, chatFullPinnedMsgId, _, chatFullCall, chatTtlPeriod, chatFullGroupcallDefaultJoinAs, chatFullThemeEmoticon, chatFullRequestsPending, _, allowedReactions, reactionsLimit):
-                                var botInfos: [CachedPeerBotInfo] = []
-                                for botInfo in chatFullBotInfo ?? [] {
-                                    switch botInfo {
-                                    case let .botInfo(_, userId, _, _, _, _, _, _, _, _):
-                                        if let userId = userId {
-                                            let peerId = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId))
-                                            let parsedBotInfo = BotInfo(apiBotInfo: botInfo)
-                                            botInfos.append(CachedPeerBotInfo(peerId: peerId, botInfo: parsedBotInfo))
-                                        }
-                                    }
-                                }
+                            case let .chatFull(chatFullFlags, _, chatFullAbout, chatFullParticipants, chatFullChatPhoto, _, chatFullExportedInvite, _, chatFullPinnedMsgId, _, chatFullCall, chatTtlPeriod, chatFullGroupcallDefaultJoinAs, chatFullThemeEmoticon, chatFullRequestsPending, _, allowedReactions, reactionsLimit):
                                 let participants = CachedGroupParticipants(apiParticipants: chatFullParticipants)
                                 
                                 let autoremoveTimeout: CachedPeerAutoremoveTimeout = .known(CachedPeerAutoremoveTimeout.Value(chatTtlPeriod))
@@ -526,7 +382,6 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                     
                                     return previous.withUpdatedParticipants(participants)
                                         .withUpdatedExportedInvitation(exportedInvitation)
-                                        .withUpdatedBotInfos(botInfos)
                                         .withUpdatedPinnedMessageId(pinnedMessageId)
                                         .withUpdatedAbout(chatFullAbout)
                                         .withUpdatedFlags(flags)
@@ -576,7 +431,7 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                     }
                                     
                                     switch fullChat {
-                                        case let .channelFull(flags, flags2, _, about, participantsCount, adminsCount, kickedCount, bannedCount, _, _, _, _, chatPhoto, _, apiExportedInvite, apiBotInfos, migratedFromChatId, migratedFromMaxId, pinnedMsgId, stickerSet, minAvailableMsgId, _, linkedChatId, location, slowmodeSeconds, slowmodeNextSendDate, statsDc, _, inputCall, ttl, pendingSuggestions, groupcallDefaultJoinAs, themeEmoticon, requestsPending, _, defaultSendAs, allowedReactions, reactionsLimit, _, wallpaper, appliedBoosts, boostsUnrestrict, emojiSet, verification, starGiftsCount):
+                                        case let .channelFull(flags, flags2, _, about, participantsCount, adminsCount, kickedCount, bannedCount, _, _, _, _, chatPhoto, _, apiExportedInvite, _, migratedFromChatId, migratedFromMaxId, pinnedMsgId, stickerSet, minAvailableMsgId, _, linkedChatId, location, slowmodeSeconds, slowmodeNextSendDate, statsDc, _, inputCall, ttl, pendingSuggestions, groupcallDefaultJoinAs, themeEmoticon, requestsPending, _, defaultSendAs, allowedReactions, reactionsLimit, _, wallpaper, appliedBoosts, boostsUnrestrict, emojiSet, verification, _):
                                             var channelFlags = CachedChannelFlags()
                                             if (flags & (1 << 3)) != 0 {
                                                 channelFlags.insert(.canDisplayParticipants)
@@ -620,10 +475,6 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                             if (flags2 & Int32(1 << 19)) != 0 {
                                                 channelFlags.insert(.starGiftsAvailable)
                                             }
-                                            if (flags2 & Int32(1 << 20)) != 0 {
-                                                channelFlags.insert(.paidMessagesAvailable)
-                                            }
-                                        
                                             let sendAsPeerId = defaultSendAs?.peerId
                                             
                                             let linkedDiscussionPeerId: PeerId?
@@ -640,18 +491,6 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                                 peerGeoLocation = PeerGeoLocation(apiLocation: location)
                                             } else {
                                                 peerGeoLocation = nil
-                                            }
-                                            
-                                            var botInfos: [CachedPeerBotInfo] = []
-                                            for botInfo in apiBotInfos {
-                                                switch botInfo {
-                                                case let .botInfo(_, userId, _, _, _, _, _, _, _, _):
-                                                    if let userId = userId {
-                                                        let peerId = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId))
-                                                        let parsedBotInfo = BotInfo(apiBotInfo: botInfo)
-                                                        botInfos.append(CachedPeerBotInfo(peerId: peerId, botInfo: parsedBotInfo))
-                                                    }
-                                                }
                                             }
                                             
                                             var pinnedMessageId: MessageId?
@@ -788,7 +627,6 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                                     .withUpdatedAbout(about)
                                                     .withUpdatedParticipantsSummary(CachedChannelParticipantsSummary(memberCount: participantsCount, adminCount: adminsCount, bannedCount: bannedCount, kickedCount: kickedCount))
                                                     .withUpdatedExportedInvitation(apiExportedInvite.flatMap { ExportedInvitation(apiExportedInvite: $0) })
-                                                    .withUpdatedBotInfos(botInfos)
                                                     .withUpdatedPinnedMessageId(pinnedMessageId)
                                                     .withUpdatedStickerPack(stickerPack)
                                                     .withUpdatedMinAvailableMessageId(minAvailableMessageId)
@@ -817,7 +655,6 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                                     .withUpdatedAppliedBoosts(appliedBoosts)
                                                     .withUpdatedEmojiPack(emojiPack)
                                                     .withUpdatedVerification(verification)
-                                                    .withUpdatedStarGiftsCount(starGiftsCount)
                                             })
                                         
                                             if let minAvailableMessageId = minAvailableMessageId, minAvailableMessageIdUpdated {
@@ -857,62 +694,5 @@ extension CachedPeerAutoremoveTimeout.Value {
         } else {
             return nil
         }
-    }
-}
-
-func _internal_requestBotAdminPreview(network: Network, peerId: PeerId, inputUser: Api.InputUser, language: String?) -> Signal<CachedUserData.BotPreview?, NoError> {
-    return network.request(Api.functions.bots.getPreviewInfo(bot: inputUser, langCode: language ?? ""))
-    |> map(Optional.init)
-    |> `catch` { _ -> Signal<Api.bots.PreviewInfo?, NoError> in
-        return .single(nil)
-    }
-    |> map { result -> CachedUserData.BotPreview? in
-        guard let result else {
-            return nil
-        }
-        switch result {
-        case let .previewInfo(media, langCodes):
-            return CachedUserData.BotPreview(
-                items: media.compactMap { item -> CachedUserData.BotPreview.Item? in
-                    switch item {
-                    case let .botPreviewMedia(date, media):
-                        let value = textMediaAndExpirationTimerFromApiMedia(media, peerId)
-                        if let media = value.media {
-                            return CachedUserData.BotPreview.Item(media: media, timestamp: date)
-                        } else {
-                            return nil
-                        }
-                    }
-                },
-                alternativeLanguageCodes: langCodes
-            )
-        }
-    }
-}
-
-func _internal_requestBotUserPreview(network: Network, peerId: PeerId, inputUser: Api.InputUser) -> Signal<CachedUserData.BotPreview?, NoError> {
-    return network.request(Api.functions.bots.getPreviewMedias(bot: inputUser))
-    |> map(Optional.init)
-    |> `catch` { _ -> Signal<[Api.BotPreviewMedia]?, NoError> in
-        return .single(nil)
-    }
-    |> map { result -> CachedUserData.BotPreview? in
-        guard let result else {
-            return nil
-        }
-        return CachedUserData.BotPreview(
-            items: result.compactMap { item -> CachedUserData.BotPreview.Item? in
-                switch item {
-                case let .botPreviewMedia(date, media):
-                    let value = textMediaAndExpirationTimerFromApiMedia(media, peerId)
-                    if let media = value.media {
-                        return CachedUserData.BotPreview.Item(media: media, timestamp: date)
-                    } else {
-                        return nil
-                    }
-                }
-            },
-            alternativeLanguageCodes: []
-        )
     }
 }

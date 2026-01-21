@@ -10,15 +10,13 @@ import ShareController
 import LegacyUI
 import LegacyMediaPickerUI
 
-public func presentedLegacyCamera(context: AccountContext, peer: Peer?, chatLocation: ChatLocation, cameraView: TGAttachmentCameraView?, menuController: TGMenuSheetController?, parentController: ViewController, attachmentController: ViewController? = nil, editingMedia: Bool, saveCapturedPhotos: Bool, mediaGrouping: Bool, initialCaption: NSAttributedString, hasSchedule: Bool, enablePhoto: Bool, enableVideo: Bool, sendPaidMessageStars: Int64 = 0, sendMessagesWithSignals: @escaping ([Any]?, Bool, Int32, ChatSendMessageActionSheetController.SendParameters?) -> Void, recognizedQRCode: @escaping (String) -> Void = { _ in }, presentSchedulePicker: @escaping (Bool, @escaping (Int32) -> Void) -> Void, presentTimerPicker: @escaping (@escaping (Int32) -> Void) -> Void, getCaptionPanelView: @escaping () -> TGCaptionPanelView?, dismissedWithResult: @escaping () -> Void = {}, finishedTransitionIn: @escaping () -> Void = {}) {
+public func presentedLegacyCamera(context: AccountContext, peer: Peer?, chatLocation: ChatLocation, cameraView: TGAttachmentCameraView?, menuController: TGMenuSheetController?, parentController: ViewController, attachmentController: ViewController? = nil, editingMedia: Bool, saveCapturedPhotos: Bool, mediaGrouping: Bool, initialCaption: NSAttributedString, hasSchedule: Bool, enablePhoto: Bool, enableVideo: Bool, sendMessagesWithSignals: @escaping ([Any]?, Bool, Int32, ChatSendMessageActionSheetController.SendParameters?) -> Void, recognizedQRCode: @escaping (String) -> Void = { _ in }, presentSchedulePicker: @escaping (Bool, @escaping (Int32) -> Void) -> Void, presentTimerPicker: @escaping (@escaping (Int32) -> Void) -> Void, getCaptionPanelView: @escaping () -> TGCaptionPanelView?, dismissedWithResult: @escaping () -> Void = {}, finishedTransitionIn: @escaping () -> Void = {}) {
     let presentationData = context.sharedContext.currentPresentationData.with { $0 }
     let legacyController = LegacyController(presentation: .custom, theme: presentationData.theme)
     legacyController.supportedOrientations = ViewControllerSupportedOrientations(regularSize: .portrait, compactSize: .portrait)
     legacyController.statusBar.statusBarStyle = .Hide
     
     legacyController.deferScreenEdgeGestures = [.top]
-
-    let isSecretChat = peer?.id.namespace == Namespaces.Peer.SecretChat
 
     let controller: TGCameraController
     if let cameraView = cameraView, let previewView = cameraView.previewView() {
@@ -31,11 +29,10 @@ public func presentedLegacyCamera(context: AccountContext, peer: Peer?, chatLoca
             intent = TGCameraControllerGenericIntent
         }
         
-        controller = TGCameraController(context: legacyController.context, saveEditedPhotos: saveCapturedPhotos && !isSecretChat, saveCapturedMedia: saveCapturedPhotos && !isSecretChat, camera: previewView.camera, previewView: previewView, intent: intent)
+        controller = TGCameraController(context: legacyController.context, saveEditedPhotos: saveCapturedPhotos, saveCapturedMedia: saveCapturedPhotos, camera: previewView.camera, previewView: previewView, intent: intent)
     } else {
-        controller = TGCameraController(context: legacyController.context, saveEditedPhotos: saveCapturedPhotos && !isSecretChat, saveCapturedMedia: saveCapturedPhotos && !isSecretChat)
+        controller = TGCameraController(context: legacyController.context, saveEditedPhotos: saveCapturedPhotos, saveCapturedMedia: saveCapturedPhotos)
     }
-    controller.sendPaidMessageStars = sendPaidMessageStars
     controller.modalPresentationStyle = .fullScreen
     controller.inhibitMultipleCapture = editingMedia
     
@@ -84,7 +81,7 @@ public func presentedLegacyCamera(context: AccountContext, peer: Peer?, chatLoca
     
     controller.stickersContext = paintStickersContext
     controller.isImportant = true
-    controller.shouldStoreCapturedAssets = saveCapturedPhotos && !isSecretChat
+    controller.shouldStoreCapturedAssets = saveCapturedPhotos
     controller.allowCaptions = true
     controller.allowCaptionEntities = true
     controller.allowGrouping = mediaGrouping
@@ -150,7 +147,7 @@ public func presentedLegacyCamera(context: AccountContext, peer: Peer?, chatLoca
             )
             
             let nativeGenerator = legacyAssetPickerItemGenerator()
-            let signals = TGCameraController.resultSignals(for: selectionContext, editingContext: editingContext, currentItem: currentItem, storeAssets: saveCapturedPhotos && !isSecretChat, saveEditedPhotos: saveCapturedPhotos && !isSecretChat, descriptionGenerator: { _1, _2, _3 in
+            let signals = TGCameraController.resultSignals(for: selectionContext, editingContext: editingContext, currentItem: currentItem, storeAssets: saveCapturedPhotos, saveEditedPhotos: saveCapturedPhotos, descriptionGenerator: { _1, _2, _3 in
                 nativeGenerator(_1, _2, _3, nil)
             })
             sendMessagesWithSignals(signals, silentPosting, scheduleTime, parameters)
@@ -254,7 +251,7 @@ public func presentedLegacyShortcutCamera(context: AccountContext, saveCapturedM
                 nativeGenerator(_1, _2, _3, nil)
             })
             if let parentController = parentController {
-                parentController.present(ShareController(context: context, subject: .fromExternal(1, { peerIds, _, _, text, account, silently in
+                parentController.present(ShareController(context: context, subject: .fromExternal(1, { peerIds, _, text, account, silently in
                     guard let account = account as? ShareControllerAppAccountContext else {
                         return .single(.done)
                     }

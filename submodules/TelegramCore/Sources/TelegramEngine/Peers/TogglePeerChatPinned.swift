@@ -26,7 +26,7 @@ func _internal_toggleItemPinned(postbox: Postbox, accountPeerId: PeerId, locatio
                 switch itemId {
                     case let .peer(lhsPeerId):
                         if case let .peer(rhsPeerId) = item {
-                            return (lhsPeerId.namespace == Namespaces.Peer.SecretChat) == (rhsPeerId.namespace == Namespaces.Peer.SecretChat) && lhsPeerId != rhsPeerId
+                            return lhsPeerId != rhsPeerId
                         } else {
                             return false
                         }

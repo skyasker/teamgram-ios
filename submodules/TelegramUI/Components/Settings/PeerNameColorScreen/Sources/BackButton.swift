@@ -18,7 +18,6 @@ enum PeerInfoHeaderNavigationButtonKey {
     case more
     case qrCode
     case moreToSearch
-    case postStory
 }
 
 final class PeerInfoHeaderNavigationButton: HighlightableButtonNode {
@@ -186,10 +185,6 @@ final class PeerInfoHeaderNavigationButton: HighlightableButtonNode {
             case .moreToSearch:
                 text = ""
                 accessibilityText = ""
-            case .postStory:
-                text = ""
-                accessibilityText = presentationData.strings.Story_Privacy_PostStory
-                icon = PresentationResourcesRootController.navigationPostStoryIcon(presentationData.theme)
             }
             self.accessibilityLabel = accessibilityText
             self.containerNode.isGestureEnabled = isGestureEnabled

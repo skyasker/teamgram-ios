@@ -19,7 +19,6 @@
 
 #import <LegacyComponents/PGPhotoEditorValues.h>
 
-#import <LegacyComponents/TGSecretTimerMenu.h>
 
 @interface TGMediaPickerGalleryModel ()
 {
@@ -216,64 +215,6 @@
             if ([controller.currentItem conformsToProtocol:@protocol(TGModernGalleryEditableItem)])
                 strongSelf.saveItemCaption(((id<TGModernGalleryEditableItem>)item).editableMediaItem, caption);
         };
-        _interfaceView.timerRequested = ^
-        {
-            __strong TGMediaPickerGalleryModel *strongSelf = weakSelf;
-            if (strongSelf == nil)
-                return;
-            
-            __strong TGModernGalleryController *controller = strongSelf.controller;
-            id<TGMediaEditableItem> editableMediaItem = ((id<TGModernGalleryEditableItem>)controller.currentItem).editableMediaItem;
-            
-            NSString *description = editableMediaItem.isVideo ? TGLocalized(@"SecretTimer.VideoDescription") : TGLocalized(@"SecretTimer.ImageDescription");
-            
-            NSString *lastValueKey = @"mediaPickerLastTimerValue_v0";
-            NSNumber *value = [strongSelf->_editingContext timerForItem:editableMediaItem];
-            if (value == nil)
-                value = [[NSUserDefaults standardUserDefaults] objectForKey:lastValueKey];
-            
-            [TGSecretTimerMenu presentInParentController:controller context:strongSelf->_context dark:true description:description values:[TGSecretTimerMenu secretMediaTimerValues] value:value completed:^(NSNumber *value)
-             {
-                 __strong TGMediaPickerGalleryModel *strongSelf = weakSelf;
-                 if (strongSelf == nil)
-                     return;
-                 
-                 if (value == nil)
-                     [[NSUserDefaults standardUserDefaults] removeObjectForKey:lastValueKey];
-                 else
-                     [[NSUserDefaults standardUserDefaults] setObject:value forKey:lastValueKey];
-                 
-                 if (value.integerValue != 0)
-                 {
-                     __strong TGModernGalleryController *controller = strongSelf.controller;
-                     id<TGMediaSelectableItem> selectableItem = nil;
-                     if ([controller.currentItem conformsToProtocol:@protocol(TGModernGallerySelectableItem)])
-                     {
-                         selectableItem = ((id<TGModernGallerySelectableItem>)controller.currentItem).selectableMediaItem;
-                         
-                         if (selectableItem != nil) {
-                             [strongSelf->_selectionContext setItem:selectableItem selected:true animated:false sender:nil];
-                         }
-                     }
-                 }
-                 
-                 [strongSelf->_editingContext setTimer:value forItem:editableMediaItem];
-             } dismissed:^
-             {
-                 __strong TGMediaPickerGalleryModel *strongSelf = weakSelf;
-                 if (strongSelf != nil)
-                     [strongSelf->_interfaceView setAllInterfaceHidden:false delay:0.0f animated:true];
-             } sourceView:controller.view sourceRect:^CGRect
-             {
-                 __strong TGMediaPickerGalleryModel *strongSelf = weakSelf;
-                 if (strongSelf == nil)
-                     return CGRectZero;
-                 
-                 __strong TGModernGalleryController *controller = strongSelf.controller;
-                 return [strongSelf->_interfaceView.timerButton convertRect:strongSelf->_interfaceView.timerButton.bounds toView:controller.view];
-             }];
-        };
-        
         if (@available(iOS 11.0, *)) {
             _interfaceView.accessibilityIgnoresInvertColors = true;
         }

@@ -21,8 +21,6 @@ public extension EnginePeer {
             return group.title
         case let .channel(channel):
             return channel.title
-        case .secretChat:
-            return ""
         }
     }
 
@@ -54,8 +52,6 @@ public extension EnginePeer {
             return group.title
         case let .channel(channel):
             return channel.title
-        case .secretChat:
-            return ""
         }
     }
 }

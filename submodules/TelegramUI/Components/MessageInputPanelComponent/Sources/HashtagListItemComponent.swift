@@ -14,13 +14,11 @@ import TelegramPresentationData
 import CheckNode
 import TelegramStringFormatting
 import AppBundle
-import PeerPresenceStatusManager
 import EmojiStatusComponent
 import ContextUI
 import EmojiTextAttachmentView
 import TextFormat
 import PhotoResources
-import ListSectionComponent
 import ListItemSwipeOptionContainer
 
 private let avatarFont = avatarPlaceholderFont(size: 15.0)
@@ -155,7 +153,7 @@ public final class HashtagListItemComponent: Component {
         return true
     }
     
-    public final class View: ContextControllerSourceView, ListSectionComponent.ChildView {
+    public final class View: ContextControllerSourceView {
         public let extractedContainerView: ContextExtractedContentContainingView
         private let containerButton: HighlightTrackingButton
         

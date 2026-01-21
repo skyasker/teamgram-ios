@@ -6,7 +6,6 @@ include "PeerEmojiStatus.fbs";
 include "TelegramPeerUsername.fbs";
 include "PeerNameColor.fbs";
 include "Optional.fbs";
-include "StarsAmount.fbs";
 
 namespace TelegramCore;
 

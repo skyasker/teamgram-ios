@@ -191,10 +191,6 @@ public class ChatMessageUnlockMediaNode: ASDisplayNode {
     }
 }
 
-private let shadowImage: UIImage? = {
-    UIImage(named: "Stories/PanelGradient")
-}()
-
 public final class LoadingEffectView: UIView {
     let hierarchyTrackingLayer: HierarchyTrackingLayer
     
@@ -250,26 +246,15 @@ public final class LoadingEffectView: UIView {
                 context.clear(CGRect(origin: CGPoint(), size: size))
                 
                 let foregroundColor = UIColor(white: 1.0, alpha: min(1.0, baseAlpha * 4.0))
-                
-                if let shadowImage {
-                    UIGraphicsPushContext(context)
-                    
-                    for i in 0 ..< 2 {
-                        let shadowFrame = CGRect(origin: CGPoint(x: CGFloat(i) * (size.width * 0.5), y: 0.0), size: CGSize(width: size.width * 0.5, height: size.height))
-                        
-                        context.saveGState()
-                        context.translateBy(x: shadowFrame.midX, y: shadowFrame.midY)
-                        context.rotate(by: CGFloat(i == 0 ? 1.0 : -1.0) * CGFloat.pi * 0.5)
-                        let adjustedRect = CGRect(origin: CGPoint(x: -shadowFrame.height * 0.5, y: -shadowFrame.width * 0.5), size: CGSize(width: shadowFrame.height, height: shadowFrame.width))
-                        
-                        context.clip(to: adjustedRect, mask: shadowImage.cgImage!)
-                        context.setFillColor(foregroundColor.cgColor)
-                        context.fill(adjustedRect)
-                        
-                        context.restoreGState()
-                    }
-                    
-                    UIGraphicsPopContext()
+
+                let colors = [
+                    UIColor(white: 1.0, alpha: 0.0).cgColor,
+                    foregroundColor.cgColor,
+                    UIColor(white: 1.0, alpha: 0.0).cgColor
+                ]
+                let locations: [CGFloat] = [0.0, 0.5, 1.0]
+                if let gradient = CGGradient(colorsSpace: context.colorSpace, colors: colors as CFArray, locations: locations) {
+                    context.drawLinearGradient(gradient, start: CGPoint(x: 0.0, y: size.height * 0.5), end: CGPoint(x: size.width, y: size.height * 0.5), options: [])
                 }
             })?.withRenderingMode(.alwaysTemplate)
         }

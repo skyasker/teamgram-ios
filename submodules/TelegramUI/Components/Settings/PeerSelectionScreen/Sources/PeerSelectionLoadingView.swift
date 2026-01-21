@@ -191,9 +191,7 @@ final class PeerSelectionLoadingView: UIView {
                     contextAction: nil,
                     arrowAction: nil,
                     animationCache: nil,
-                    animationRenderer: nil,
-                    storyStats: nil,
-                    openStories: nil
+                    animationRenderer: nil
                 )
             }
             

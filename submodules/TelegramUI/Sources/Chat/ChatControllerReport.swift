@@ -21,19 +21,16 @@ import DeviceLocationManager
 import ShareController
 import UrlEscaping
 import ContextUI
-import ComposePollUI
 import AlertUI
 import PresentationDataUtils
 import UndoUI
 import TelegramNotices
-import GameUI
 import ScreenCaptureDetection
 import GalleryUI
 import OpenInExternalAppUI
 import LegacyUI
 import InstantPageUI
 import LocationUI
-import BotPaymentsUI
 import DeleteChatPeerActionSheetItem
 import HashtagSearchUI
 import LegacyMediaPickerUI
@@ -72,8 +69,6 @@ import ChatPresentationInterfaceState
 import Pasteboard
 import ChatSendMessageActionUI
 import ChatTextLinkEditUI
-import WebUI
-import PremiumUI
 import ImageTransparency
 import StickerPackPreviewUI
 import TextNodeWithEntities
@@ -90,7 +85,6 @@ import StorageUsageScreen
 import AvatarEditorScreen
 import ChatScheduleTimeController
 import ICloudResources
-import StoryContainerScreen
 import MoreHeaderButton
 import VolumeButtons
 import ChatAvatarNavigationNode
@@ -101,7 +95,6 @@ import SaveToCameraRoll
 import ChatMessageDateAndStatusNode
 import ReplyAccessoryPanelNode
 import TextSelectionNode
-import ChatMessagePollBubbleContentNode
 import ChatMessageItem
 import ChatMessageItemImpl
 import ChatMessageItemView
@@ -131,17 +124,10 @@ extension ChatControllerImpl {
         let unblockingPeer = self.unblockingPeer
         unblockingPeer.set(true)
         
-        var restartBot = false
-        if let user = self.presentationInterfaceState.renderedPeer?.peer as? TelegramUser, user.botInfo != nil {
-            restartBot = true
-        }
         self.editMessageDisposable.set((self.context.engine.privacy.requestUpdatePeerIsBlocked(peerId: peerId, isBlocked: false)
-        |> afterDisposed({ [weak self] in
+        |> afterDisposed({
             Queue.mainQueue().async {
                 unblockingPeer.set(false)
-                if let strongSelf = self, restartBot {
-                    strongSelf.startBot(strongSelf.presentationInterfaceState.botStartPayload)
-                }
             }
         })).startStrict())
     }
@@ -206,9 +192,6 @@ extension ChatControllerImpl {
                         return
                     }
                     let _ = strongSelf.context.engine.privacy.requestUpdatePeerIsBlocked(peerId: peer.id, isBlocked: true).startStandalone()
-                    if let _ = chatPeer as? TelegramSecretChat {
-                        let _ = strongSelf.context.engine.peers.terminateSecretChat(peerId: chatPeer.id, requestRemoteHistoryRemoval: true).startStandalone()
-                    }
                     if deleteChat {
                         let _ = strongSelf.context.engine.peers.removePeerChat(peerId: chatPeer.id, reportChatSpam: reportSpam).startStandalone()
                         strongSelf.effectiveNavigationController?.filterController(strongSelf, animated: true)

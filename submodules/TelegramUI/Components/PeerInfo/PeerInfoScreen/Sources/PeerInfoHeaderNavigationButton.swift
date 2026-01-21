@@ -305,10 +305,6 @@ final class PeerInfoHeaderNavigationButton: HighlightableButtonNode {
             case .moreSearchSort:
                 text = ""
                 accessibilityText = ""
-            case .postStory:
-                text = ""
-                accessibilityText = presentationData.strings.Story_Privacy_PostStory
-                icon = PresentationResourcesRootController.navigationPostStoryIcon(presentationData.theme)
             case .sort:
                 text = ""
                 accessibilityText = presentationData.strings.Common_More

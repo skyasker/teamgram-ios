@@ -3,9 +3,9 @@ load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 swift_library(
     name = "StatisticsUI",
     module_name = "StatisticsUI",
-    srcs = glob([
-		"Sources/**/*.swift",
-    ]),
+    srcs = [
+        "SourcesStub/StatisticsUIStub.swift",
+    ],
     copts = [
         "-warnings-as-errors",
     ],
@@ -33,12 +33,9 @@ swift_library(
         "//submodules/ItemListPeerItem",
         "//submodules/ItemListPeerActionItem",
         "//submodules/ContextUI",
-        "//submodules/PremiumUI",
         "//submodules/InviteLinksUI",
         "//submodules/ShareController",
         "//submodules/TextFormat",
-        "//submodules/TelegramUI/Components/Stories/AvatarStoryIndicatorComponent",
-        "//submodules/TelegramUI/Components/Stories/StoryContainerScreen",
         "//submodules/TelegramUI/Components/Settings/BoostLevelIconComponent",
         "//submodules/TelegramUI/Components/PlainButtonComponent",
         "//submodules/TelegramUI/Components/EmojiTextAttachmentView",
@@ -51,11 +48,8 @@ swift_library(
         "//submodules/PasswordSetupUI",
         "//submodules/TelegramUI/Components/PeerManagement/OwnershipTransferController",
         "//submodules/TelegramUI/Components/ListItemComponentAdaptor",
-        "//submodules/TelegramUI/Components/Stars/StarsWithdrawalScreen",
         "//submodules/TelegramUI/Components/ButtonComponent",
         "//submodules/TelegramUI/Components/ListActionItemComponent",
-        "//submodules/TelegramUI/Components/Stars/StarsAvatarComponent",
-        "//submodules/TelegramUI/Components/PremiumPeerShortcutComponent",
     ],
     visibility = [
         "//visibility:public",

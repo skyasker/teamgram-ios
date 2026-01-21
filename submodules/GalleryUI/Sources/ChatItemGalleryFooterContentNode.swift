@@ -907,7 +907,7 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
         
         canEdit = canEdit && !message.containsSecretMedia
         if let peer = message.peers[message.id.peerId] {
-            if peer is TelegramUser || peer is TelegramSecretChat {
+            if peer is TelegramUser {
                 canDelete = true
             } else if let _ = peer as? TelegramGroup {
                 canDelete = true
@@ -1687,42 +1687,38 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
                             } else if let file = m as? TelegramMediaFile {
                                 subject = .media(.message(message: MessageReference(messages[0]._asMessage()), media: file), strongSelf.shareMediaParameters?())
                                 if file.isAnimated {
-                                    if messages[0].id.peerId.namespace == Namespaces.Peer.SecretChat {
-                                        preferredAction = .default
-                                    } else {
-                                        preferredAction = .custom(action: ShareControllerAction(title: presentationData.strings.Preview_SaveGif, action: { [weak self] in
-                                            if let strongSelf = self {
-                                                let message = messages[0]
-                                                
-                                                let context = strongSelf.context
-                                                let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                                                let controllerInteraction = strongSelf.controllerInteraction
-                                                let _ = (toggleGifSaved(account: context.account, fileReference: .message(message: MessageReference(message._asMessage()), media: file), saved: true)
-                                                |> deliverOnMainQueue).start(next: { result in
-                                                    switch result {
-                                                    case .generic:
-                                                        controllerInteraction?.presentController(UndoOverlayController(presentationData: presentationData, content: .universal(animation: "anim_gif", scale: 0.075, colors: [:], title: nil, text: presentationData.strings.Gallery_GifSaved, customUndoText: nil, timeout: nil), elevatedLayout: true, animateInAsReplacement: false, action: { _ in return false }), nil)
-                                                    case let .limitExceeded(limit, premiumLimit):
-                                                        let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-                                                        let text: String
-                                                        if limit == premiumLimit || premiumConfiguration.isPremiumDisabled {
-                                                            text = presentationData.strings.Premium_MaxSavedGifsFinalText
-                                                        } else {
-                                                            text = presentationData.strings.Premium_MaxSavedGifsText("\(premiumLimit)").string
-                                                        }
-                                                        controllerInteraction?.presentController(UndoOverlayController(presentationData: presentationData, content: .universal(animation: "anim_gif", scale: 0.075, colors: [:], title: presentationData.strings.Premium_MaxSavedGifsTitle("\(limit)").string, text: text, customUndoText: nil, timeout: nil), elevatedLayout: true, animateInAsReplacement: false, action: { action in
-                                                            if case .info = action {
-                                                                let controller = context.sharedContext.makePremiumIntroController(context: context, source: .savedGifs, forceDark: false, dismissed: nil)
-                                                                controllerInteraction?.pushController(controller)
-                                                                return true
-                                                            }
-                                                            return false
-                                                        }), nil)
+                                    preferredAction = .custom(action: ShareControllerAction(title: presentationData.strings.Preview_SaveGif, action: { [weak self] in
+                                        if let strongSelf = self {
+                                            let message = messages[0]
+                                            
+                                            let context = strongSelf.context
+                                            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+                                            let controllerInteraction = strongSelf.controllerInteraction
+                                            let _ = (toggleGifSaved(account: context.account, fileReference: .message(message: MessageReference(message._asMessage()), media: file), saved: true)
+                                            |> deliverOnMainQueue).start(next: { result in
+                                                switch result {
+                                                case .generic:
+                                                    controllerInteraction?.presentController(UndoOverlayController(presentationData: presentationData, content: .universal(animation: "anim_gif", scale: 0.075, colors: [:], title: nil, text: presentationData.strings.Gallery_GifSaved, customUndoText: nil, timeout: nil), elevatedLayout: true, animateInAsReplacement: false, action: { _ in return false }), nil)
+                                                case let .limitExceeded(limit, premiumLimit):
+                                                    let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
+                                                    let text: String
+                                                    if limit == premiumLimit || premiumConfiguration.isPremiumDisabled {
+                                                        text = presentationData.strings.Premium_MaxSavedGifsFinalText
+                                                    } else {
+                                                        text = presentationData.strings.Premium_MaxSavedGifsText("\(premiumLimit)").string
                                                     }
-                                                })
-                                            }
-                                        }))
-                                    }
+                                                    controllerInteraction?.presentController(UndoOverlayController(presentationData: presentationData, content: .universal(animation: "anim_gif", scale: 0.075, colors: [:], title: presentationData.strings.Premium_MaxSavedGifsTitle("\(limit)").string, text: text, customUndoText: nil, timeout: nil), elevatedLayout: true, animateInAsReplacement: false, action: { action in
+                                                        if case .info = action {
+                                                            let controller = context.sharedContext.makePremiumIntroController(context: context, source: .savedGifs, forceDark: false, dismissed: nil)
+                                                            controllerInteraction?.pushController(controller)
+                                                            return true
+                                                        }
+                                                        return false
+                                                    }), nil)
+                                                }
+                                            })
+                                        }
+                                    }))
                                 } else if file.mimeType.hasPrefix("image/") {
                                     preferredAction = .saveToCameraRoll
                                     actionCompletionText = strongSelf.presentationData.strings.Gallery_ImageSaved

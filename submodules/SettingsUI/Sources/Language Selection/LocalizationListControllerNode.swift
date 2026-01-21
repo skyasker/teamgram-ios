@@ -715,8 +715,6 @@ final class LocalizationListControllerNode: ViewControllerTracingNode {
             strongSelf.applyDisposable.set((strongSelf.context.engine.localization.downloadAndApplyLocalization(accountManager: strongSelf.context.sharedContext.accountManager, languageCode: info.languageCode)
                 |> deliverOnMainQueue).start(completed: { [weak self] in
                     self?.applyingCode.set(.single(nil))
-                
-                    self?.context.engine.messages.refreshAttachMenuBots()
                 }))
         }
         if info.isOfficial {

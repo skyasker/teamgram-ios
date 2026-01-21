@@ -12,14 +12,6 @@ public final class TelegramEngine {
         return SecureId(account: self.account)
     }()
 
-    public lazy var peersNearby: PeersNearby = {
-        return PeersNearby(account: self.account)
-    }()
-
-    public lazy var payments: Payments = {
-        return Payments(account: self.account)
-    }()
-
     public lazy var peers: Peers = {
         return Peers(account: self.account)
     }()
@@ -50,10 +42,6 @@ public final class TelegramEngine {
 
     public lazy var privacy: Privacy = {
         return Privacy(account: self.account)
-    }()
-
-    public lazy var calls: Calls = {
-        return Calls(account: self.account)
     }()
 
     public lazy var historyImport: HistoryImport = {

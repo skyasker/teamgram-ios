@@ -11,9 +11,8 @@ public struct PeerViewComponents: OptionSet {
     public static let subPeers = PeerViewComponents(rawValue: 1 << 1)
     public static let messages = PeerViewComponents(rawValue: 1 << 2)
     public static let groupId = PeerViewComponents(rawValue: 1 << 3)
-    public static let storyStats = PeerViewComponents(rawValue: 1 << 4)
     
-    public static let all: PeerViewComponents = [.cachedData, .subPeers, .messages, .groupId, .storyStats]
+    public static let all: PeerViewComponents = [.cachedData, .subPeers, .messages, .groupId]
 }
 
 final class MutablePeerView: MutablePostboxView {
@@ -28,8 +27,6 @@ final class MutablePeerView: MutablePostboxView {
     var media: [MediaId: Media] = [:]
     var peerIsContact: Bool
     var groupId: PeerGroupId?
-    var storyStats: PeerStoryStats?
-    var memberStoryStats: [PeerId: PeerStoryStats] = [:]
     
     init(postbox: PostboxImpl, peerId: PeerId, components: PeerViewComponents) {
         self.components = components
@@ -71,11 +68,6 @@ final class MutablePeerView: MutablePostboxView {
                 self.peerPresences[id] = presence
             }
         }
-        for id in cachedDataPeerIds {
-            if let value = fetchPeerStoryStats(postbox: postbox, peerId: id) {
-                self.memberStoryStats[id] = value
-            }
-        }
         if let peer = self.peers[peerId], let associatedPeerId = peer.associatedPeerId {
             if let peer = getPeer(associatedPeerId) {
                 self.peers[associatedPeerId] = peer
@@ -94,9 +86,6 @@ final class MutablePeerView: MutablePostboxView {
         }
         self.media = renderAssociatedMediaForPeers(postbox: postbox, peers: self.peers)
         
-        if components.contains(.storyStats) {
-            self.storyStats = fetchPeerStoryStats(postbox: postbox, peerId: self.peerId)
-        }
     }
     
     func reset(postbox: PostboxImpl) -> Bool {
@@ -274,53 +263,6 @@ final class MutablePeerView: MutablePostboxView {
             }
         }
         
-        if self.components.contains(.storyStats) {
-            var refreshStoryStats = false
-            for event in transaction.currentStoryTopItemEvents {
-                if case .replace(peerId: self.peerId) = event {
-                    refreshStoryStats = true
-                }
-            }
-            if !refreshStoryStats {
-                for event in transaction.storyPeerStatesEvents {
-                    if case .set(.peer(self.peerId)) = event {
-                        refreshStoryStats = true
-                    }
-                }
-            }
-            if refreshStoryStats {
-                self.storyStats = fetchPeerStoryStats(postbox: postbox, peerId: self.peerId)
-            }
-        }
-        
-        if !transaction.storyPeerStatesEvents.isEmpty || !transaction.currentStoryTopItemEvents.isEmpty {
-            if let cachedData = self.cachedData {
-                var updatedPeerIds = Set<PeerId>()
-                let cachedDataPeerIds = cachedData.peerIds
-                for event in transaction.currentStoryTopItemEvents {
-                    if case let .replace(id) = event, cachedDataPeerIds.contains(id) {
-                        updatedPeerIds.insert(id)
-                    }
-                }
-                for event in transaction.storyPeerStatesEvents {
-                    if case let .set(key) = event, case let .peer(id) = key, cachedDataPeerIds.contains(id) {
-                        updatedPeerIds.insert(id)
-                    }
-                }
-                for id in updatedPeerIds {
-                    let value = fetchPeerStoryStats(postbox: postbox, peerId: id)
-                    if self.memberStoryStats[id] != value {
-                        updated = true
-                        if let value = value {
-                            self.memberStoryStats[id] = value
-                        } else {
-                            self.memberStoryStats.removeValue(forKey: id)
-                        }
-                    }
-                }
-            }
-        }
-        
         return updated
     }
 
@@ -343,8 +285,6 @@ public final class PeerView: PostboxView {
     public let media: [MediaId: Media]
     public let peerIsContact: Bool
     public let groupId: PeerGroupId?
-    public let storyStats: PeerStoryStats?
-    public let memberStoryStats: [PeerId: PeerStoryStats]
     
     init(_ mutableView: MutablePeerView) {
         self.peerId = mutableView.peerId
@@ -356,7 +296,5 @@ public final class PeerView: PostboxView {
         self.media = mutableView.media
         self.peerIsContact = mutableView.peerIsContact
         self.groupId = mutableView.groupId
-        self.storyStats = mutableView.storyStats
-        self.memberStoryStats = mutableView.memberStoryStats
     }
 }

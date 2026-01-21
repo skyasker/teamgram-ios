@@ -103,7 +103,7 @@ public struct GlobalNotificationSettings: Codable {
     
     func defaultIncludePeer(peer: Peer) -> Bool {
         let settings = self.effective
-        if peer is TelegramUser || peer is TelegramSecretChat {
+        if peer is TelegramUser {
             return settings.privateChats.enabled
         } else if peer is TelegramGroup {
             return settings.groupChats.enabled

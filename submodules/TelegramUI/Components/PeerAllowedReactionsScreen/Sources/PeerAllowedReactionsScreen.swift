@@ -14,13 +14,11 @@ import EntityKeyboard
 import MultilineTextComponent
 import Markdown
 import ButtonComponent
-import PremiumUI
 import UndoUI
 import BundleIconComponent
 import AnimatedTextComponent
 import TextFormat
 import AudioToolbox
-import PremiumLockButtonSubtitleComponent
 import ListSectionComponent
 import ListItemSliderSelectorComponent
 
@@ -256,22 +254,6 @@ final class PeerAllowedReactionsScreenComponent: Component {
                 return
             }
             
-            let customReactions = enabledReactions.filter({ item in
-                switch item.reaction {
-                case .custom:
-                    return true
-                case .builtin:
-                    return false
-                case .stars:
-                    return false
-                }
-            })
-            
-            if let boostStatus = self.boostStatus, !customReactions.isEmpty, customReactions.count > boostStatus.level {
-                self.displayPremiumScreen(reactionCount: customReactions.count)
-                return
-            }
-            
             self.isApplyingSettings = true
             self.state?.updated(transition: .immediate)
             
@@ -302,7 +284,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                 if !standalone {
                     switch error {
                     case .boostRequired:
-                        self.displayPremiumScreen(reactionCount: customReactions.count)
+                        break
                     case .generic:
                         let presentationData = component.context.sharedContext.currentPresentationData.with { $0 }
                         self.environment?.controller()?.present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: nil, text: presentationData.strings.Login_UnknownError, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), in: .window(.root))
@@ -323,47 +305,6 @@ final class PeerAllowedReactionsScreenComponent: Component {
             } else {
                 self.applyDisposable = applyDisposable
             }
-        }
-        
-        private func displayPremiumScreen(reactionCount: Int) {
-            guard let component = self.component else {
-                return
-            }
-            
-            let _ = (component.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: component.peerId))
-            |> deliverOnMainQueue).startStandalone(next: { [weak self] peer in
-                guard let self, let component = self.component, let peer, let status = self.boostStatus else {
-                    return
-                }
-                
-                let premiumConfiguration = PremiumConfiguration.with(appConfiguration: component.context.currentAppConfiguration.with { $0 })
-                
-                let link = status.url
-                let controller = PremiumLimitScreen(context: component.context, subject: .storiesChannelBoost(peer: peer, boostSubject: .channelReactions(reactionCount: reactionCount), isCurrent: true, level: Int32(status.level), currentLevelBoosts: Int32(status.currentLevelBoosts), nextLevelBoosts: status.nextLevelBoosts.flatMap(Int32.init), link: link, myBoostCount: 0, canBoostAgain: false), count: Int32(status.boosts), action: { [weak self] in
-                    guard let self, let component = self.component else {
-                        return true
-                    }
-                            
-                    UIPasteboard.general.string = link
-                    let presentationData = component.context.sharedContext.currentPresentationData.with { $0 }
-                    self.environment?.controller()?.present(UndoOverlayController(presentationData: presentationData, content: .linkCopied(title: nil, text: presentationData.strings.ChannelBoost_BoostLinkCopied), elevatedLayout: false, position: .bottom, animateInAsReplacement: false, action: { _ in return false }), in: .current)
-                    return true
-                }, openStats: { [weak self] in
-                    guard let self else {
-                        return
-                    }
-                    self.openBoostStats()
-                }, openGift: premiumConfiguration.giveawayGiftsPurchaseAvailable ? { [weak self] in
-                    guard let self, let component = self.component else {
-                        return
-                    }
-                    let controller = createGiveawayController(context: component.context, peerId: component.peerId, subject: .generic)
-                    self.environment?.controller()?.push(controller)
-                } : nil)
-                self.environment?.controller()?.push(controller)
-                
-                HapticFeedback().impact(.light)
-            })
         }
         
         private func openBoostStats() {
@@ -622,14 +563,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                         }
                                     }
                                 
-                                    let hasPremium = context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
-                                    |> map { peer -> Bool in
-                                        guard case let .user(user) = peer else {
-                                            return false
-                                        }
-                                        return user.isPremium
-                                    }
-                                    |> distinctUntilChanged
+                                    let hasPremium: Signal<Bool, NoError> = .single(true)
                                     
                                     let resultSignal: Signal<[EmojiPagerContentComponent.ItemGroup], NoError>
                                     do {
@@ -726,13 +660,11 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                                         guard let item = entry.item as? StickerPackItem else {
                                                             continue
                                                         }
-                                                        if !item.file.isPremiumEmoji {
-                                                            if let alt = item.file.customEmojiAlt {
-                                                                if !alt.isEmpty, let keyword = allEmoticons[alt] {
-                                                                    result.append((alt, item.file, keyword))
-                                                                } else if alt == query {
-                                                                    result.append((alt, item.file, alt))
-                                                                }
+                                                        if let alt = item.file.customEmojiAlt {
+                                                            if !alt.isEmpty, let keyword = allEmoticons[alt] {
+                                                                result.append((alt, item.file, keyword))
+                                                            } else if alt == query {
+                                                                result.append((alt, item.file, alt))
                                                             }
                                                         }
                                                     }
@@ -1512,25 +1444,6 @@ final class PeerAllowedReactionsScreenComponent: Component {
             buttonContents.append(AnyComponentWithIdentity(id: AnyHashable(0 as Int), component: AnyComponent(
                 Text(text: environment.strings.ChannelReactions_SaveAction, font: Font.semibold(17.0), color: environment.theme.list.itemCheckColors.foregroundColor)
             )))
-            
-            let customReactionCount = self.isEnabled ? enabledReactions.filter({ item in
-                switch item.reaction {
-                case .custom:
-                    return true
-                case .builtin:
-                    return false
-                case .stars:
-                    return false
-                }
-            }).count : 0
-            
-            if let boostStatus = self.boostStatus, customReactionCount > boostStatus.level {
-                buttonContents.append(AnyComponentWithIdentity(id: AnyHashable(1 as Int), component: AnyComponent(PremiumLockButtonSubtitleComponent(
-                    count: customReactionCount,
-                    theme: environment.theme,
-                    strings: environment.strings
-                ))))
-            }
             
             let buttonSize = self.actionButton.update(
                 transition: transition,

@@ -101,11 +101,3 @@ func apiInputUser(_ peer: Peer) -> Api.InputUser? {
         return nil
     }
 }
-
-func apiInputSecretChat(_ peer: Peer) -> Api.InputEncryptedChat? {
-    if let chat = peer as? TelegramSecretChat {
-        return Api.InputEncryptedChat.inputEncryptedChat(chatId: Int32(peer.id.id._internalGetInt64Value()), accessHash: chat.accessHash)
-    } else {
-        return nil
-    }
-}

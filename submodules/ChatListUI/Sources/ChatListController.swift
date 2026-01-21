@@ -28,7 +28,6 @@ import FetchManagerImpl
 import ComponentFlow
 import LottieAnimationComponent
 import ProgressIndicatorComponent
-import ConfettiEffect
 import AnimationCache
 import MultiAnimationRenderer
 import EmojiStatusSelectionComponent
@@ -109,7 +108,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     fileprivate private(set) var primaryContext: ChatListLocationContext?
     private let primaryInfoReady = Promise<Bool>()
     private let mainReady = Promise<Bool>()
-    private let storiesReady = Promise<Bool>()
     
     private var pendingSecondaryContext: ChatListLocationContext?
     fileprivate private(set) var secondaryContext: ChatListLocationContext?
@@ -173,10 +171,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     private var clearUnseenDownloadsTimer: SwiftSignalKit.Timer?
     
     private(set) var isPremium: Bool = false
-    // 结构体,定义在AccountContext包中
-    private(set) var storyPostingAvailability: StoriesConfiguration.PostingAvailability = .disabled
-    private var storiesPostingAvailabilityDisposable: Disposable?
-    private let storyPostingAvailabilityValue = ValuePromise<StoriesConfiguration.PostingAvailability>(.disabled)
     
     private var didSetupTabs = false
     
@@ -194,35 +188,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     
     private var powerSavingMonitoringDisposable: Disposable?
     
-    // 在TelegramCore/TelegramEngine中
-    private var rawStoryArchiveSubscriptions: EngineStorySubscriptions?
-    private var storyArchiveSubscriptionsDisposable: Disposable?
-    
-    private var rawStorySubscriptions: EngineStorySubscriptions?
-    private var shouldFixStorySubscriptionOrder: Bool = false
-    private var fixedStorySubscriptionOrder: [EnginePeer.Id] = []
-    private(set) var orderedStorySubscriptions: EngineStorySubscriptions?
-    private var displayedStoriesTooltip: Bool = false
-    
-    public var hasStorySubscriptions: Bool {
-        if let rawStorySubscriptions = self.rawStorySubscriptions, !rawStorySubscriptions.items.isEmpty {
-            return true
-        } else {
-            return false
-        }
-    }
-    
-    private let hasPendingStoriesPromise = ValuePromise<Bool>(false, ignoreRepeated: true)
-    public var hasPendingStories: Signal<Bool, NoError> {
-        return self.hasPendingStoriesPromise.get()
-    }
-    
-    private var storyProgressDisposable: Disposable?
-    private var storySubscriptionsDisposable: Disposable?
-    private var preloadStorySubscriptionsDisposable: Disposable?
-    private var preloadStoryResourceDisposables: [MediaId: Disposable] = [:]
-    
-    private var sharedOpenStoryProgressDisposable = MetaDisposable()
+    // Stories removed.
     
     var currentTooltipUpdateTimer: Foundation.Timer?
     
@@ -295,15 +261,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             parentController: self,
             hideNetworkActivityStatus: self.hideNetworkActivityStatus,
             containerNode: self.chatListDisplayNode.mainContainerNode,
-            isReorderingTabs: self.isReorderingTabsValue.get(),
-            storyPostingAvailable: self.storyPostingAvailabilityValue.get() |> map { availability -> Bool in
-                switch availability {
-                case .enabled, .premium:
-                    return true
-                default:
-                    return false
-                }
-            }
+            isReorderingTabs: self.isReorderingTabsValue.get()
         )
         self.primaryContext = primaryContext
         self.primaryInfoReady.set(primaryContext.ready.get())
@@ -413,10 +371,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                         }
                         strongSelf.selectTab(id: targetTab)
                     } else {
-                        if let componentView = strongSelf.chatListHeaderView(), let storyPeerListView = componentView.storyPeerListView() {
-                            storyPeerListView.scrollToTop()
-                        }
-                        
                         strongSelf.chatListDisplayNode.willScrollToTop()
                         if let inlineStackContainerNode = strongSelf.chatListDisplayNode.inlineStackContainerNode {
                             inlineStackContainerNode.currentItemNode.scrollToPosition(.top(adjustForTempInset: false))
@@ -768,24 +722,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             self.reloadFilters()
         }
         
-        self.storiesPostingAvailabilityDisposable = (self.context.account.postbox.preferencesView(keys: [PreferencesKeys.appConfiguration])
-        |> map { view -> AppConfiguration in
-            let appConfiguration: AppConfiguration = view.values[PreferencesKeys.appConfiguration]?.get(AppConfiguration.self) ?? AppConfiguration.defaultValue
-            return appConfiguration
-        }
-        |> distinctUntilChanged
-        |> map { appConfiguration -> StoriesConfiguration.PostingAvailability in
-            let storiesConfiguration = StoriesConfiguration.with(appConfiguration: appConfiguration)
-            return storiesConfiguration.posting
-        }
-        |> deliverOnMainQueue
-        ).startStrict(next: { [weak self] postingAvailability in
-            if let self {
-                self.storyPostingAvailability = postingAvailability
-                self.storyPostingAvailabilityValue.set(postingAvailability)
-            }
-        })
-        
         self.updateNavigationMetadata()
     }
 
@@ -811,15 +747,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         self.joinForumDisposable.dispose()
         self.actionDisposables.dispose()
         self.powerSavingMonitoringDisposable?.dispose()
-        self.storySubscriptionsDisposable?.dispose()
-        self.storyArchiveSubscriptionsDisposable?.dispose()
-        self.preloadStorySubscriptionsDisposable?.dispose()
-        self.storyProgressDisposable?.dispose()
-        self.storiesPostingAvailabilityDisposable?.dispose()
-        self.sharedOpenStoryProgressDisposable.dispose()
-        for (_, disposable) in self.preloadStoryResourceDisposables {
-            disposable.dispose()
-        }
     }
     
     private func updateNavigationMetadata() {
@@ -910,27 +837,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     }
     
     func allowAutomaticOrder() {
-        if !self.shouldFixStorySubscriptionOrder {
-            return
-        }
-            
-        self.shouldFixStorySubscriptionOrder = false
-        self.fixedStorySubscriptionOrder = self.rawStorySubscriptions?.items.map(\.peer.id) ?? []
-        if self.orderedStorySubscriptions != self.rawStorySubscriptions {
-            self.orderedStorySubscriptions = self.rawStorySubscriptions
-            
-            // important not to cause a loop
-            DispatchQueue.main.async { [weak self] in
-                guard let self else {
-                    return
-                }
-                
-                self.chatListDisplayNode.requestNavigationBarLayout(transition: ComponentTransition.immediate.withUserData(ChatListNavigationBar.AnimationHint(
-                    disableStoriesAnimations: false,
-                    crossfadeStoryPeers: true
-                )))
-            }
-        }
     }
     
     private func updateThemeAndStrings() {
@@ -1209,24 +1115,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             self.openStarsTopup(amount: amount)
         }
         
-        self.chatListDisplayNode.mainContainerNode.openWebApp = { [weak self] user in
-            guard let self else {
-                return
-            }
-            self.context.sharedContext.openWebApp(
-                context: self.context,
-                parentController: self,
-                updatedPresentationData: self.updatedPresentationData,
-                botPeer: .user(user),
-                chatPeer: nil,
-                threadId: nil,
-                buttonText: "",
-                url: "",
-                simple: true,
-                source: .generic,
-                skipTermsOfService: true,
-                payload: nil
-            )
+        self.chatListDisplayNode.mainContainerNode.openWebApp = { _ in
         }
         
         self.chatListDisplayNode.mainContainerNode.openPhotoSetup = { [weak self] in
@@ -1550,16 +1439,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             }
         }
         
-        self.chatListDisplayNode.mainContainerNode.openStories = { [weak self] _, _ in
-            guard let self else {
-                return
-            }
-            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
-                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
-            ])
-            self.present(controller, in: .window(.root))
-        }
-        
         self.chatListDisplayNode.peerContextAction = { [weak self] peer, source, node, gesture, location in
             guard let strongSelf = self else {
                 gesture?.cancel()
@@ -1572,18 +1451,13 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 let contextController = ContextController(presentationData: strongSelf.presentationData, source: .controller(ContextControllerContentSourceImpl(controller: chatListController, sourceNode: node, navigationController: strongSelf.navigationController as? NavigationController)), items: chatContextMenuItems(context: strongSelf.context, peerId: peer.id, promoInfo: nil, source: .search(source), chatListController: strongSelf, joined: false) |> map { ContextController.Items(content: .list($0)) }, gesture: gesture)
                 strongSelf.presentInGlobalOverlay(contextController)
             } else {
-                let contextContentSource: ContextContentSource
-                if peer.id.namespace == Namespaces.Peer.SecretChat, let node = node.subnodes?.first as? ContextExtractedContentContainingNode {
-                    contextContentSource = .extracted(ChatListHeaderBarContextExtractedContentSource(controller: strongSelf, sourceNode: node, keepInPlace: false))
-                } else {
-                    var subject: ChatControllerSubject?
-                    if case let .search(messageId) = source, let id = messageId {
-                        subject = .message(id: .id(id), highlight: nil, timecode: nil, setupReply: false)
-                    }
-                    let chatController = strongSelf.context.sharedContext.makeChatController(context: strongSelf.context, chatLocation: .peer(id: peer.id), subject: subject, botStart: nil, mode: .standard(.previewing), params: nil)
-                    chatController.canReadHistory.set(false)
-                    contextContentSource = .controller(ContextControllerContentSourceImpl(controller: chatController, sourceNode: node, navigationController: strongSelf.navigationController as? NavigationController))
+                var subject: ChatControllerSubject?
+                if case let .search(messageId) = source, let id = messageId {
+                    subject = .message(id: .id(id), highlight: nil, timecode: nil, setupReply: false)
                 }
+                let chatController = strongSelf.context.sharedContext.makeChatController(context: strongSelf.context, chatLocation: .peer(id: peer.id), subject: subject, botStart: nil, mode: .standard(.previewing), params: nil)
+                chatController.canReadHistory.set(false)
+                let contextContentSource: ContextContentSource = .controller(ContextControllerContentSourceImpl(controller: chatController, sourceNode: node, navigationController: strongSelf.navigationController as? NavigationController))
                 
                 let contextController = ContextController(context: strongSelf.context, presentationData: strongSelf.presentationData, source: contextContentSource, items: chatContextMenuItems(context: strongSelf.context, peerId: peer.id, promoInfo: nil, source: .search(source), chatListController: strongSelf, joined: false) |> map { ContextController.Items(content: .list($0)) }, gesture: gesture)
                 strongSelf.presentInGlobalOverlay(contextController)
@@ -1642,7 +1516,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                             case .default:
                                 let globalValue: EngineGlobalNotificationSettings.CategorySettings
                                 switch peer {
-                                case .user, .secretChat:
+                                case .user:
                                     globalValue = globalSettings.privateChats
                                 case .legacyGroup:
                                     globalValue = globalSettings.groupChats
@@ -1934,102 +1808,15 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         }
         
         if case .chatList(.root) = self.location {
-            self.ready.set(combineLatest([self.mainReady.get(), self.storiesReady.get()])
-            |> map { values -> Bool in
-                return !values.contains(where: { !$0 })
-            }
+            self.ready.set(self.mainReady.get()
             |> filter { $0 }
             |> take(1))
         } else {
-            let signals: [Signal<Bool, NoError>] = [
-                self.primaryInfoReady.get(),
-                self.storiesReady.get()
-            ]
-            
-            if case .chatList(.archive) = self.location {
-                //signals.append(self.mainReady.get())
-            } else {
-                self.storiesReady.set(.single(true))
-            }
-            
-            self.ready.set(combineLatest(signals)
-            |> map { values -> Bool in
-                return !values.contains(where: { !$0 })
-            }
+            self.ready.set(self.primaryInfoReady.get()
             |> filter { $0 })
         }
         
         self.displayNodeDidLoad()
-        
-        if case .chatList = self.location {
-            self.storiesReady.set(.single(true))
-        }
-    }
-    
-    private weak var storyTooltip: TooltipScreen?
-    fileprivate func maybeDisplayStoryTooltip() {
-        let content = self.updateHeaderContent()
-        if content.secondaryContent != nil {
-            return
-        }
-        guard let chatListTitle = content.primaryContent?.chatListTitle else {
-            return
-        }
-        if chatListTitle.activity {
-            return
-        }
-        if self.displayedStoriesTooltip {
-            return
-        }
-        
-        if case .chatList(groupId: .root) = self.location, let orderedStorySubscriptions = self.orderedStorySubscriptions, !orderedStorySubscriptions.items.isEmpty {
-            let _ = (ApplicationSpecificNotice.displayChatListStoriesTooltip(accountManager: self.context.sharedContext.accountManager)
-            |> deliverOnMainQueue).startStandalone(next: { [weak self] didDisplay in
-                guard let self else {
-                    return
-                }
-                if didDisplay {
-                    return
-                }
-                
-                if let navigationBarView = self.chatListDisplayNode.navigationBarView.view as? ChatListNavigationBar.View, !navigationBarView.storiesUnlocked, !self.displayedStoriesTooltip {
-                    if let storyPeerListView = self.chatListHeaderView()?.storyPeerListView(), let (anchorView, anchorRect) = storyPeerListView.anchorForTooltip() {
-                        self.displayedStoriesTooltip = true
-                        
-                        let absoluteFrame = anchorView.convert(anchorRect, to: self.view)
-                        
-                        let itemList = orderedStorySubscriptions.items.prefix(3).map(\.peer.compactDisplayTitle)
-                        var itemListString: String = itemList.joined(separator: ", ")
-                        if #available(iOS 13.0, *) {
-                            let listFormatter = ListFormatter()
-                            listFormatter.locale = localeWithStrings(self.presentationData.strings)
-                            if let value = listFormatter.string(from: itemList) {
-                                itemListString = value
-                            }
-                        }
-                        
-                        let text: String = self.presentationData.strings.ChatList_StoryFeedTooltipUsers(itemListString).string
-                        
-                        let tooltipScreen = TooltipScreen(
-                            account: self.context.account,
-                            sharedContext: self.context.sharedContext,
-                            text: .markdown(text: text),
-                            balancedTextLayout: true,
-                            style: .default,
-                            location: TooltipScreen.Location.point(self.displayNode.view.convert(absoluteFrame.insetBy(dx: 0.0, dy: 0.0).offsetBy(dx: 0.0, dy: 4.0), to: nil).offsetBy(dx: 1.0, dy: 2.0), .top), displayDuration: .infinite, shouldDismissOnTouch: { _, _ in
-                                return .dismiss(consume: false)
-                            }
-                        )
-                        self.present(tooltipScreen, in: .current)
-                        self.storyTooltip = tooltipScreen
-                        
-                        #if !DEBUG
-                        let _ = ApplicationSpecificNotice.setDisplayChatListStoriesTooltip(accountManager: self.context.sharedContext.accountManager).startStandalone()
-                        #endif
-                    }
-                }
-            })
-        }
     }
     
     public override func displayNodeDidLoad() {
@@ -2146,30 +1933,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         })
         #endif
 
-        if let componentView = self.chatListHeaderView(), let storyPeerListView = componentView.storyPeerListView(), let _ = storyPeerListView.lockViewFrame(), !self.didShowPasscodeLockTooltipController, !"".isEmpty {
-            self.passcodeLockTooltipDisposable.set(combineLatest(queue: .mainQueue(), ApplicationSpecificNotice.getPasscodeLockTips(accountManager: self.context.sharedContext.accountManager), self.context.sharedContext.accountManager.accessChallengeData() |> take(1)).startStrict(next: { [weak self] tooltipValue, passcodeView in
-                    if let strongSelf = self {
-                        if !tooltipValue {
-                            let hasPasscode = passcodeView.data.isLockable
-                            if hasPasscode {
-                                let _ = ApplicationSpecificNotice.setPasscodeLockTips(accountManager: strongSelf.context.sharedContext.accountManager).startStandalone()
-                                
-                                let tooltipController = TooltipController(content: .text(strongSelf.presentationData.strings.DialogList_PasscodeLockHelp), baseFontSize: strongSelf.presentationData.listsFontSize.baseDisplaySize, dismissByTapOutside: true)
-                                strongSelf.present(tooltipController, in: .window(.root), with: TooltipControllerPresentationArguments(sourceViewAndRect: { [weak self] in
-                                    if let self, let componentView = self.chatListHeaderView(), let storyPeerListView = componentView.storyPeerListView(), let lockViewFrame = storyPeerListView.lockViewFrame() {
-                                        return (storyPeerListView, lockViewFrame.offsetBy(dx: 4.0, dy: 14.0))
-                                    }
-                                    return nil
-                                }))
-                                strongSelf.didShowPasscodeLockTooltipController = true
-                            }
-                        } else {
-                            strongSelf.didShowPasscodeLockTooltipController = true
-                        }
-                    }
-                }))
-        }
-        
         if !self.didSuggestLocalization {
             self.didSuggestLocalization = true
             
@@ -2467,11 +2230,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             fullScreenEffectView.removeFromSuperview()
         }
         
-        self.sharedOpenStoryProgressDisposable.set(nil)
-        
-        if let storyPeerListView = self.chatListHeaderView()?.storyPeerListView() {
-            storyPeerListView.cancelLoadingItem()
-        }
     }
     
     func updateHeaderContent() -> (primaryContent: ChatListHeaderComponent.Content?, secondaryContent: ChatListHeaderComponent.Content?) {
@@ -2541,39 +2299,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         return nil
     }
     
-    private weak var storyCameraTooltip: TooltipScreen?
-    fileprivate func openStoryCamera(fromList _: Bool) {
-        // Stories are removed; show unsupported when invoked.
-        self.presentUnsupportedAlert()
-    }
-
-    public func storyCameraTransitionOut() -> (Stories.PendingTarget?, Bool) -> StoryCameraTransitionOut? {
-        return { [weak self] target, isArchived in
-            guard let self, let target else {
-                return nil
-            }
-            if let componentView = self.chatListHeaderView() {
-                let peerId: EnginePeer.Id?
-                switch target {
-                case .myStories:
-                    peerId = self.context.account.peerId
-                case let .peer(id):
-                    peerId = id
-                case .botPreview:
-                    peerId = nil
-                }
-                
-                if let peerId, let (transitionView, _) = componentView.storyPeerListView()?.transitionViewForItem(peerId: peerId) {
-                    return StoryCameraTransitionOut(
-                        destinationView: transitionView,
-                        destinationRect: transitionView.bounds,
-                        destinationCornerRadius: transitionView.bounds.height * 0.5
-                    )
-                }
-            }
-            return nil
-        }
-    }
     
     override public func containerLayoutUpdated(_ layout: ContainerViewLayout, transition: ContainedViewLayoutTransition) {
         super.containerLayoutUpdated(layout, transition: transition)
@@ -2586,325 +2311,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         
         if layout.inVoiceOver != wasInVoiceOver {
             self.chatListDisplayNode.scrollToTop()
-        }
-        
-        if case .chatList = self.location, let componentView = self.chatListHeaderView() {
-            componentView.storyPeerAction = { [weak self] _ in
-                guard let self else {
-                    return
-                }
-                let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
-                    TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
-                ])
-                self.present(controller, in: .window(.root))
-            }
-            
-            componentView.storyContextPeerAction = { [weak self] sourceNode, gesture, peer in
-                guard let self else {
-                    return
-                }
-                
-                let presentUnsupported: () -> Void = { [weak self] in
-                    guard let self else {
-                        return
-                    }
-                    let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
-                        TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
-                    ])
-                    self.present(controller, in: .window(.root))
-                }
-                
-                let _ = (self.context.engine.data.get(
-                    TelegramEngine.EngineData.Item.Peer.NotificationSettings(id: peer.id),
-                    TelegramEngine.EngineData.Item.NotificationSettings.Global(),
-                    TelegramEngine.EngineData.Item.Contacts.Top()
-                )
-                |> deliverOnMainQueue).startStandalone(next: { [weak self] notificationSettings, globalSettings, topSearchPeers in
-                    guard let self else {
-                        return
-                    }
-                    
-                    if peer.isService {
-                        return
-                    }
-                    
-                    var items: [ContextMenuItem] = []
-                                    
-                    if peer.id == self.context.account.peerId {
-                        items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.StoryFeed_ContextAddStory, icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Add"), color: theme.contextMenu.primaryColor)
-                        }, action: { c, _ in
-                            c?.dismiss(completion: {
-                                presentUnsupported()
-                            })
-                        })))
-                        
-                        items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.StoryFeed_ContextSavedStories, icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Stories"), color: theme.contextMenu.primaryColor)
-                        }, action: { c, _ in
-                            c?.dismiss(completion: {
-                                presentUnsupported()
-                            })
-                        })))
-                        
-                        items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.StoryFeed_ContextArchivedStories, icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Archive"), color: theme.contextMenu.primaryColor)
-                        }, action: { c, _ in
-                            c?.dismiss(completion: {
-                                presentUnsupported()
-                            })
-                        })))
-                    } else if case let .channel(channel) = peer {
-                        if channel.hasPermission(.postStories) {
-                            items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.StoryFeed_ContextAddStory, icon: { theme in
-                                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Add"), color: theme.contextMenu.primaryColor)
-                            }, action: { c, _ in
-                                c?.dismiss(completion: {
-                                    presentUnsupported()
-                                })
-                            })))
-                        }
-                        
-                        let openTitle: String
-                        let openIcon: String
-                        switch channel.info {
-                        case .broadcast:
-                            openTitle = self.presentationData.strings.ChatList_ContextOpenChannel
-                            openIcon = "Chat/Context Menu/Channels"
-                        case .group:
-                            openTitle = self.presentationData.strings.ChatList_ContextOpenGroup
-                            openIcon = "Chat/Context Menu/Groups"
-                        }
-                        items.append(.action(ContextMenuActionItem(text: openTitle, icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: openIcon), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] c, _ in
-                            c?.dismiss(completion: {
-                                guard let self else {
-                                    return
-                                }
-                                
-                                let _ = (self.context.engine.data.get(
-                                    TelegramEngine.EngineData.Item.Peer.Peer(id: peer.id)
-                                )
-                                |> deliverOnMainQueue).startStandalone(next: { [weak self] peer in
-                                    guard let self, let peer else {
-                                        return
-                                    }
-                                    guard let navigationController = self.navigationController as? NavigationController else {
-                                        return
-                                    }
-                                    
-                                    self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: self.context, chatLocation: .peer(peer)))
-                                })
-                            })
-                        })))
-                        
-                        let hideText: String
-                        if self.location == .chatList(groupId: .archive) {
-                            hideText = self.presentationData.strings.StoryFeed_ContextUnarchive
-                        } else {
-                            hideText = self.presentationData.strings.StoryFeed_ContextArchive
-                        }
-                        let iconName = self.location == .chatList(groupId: .archive) ? "Chat/Context Menu/Unarchive" : "Chat/Context Menu/Archive"
-                        items.append(.action(ContextMenuActionItem(text: hideText, icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: iconName), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] _, f in
-                            f(.dismissWithoutContent)
-                            
-                            guard let self else {
-                                return
-                            }
-                            let undoValue: Bool
-                            if self.location == .chatList(groupId: .archive) {
-                                self.context.engine.peers.updatePeerStoriesHidden(id: peer.id, isHidden: false)
-                                undoValue = true
-                            } else {
-                                self.context.engine.peers.updatePeerStoriesHidden(id: peer.id, isHidden: true)
-                                undoValue = false
-                            }
-                            
-                            if self.location == .chatList(groupId: .archive) {
-                                self.present(UndoOverlayController(presentationData: self.presentationData, content: .archivedChat(peerId: peer.id.toInt64(), title: "", text: self.presentationData.strings.StoryFeed_TooltipUnarchive(peer.compactDisplayTitle).string, undo: true), elevatedLayout: false, position: .bottom, animateInAsReplacement: false, action: { [weak self] action in
-                                    if case .undo = action {
-                                        if let self {
-                                            self.context.engine.peers.updatePeerStoriesHidden(id: peer.id, isHidden: undoValue)
-                                        }
-                                    }
-                                    return false
-                                }), in: .current)
-                            } else {
-                                self.present(UndoOverlayController(presentationData: self.presentationData, content: .archivedChat(peerId: peer.id.toInt64(), title: "", text: self.presentationData.strings.StoryFeed_TooltipArchive(peer.compactDisplayTitle).string, undo: true), elevatedLayout: false, position: .bottom, animateInAsReplacement: false, action: { [weak self] action in
-                                    if case .undo = action {
-                                        if let self {
-                                            self.context.engine.peers.updatePeerStoriesHidden(id: peer.id, isHidden: undoValue)
-                                        }
-                                    }
-                                    return false
-                                }), in: .current)
-                            }
-                        })))
-                    } else {
-                        items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.StoryFeed_ContextOpenChat, icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/MessageBubble"), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] c, _ in
-                            c?.dismiss(completion: {
-                                guard let self, let navigationController = self.navigationController as? NavigationController else {
-                                    return
-                                }
-                                
-                                self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: self.context, chatLocation: .peer(peer)))
-                            })
-                        })))
-                        
-                        items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.StoryFeed_ContextOpenProfile, icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/User"), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] c, _ in
-                            c?.dismiss(completion: {
-                                guard let self else {
-                                    return
-                                }
-                                
-                                let _ = (self.context.engine.data.get(
-                                    TelegramEngine.EngineData.Item.Peer.Peer(id: peer.id)
-                                )
-                                |> deliverOnMainQueue).startStandalone(next: { [weak self] peer in
-                                    guard let self else {
-                                        return
-                                    }
-                                    guard let peer = peer, let controller = self.context.sharedContext.makePeerInfoController(context: self.context, updatedPresentationData: nil, peer: peer._asPeer(), mode: .generic, avatarInitiallyExpanded: false, fromChat: false, requestsContext: nil) else {
-                                        return
-                                    }
-                                    (self.navigationController as? NavigationController)?.pushViewController(controller)
-                                })
-                            })
-                        })))
-                        
-                        let isMuted = resolvedAreStoriesMuted(globalSettings: globalSettings._asGlobalNotificationSettings(), peer: peer._asPeer(), peerSettings: notificationSettings._asNotificationSettings(), topSearchPeers: topSearchPeers)
-                        items.append(.action(ContextMenuActionItem(text: isMuted ? self.presentationData.strings.StoryFeed_ContextNotifyOn : self.presentationData.strings.StoryFeed_ContextNotifyOff, icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: isMuted ? "Chat/Context Menu/Unmute" : "Chat/Context Menu/Muted"), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] _, f in
-                            f(.default)
-                            
-                            guard let self else {
-                                return
-                            }
-                            let _ = self.context.engine.peers.togglePeerStoriesMuted(peerId: peer.id).startStandalone()
-                            
-                            let iconColor = UIColor.white
-                            let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
-                            if isMuted {
-                                self.present(UndoOverlayController(
-                                    presentationData: presentationData,
-                                    content: .universal(animation: "anim_profileunmute", scale: 0.075, colors: [
-                                        "Middle.Group 1.Fill 1": iconColor,
-                                        "Top.Group 1.Fill 1": iconColor,
-                                        "Bottom.Group 1.Fill 1": iconColor,
-                                        "EXAMPLE.Group 1.Fill 1": iconColor,
-                                        "Line.Group 1.Stroke 1": iconColor
-                                    ], title: nil, text: presentationData.strings.StoryFeed_TooltipNotifyOn(peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string, customUndoText: nil, timeout: nil),
-                                    elevatedLayout: false,
-                                    animateInAsReplacement: false,
-                                    action: { _ in return false }
-                                ), in: .current)
-                            } else {
-                                self.present(UndoOverlayController(
-                                    presentationData: presentationData,
-                                    content: .universal(animation: "anim_profilemute", scale: 0.075, colors: [
-                                        "Middle.Group 1.Fill 1": iconColor,
-                                        "Top.Group 1.Fill 1": iconColor,
-                                        "Bottom.Group 1.Fill 1": iconColor,
-                                        "EXAMPLE.Group 1.Fill 1": iconColor,
-                                        "Line.Group 1.Stroke 1": iconColor
-                                    ], title: nil, text: presentationData.strings.StoryFeed_TooltipNotifyOff(peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string, customUndoText: nil, timeout: nil),
-                                    elevatedLayout: false,
-                                    animateInAsReplacement: false,
-                                    action: { _ in return false }
-                                ), in: .current)
-                            }
-                        })))
-                        
-                        items.append(.action(ContextMenuActionItem(text: presentationData.strings.StoryFeed_ViewAnonymously, icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: self.context.isPremium ? "Chat/Context Menu/Eye" : "Chat/Context Menu/EyeLocked"), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] _, a in
-                            a(.default)
-                            
-                            guard let self else {
-                                return
-                            }
-                            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
-                                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
-                            ])
-                            self.present(controller, in: .window(.root))
-                        })))
-                        
-                        let hideText: String
-                        if self.location == .chatList(groupId: .archive) {
-                            hideText = self.presentationData.strings.StoryFeed_ContextUnarchive
-                        } else {
-                            hideText = self.presentationData.strings.StoryFeed_ContextArchive
-                        }
-                        let iconName = self.location == .chatList(groupId: .archive) ? "Chat/Context Menu/Unarchive" : "Chat/Context Menu/Archive"
-                        items.append(.action(ContextMenuActionItem(text: hideText, icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: iconName), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] _, f in
-                            f(.dismissWithoutContent)
-                            
-                            guard let self else {
-                                return
-                            }
-                            let undoValue: Bool
-                            if self.location == .chatList(groupId: .archive) {
-                                self.context.engine.peers.updatePeerStoriesHidden(id: peer.id, isHidden: false)
-                                undoValue = true
-                            } else {
-                                self.context.engine.peers.updatePeerStoriesHidden(id: peer.id, isHidden: true)
-                                undoValue = false
-                            }
-                            
-                            if self.location == .chatList(groupId: .archive) {
-                                self.present(UndoOverlayController(presentationData: self.presentationData, content: .archivedChat(peerId: peer.id.toInt64(), title: "", text: self.presentationData.strings.StoryFeed_TooltipUnarchive(peer.compactDisplayTitle).string, undo: true), elevatedLayout: false, position: .bottom, animateInAsReplacement: false, action: { [weak self] action in
-                                    if case .undo = action {
-                                        if let self {
-                                            self.context.engine.peers.updatePeerStoriesHidden(id: peer.id, isHidden: undoValue)
-                                        }
-                                    }
-                                    return false
-                                }), in: .current)
-                            } else {
-                                self.present(UndoOverlayController(presentationData: self.presentationData, content: .archivedChat(peerId: peer.id.toInt64(), title: "", text: self.presentationData.strings.StoryFeed_TooltipArchive(peer.compactDisplayTitle).string, undo: true), elevatedLayout: false, position: .bottom, animateInAsReplacement: false, action: { [weak self] action in
-                                    if case .undo = action {
-                                        if let self {
-                                            self.context.engine.peers.updatePeerStoriesHidden(id: peer.id, isHidden: undoValue)
-                                        }
-                                    }
-                                    return false
-                                }), in: .current)
-                            }
-                        })))
-                    }
-                    
-                    let controller = ContextController(presentationData: self.presentationData, source: .extracted(ChatListHeaderBarContextExtractedContentSource(controller: self, sourceNode: sourceNode, keepInPlace: false)), items: .single(ContextController.Items(content: .list(items))), recognizer: nil, gesture: gesture)
-                    self.context.sharedContext.mainWindow?.presentInGlobalOverlay(controller)
-                })
-            }
-        }
-    }
-    
-    public func transitionViewForOwnStoryItem() -> UIView? {
-        if let componentView = self.chatListHeaderView() {
-            if let (transitionView, _) = componentView.storyPeerListView()?.transitionViewForItem(peerId: self.context.account.peerId) {
-                return transitionView
-            }
-        }
-        return nil
-    }
-    
-    public func animateStoryUploadRipple() {
-        if let componentView = self.chatListHeaderView() {
-            if let (transitionView, _) = componentView.storyPeerListView()?.transitionViewForItem(peerId: self.context.account.peerId) {
-                let localRect = transitionView.convert(transitionView.bounds, to: self.view)
-                self.animateRipple(centerLocation: localRect.center)
-            }
         }
     }
     
@@ -2930,27 +2336,11 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         }
     }
     
-    private(set) var storyUploadProgress: [PeerId: Float] = [:]
-    private func updateStoryUploadProgress(_ progress: [PeerId: Float]) {
-        self.storyUploadProgress = progress.mapValues {
-            max(0.027, min(0.99, $0))
-        }
-        
-        if let navigationBarView = self.chatListDisplayNode.navigationBarView.view as? ChatListNavigationBar.View {
-            navigationBarView.updateStoryUploadProgress(storyUploadProgress: self.storyUploadProgress)
-        }
-    }
-    
     public func scrollToStories(peerId: EnginePeer.Id? = nil) {
-        self.chatListDisplayNode.scrollToStories(animated: false)
-        
-        if let peerId, let componentView = self.chatListHeaderView(), let storyPeerListView = componentView.storyPeerListView() {
-            storyPeerListView.ensureItemVisible(peerId: peerId)
-        }
+        let _ = peerId
     }
     
     public func scrollToStoriesAnimated() {
-        self.chatListDisplayNode.scrollToStories(animated: true)
     }
     
     private func updateLayout(layout: ContainerViewLayout, transition: ContainedViewLayoutTransition) {
@@ -3115,8 +2505,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 parentController: self,
                 hideNetworkActivityStatus: false,
                 containerNode: inlineNode,
-                isReorderingTabs: .single(false),
-                storyPostingAvailable: .single(false)
+                isReorderingTabs: .single(false)
             )
             
             self.pendingSecondaryContext = pendingSecondaryContext
@@ -3669,14 +3058,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         })
     }
     
-    public func openStoriesFromNotification(peerId: EnginePeer.Id, storyId: Int32) {
-        self.presentUnsupportedAlert()
-    }
-    
-    public func openStories(peerId: EnginePeer.Id) {
-        self.presentUnsupportedAlert()
-    }
-    
     private func presentUnsupportedAlert() {
         let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
             TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
@@ -3860,10 +3241,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         }
         self.previousSearchToggleTimestamp = currentTimestamp
         
-        if let storyTooltip = self.storyTooltip {
-            storyTooltip.dismiss()
-        }
-        
         var filter = filter
         if case .forum = self.chatListDisplayNode.effectiveContainerNode.location {
             filter = .topics
@@ -3965,9 +3342,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             searchContentNode.placeholderNode.frame = previousFrame
         }
         
-        self.chatListDisplayNode.tempAllowAvatarExpansion = true
         self.requestLayout(transition: .animated(duration: 0.5, curve: .spring))
-        self.chatListDisplayNode.tempAllowAvatarExpansion = false
         
         //TODO:swap tabs
         
@@ -4244,7 +3619,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                     for peer in peers {
                         if let peer {
                             switch peer {
-                            case .user, .secretChat:
+                            case .user:
                                 havePrivateChats = true
                             default:
                                 haveNonPrivateChats = true
@@ -4571,8 +3946,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 if limitsConfiguration.maxMessageRevokeIntervalInPrivateChats == LimitsConfiguration.timeIntervalForever {
                     canRemoveGlobally = true
                 }
-            } else if peer.peerId.namespace == Namespaces.Peer.SecretChat {
-                canRemoveGlobally = true
             }
             
             if case let .user(user) = chatPeer, user.botInfo == nil, canRemoveGlobally {
@@ -4608,9 +3981,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 } else if case let .user(user) = chatPeer, user.botInfo != nil {
                     canStop = !user.flags.contains(.isSupport)
                     deleteTitle = strongSelf.presentationData.strings.ChatList_DeleteChat
-                } else if case .secretChat = chatPeer {
-                    canClear = true
-                    deleteTitle = strongSelf.presentationData.strings.ChatList_DeleteChat
                 }
                 
                 let limitsConfiguration = strongSelf.context.currentLimitsConfiguration.with { $0 }
@@ -4618,8 +3988,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                     if limitsConfiguration.maxMessageRevokeIntervalInPrivateChats == LimitsConfiguration.timeIntervalForever {
                         canRemoveGlobally = true
                     }
-                } else if case .secretChat = chatPeer {
-                    canRemoveGlobally = true
                 }
                 
                 var isGroupOrChannel = false
@@ -4739,63 +4107,50 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                                 return
                             }
                             
-                            if case .secretChat = chatPeer {
-                                beginClear(.forEveryone)
-                            } else {
-                                if canRemoveGlobally {
-                                    let actionSheet = ActionSheetController(presentationData: strongSelf.presentationData)
-                                    var items: [ActionSheetItem] = []
-                                                                
-                                    items.append(DeleteChatPeerActionSheetItem(context: strongSelf.context, peer: mainPeer, chatPeer: chatPeer, action: .clearHistory(canClearCache: false), strings: strongSelf.presentationData.strings, nameDisplayOrder: strongSelf.presentationData.nameDisplayOrder))
-                                    
-                                    if joined || mainPeer.isDeleted {
-                                        items.append(ActionSheetButtonItem(title: strongSelf.presentationData.strings.Common_Delete, color: .destructive, action: { [weak actionSheet] in
-                                            beginClear(.forEveryone)
-                                            actionSheet?.dismissAnimated()
-                                        }))
-                                    } else {
-                                        items.append(ActionSheetButtonItem(title: strongSelf.presentationData.strings.ChatList_DeleteForCurrentUser, color: .destructive, action: { [weak actionSheet] in
-                                            beginClear(.forLocalPeer)
-                                            actionSheet?.dismissAnimated()
-                                        }))
-                                        items.append(ActionSheetButtonItem(title: strongSelf.presentationData.strings.ChatList_DeleteForEveryone(mainPeer.compactDisplayTitle).string, color: .destructive, action: { [weak actionSheet] in
-                                            beginClear(.forEveryone)
-                                            actionSheet?.dismissAnimated()
-                                        }))
-                                    }
-                                    
-                                    actionSheet.setItemGroups([
-                                        ActionSheetItemGroup(items: items),
-                                        ActionSheetItemGroup(items: [
-                                            ActionSheetButtonItem(title: strongSelf.presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
-                                                actionSheet?.dismissAnimated()
-                                            })
-                                        ])
-                                    ])
-                                    strongSelf.present(actionSheet, in: .window(.root))
+                            if canRemoveGlobally {
+                                let actionSheet = ActionSheetController(presentationData: strongSelf.presentationData)
+                                var items: [ActionSheetItem] = []
+                                                            
+                                items.append(DeleteChatPeerActionSheetItem(context: strongSelf.context, peer: mainPeer, chatPeer: chatPeer, action: .clearHistory(canClearCache: false), strings: strongSelf.presentationData.strings, nameDisplayOrder: strongSelf.presentationData.nameDisplayOrder))
+                                
+                                if joined || mainPeer.isDeleted {
+                                    items.append(ActionSheetButtonItem(title: strongSelf.presentationData.strings.Common_Delete, color: .destructive, action: { [weak actionSheet] in
+                                        beginClear(.forEveryone)
+                                        actionSheet?.dismissAnimated()
+                                    }))
                                 } else {
-                                    strongSelf.present(standardTextAlertController(theme: AlertControllerTheme(presentationData: strongSelf.presentationData), title: strongSelf.presentationData.strings.ChatList_DeleteSavedMessagesConfirmationTitle, text: strongSelf.presentationData.strings.ChatList_DeleteSavedMessagesConfirmationText, actions: [
-                                        TextAlertAction(type: .genericAction, title: strongSelf.presentationData.strings.Common_Cancel, action: {
-                                        }),
-                                        TextAlertAction(type: .destructiveAction, title: strongSelf.presentationData.strings.ChatList_DeleteSavedMessagesConfirmationAction, action: {
-                                            beginClear(.forLocalPeer)
-                                        })
-                                    ], parseMarkdown: true), in: .window(.root))
+                                    items.append(ActionSheetButtonItem(title: strongSelf.presentationData.strings.ChatList_DeleteForCurrentUser, color: .destructive, action: { [weak actionSheet] in
+                                        beginClear(.forLocalPeer)
+                                        actionSheet?.dismissAnimated()
+                                    }))
+                                    items.append(ActionSheetButtonItem(title: strongSelf.presentationData.strings.ChatList_DeleteForEveryone(mainPeer.compactDisplayTitle).string, color: .destructive, action: { [weak actionSheet] in
+                                        beginClear(.forEveryone)
+                                        actionSheet?.dismissAnimated()
+                                    }))
                                 }
+                                
+                                actionSheet.setItemGroups([
+                                    ActionSheetItemGroup(items: items),
+                                    ActionSheetItemGroup(items: [
+                                        ActionSheetButtonItem(title: strongSelf.presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
+                                            actionSheet?.dismissAnimated()
+                                        })
+                                    ])
+                                ])
+                                strongSelf.present(actionSheet, in: .window(.root))
+                            } else {
+                                strongSelf.present(standardTextAlertController(theme: AlertControllerTheme(presentationData: strongSelf.presentationData), title: strongSelf.presentationData.strings.ChatList_DeleteSavedMessagesConfirmationTitle, text: strongSelf.presentationData.strings.ChatList_DeleteSavedMessagesConfirmationText, actions: [
+                                    TextAlertAction(type: .genericAction, title: strongSelf.presentationData.strings.Common_Cancel, action: {
+                                    }),
+                                    TextAlertAction(type: .destructiveAction, title: strongSelf.presentationData.strings.ChatList_DeleteSavedMessagesConfirmationAction, action: {
+                                        beginClear(.forLocalPeer)
+                                    })
+                                ], parseMarkdown: true), in: .window(.root))
                             }
                         }))
                     }
                     
-                    if case .secretChat = chatPeer {
-                        items.append(ActionSheetButtonItem(title: strongSelf.presentationData.strings.ChatList_DeleteForEveryone(mainPeer.compactDisplayTitle).string, color: .destructive, action: { [weak actionSheet] in
-                            actionSheet?.dismissAnimated()
-                            guard let strongSelf = self else {
-                                return
-                            }
-                            strongSelf.schedulePeerChatRemoval(peer: peer, type: .forEveryone, deleteGloballyIfPossible: true, completion: {
-                            })
-                        }))
-                    } else if !canStop {
+                    if !canStop {
                         items.append(ActionSheetButtonItem(title: deleteTitle, color: .destructive, action: { [weak actionSheet] in
                             actionSheet?.dismissAnimated()
                             guard let strongSelf = self else {
@@ -5019,9 +4374,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         if case let .user(user) = chatPeer, user.botInfo != nil {
             canRemoveGlobally = false
         }
-        if case .secretChat = chatPeer {
-            canRemoveGlobally = true
-        }
         
         if canRemoveGlobally {
             let actionSheet = ActionSheetController(presentationData: self.presentationData)
@@ -5206,8 +4558,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             } else {
                 statusText = self.presentationData.strings.Undo_LeftGroup
             }
-        } else if case .secretChat = chatPeer {
-            statusText = self.presentationData.strings.Undo_SecretChatDeleted
         } else {
             if case .forEveryone = type {
                 statusText = self.presentationData.strings.Undo_ChatDeletedForBothSides
@@ -5278,11 +4628,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     }
     
     public var lockViewFrame: CGRect? {
-        if let componentView = self.chatListHeaderView(), let storyPeerListView = componentView.storyPeerListView(), let lockViewFrame = storyPeerListView.lockViewFrame() {
-            return storyPeerListView.convert(lockViewFrame, to: self.view)
-        } else {
-            return nil
-        }
+        return nil
     }
     
     private func openFilterSettings() {
@@ -5379,8 +4725,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                                 imageName = "Chat/Context Menu/Channels"
                             case .groups:
                                 imageName = "Chat/Context Menu/Groups"
-                            case .bots:
-                                imageName = "Chat/Context Menu/Bots"
                             case .contacts:
                                 imageName = "Chat/Context Menu/User"
                             case .nonContacts:
@@ -5415,9 +4759,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             return
         }
         self.playedSignUpCompletedAnimation = true
-        Queue.mainQueue().after(0.3) {
-            self.view.addSubview(ConfettiView(frame: self.view.bounds))
-        }
     }
     
     func openBirthdaySetup() {
@@ -5454,11 +4795,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     }
     
     func openStarsTopup(amount: Int64?) {
-        guard let starsContext = self.context.starsContext else {
-            return
-        }
-        let controller = self.context.sharedContext.makeStarsPurchaseScreen(context: self.context, starsContext: starsContext, options: [], purpose: amount.flatMap({ .topUp(requiredStars: $0, purpose: "subs") }) ?? .generic, completion: { _ in })
-        self.push(controller)
+        let _ = amount
     }
     
     func openAdInfo(_ node: ASDisplayNode) {
@@ -5589,59 +4926,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         controller.presentInGlobalOverlay(contextController)
     }
     
-    private var storyCameraTransitionInCoordinator: StoryCameraTransitionInCoordinator?
-    var hasStoryCameraTransition: Bool {
-        return self.storyCameraTransitionInCoordinator != nil
-    }
-    func storyCameraPanGestureChanged(transitionFraction: CGFloat) {
-        guard let rootController = self.context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface else {
-            return
-        }
-            
-        let coordinator: StoryCameraTransitionInCoordinator?
-        if let current = self.storyCameraTransitionInCoordinator {
-            coordinator = current
-        } else {
-            coordinator = rootController.openStoryCamera(customTarget: nil, transitionIn: nil, transitionedIn: {}, transitionOut: { [weak self] target, _ in
-                guard let self, let target else {
-                    return nil
-                }
-                if let componentView = self.chatListHeaderView() {
-                    let peerId: EnginePeer.Id?
-                    switch target {
-                    case .myStories:
-                        peerId = self.context.account.peerId
-                    case let .peer(id):
-                        peerId = id
-                    case .botPreview:
-                        peerId = nil
-                    }
-                    
-                    if let peerId, let (transitionView, _) = componentView.storyPeerListView()?.transitionViewForItem(peerId: peerId) {
-                        return StoryCameraTransitionOut(
-                            destinationView: transitionView,
-                            destinationRect: transitionView.bounds,
-                            destinationCornerRadius: transitionView.bounds.height * 0.5
-                        )
-                    }
-                }
-                return nil
-            })
-            self.storyCameraTransitionInCoordinator = coordinator
-        }
-        coordinator?.updateTransitionProgress(transitionFraction)
-    }
-    
-    func storyCameraPanGestureEnded(transitionFraction: CGFloat, velocity: CGFloat) {
-        if let coordinator = self.storyCameraTransitionInCoordinator {
-            coordinator.completeWithTransitionProgressAndVelocity(transitionFraction, velocity)
-            self.storyCameraTransitionInCoordinator = nil
-        }
-    }
-    
-    var isStoryPostingAvailable: Bool {
-        return false
-    }
 }
 
 private final class ChatListTabBarContextExtractedContentSource: ContextExtractedContentSource {
@@ -5735,7 +5019,6 @@ private final class ChatListLocationContext {
     var leftButton: AnyComponentWithIdentity<NavigationButtonComponentEnvironment>?
     var rightButton: AnyComponentWithIdentity<NavigationButtonComponentEnvironment>?
     var proxyButton: AnyComponentWithIdentity<NavigationButtonComponentEnvironment>?
-    var storyButton: AnyComponentWithIdentity<NavigationButtonComponentEnvironment>?
     
     var rightButtons: [AnyComponentWithIdentity<NavigationButtonComponentEnvironment>] {
         var result: [AnyComponentWithIdentity<NavigationButtonComponentEnvironment>] = []
@@ -5766,8 +5049,7 @@ private final class ChatListLocationContext {
         parentController: ChatListControllerImpl,
         hideNetworkActivityStatus: Bool,
         containerNode: ChatListContainerNode,
-        isReorderingTabs: Signal<Bool, NoError>,
-        storyPostingAvailable: Signal<Bool, NoError>
+        isReorderingTabs: Signal<Bool, NoError>
     ) {
         self.context = context
         self.location = location
@@ -5859,9 +5141,8 @@ private final class ChatListLocationContext {
                     containerNode.currentItemState,
                     isReorderingTabs,
                     peerStatus,
-                    parentController.updatedPresentationData.1,
-                    storyPostingAvailable
-                ).startStrict(next: { [weak self] networkState, proxy, passcode, stateAndFilterId, isReorderingTabs, peerStatus, presentationData, storyPostingAvailable in
+                    parentController.updatedPresentationData.1
+                ).startStrict(next: { [weak self] networkState, proxy, passcode, stateAndFilterId, isReorderingTabs, peerStatus, presentationData in
                     guard let self else {
                         return
                     }
@@ -5873,8 +5154,7 @@ private final class ChatListLocationContext {
                         stateAndFilterId: stateAndFilterId,
                         isReorderingTabs: isReorderingTabs,
                         peerStatus: peerStatus,
-                        presentationData: presentationData,
-                        storyPostingAvailable: storyPostingAvailable
+                        presentationData: presentationData
                     )
                 })
             } else {
@@ -6099,8 +5379,7 @@ private final class ChatListLocationContext {
         stateAndFilterId: (state: ChatListNodeState, filterId: Int32?),
         isReorderingTabs: Bool,
         peerStatus: NetworkStatusTitle.Status?,
-        presentationData: PresentationData,
-        storyPostingAvailable: Bool
+        presentationData: PresentationData
     ) {
         let defaultTitle: String
         switch location {
@@ -6122,7 +5401,6 @@ private final class ChatListLocationContext {
         if stateAndFilterId.state.editing {
             if case .chatList(.root) = self.location {
                 self.rightButton = nil
-                self.storyButton = nil
             }
             let title = !stateAndFilterId.state.selectedPeerIds.isEmpty ? presentationData.strings.ChatList_SelectedChats(Int32(stateAndFilterId.state.selectedPeerIds.count)) : defaultTitle
             
@@ -6137,7 +5415,6 @@ private final class ChatListLocationContext {
         } else if isReorderingTabs {
             if case .chatList(.root) = self.location {
                 self.rightButton = nil
-                self.storyButton = nil
             }
             self.leftButton = AnyComponentWithIdentity(id: "done", component: AnyComponent(NavigationButtonComponent(
                 content: .text(title: presentationData.strings.Common_Done, isBold: true),
@@ -6209,19 +5486,6 @@ private final class ChatListLocationContext {
                     }
                 }
                 
-                if storyPostingAvailable {
-                    self.storyButton = AnyComponentWithIdentity(id: "story", component: AnyComponent(NavigationButtonComponent(
-                        content: .icon(imageName: "Chat List/AddStoryIcon"),
-                        pressed: { [weak self] _ in
-                            guard let self, let parentController = self.parentController else {
-                                return
-                            }
-                            parentController.openStoryCamera(fromList: false)
-                        }
-                    )))
-                } else {
-                    self.storyButton = nil
-                }
             } else {
                 let parentController = self.parentController
                 self.rightButton = AnyComponentWithIdentity(id: "more", component: AnyComponent(NavigationButtonComponent(
@@ -6319,13 +5583,6 @@ private final class ChatListLocationContext {
         }
         
         self.parentController?.requestLayout(transition: .animated(duration: 0.45, curve: .spring))
-        
-        Queue.mainQueue().after(1.0, { [weak self] in
-            guard let self else {
-                return
-            }
-            self.parentController?.maybeDisplayStoryTooltip()
-        })
     }
     
     private func updateForum(

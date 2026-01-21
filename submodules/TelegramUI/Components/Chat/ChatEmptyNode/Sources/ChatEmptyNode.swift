@@ -21,7 +21,6 @@ import Markdown
 import ReactionSelectionNode
 import ChatMediaInputStickerGridItem
 import UndoUI
-import PremiumUI
 import LottieComponent
 
 private protocol ChatEmptyNodeContent {
@@ -462,140 +461,6 @@ public final class ChatEmptyNodeNearbyChatContent: ASDisplayNode, ChatEmptyNodeS
         
         let stickerFrame = CGRect(origin: CGPoint(x: contentRect.minX + floor((contentRect.width - stickerSize.width) / 2.0), y: textFrame.maxY + stickerSpacing), size: stickerSize)
         transition.updateFrame(node: self.stickerNode, frame: stickerFrame)
-        
-        return contentRect.insetBy(dx: -insets.left, dy: -insets.top).size
-    }
-}
-
-private final class ChatEmptyNodeSecretChatContent: ASDisplayNode, ChatEmptyNodeContent {
-    private let titleNode: ImmediateTextNode
-    private let subtitleNode: ImmediateTextNode
-    private var lineNodes: [(ASImageNode, ImmediateTextNode)] = []
-    
-    private var currentTheme: PresentationTheme?
-    private var currentStrings: PresentationStrings?
-    
-    override init() {
-        self.titleNode = ImmediateTextNode()
-        self.titleNode.maximumNumberOfLines = 0
-        self.titleNode.lineSpacing = 0.25
-        self.titleNode.textAlignment = .center
-        self.titleNode.isUserInteractionEnabled = false
-        self.titleNode.displaysAsynchronously = false
-        
-        self.subtitleNode = ImmediateTextNode()
-        self.subtitleNode.maximumNumberOfLines = 0
-        self.subtitleNode.lineSpacing = 0.25
-        self.subtitleNode.isUserInteractionEnabled = false
-        self.subtitleNode.displaysAsynchronously = false
-        
-        super.init()
-        
-        self.addSubnode(self.titleNode)
-        self.addSubnode(self.subtitleNode)
-    }
-    
-    func updateLayout(interfaceState: ChatPresentationInterfaceState, subject: ChatEmptyNode.Subject, size: CGSize, transition: ContainedViewLayoutTransition) -> CGSize {
-        if self.currentTheme !== interfaceState.theme || self.currentStrings !== interfaceState.strings {
-            self.currentTheme = interfaceState.theme
-            self.currentStrings = interfaceState.strings
-            
-            var title = " "
-            var incoming = false
-            if let renderedPeer = interfaceState.renderedPeer {
-                if let chatPeer = renderedPeer.peers[renderedPeer.peerId] as? TelegramSecretChat {
-                    if case .participant = chatPeer.role {
-                        incoming = true
-                    }
-                    if let user = renderedPeer.peers[chatPeer.regularPeerId] {
-                        title = EnginePeer(user).compactDisplayTitle
-                    }
-                }
-            }
-            
-            let titleString: String
-            if incoming {
-                titleString = interfaceState.strings.Conversation_EncryptedPlaceholderTitleIncoming(title).string
-            } else {
-                titleString = interfaceState.strings.Conversation_EncryptedPlaceholderTitleOutgoing(title).string
-            }
-            
-            let serviceColor = serviceMessageColorComponents(theme: interfaceState.theme, wallpaper: interfaceState.chatWallpaper)
-            
-            self.titleNode.attributedText = NSAttributedString(string: titleString, font: titleFont, textColor: serviceColor.primaryText)
-            
-            self.subtitleNode.attributedText = NSAttributedString(string: interfaceState.strings.Conversation_EncryptedDescriptionTitle, font: messageFont, textColor: serviceColor.primaryText)
-            
-            let strings: [String] = [
-                interfaceState.strings.Conversation_EncryptedDescription1,
-                interfaceState.strings.Conversation_EncryptedDescription2,
-                interfaceState.strings.Conversation_EncryptedDescription3,
-                interfaceState.strings.Conversation_EncryptedDescription4
-            ]
-            
-            let lines: [NSAttributedString] = strings.map { NSAttributedString(string: $0, font: messageFont, textColor: serviceColor.primaryText) }
-            
-            let graphics = PresentationResourcesChat.additionalGraphics(interfaceState.theme, wallpaper: interfaceState.chatWallpaper, bubbleCorners: interfaceState.bubbleCorners)
-            let lockIcon = graphics.chatEmptyItemLockIcon
-            
-            for i in 0 ..< lines.count {
-                if i >= self.lineNodes.count {
-                    let iconNode = ASImageNode()
-                    iconNode.isLayerBacked = true
-                    iconNode.displaysAsynchronously = false
-                    iconNode.displayWithoutProcessing = true
-                    let textNode = ImmediateTextNode()
-                    textNode.maximumNumberOfLines = 0
-                    textNode.isUserInteractionEnabled = false
-                    textNode.displaysAsynchronously = false
-                    self.addSubnode(iconNode)
-                    self.addSubnode(textNode)
-                    self.lineNodes.append((iconNode, textNode))
-                }
-                
-                self.lineNodes[i].0.image = lockIcon
-                self.lineNodes[i].1.attributedText = lines[i]
-            }
-        }
-        
-        let insets = UIEdgeInsets(top: 15.0, left: 15.0, bottom: 15.0, right: 15.0)
-        let titleSpacing: CGFloat = 5.0
-        let subtitleSpacing: CGFloat = 11.0
-        let iconInset: CGFloat = 14.0
-        
-        var contentWidth: CGFloat = 100.0
-        var contentHeight: CGFloat = 0.0
-        
-        var lineNodes: [(CGSize, ASImageNode, ImmediateTextNode)] = []
-        for (iconNode, textNode) in self.lineNodes {
-            let textSize = textNode.updateLayout(CGSize(width: size.width - insets.left - insets.right - 10.0, height: CGFloat.greatestFiniteMagnitude))
-            contentWidth = max(contentWidth, iconInset + textSize.width)
-            contentHeight += textSize.height + subtitleSpacing
-            lineNodes.append((textSize, iconNode, textNode))
-        }
-        
-        let titleSize = self.titleNode.updateLayout(CGSize(width: contentWidth, height: CGFloat.greatestFiniteMagnitude))
-        let subtitleSize = self.subtitleNode.updateLayout(CGSize(width: contentWidth, height: CGFloat.greatestFiniteMagnitude))
-        
-        contentWidth = max(contentWidth, max(titleSize.width, subtitleSize.width))
-        
-        contentHeight += titleSize.height + titleSpacing + subtitleSize.height
-        
-        let contentRect = CGRect(origin: CGPoint(x: insets.left, y: insets.top), size: CGSize(width: contentWidth, height: contentHeight))
-        
-        let titleFrame = CGRect(origin: CGPoint(x: contentRect.minX + floor((contentRect.width - titleSize.width) / 2.0), y: contentRect.minY), size: titleSize)
-        transition.updateFrame(node: self.titleNode, frame: titleFrame)
-        let subtitleFrame = CGRect(origin: CGPoint(x: contentRect.minX, y: titleFrame.maxY + titleSpacing), size: subtitleSize)
-        transition.updateFrame(node: self.subtitleNode, frame: subtitleFrame)
-        
-        var lineOffset = subtitleFrame.maxY + subtitleSpacing / 2.0
-        for (textSize, iconNode, textNode) in lineNodes {
-            if let image = iconNode.image {
-                transition.updateFrame(node: iconNode, frame: CGRect(origin: CGPoint(x: contentRect.minX, y: lineOffset + 1.0), size: image.size))
-            }
-            transition.updateFrame(node: textNode, frame: CGRect(origin: CGPoint(x: contentRect.minX + iconInset, y: lineOffset), size: textSize))
-            lineOffset += textSize.height + subtitleSpacing
-        }
         
         return contentRect.insetBy(dx: -insets.left, dy: -insets.top).size
     }
@@ -1208,17 +1073,12 @@ public final class ChatEmptyNodePremiumRequiredChatContent: ASDisplayNode, ChatE
     private let text = ComponentView<Empty>()
     private let buttonTitle = ComponentView<Empty>()
     private let button: HighlightTrackingButton
-    private let buttonStarsNode: PremiumStarsNode
         
     private var currentTheme: PresentationTheme?
     private var currentStrings: PresentationStrings?
-    
-    private let stars: StarsAmount?
-    
-    public init(context: AccountContext, interaction: ChatPanelInterfaceInteraction?, stars: StarsAmount?) {
-        let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-        self.isPremiumDisabled = premiumConfiguration.isPremiumDisabled
-        self.stars = stars
+        
+    public init(context: AccountContext, interaction: ChatPanelInterfaceInteraction?) {
+        self.isPremiumDisabled = true
         
         self.interaction = interaction
         
@@ -1227,18 +1087,12 @@ public final class ChatEmptyNodePremiumRequiredChatContent: ASDisplayNode, ChatE
         self.button = HighlightTrackingButton()
         self.button.clipsToBounds = true
         
-        self.buttonStarsNode = PremiumStarsNode()
-        self.buttonStarsNode.isUserInteractionEnabled = false
-        
         super.init()
         
         self.layer.addSublayer(self.iconBackground)
         
         if !self.isPremiumDisabled {
             self.view.addSubview(self.button)
-            
-            self.button.addSubnode(self.buttonStarsNode)
-            
             self.button.highligthedChanged = { [weak self] highlighted in
                 guard let self else {
                     return
@@ -1257,11 +1111,7 @@ public final class ChatEmptyNodePremiumRequiredChatContent: ASDisplayNode, ChatE
     
     @objc private func buttonPressed() {
         if let interaction = self.interaction {
-            if let _ = self.stars {
-                interaction.openStarsPurchase(nil)
-            } else {
-                interaction.openPremiumRequiredForMessaging()
-            }
+            interaction.openPremiumRequiredForMessaging()
         }
     }
     
@@ -1294,32 +1144,14 @@ public final class ChatEmptyNodePremiumRequiredChatContent: ASDisplayNode, ChatE
                 return ("URL", url)
             }
         )
-        if let amount = self.stars {
-            let starsString = presentationStringsFormattedNumber(Int32(amount.value), interfaceState.dateTimeFormat.groupingSeparator)
-            let rawText: String
-            if self.isPremiumDisabled {
-                rawText = interfaceState.strings.Chat_EmptyStatePaidMessagingDisabled_Text(peerTitle, " $ \(starsString)").string
-            } else {
-                rawText = interfaceState.strings.Chat_EmptyStatePaidMessaging_Text(peerTitle, " $ \(starsString)").string
-            }
-            let attributedString = parseMarkdownIntoAttributedString(rawText, attributes: attributes).mutableCopy() as! NSMutableAttributedString
-            if let range = attributedString.string.range(of: "$") {
-                attributedString.addAttribute(.attachment, value: PresentationResourcesChat.chatEmptyStateStarIcon(interfaceState.theme)!, range: NSRange(range, in: attributedString.string))
-                attributedString.addAttribute(.foregroundColor, value: serviceColor.primaryText, range: NSRange(range, in: attributedString.string))
-                attributedString.addAttribute(.baselineOffset, value: 2.0, range: NSRange(range, in: attributedString.string))
-            }
-            text = attributedString
-            actionText = interfaceState.strings.Chat_EmptyStatePaidMessaging_Action
+        let rawText: String
+        if self.isPremiumDisabled {
+            rawText = interfaceState.strings.Chat_EmptyStateMessagingRestrictedToPremiumDisabled_Text(peerTitle).string
         } else {
-            let rawText: String
-            if self.isPremiumDisabled {
-                rawText = interfaceState.strings.Chat_EmptyStateMessagingRestrictedToPremiumDisabled_Text(peerTitle).string
-            } else {
-                rawText = interfaceState.strings.Chat_EmptyStateMessagingRestrictedToPremium_Text(peerTitle).string
-            }
-            text = parseMarkdownIntoAttributedString(rawText, attributes: attributes)
-            actionText = interfaceState.strings.Chat_EmptyStateMessagingRestrictedToPremium_Action
+            rawText = interfaceState.strings.Chat_EmptyStateMessagingRestrictedToPremium_Text(peerTitle).string
         }
+        text = parseMarkdownIntoAttributedString(rawText, attributes: attributes)
+        actionText = interfaceState.strings.Chat_EmptyStateMessagingRestrictedToPremium_Action
         let textSize = self.text.update(
             transition: .immediate,
             component: AnyComponent(BalancedTextComponent(
@@ -1407,7 +1239,6 @@ public final class ChatEmptyNodePremiumRequiredChatContent: ASDisplayNode, ChatE
                 transition.updateFrame(view: buttonTitleView, frame: CGRect(origin: CGPoint(x: floor((buttonSize.width - buttonTitleSize.width) * 0.5), y: floor((buttonSize.height - buttonTitleSize.height) * 0.5)), size: buttonTitleSize))
             }
             self.button.backgroundColor = interfaceState.theme.overallDarkAppearance ? UIColor(rgb: 0xffffff, alpha: 0.12) : UIColor(rgb: 0x000000, alpha: 0.12)
-            self.buttonStarsNode.frame = CGRect(origin: CGPoint(), size: buttonSize)
             contentsHeight += buttonSize.height
             contentsHeight += bottomInset
         }
@@ -1419,14 +1250,12 @@ public final class ChatEmptyNodePremiumRequiredChatContent: ASDisplayNode, ChatE
 
 private enum ChatEmptyNodeContentType: Equatable {
     case regular
-    case secret
     case group
     case cloud
     case peerNearby
     case greeting
     case topic
     case premiumRequired
-    case starsRequired
 }
 
 private final class EmptyAttachedDescriptionNode: HighlightTrackingButtonNode {
@@ -1806,8 +1635,6 @@ public final class ChatEmptyNode: ASDisplayNode {
             } else if let peer = interfaceState.renderedPeer?.peer, !isScheduledMessages {
                  if peer.id == self.context.account.peerId {
                     contentType = .cloud
-                } else if let _ = peer as? TelegramSecretChat {
-                    contentType = .secret
                 } else if let group = peer as? TelegramGroup, case .creator = group.role {
                     contentType = .group
                 } else if let channel = peer as? TelegramChannel, case .group = channel.info, channel.flags.contains(.isCreator) && !channel.flags.contains(.isGigagroup) {
@@ -1815,18 +1642,12 @@ public final class ChatEmptyNode: ASDisplayNode {
                 } else if let _ = interfaceState.peerNearbyData {
                     contentType = .peerNearby
                 } else if let peer = peer as? TelegramUser {
-                    if let _ = interfaceState.sendPaidMessageStars {
-                        contentType = .starsRequired
-                    } else if interfaceState.isPremiumRequiredForMessaging {
-                        contentType = .premiumRequired
+                    if peer.isDeleted || peer.botInfo != nil || peer.flags.contains(.isSupport) || peer.isScam || interfaceState.peerIsBlocked {
+                        contentType = .regular
                     } else {
-                        if peer.isDeleted || peer.botInfo != nil || peer.flags.contains(.isSupport) || peer.isScam || interfaceState.peerIsBlocked {
-                            contentType = .regular
-                        } else {
-                            contentType = .greeting
-                            if interfaceState.businessIntro != nil {
-                                displayAttachedDescription = true
-                            }
+                        contentType = .greeting
+                        if interfaceState.businessIntro != nil {
+                            displayAttachedDescription = true
                         }
                     }
                 } else {
@@ -1851,8 +1672,6 @@ public final class ChatEmptyNode: ASDisplayNode {
             switch contentType {
             case .regular:
                 node = ChatEmptyNodeRegularChatContent()
-            case .secret:
-                node = ChatEmptyNodeSecretChatContent()
             case .group:
                 node = ChatEmptyNodeGroupChatContent()
             case .cloud:
@@ -1880,9 +1699,7 @@ public final class ChatEmptyNode: ASDisplayNode {
             case .topic:
                 node = ChatEmptyNodeTopicChatContent(context: self.context)
             case .premiumRequired:
-                node = ChatEmptyNodePremiumRequiredChatContent(context: self.context, interaction: self.interaction, stars: nil)
-            case .starsRequired:
-                node = ChatEmptyNodePremiumRequiredChatContent(context: self.context, interaction: self.interaction, stars: interfaceState.sendPaidMessageStars)
+                node = ChatEmptyNodeRegularChatContent()
             }
             self.content = (contentType, node)
             self.addSubnode(node)
@@ -1893,7 +1710,7 @@ public final class ChatEmptyNode: ASDisplayNode {
                 node.layer.animateScale(from: 0.0, to: 1.0, duration: duration, timingFunction: curve.timingFunction)
             }
         }
-        self.isUserInteractionEnabled = [.peerNearby, .greeting, .premiumRequired, .starsRequired, .cloud].contains(contentType)
+        self.isUserInteractionEnabled = [.peerNearby, .greeting, .cloud].contains(contentType)
         
         let displayRect = CGRect(origin: CGPoint(x: 0.0, y: insets.top), size: CGSize(width: size.width, height: size.height - insets.top - insets.bottom))
         
@@ -1915,7 +1732,6 @@ public final class ChatEmptyNode: ASDisplayNode {
         self.backgroundNode.update(size: self.backgroundNode.bounds.size, cornerRadius: min(20.0, self.backgroundNode.bounds.height / 2.0), transition: transition)
         
         if displayAttachedDescription, let peer = interfaceState.renderedPeer?.chatMainPeer {
-            let isPremium = interfaceState.isPremium
             let attachedDescriptionNode: EmptyAttachedDescriptionNode
             if let current = self.attachedDescriptionNode {
                 attachedDescriptionNode = current
@@ -1923,40 +1739,7 @@ public final class ChatEmptyNode: ASDisplayNode {
                 attachedDescriptionNode = EmptyAttachedDescriptionNode()
                 self.attachedDescriptionNode = attachedDescriptionNode
                 self.addSubnode(attachedDescriptionNode)
-                
-                let strings = interfaceState.strings
-                
-                attachedDescriptionNode.action = { [weak self] in
-                    guard let self else {
-                        return
-                    }
-                    
-                    let context = self.context
-                    var replaceImpl: ((ViewController) -> Void)?
-                    var dismissImpl: (() -> Void)?
-                    let controller = PremiumLimitsListScreen(context: context, subject: .business, source: .other, order: [.business], buttonText: strings.Chat_EmptyStateIntroFooterPremiumActionButton, isPremium: false, forceDark: false)
-                    controller.action = {
-                        if isPremium {
-                            dismissImpl?()
-                        } else {
-                            let controller = PremiumIntroScreen(context: context, source: .settings, forceDark: false)
-                            replaceImpl?(controller)
-                        }
-                    }
-                    replaceImpl = { [weak self, weak controller] c in
-                        controller?.dismiss(animated: true, completion: {
-                            guard let self else {
-                                return
-                            }
-                            self.interaction?.chatController()?.push(c)
-                        })
-                    }
-                    dismissImpl = { [weak controller] in
-                        controller?.dismiss(animated: true, completion: {
-                        })
-                    }
-                    self.interaction?.chatController()?.push(controller)
-                }
+                attachedDescriptionNode.action = nil
             }
             
             let attachedDescriptionSize = attachedDescriptionNode.update(

@@ -352,8 +352,6 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                 var replyMessage: Message?
                 var replyForward: QuotedReplyMessageAttribute?
                 var replyQuote: (quote: EngineMessageReplyQuote, isQuote: Bool)?
-                var replyStory: StoryId?
-                
                 for attribute in item.message.attributes {
                     if let attribute = attribute as? InlineBotMessageAttribute {
                         var inlineBotNameString: String?
@@ -384,12 +382,10 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                         replyQuote = replyAttribute.quote.flatMap { ($0, replyAttribute.isQuote) }
                     } else if let attribute = attribute as? QuotedReplyMessageAttribute {
                         replyForward = attribute
-                    } else if let attribute = attribute as? ReplyStoryAttribute {
-                        replyStory = attribute.storyId
                     }
                 }
                 
-                if replyMessage != nil || replyForward != nil || replyStory != nil {
+                if replyMessage != nil || replyForward != nil {
                     if case let .replyThread(replyThreadMessage) = item.chatLocation, Int32(clamping: replyThreadMessage.threadId) == replyMessage?.id.id {
                     } else {
                         replyInfoApply = makeReplyInfoLayout(ChatMessageReplyInfoNode.Arguments(
@@ -400,7 +396,6 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                             message: replyMessage,
                             replyForward: replyForward,
                             quote: replyQuote,
-                            story: replyStory,
                             parentMessage: item.message,
                             constrainedSize: CGSize(width: availableWidth, height: CGFloat.greatestFiniteMagnitude),
                             animationCache: item.controllerInteraction.presentationContext.animationCache,
@@ -830,7 +825,7 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                     }
                                                             
                     var displayTranscribe = false
-                    if item.message.id.peerId.namespace != Namespaces.Peer.SecretChat && statusDisplayType == .free && !isViewOnceMessage && !item.presentationData.isPreview {
+                    if statusDisplayType == .free && !isViewOnceMessage && !item.presentationData.isPreview {
                         let premiumConfiguration = PremiumConfiguration.with(appConfiguration: item.context.currentAppConfiguration.with { $0 })
                         if item.associatedData.isPremium {
                             displayTranscribe = true
@@ -1538,9 +1533,6 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                                         if let attribute = attribute as? ReplyMessageAttribute {
                                             item.controllerInteraction.navigateToMessage(item.message.id, attribute.messageId, NavigateToMessageParams(timestamp: nil, quote: attribute.isQuote ? attribute.quote.flatMap { quote in NavigateToMessageParams.Quote(string: quote.text, offset: quote.offset) } : nil))
                                             return
-                                        } else if let attribute = attribute as? ReplyStoryAttribute {
-                                            item.controllerInteraction.navigateToStory(item.message, attribute.storyId)
-                                            return
                                         } else if let attribute = attribute as? QuotedReplyMessageAttribute {
                                             item.controllerInteraction.attemptedNavigationToPrivateQuote(attribute.peerId.flatMap { item.message.peers[$0] })
                                             return
@@ -2218,19 +2210,4 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
         self.canAttachContent = false
     }
     
-    public func targetForStoryTransition(id: StoryId) -> UIView? {
-        guard let item = self.item else {
-            return nil
-        }
-        for attribute in item.message.attributes {
-            if let attribute = attribute as? ReplyStoryAttribute {
-                if attribute.storyId == id {
-                    if let replyInfoNode = self.replyInfoNode {
-                        return replyInfoNode.mediaTransitionView()
-                    }
-                }
-            }
-        }
-        return nil
-    }
 }

@@ -49,12 +49,6 @@ final class PostboxTransaction {
     let updatedPeerThreadsSummaries: Set<PeerId>
     let updatedPinnedThreads: Set<PeerId>
     let updatedHiddenPeerIds: Bool
-    let storyGeneralStatesEvents: [StoryGeneralStatesTable.Event]
-    let storyPeerStatesEvents: [StoryPeerStatesTable.Event]
-    let storySubscriptionsEvents: [StorySubscriptionsTable.Event]
-    let storyItemsEvents: [StoryItemsTable.Event]
-    let currentStoryTopItemEvents: [StoryTopItemsTable.Event]
-    let storyEvents: [StoryTable.Event]
     
     var isEmpty: Bool {
         if currentUpdatedState != nil {
@@ -201,24 +195,6 @@ final class PostboxTransaction {
         if self.updatedHiddenPeerIds {
             return false
         }
-        if !self.storyGeneralStatesEvents.isEmpty {
-            return false
-        }
-        if !self.storyPeerStatesEvents.isEmpty {
-            return false
-        }
-        if !self.storySubscriptionsEvents.isEmpty {
-            return false
-        }
-        if !self.storyItemsEvents.isEmpty {
-            return false
-        }
-        if !self.currentStoryTopItemEvents.isEmpty {
-            return false
-        }
-        if !self.storyEvents.isEmpty {
-            return false
-        }
         return true
     }
     
@@ -270,13 +246,7 @@ final class PostboxTransaction {
         updatedPeerThreadCombinedStates: Set<PeerId>,
         updatedPeerThreadsSummaries: Set<PeerId>,
         updatedPinnedThreads: Set<PeerId>,
-        updatedHiddenPeerIds: Bool,
-        storyGeneralStatesEvents: [StoryGeneralStatesTable.Event],
-        storyPeerStatesEvents: [StoryPeerStatesTable.Event],
-        storySubscriptionsEvents: [StorySubscriptionsTable.Event],
-        storyItemsEvents: [StoryItemsTable.Event],
-        currentStoryTopItemEvents: [StoryTopItemsTable.Event],
-        storyEvents: [StoryTable.Event]
+        updatedHiddenPeerIds: Bool
     ) {
         self.currentUpdatedState = currentUpdatedState
         self.currentPeerHoleOperations = currentPeerHoleOperations
@@ -325,11 +295,5 @@ final class PostboxTransaction {
         self.updatedPeerThreadsSummaries = updatedPeerThreadsSummaries
         self.updatedPinnedThreads = updatedPinnedThreads
         self.updatedHiddenPeerIds = updatedHiddenPeerIds
-        self.storyGeneralStatesEvents = storyGeneralStatesEvents
-        self.storyPeerStatesEvents = storyPeerStatesEvents
-        self.storySubscriptionsEvents = storySubscriptionsEvents
-        self.storyItemsEvents = storyItemsEvents
-        self.currentStoryTopItemEvents = currentStoryTopItemEvents
-        self.storyEvents = storyEvents
     }
 }

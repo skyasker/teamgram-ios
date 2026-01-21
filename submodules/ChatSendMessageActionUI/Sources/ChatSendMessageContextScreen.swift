@@ -438,16 +438,12 @@ final class ChatSendMessageContextScreenComponent: Component {
             }
             
             var reminders = false
-            var isSecret = false
             var canSchedule = false
-            var canMakePaidContent = false
-            var currentPrice: Int64?
             switch component.params {
             case let .sendMessage(sendMessage):
                 if let peerId = component.peerId {
                     reminders = peerId == component.context.account.peerId
-                    isSecret = peerId.namespace == Namespaces.Peer.SecretChat
-                    canSchedule = !isSecret
+                    canSchedule = true
                 }
                 if sendMessage.isScheduledMessages {
                     canSchedule = false
@@ -455,11 +451,6 @@ final class ChatSendMessageContextScreenComponent: Component {
                 if sendMessage.hasTimers {
                     canSchedule = false
                 }
-                if let _ = sendMessage.sendPaidMessageStars {
-                    canSchedule = false
-                }
-                canMakePaidContent = sendMessage.canMakePaidContent
-                currentPrice = sendMessage.currentPrice
             case .editMessage:
                 break
             }
@@ -576,38 +567,6 @@ final class ChatSendMessageContextScreenComponent: Component {
                             
                             component.schedule(sendParameters)
                             self.environment?.controller()?.dismiss()
-                        }
-                    )))
-                }
-                if canMakePaidContent {
-                    let title: String
-                    let titleLayout: ContextMenuActionItemTextLayout
-                    if let currentPrice {
-                        title = environment.strings.Attachment_Paid_EditPrice
-                        titleLayout = .secondLineWithValue(environment.strings.Attachment_Paid_EditPrice_Stars(Int32(currentPrice)))
-                    } else {
-                        title = environment.strings.Attachment_Paid_Create
-                        titleLayout = .twoLinesMax
-                    }
-                    items.append(.action(ContextMenuActionItem(
-                        id: AnyHashable("paid"),
-                        text: title,
-                        textLayout: titleLayout,
-                        icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: "Media Grid/Paid"), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] _, _ in
-                            guard let self, let component = self.component, case let .sendMessage(params) = component.params else {
-                                return
-                            }
-                            
-                            let editPrice = component.editPrice
-                            let controller = component.context.sharedContext.makeStarsAmountScreen(context: component.context, initialValue: params.currentPrice, completion: { amount in
-                                editPrice(amount)
-                            })
-                            self.environment?.controller()?.dismiss()
-                            Queue.mainQueue().after(0.45) {
-                                component.openPremiumPaywall(controller)
-                            }
                         }
                     )))
                 }

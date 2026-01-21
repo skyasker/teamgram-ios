@@ -22,7 +22,6 @@ final class MonetizationBalanceItem: ListViewItem, ItemListItem {
     let isEnabled: Bool
     let actionCooldownUntilTimestamp: Int32?
     let withdrawAction: () -> Void
-    let buyAdsAction: (() -> Void)?
     let sectionId: ItemListSectionId
     let style: ItemListStyle
     
@@ -34,7 +33,6 @@ final class MonetizationBalanceItem: ListViewItem, ItemListItem {
         isEnabled: Bool,
         actionCooldownUntilTimestamp: Int32?,
         withdrawAction: @escaping () -> Void,
-        buyAdsAction: (() -> Void)?,
         sectionId: ItemListSectionId,
         style: ItemListStyle
     ) {
@@ -45,7 +43,6 @@ final class MonetizationBalanceItem: ListViewItem, ItemListItem {
         self.isEnabled = isEnabled
         self.actionCooldownUntilTimestamp = actionCooldownUntilTimestamp
         self.withdrawAction = withdrawAction
-        self.buyAdsAction = buyAdsAction
         self.sectionId = sectionId
         self.style = style
     }
@@ -96,14 +93,13 @@ final class MonetizationBalanceItemNode: ListViewItemNode, ItemListItemNode {
     private let balanceTextNode: TextNode
     private let valueTextNode: TextNode
     private var button = ComponentView<Empty>()
-    private var buyButton = ComponentView<Empty>()
         
     private let activateArea: AccessibilityAreaNode
     
     private var timer: Foundation.Timer?
     
     private var item: MonetizationBalanceItem?
-    private var buttonLayout: (isStars: Bool, origin: CGFloat, width: CGFloat, leftInset: CGFloat, rightInset: CGFloat)?
+    private var buttonLayout: (origin: CGFloat, width: CGFloat, leftInset: CGFloat, rightInset: CGFloat)?
     
     override var canBeSelected: Bool {
         return false
@@ -174,15 +170,10 @@ final class MonetizationBalanceItemNode: ListViewItemNode, ItemListItemNode {
             let amountString: NSAttributedString
             let value: String
             
-            var isStars = false
             if let stats = item.stats as? RevenueStats {
                 let cryptoValue = formatTonAmountText(stats.balances.availableBalance, dateTimeFormat: item.presentationData.dateTimeFormat)
                 amountString = tonAmountAttributedString(cryptoValue, integralFont: integralFont, fractionalFont: fractionalFont, color: item.presentationData.theme.list.itemPrimaryTextColor, decimalSeparator: item.presentationData.dateTimeFormat.decimalSeparator)
                 value = stats.balances.availableBalance == 0 ? "" : "≈\(formatTonUsdValue(stats.balances.availableBalance, rate: stats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))"
-            } else if let stats = item.stats as? StarsRevenueStats {
-                amountString = NSAttributedString(string: presentationStringsFormattedNumber(stats.balances.availableBalance, item.presentationData.dateTimeFormat.groupingSeparator), font: integralFont, textColor: item.presentationData.theme.list.itemPrimaryTextColor)
-                value = stats.balances.availableBalance == StarsAmount.zero ? "" : "≈\(formatTonUsdValue(stats.balances.availableBalance.value, divide: false, rate: stats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))"
-                isStars = true
             } else {
                 fatalError()
             }
@@ -296,11 +287,7 @@ final class MonetizationBalanceItemNode: ListViewItemNode, ItemListItemNode {
                     }
                     
                     if themeUpdated {
-                        if isStars {
-                            strongSelf.iconNode.image = UIImage(bundleImageName: "Premium/Stars/BalanceStar")
-                        } else {
-                            strongSelf.iconNode.image = generateTintedImage(image: UIImage(bundleImageName: "Ads/TonBig"), color: item.presentationData.theme.list.itemAccentColor)
-                        }
+                        strongSelf.iconNode.image = generateTintedImage(image: UIImage(bundleImageName: "Ads/TonBig"), color: item.presentationData.theme.list.itemAccentColor)
                     }
 
                     var emojiItemSize = CGSize()
@@ -316,7 +303,7 @@ final class MonetizationBalanceItemNode: ListViewItemNode, ItemListItemNode {
                     
                     strongSelf.valueTextNode.frame = CGRect(origin: CGPoint(x: floorToScreenPixels((params.width - valueLayout.size.width) / 2.0), y: balanceTextFrame.maxY - 5.0), size: valueLayout.size)
                                       
-                    strongSelf.buttonLayout = (isStars: isStars, origin: strongSelf.valueTextNode.frame.maxY + buttonSpacing + 3.0, width: params.width, leftInset: leftInset, rightInset: rightInset)
+                    strongSelf.buttonLayout = (origin: strongSelf.valueTextNode.frame.maxY + buttonSpacing + 3.0, width: params.width, leftInset: leftInset, rightInset: rightInset)
                     strongSelf.updateButton()
                 }
             })
@@ -324,7 +311,7 @@ final class MonetizationBalanceItemNode: ListViewItemNode, ItemListItemNode {
     }
     
     func updateButton() {
-        guard let item = self.item, let (isStars, origin, width, leftInset, rightInset) = self.buttonLayout else {
+        guard let item = self.item, let (origin, width, leftInset, rightInset) = self.buttonLayout else {
             return
         }
         
@@ -351,13 +338,8 @@ final class MonetizationBalanceItemNode: ListViewItemNode, ItemListItemNode {
                 }
             }
                         
-            var actionTitle = isStars ? item.presentationData.strings.Monetization_BalanceStarsWithdraw : item.presentationData.strings.Monetization_BalanceWithdraw
+            var actionTitle = item.presentationData.strings.Monetization_BalanceWithdraw
             var withdrawWidth = width - leftInset - rightInset
-            if let _ = item.buyAdsAction {
-                withdrawWidth = (withdrawWidth - 10.0) / 2.0
-                actionTitle = item.presentationData.strings.Monetization_BalanceStarsWithdrawShort
-            }
-            
             let content: AnyComponentWithIdentity<Empty>
             if remainingCooldownSeconds > 0 {
                 content = AnyComponentWithIdentity(id: AnyHashable(1 as Int), component: AnyComponent(
@@ -401,40 +383,6 @@ final class MonetizationBalanceItemNode: ListViewItemNode, ItemListItemNode {
                 }
                 let buttonFrame = CGRect(origin: CGPoint(x: leftInset, y: origin), size: buttonSize)
                 buttonView.frame = buttonFrame
-            }
-            
-            if let _ = item.buyAdsAction {
-                let buyButtonSize = self.buyButton.update(
-                    transition: .immediate,
-                    component: AnyComponent(ButtonComponent(
-                        background: ButtonComponent.Background(
-                            color: item.presentationData.theme.list.itemCheckColors.fillColor,
-                            foreground: item.presentationData.theme.list.itemCheckColors.foregroundColor,
-                            pressedColor: item.presentationData.theme.list.itemCheckColors.fillColor.withMultipliedAlpha(0.8)
-                        ),
-                        content: AnyComponentWithIdentity(id: AnyHashable(0 as Int), component: AnyComponent(Text(text: item.presentationData.strings.Monetization_BalanceStarsBuyAds, font: Font.semibold(17.0), color: item.presentationData.theme.list.itemCheckColors.foregroundColor))),
-                        isEnabled: true,
-                        allowActionWhenDisabled: false,
-                        displaysProgress: false,
-                        action: { [weak self] in
-                            guard let self, let item = self.item else {
-                                return
-                            }
-                            item.buyAdsAction?()
-                        }
-                    )),
-                    environment: {},
-                    containerSize: CGSize(width: withdrawWidth, height: 50.0)
-                )
-                if let buttonView = self.buyButton.view {
-                    if buttonView.superview == nil {
-                        self.view.addSubview(buttonView)
-                    }
-                    let buttonFrame = CGRect(origin: CGPoint(x: leftInset + withdrawWidth + 10.0, y: origin), size: buyButtonSize)
-                    buttonView.frame = buttonFrame
-                }
-            } else if let buttonView = self.buyButton.view {
-                buttonView.removeFromSuperview()
             }
         } else if let buttonView = self.button.view {
             buttonView.removeFromSuperview()

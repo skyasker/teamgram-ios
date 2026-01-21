@@ -589,11 +589,8 @@ public final class ChatMessageAccessibilityData {
                 if let _ = media as? TelegramMediaExpiredContent {
                     canReply = false
                 }
-                else if let media = media as? TelegramMediaAction {
-                    if case .phoneCall = media.action {
-                    } else {
-                        canReply = false
-                    }
+                else if let _ = media as? TelegramMediaAction {
+                    canReply = false
                 }
             }
             
@@ -808,73 +805,18 @@ open class ChatMessageItemView: ListViewItemNode, ChatMessageItemNodeProtocol {
     open func performMessageButtonAction(button: ReplyMarkupButton) {
         if let item = self.item {
             switch button.action {
-            case .callback, .switchInline, .requestPhone, .requestMap, .payment, .openWebApp, .openWebView, .urlAuth:
+            case .text:
+                item.controllerInteraction.sendMessage(button.title)
+            case let .url(url):
+                var concealed = true
+                if url.hasPrefix("tg2://") {
+                    concealed = false
+                }
+                item.controllerInteraction.openUrl(ChatControllerInteraction.OpenUrl(url: url, concealed: concealed, progress: Promise()))
+            default:
                 let text = item.presentationData.strings.Conversation_UnsupportedMediaPlaceholder
                 let controller = textAlertController(context: item.context, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: item.presentationData.strings.Common_OK, action: {})])
                 item.controllerInteraction.presentController(controller, nil)
-                return
-            default:
-                break
-            }
-            switch button.action {
-                case .text:
-                    item.controllerInteraction.sendMessage(button.title)
-                case let .url(url):
-                    var concealed = true
-                    if url.hasPrefix("tg2://") {
-                        concealed = false
-                    }
-                item.controllerInteraction.openUrl(ChatControllerInteraction.OpenUrl(url: url, concealed: concealed, progress: Promise()))
-                case .requestMap:
-                    item.controllerInteraction.shareCurrentLocation()
-                case .requestPhone:
-                    item.controllerInteraction.shareAccountContact()
-                case .openWebApp:
-                    item.controllerInteraction.requestMessageActionCallback(item.message.id, nil, true, false)
-                case let .callback(requiresPassword, data):
-                    item.controllerInteraction.requestMessageActionCallback(item.message.id, data, false, requiresPassword)
-                case let .switchInline(samePeer, query, peerTypes):
-                    var botPeer: Peer?
-                    
-                    var found = false
-                    for attribute in item.message.attributes {
-                        if let attribute = attribute as? InlineBotMessageAttribute {
-                            if let peerId = attribute.peerId {
-                                botPeer = item.message.peers[peerId]
-                                found = true
-                            }
-                        }
-                    }
-                    if !found {
-                        botPeer = item.message.author
-                    }
-                    
-                    var peerId: PeerId?
-                    if samePeer {
-                        peerId = item.message.id.peerId
-                    }
-                    if let botPeer = botPeer, let addressName = botPeer.addressName {
-                        item.controllerInteraction.activateSwitchInline(peerId, "@\(addressName) \(query)", peerTypes)
-                    }
-                case .payment:
-                    item.controllerInteraction.openCheckoutOrReceipt(item.message.id, nil)
-                case let .urlAuth(url, buttonId):
-                    item.controllerInteraction.requestMessageActionUrlAuth(url, .message(id: item.message.id, buttonId: buttonId))
-                case .setupPoll:
-                    break
-                case let .openUserProfile(peerId):
-                    let _ = (item.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
-                    |> deliverOnMainQueue).startStandalone(next: { peer in
-                        if let peer = peer {
-                            item.controllerInteraction.openPeer(peer, .info(nil), nil, .default)
-                        }
-                    })
-                case let .openWebView(url, simple):
-                    item.controllerInteraction.openWebView(button.title, url, simple, .generic)
-                case .requestPeer:
-                    break
-                case let .copyText(payload):
-                    item.controllerInteraction.copyText(payload)
             }
         }
     }
@@ -898,10 +840,6 @@ open class ChatMessageItemView: ListViewItemNode, ChatMessageItemNodeProtocol {
     }
     
     open func targetReactionView(value: MessageReaction.Reaction) -> UIView? {
-        return nil
-    }
-    
-    open func targetForStoryTransition(id: StoryId) -> UIView? {
         return nil
     }
     

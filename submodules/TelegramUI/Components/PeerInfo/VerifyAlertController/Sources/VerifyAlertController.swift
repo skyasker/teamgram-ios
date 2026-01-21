@@ -13,7 +13,6 @@ import BalancedTextComponent
 import TextFieldComponent
 import ComponentDisplayAdapters
 import TextFormat
-import PremiumPeerShortcutComponent
 
 private final class VerifyAlertContentNode: AlertContentNode {
     private let context: AccountContext
@@ -29,7 +28,6 @@ private final class VerifyAlertContentNode: AlertContentNode {
     
     private let titleView = ComponentView<Empty>()
     private let textView = ComponentView<Empty>()
-    private let shortcut = ComponentView<Empty>()
     
     private let state = ComponentState()
     
@@ -195,26 +193,7 @@ private final class VerifyAlertContentNode: AlertContentNode {
         }
         origin.y += textSize.height + 17.0
         
-        let shortcutSize = self.shortcut.update(
-            transition: .immediate,
-            component: AnyComponent(PremiumPeerShortcutComponent(
-                context: self.context,
-                theme: self.presentationTheme,
-                peer: self.peer,
-                icon: self.verifierIcon,
-                iconPosition: .left
-            )),
-            environment: {},
-            containerSize: CGSize(width: measureSize.width, height: 1000.0)
-        )
-        let shortcutFrame = CGRect(origin: CGPoint(x: floor((size.width - shortcutSize.width) * 0.5), y: origin.y), size: shortcutSize)
-        if let shortcutComponentView = self.shortcut.view {
-            if shortcutComponentView.superview == nil {
-                self.view.addSubview(shortcutComponentView)
-            }
-            shortcutComponentView.frame = shortcutFrame
-        }
-        origin.y += shortcutSize.height + 17.0
+        origin.y += 17.0
         
         let actionButtonHeight: CGFloat = 44.0
         var minActionsWidth: CGFloat = 0.0
@@ -332,7 +311,7 @@ private final class VerifyAlertContentNode: AlertContentNode {
             resultInputHeight = inputFieldSize.height + 17.0
         }
                         
-        let resultSize = CGSize(width: resultWidth, height: titleSize.height + textSize.height + shortcutSize.height + spacing + resultInputHeight + 22.0 + actionsHeight + insets.top + insets.bottom)
+        let resultSize = CGSize(width: resultWidth, height: titleSize.height + textSize.height + spacing + resultInputHeight + 22.0 + actionsHeight + insets.top + insets.bottom)
         
         transition.updateFrame(node: self.actionNodesSeparator, frame: CGRect(origin: CGPoint(x: 0.0, y: resultSize.height - actionsHeight - UIScreenPixel), size: CGSize(width: resultSize.width, height: UIScreenPixel)))
         

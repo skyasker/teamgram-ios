@@ -90,7 +90,6 @@ public enum ChatListNotice: Equatable {
     case birthdayPremiumGift(peers: [EnginePeer], birthdays: [EnginePeer.Id: TelegramBirthday])
     case reviewLogin(newSessionReview: NewSessionReview, totalCount: Int)
     case premiumGrace
-    case starsSubscriptionLowBalance(amount: StarsAmount, peers: [EnginePeer])
     case setupPhoto(EnginePeer)
 }
 
@@ -119,7 +118,6 @@ enum ChatListNodeEntry: Comparable, Identifiable {
         var forumTopicData: EngineChatList.ForumTopicData?
         var topForumTopicItems: [EngineChatList.ForumTopicData]
         var revealed: Bool
-        var storyState: ChatListNodeState.StoryState?
         var requiresPremiumForMessaging: Bool
         var displayAsTopicList: Bool
         
@@ -147,7 +145,6 @@ enum ChatListNodeEntry: Comparable, Identifiable {
             forumTopicData: EngineChatList.ForumTopicData?,
             topForumTopicItems: [EngineChatList.ForumTopicData],
             revealed: Bool,
-            storyState: ChatListNodeState.StoryState?,
             requiresPremiumForMessaging: Bool,
             displayAsTopicList: Bool
         ) {
@@ -174,7 +171,6 @@ enum ChatListNodeEntry: Comparable, Identifiable {
             self.forumTopicData = forumTopicData
             self.topForumTopicItems = topForumTopicItems
             self.revealed = revealed
-            self.storyState = storyState
             self.requiresPremiumForMessaging = requiresPremiumForMessaging
             self.displayAsTopicList = displayAsTopicList
         }
@@ -289,9 +285,6 @@ enum ChatListNodeEntry: Comparable, Identifiable {
             if lhs.revealed != rhs.revealed {
                 return false
             }
-            if lhs.storyState != rhs.storyState {
-                return false
-            }
             if lhs.requiresPremiumForMessaging != rhs.requiresPremiumForMessaging {
                 return false
             }
@@ -337,7 +330,6 @@ enum ChatListNodeEntry: Comparable, Identifiable {
         var unreadCount: Int
         var revealed: Bool
         var hiddenByDefault: Bool
-        var storyState: ChatListNodeState.StoryState?
         
         init(
             index: EngineChatList.Item.Index,
@@ -348,8 +340,7 @@ enum ChatListNodeEntry: Comparable, Identifiable {
             editing: Bool,
             unreadCount: Int,
             revealed: Bool,
-            hiddenByDefault: Bool,
-            storyState: ChatListNodeState.StoryState?
+            hiddenByDefault: Bool
         ) {
             self.index = index
             self.presentationData = presentationData
@@ -360,7 +351,6 @@ enum ChatListNodeEntry: Comparable, Identifiable {
             self.unreadCount = unreadCount
             self.revealed = revealed
             self.hiddenByDefault = hiddenByDefault
-            self.storyState = storyState
         }
         
         static func ==(lhs: GroupReferenceEntryData, rhs: GroupReferenceEntryData) -> Bool {
@@ -389,9 +379,6 @@ enum ChatListNodeEntry: Comparable, Identifiable {
                 return false
             }
             if lhs.hiddenByDefault != rhs.hiddenByDefault {
-                return false
-            }
-            if lhs.storyState != rhs.storyState {
                 return false
             }
             
@@ -594,15 +581,7 @@ struct ChatListContactPeer {
 }
 
 func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, savedMessagesPeer: EnginePeer?, foundPeers: [(EnginePeer, EnginePeer?)], hideArchivedFolderByDefault: Bool, displayArchiveIntro: Bool, notice: ChatListNotice?, mode: ChatListNodeMode, chatListLocation: ChatListControllerLocation, contacts: [ChatListContactPeer], accountPeerId: EnginePeer.Id, isMainTab: Bool) -> (entries: [ChatListNodeEntry], loading: Bool) {
-    var groupItems = view.groupItems
-    if isMainTab && state.archiveStoryState != nil && groupItems.isEmpty {
-        groupItems.append(EngineChatList.GroupItem(
-            id: .archive,
-            topMessage: nil,
-            items: [],
-            unreadCount: 0
-        ))
-    }
+    let groupItems = view.groupItems
     
     var result: [ChatListNodeEntry] = []
     
@@ -730,7 +709,6 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
             forumTopicData: entry.forumTopicData,
             topForumTopicItems: entry.topForumTopicItems,
             revealed: threadId == 1 && (state.hiddenItemShouldBeTemporaryRevealed || state.editing),
-            storyState: nil,
             requiresPremiumForMessaging: entry.isPremiumRequiredToMessage,
             displayAsTopicList: entry.displayAsTopicList
         ))
@@ -783,7 +761,6 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
                         forumTopicData: nil,
                         topForumTopicItems: [],
                         revealed: false,
-                        storyState: nil,
                         requiresPremiumForMessaging: false,
                         displayAsTopicList: false
                     )))
@@ -817,7 +794,6 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
                 forumTopicData: nil,
                 topForumTopicItems: [],
                 revealed: false,
-                storyState: nil,
                 requiresPremiumForMessaging: false,
                 displayAsTopicList: false
             )))
@@ -871,7 +847,6 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
                         forumTopicData: item.item.forumTopicData,
                         topForumTopicItems: item.item.topForumTopicItems,
                         revealed: state.hiddenItemShouldBeTemporaryRevealed || state.editing,
-                        storyState: nil,
                         requiresPremiumForMessaging: false,
                         displayAsTopicList: false
                     )))
@@ -885,10 +860,6 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
         if !view.hasLater, case .chatList = mode {
             for groupReference in groupItems {
                 let messageIndex = EngineMessage.Index(id: EngineMessage.Id(peerId: EnginePeer.Id(0), namespace: 0, id: 0), timestamp: 1)
-                var mappedStoryState: ChatListNodeState.StoryState?
-                if let archiveStoryState = state.archiveStoryState {
-                    mappedStoryState = archiveStoryState
-                }
                 result.append(.GroupReferenceEntry(ChatListNodeEntry.GroupReferenceEntryData(
                     index: .chatList(EngineChatList.Item.Index.ChatList(pinningIndex: pinningIndex, messageIndex: messageIndex)),
                     presentationData: state.presentationData,
@@ -898,8 +869,7 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
                     editing: state.editing,
                     unreadCount: groupReference.unreadCount,
                     revealed: state.hiddenItemShouldBeTemporaryRevealed,
-                    hiddenByDefault: hideArchivedFolderByDefault,
-                    storyState: mappedStoryState
+                    hiddenByDefault: hideArchivedFolderByDefault
                 )))
                 if pinningIndex != 0 {
                     pinningIndex -= 1

@@ -19,9 +19,6 @@ import ChatMessageAnimatedStickerItemNode
 import ChatMessageBubbleItemNode
 
 private func mediaMergeableStyle(_ media: Media) -> ChatMessageMerge {
-    if let story = media as? TelegramMediaStory, story.isMention {
-        return .none
-    }
     if let file = media as? TelegramMediaFile {
         for attribute in file.attributes {
             switch attribute {
@@ -87,11 +84,6 @@ private func messagesShouldBeMerged(accountPeerId: PeerId, _ lhs: Message, _ rhs
         sameChat = false
     }
     
-    var isPaid = false
-    if let _ = lhs.paidStarsAttribute, let _ = rhs.paidStarsAttribute {
-        isPaid = true
-    }
-    
     var sameThread = true
     if let lhsPeer = lhs.peers[lhs.id.peerId], let rhsPeer = rhs.peers[rhs.id.peerId], arePeersEqual(lhsPeer, rhsPeer), let channel = lhsPeer as? TelegramChannel, channel.flags.contains(.isForum), lhs.threadId != rhs.threadId {
         sameThread = false
@@ -141,7 +133,7 @@ private func messagesShouldBeMerged(accountPeerId: PeerId, _ lhs: Message, _ rhs
         }
     }
     
-    if abs(lhsEffectiveTimestamp - rhsEffectiveTimestamp) < Int32(10 * 60) && sameChat && sameAuthor && sameThread && !isPaid {
+    if abs(lhsEffectiveTimestamp - rhsEffectiveTimestamp) < Int32(10 * 60) && sameChat && sameAuthor && sameThread {
         if let channel = lhs.peers[lhs.id.peerId] as? TelegramChannel, case .group = channel.info, lhsEffectiveAuthor?.id == channel.id, !lhs.effectivelyIncoming(accountPeerId) {
             return .none
         }
@@ -369,18 +361,7 @@ public final class ChatMessageItemImpl: ChatMessageItem, CustomStringConvertible
             
             if hasAvatar {
                 if let effectiveAuthor = effectiveAuthor {
-                    var storyStats: PeerStoryStats?
-                    if case .peer(id: context.account.peerId) = chatLocation {
-                    } else {
-                        switch content {
-                        case let .message(_, _, _, attributes, _):
-                            storyStats = attributes.authorStoryStats
-                        case let .group(messages):
-                            storyStats = messages.first?.3.authorStoryStats
-                        }
-                    }
-                    
-                    avatarHeader = ChatMessageAvatarHeader(timestamp: content.index.timestamp, peerId: effectiveAuthor.id, peer: effectiveAuthor, messageReference: MessageReference(message), message: message, presentationData: presentationData, context: context, controllerInteraction: controllerInteraction, storyStats: storyStats)
+                    avatarHeader = ChatMessageAvatarHeader(timestamp: content.index.timestamp, peerId: effectiveAuthor.id, peer: effectiveAuthor, messageReference: MessageReference(message), message: message, presentationData: presentationData, context: context, controllerInteraction: controllerInteraction)
                 }
             }
         }
@@ -412,30 +393,7 @@ public final class ChatMessageItemImpl: ChatMessageItem, CustomStringConvertible
                     break loop
                 }
                 if telegramFile.isAnimatedSticker, let size = telegramFile.size, size > 0 && size <= 128 * 1024 {
-                    if self.message.id.peerId.namespace == Namespaces.Peer.SecretChat {
-                        if telegramFile.fileId.namespace == Namespaces.Media.CloudFile {
-                            var isValidated = false
-                            for attribute in telegramFile.attributes {
-                                if case .hintIsValidated = attribute {
-                                    isValidated = true
-                                    break
-                                }
-                            }
-                            
-                            inner: for attribute in telegramFile.attributes {
-                                if case let .Sticker(_, packReference, _) = attribute {
-                                    if case .name = packReference {
-                                        viewClassName = ChatMessageAnimatedStickerItemNode.self
-                                    } else if isValidated {
-                                        viewClassName = ChatMessageAnimatedStickerItemNode.self
-                                    }
-                                    break inner
-                                }
-                            }
-                        }
-                    } else {
-                        viewClassName = ChatMessageAnimatedStickerItemNode.self
-                    }
+                    viewClassName = ChatMessageAnimatedStickerItemNode.self
                     break loop
                 }
                 for attribute in telegramFile.attributes {

@@ -26,7 +26,6 @@ final class ComposeControllerNode: ASDisplayNode {
     var requestOpenDisabledPeerFromSearch: ((EnginePeer, ChatListDisabledPeerReason) -> Void)?
     
     var openCreateNewGroup: (() -> Void)?
-    var openCreateNewSecretChat: (() -> Void)?
     var openCreateContact: (() -> Void)?
     var openCreateNewChannel: (() -> Void)?
     

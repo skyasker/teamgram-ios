@@ -1181,58 +1181,49 @@ public final class EmojiStatusSelectionController: ViewController {
                             
                             if let result, let previewItem = strongSelf.previewItem {
                                 let expirationDate: Int32? = result.timestamp
-                                if let itemGift = previewItem.item.itemGift {
-                                    let _ = (strongSelf.context.engine.accountData.setStarGiftStatus(starGift: itemGift, expirationDate: expirationDate)
-                                    |> deliverOnMainQueue).start()
-                                    
-                                    if let destinationView = strongSelf.controller?.destinationItemView() {
-                                        strongSelf.animateOutToStatus(item: previewItem.item, sourceLayer: result.sourceView.layer, customEffectFile: nil, destinationView: destinationView, fromBackground: true)
+                                var emojiString: String?
+                                if let itemFile = previewItem.item.itemFile {
+                                    if let alt = itemFile.customEmojiAlt {
+                                        emojiString = alt
                                     }
-                                } else {
-                                    var emojiString: String?
-                                    if let itemFile = previewItem.item.itemFile {
-                                        if let alt = itemFile.customEmojiAlt {
-                                            emojiString = alt
-                                        }
-                                    }
-                                    
-                                    let context = strongSelf.context
-                                    let _ = (context.engine.stickers.availableReactions()
-                                    |> take(1)
-                                    |> mapToSignal { availableReactions -> Signal<String?, NoError> in
-                                        guard let emojiString = emojiString, let availableReactions = availableReactions else {
-                                            return .single(nil)
-                                        }
-                                        for reaction in availableReactions.reactions {
-                                            if case let .builtin(value) = reaction.value, value == emojiString {
-                                                if let aroundAnimation = reaction.aroundAnimation?._parse() {
-                                                    return context.account.postbox.mediaBox.resourceData(aroundAnimation.resource)
-                                                    |> take(1)
-                                                    |> map { data -> String? in
-                                                        if data.complete {
-                                                            return data.path
-                                                        } else {
-                                                            return nil
-                                                        }
-                                                    }
-                                                } else {
-                                                    return .single(nil)
-                                                }
-                                            }
-                                        }
+                                }
+                                
+                                let context = strongSelf.context
+                                let _ = (context.engine.stickers.availableReactions()
+                                |> take(1)
+                                |> mapToSignal { availableReactions -> Signal<String?, NoError> in
+                                    guard let emojiString = emojiString, let availableReactions = availableReactions else {
                                         return .single(nil)
                                     }
-                                    |> deliverOnMainQueue).start(next: { filePath in
-                                        guard let strongSelf = self, let previewItem = strongSelf.previewItem, let destinationView = strongSelf.controller?.destinationItemView() else {
-                                            return
+                                    for reaction in availableReactions.reactions {
+                                        if case let .builtin(value) = reaction.value, value == emojiString {
+                                            if let aroundAnimation = reaction.aroundAnimation?._parse() {
+                                                return context.account.postbox.mediaBox.resourceData(aroundAnimation.resource)
+                                                |> take(1)
+                                                |> map { data -> String? in
+                                                    if data.complete {
+                                                        return data.path
+                                                    } else {
+                                                        return nil
+                                                    }
+                                                }
+                                            } else {
+                                                return .single(nil)
+                                            }
                                         }
-                                        
-                                        let _ = (strongSelf.context.engine.accountData.setEmojiStatus(file: previewItem.item.itemFile?._parse(), expirationDate: expirationDate)
-                                        |> deliverOnMainQueue).start()
-                                        
-                                        strongSelf.animateOutToStatus(item: previewItem.item, sourceLayer: result.sourceView.layer, customEffectFile: filePath, destinationView: destinationView, fromBackground: true)
-                                    })
+                                    }
+                                    return .single(nil)
                                 }
+                                |> deliverOnMainQueue).start(next: { filePath in
+                                    guard let strongSelf = self, let previewItem = strongSelf.previewItem, let destinationView = strongSelf.controller?.destinationItemView() else {
+                                        return
+                                    }
+                                    
+                                    let _ = (strongSelf.context.engine.accountData.setEmojiStatus(file: previewItem.item.itemFile?._parse(), expirationDate: expirationDate)
+                                    |> deliverOnMainQueue).start()
+                                    
+                                    strongSelf.animateOutToStatus(item: previewItem.item, sourceLayer: result.sourceView.layer, customEffectFile: filePath, destinationView: destinationView, fromBackground: true)
+                                })
                             } else {
                                 strongSelf.dismissedPreviewItem = strongSelf.previewItem
                                 strongSelf.previewItem = nil
@@ -1317,26 +1308,8 @@ public final class EmojiStatusSelectionController: ViewController {
                                 
                 switch controller.mode {
                 case .statusSelection:
-                    if let gift = item?.itemGift {
-                        animateOutToView = false
-                        
-                        let _ = (ApplicationSpecificNotice.getStarGiftWearTips(accountManager: self.context.sharedContext.accountManager)
-                        |> deliverOnMainQueue).start(next: { [weak self] count in
-                            guard let self else {
-                                return
-                            }
-                            if !self.context.isPremium || count < 3, let pushController = controller.pushController {
-                                let controller = self.context.sharedContext.makeGiftWearPreviewScreen(context: self.context, gift: gift)
-                                pushController(controller)
-                            } else {
-                                let _ = (self.context.engine.accountData.setStarGiftStatus(starGift: gift, expirationDate: nil)
-                                |> deliverOnMainQueue).start()
-                            }
-                        })
-                    } else {
-                        let _ = (self.context.engine.accountData.setEmojiStatus(file: item?.itemFile?._parse(), expirationDate: nil)
-                        |> deliverOnMainQueue).start()
-                    }
+                    let _ = (self.context.engine.accountData.setEmojiStatus(file: item?.itemFile?._parse(), expirationDate: nil)
+                    |> deliverOnMainQueue).start()
                 case let .backgroundSelection(completion):
                     completion(item?.itemFile?._parse())
                 case let .customStatusSelection(completion):
@@ -1541,12 +1514,6 @@ extension EmojiPagerContentComponent.Item {
     var displayFile: TelegramMediaFile.Accessor? {
         if let file = self.itemFile {
             return file
-        } else if let gift = self.itemGift {
-            if let itemFile = gift.itemFile {
-                return TelegramMediaFile.Accessor(itemFile)
-            } else {
-                return nil
-            }
         } else {
             return nil
         }

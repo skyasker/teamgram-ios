@@ -191,7 +191,7 @@ private final class RevenueStatsContextImpl {
         self.load()
         
         let _ = (account.postbox.transaction { transaction -> RevenueStats? in
-            return transaction.retrieveItemCacheEntry(id: ItemCacheEntryId(collectionId: Namespaces.CachedItemCollection.cachedRevenueStats, key: StarsRevenueStats.key(peerId: peerId)))?.get(RevenueStats.self)
+            return transaction.retrieveItemCacheEntry(id: ItemCacheEntryId(collectionId: Namespaces.CachedItemCollection.cachedRevenueStats, key: RevenueStats.key(peerId: peerId)))?.get(RevenueStats.self)
         }
         |> deliverOnMainQueue).start(next: { [weak self] cachedResult in
             guard let self, let cachedResult else {
@@ -238,7 +238,7 @@ private final class RevenueStatsContextImpl {
                 if let stats {
                     let _ = (self.account.postbox.transaction { transaction in
                         if let entry = CodableEntry(stats) {
-                            transaction.putItemCacheEntry(id: ItemCacheEntryId(collectionId: Namespaces.CachedItemCollection.cachedRevenueStats, key: StarsRevenueStats.key(peerId: peerId)), entry: entry)
+                            transaction.putItemCacheEntry(id: ItemCacheEntryId(collectionId: Namespaces.CachedItemCollection.cachedRevenueStats, key: RevenueStats.key(peerId: peerId)), entry: entry)
                         }
                     }).start()
                 }

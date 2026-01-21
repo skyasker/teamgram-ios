@@ -54,7 +54,6 @@ final class RecentSessionScreen: ViewController {
     private let context: AccountContext
     private let subject: RecentSessionScreen.Subject
     private let remove: (@escaping () -> Void) -> Void
-    private let updateAcceptSecretChats: (Bool) -> Void
     private let updateAcceptIncomingCalls: (Bool) -> Void
     
     private var presentationData: PresentationData
@@ -70,12 +69,11 @@ final class RecentSessionScreen: ViewController {
         }
     }
     
-    init(context: AccountContext, subject: RecentSessionScreen.Subject, updateAcceptSecretChats: @escaping (Bool) -> Void, updateAcceptIncomingCalls: @escaping (Bool) -> Void, remove: @escaping (@escaping () -> Void) -> Void) {
+    init(context: AccountContext, subject: RecentSessionScreen.Subject, updateAcceptIncomingCalls: @escaping (Bool) -> Void, remove: @escaping (@escaping () -> Void) -> Void) {
         self.context = context
         self.presentationData = context.sharedContext.currentPresentationData.with { $0 }
         self.subject = subject
         self.remove = remove
-        self.updateAcceptSecretChats = updateAcceptSecretChats
         self.updateAcceptIncomingCalls = updateAcceptIncomingCalls
         
         super.init(navigationBarPresentationData: nil)
@@ -116,9 +114,6 @@ final class RecentSessionScreen: ViewController {
             self?.remove({
                 self?.controllerNode.animateOut()
             })
-        }
-        self.controllerNode.updateAcceptSecretChats = { [weak self] value in
-            self?.updateAcceptSecretChats(value)
         }
         self.controllerNode.updateAcceptIncomingCalls = { [weak self] value in
             self?.updateAcceptIncomingCalls(value)
@@ -184,9 +179,6 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
     
     private let acceptBackgroundNode: ASDisplayNode
     private let acceptHeaderNode: ImmediateTextNode
-    private let secretChatsTitleNode: ImmediateTextNode
-    private let secretChatsSwitchNode: SwitchNode
-    private let secretChatsActivateAreaNode: AccessibilityAreaNode
     private let incomingCallsTitleNode: ImmediateTextNode
     private let incomingCallsSwitchNode: SwitchNode
     private let incomingCallsActivateAreaNode: AccessibilityAreaNode
@@ -200,7 +192,6 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
     var present: ((ViewController) -> Void)?
     var remove: (() -> Void)?
     var dismiss: (() -> Void)?
-    var updateAcceptSecretChats: ((Bool) -> Void)?
     var updateAcceptIncomingCalls: ((Bool) -> Void)?
     
     init(context: AccountContext, presentationData: PresentationData, controller: RecentSessionScreen, subject: RecentSessionScreen.Subject) {
@@ -260,12 +251,9 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
         self.locationInfoNode = ImmediateTextNode()
         
         self.acceptHeaderNode = ImmediateTextNode()
-        self.secretChatsTitleNode = ImmediateTextNode()
-        self.secretChatsSwitchNode = SwitchNode()
         self.incomingCallsTitleNode = ImmediateTextNode()
         self.incomingCallsSwitchNode = SwitchNode()
         
-        self.secretChatsActivateAreaNode = AccessibilityAreaNode()
         self.incomingCallsActivateAreaNode = AccessibilityAreaNode()
         
         self.cancelButton = HighlightableButtonNode()
@@ -275,7 +263,6 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
                 
         self.terminateButton = SolidRoundedButtonNode(theme: SolidRoundedButtonTheme(backgroundColor: self.presentationData.theme.list.itemBlocksBackgroundColor, foregroundColor: self.presentationData.theme.list.itemDestructiveColor), font: .regular, height: 44.0, cornerRadius: 11.0, gloss: false)
         
-        var hasSecretChats = false
         var hasIncomingCalls = false
         
         let timestamp = Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
@@ -332,17 +319,11 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
                     self.iconNode = iconNode
                 }
             
-                self.secretChatsSwitchNode.isOn = session.flags.contains(.acceptsSecretChats)
                 self.incomingCallsSwitchNode.isOn = session.flags.contains(.acceptsIncomingCalls)
-            
-                self.secretChatsActivateAreaNode.accessibilityValue = self.secretChatsSwitchNode.isOn ? presentationData.strings.VoiceOver_Common_On : presentationData.strings.VoiceOver_Common_Off
                 self.incomingCallsActivateAreaNode.accessibilityValue = self.incomingCallsSwitchNode.isOn ? presentationData.strings.VoiceOver_Common_On : presentationData.strings.VoiceOver_Common_Off
             
                 if !session.flags.contains(.passwordPending) && session.apiId != 22 {
                     hasIncomingCalls = true
-                    if ![2040, 2496].contains(session.apiId) {
-                        hasSecretChats = true
-                    }
                 }
             case let .website(website, peer):
                 self.terminateButton.title = self.presentationData.strings.AuthSessions_View_Logout
@@ -428,11 +409,7 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
         self.acceptHeaderNode.accessibilityLabel = self.presentationData.strings.AuthSessions_View_AcceptTitle
         self.acceptHeaderNode.isAccessibilityElement = true
         
-        self.secretChatsTitleNode.attributedText = NSAttributedString(string: self.presentationData.strings.AuthSessions_View_AcceptSecretChats, font: Font.regular(17.0), textColor: textColor)
         self.incomingCallsTitleNode.attributedText = NSAttributedString(string: self.presentationData.strings.AuthSessions_View_AcceptIncomingCalls, font: Font.regular(17.0), textColor: textColor)
-        
-        self.secretChatsActivateAreaNode.accessibilityLabel = self.presentationData.strings.AuthSessions_View_AcceptSecretChats
-        self.secretChatsActivateAreaNode.accessibilityHint = self.presentationData.strings.VoiceOver_Common_SwitchHint
         
         self.incomingCallsActivateAreaNode.accessibilityLabel = self.presentationData.strings.AuthSessions_View_AcceptIncomingCalls
         self.incomingCallsActivateAreaNode.accessibilityHint = self.presentationData.strings.VoiceOver_Common_SwitchHint
@@ -484,31 +461,7 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
         if hasIncomingCalls {
             self.contentContainerNode.addSubnode(self.acceptBackgroundNode)
             self.contentContainerNode.addSubnode(self.acceptHeaderNode)
-            if hasSecretChats {
-                self.contentContainerNode.addSubnode(self.secretChatsTitleNode)
-                self.contentContainerNode.addSubnode(self.secretChatsSwitchNode)
-                self.contentContainerNode.addSubnode(self.secretChatsActivateAreaNode)
-                
-                self.secretChatsSwitchNode.valueUpdated = { [weak self] value in
-                    if let strongSelf = self {
-                        strongSelf.updateAcceptSecretChats?(value)
-                        
-                        strongSelf.secretChatsActivateAreaNode.accessibilityValue = value ? presentationData.strings.VoiceOver_Common_On : presentationData.strings.VoiceOver_Common_Off
-                    }
-                }
-                
-                self.secretChatsActivateAreaNode.activate = { [weak self] in
-                    guard let strongSelf = self else {
-                        return false
-                    }
-                    let value = !strongSelf.secretChatsSwitchNode.isOn
-                    strongSelf.updateAcceptSecretChats?(value)
-                    strongSelf.secretChatsActivateAreaNode.accessibilityValue = value ? presentationData.strings.VoiceOver_Common_On : presentationData.strings.VoiceOver_Common_Off
-                    return true
-                }
-                
-                self.contentContainerNode.addSubnode(self.acceptSeparatorNode)
-            }
+            self.contentContainerNode.addSubnode(self.acceptSeparatorNode)
             self.contentContainerNode.addSubnode(self.incomingCallsTitleNode)
             self.contentContainerNode.addSubnode(self.incomingCallsSwitchNode)
             self.contentContainerNode.addSubnode(self.incomingCallsActivateAreaNode)
@@ -646,7 +599,6 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
         self.locationInfoNode.attributedText = NSAttributedString(string: self.locationInfoNode.attributedText?.string ?? "", font: Font.regular(13.0), textColor: self.presentationData.theme.list.itemSecondaryTextColor)
         
         self.acceptHeaderNode.attributedText = NSAttributedString(string: self.acceptHeaderNode.attributedText?.string ?? "", font: Font.regular(13.0), textColor: self.presentationData.theme.list.itemSecondaryTextColor)
-        self.secretChatsTitleNode.attributedText = NSAttributedString(string: self.secretChatsTitleNode.attributedText?.string ?? "", font: Font.regular(17.0), textColor: self.presentationData.theme.list.itemPrimaryTextColor)
         self.incomingCallsTitleNode.attributedText = NSAttributedString(string: self.incomingCallsTitleNode.attributedText?.string ?? "", font: Font.regular(17.0), textColor: self.presentationData.theme.list.itemPrimaryTextColor)
         self.acceptBackgroundNode.backgroundColor = self.presentationData.theme.list.itemBlocksBackgroundColor
         
@@ -839,37 +791,18 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
         
         var contentHeight = locationInfoTextFrame.maxY + bottomInset + 64.0
         
-        var secretFrame = CGRect(x: inset, y: locationInfoTextFrame.maxY + 59.0, width: width - inset * 2.0, height: fieldItemHeight)
-        if let _ = self.secretChatsTitleNode.supernode {
-            secretFrame.size.height += fieldItemHeight
-        }
-        transition.updateFrame(node: self.acceptBackgroundNode, frame: secretFrame)
+        let acceptFrame = CGRect(x: inset, y: locationInfoTextFrame.maxY + 59.0, width: width - inset * 2.0, height: fieldItemHeight)
+        transition.updateFrame(node: self.acceptBackgroundNode, frame: acceptFrame)
         
-        let secretChatsHeaderTextSize = self.acceptHeaderNode.updateLayout(CGSize(width: secretFrame.width - inset * 2.0, height: fieldItemHeight))
-        let secretChatsHeaderTextFrame = CGRect(origin: CGPoint(x: secretFrame.minX + inset, y: secretFrame.minY - secretChatsHeaderTextSize.height - 6.0), size: secretChatsHeaderTextSize)
-        transition.updateFrame(node: self.acceptHeaderNode, frame: secretChatsHeaderTextFrame)
-        
-        if let _ = self.secretChatsTitleNode.supernode {
-            let secretChatsTitleTextSize = self.secretChatsTitleNode.updateLayout(CGSize(width: width - inset * 4.0 - 80.0, height: fieldItemHeight))
-            let secretChatsTitleTextFrame = CGRect(origin: CGPoint(x: secretFrame.minX + inset, y: secretFrame.minY + floorToScreenPixels((fieldItemHeight - secretChatsTitleTextSize.height) / 2.0)), size: secretChatsTitleTextSize)
-            transition.updateFrame(node: self.secretChatsTitleNode, frame: secretChatsTitleTextFrame)
-
-            if let switchView = self.secretChatsSwitchNode.view as? UISwitch {
-                if self.secretChatsSwitchNode.bounds.size.width.isZero {
-                    switchView.sizeToFit()
-                }
-                let switchSize = switchView.bounds.size
-                
-                self.secretChatsSwitchNode.frame = CGRect(origin: CGPoint(x: fieldFrame.maxX - switchSize.width - inset, y: secretFrame.minY + floorToScreenPixels((fieldItemHeight - switchSize.height) / 2.0)), size: switchSize)
-                self.secretChatsActivateAreaNode.frame = CGRect(origin: CGPoint(x: secretFrame.minX, y: secretFrame.minY), size: CGSize(width: fieldFrame.width, height: fieldItemHeight))
-            }
-        }
+        let acceptHeaderTextSize = self.acceptHeaderNode.updateLayout(CGSize(width: acceptFrame.width - inset * 2.0, height: fieldItemHeight))
+        let acceptHeaderTextFrame = CGRect(origin: CGPoint(x: acceptFrame.minX + inset, y: acceptFrame.minY - acceptHeaderTextSize.height - 6.0), size: acceptHeaderTextSize)
+        transition.updateFrame(node: self.acceptHeaderNode, frame: acceptHeaderTextFrame)
                 
         let incomingCallsTitleTextSize = self.incomingCallsTitleNode.updateLayout(CGSize(width: width - inset * 4.0 - 80.0, height: fieldItemHeight))
-        let incomingCallsTitleTextFrame = CGRect(origin: CGPoint(x: secretFrame.minX + inset, y: secretFrame.maxY - fieldItemHeight + floorToScreenPixels((fieldItemHeight - incomingCallsTitleTextSize.height) / 2.0)), size: incomingCallsTitleTextSize)
+        let incomingCallsTitleTextFrame = CGRect(origin: CGPoint(x: acceptFrame.minX + inset, y: acceptFrame.minY + floorToScreenPixels((fieldItemHeight - incomingCallsTitleTextSize.height) / 2.0)), size: incomingCallsTitleTextSize)
         transition.updateFrame(node: self.incomingCallsTitleNode, frame: incomingCallsTitleTextFrame)
         
-        transition.updateFrame(node: self.acceptSeparatorNode, frame: CGRect(x: secretFrame.minX + inset, y: secretFrame.minY + fieldItemHeight, width: fieldFrame.width - inset, height: UIScreenPixel))
+        transition.updateFrame(node: self.acceptSeparatorNode, frame: CGRect(x: acceptFrame.minX, y: acceptFrame.minY, width: 0.0, height: 0.0))
 
         if let switchView = self.incomingCallsSwitchNode.view as? UISwitch {
             if self.incomingCallsSwitchNode.bounds.size.width.isZero {
@@ -877,12 +810,12 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
             }
             let switchSize = switchView.bounds.size
             
-            self.incomingCallsSwitchNode.frame = CGRect(origin: CGPoint(x: fieldFrame.maxX - switchSize.width - inset, y: secretFrame.maxY - fieldItemHeight + floorToScreenPixels((fieldItemHeight - switchSize.height) / 2.0)), size: switchSize)
-            self.incomingCallsActivateAreaNode.frame = CGRect(origin: CGPoint(x: secretFrame.minX, y: secretFrame.maxY - fieldItemHeight), size: CGSize(width: fieldFrame.width, height: fieldItemHeight))
+            self.incomingCallsSwitchNode.frame = CGRect(origin: CGPoint(x: fieldFrame.maxX - switchSize.width - inset, y: acceptFrame.minY + floorToScreenPixels((fieldItemHeight - switchSize.height) / 2.0)), size: switchSize)
+            self.incomingCallsActivateAreaNode.frame = CGRect(origin: CGPoint(x: acceptFrame.minX, y: acceptFrame.minY), size: CGSize(width: fieldFrame.width, height: fieldItemHeight))
         }
         
         if let _ = self.acceptBackgroundNode.supernode {
-            contentHeight += secretFrame.maxY - locationInfoTextFrame.maxY
+            contentHeight += acceptFrame.maxY - locationInfoTextFrame.maxY
         }
         contentHeight += 40.0
         

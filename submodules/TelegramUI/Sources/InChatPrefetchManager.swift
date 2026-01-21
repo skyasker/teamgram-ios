@@ -119,7 +119,7 @@ final class InChatPrefetchManager {
                         let fetchSignal = messageMediaFileInteractiveFetched(fetchManager: self.context.fetchManager, messageId: message.id, messageReference: MessageReference(message), file: file, userInitiated: false, priority: priority)
                         context.fetchDisposable.set(fetchSignal.startStrict())
                     }
-                } else if case .prefetch = automaticDownload, message.id.peerId.namespace != Namespaces.Peer.SecretChat {
+                } else if case .prefetch = automaticDownload {
                     if let file = media as? TelegramMediaFile, let _ = file.size {
                         context.fetchDisposable.set(preloadVideoResource(postbox: self.context.account.postbox, userLocation: .peer(message.id.peerId), userContentType: MediaResourceUserContentType(file: file), resourceReference: FileMediaReference.message(message: MessageReference(message), media: file).resourceReference(file.resource), duration: 4.0).startStrict())
                     }

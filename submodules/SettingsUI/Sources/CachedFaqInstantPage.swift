@@ -3,9 +3,41 @@ import SwiftSignalKit
 import TelegramCore
 import AccountContext
 import InstantPageUI
-import InstantPageCache
 import UrlHandling
 import TelegramUIPreferences
+
+func extractAnchor(string: String) -> (String, String?) {
+    var anchorValue: String?
+    if let anchorRange = string.range(of: "#") {
+        let anchor = string[anchorRange.upperBound...]
+        if !anchor.isEmpty {
+            anchorValue = String(anchor)
+        }
+    }
+    var trimmedUrl = string
+    if let anchor = anchorValue, let anchorRange = string.range(of: "#\(anchor)") {
+        let url = string[..<anchorRange.lowerBound]
+        if !url.isEmpty {
+            trimmedUrl = String(url)
+        }
+    }
+    return (trimmedUrl, anchorValue)
+}
+
+func cachedFaqInstantPage(context: AccountContext) -> Signal<ResolvedUrl, NoError> {
+    var faqUrl = context.sharedContext.currentPresentationData.with { $0 }.strings.Settings_FAQ_URL
+    if faqUrl == "Settings.FAQ_URL" || faqUrl.isEmpty {
+        faqUrl = "https://teamgram.net/faq#general-questions"
+    }
+    let resolvedUrl = resolveInstantViewUrl(account: context.account, url: faqUrl)
+    |> mapToSignal { result -> Signal<ResolvedUrl, NoError> in
+        guard case let .result(result) = result else {
+            return .complete()
+        }
+        return .single(result)
+    }
+    return resolvedUrl
+}
 
 func faqSearchableItems(context: AccountContext, resolvedUrl: Signal<ResolvedUrl?, NoError>, suggestAccountDeletion: Bool) -> Signal<[SettingsSearchableItem], NoError> {
     let strings = context.sharedContext.currentPresentationData.with { $0 }.strings

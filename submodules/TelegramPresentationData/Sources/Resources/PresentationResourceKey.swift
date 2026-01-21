@@ -121,7 +121,6 @@ public enum PresentationResourceKey: Int32 {
     case chatListRecentStatusVoiceChatPanelIcon
     
     case chatListForwardedIcon
-    case chatListStoryReplyIcon
     case chatListGiftIcon
     case chatListLocationIcon
     
@@ -305,8 +304,6 @@ public enum PresentationResourceKey: Int32 {
     
     case uploadToneIcon
     
-    case storyViewListLikeIcon
-    case navigationPostStoryIcon
     case navigationSortIcon
     
     case chatReplyBackgroundTemplateIncomingImage
@@ -378,6 +375,4 @@ public enum PresentationResourceParameterKey: Hashable {
     
     case statusAutoremoveIcon(isActive: Bool)
     
-    case chatExpiredStoryIndicatorIcon(type: ChatExpiredStoryIndicatorType)
-    case chatReplyStoryIndicatorIcon(type: ChatExpiredStoryIndicatorType)
 }

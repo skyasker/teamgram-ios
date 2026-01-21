@@ -21,19 +21,16 @@ import DeviceLocationManager
 import ShareController
 import UrlEscaping
 import ContextUI
-import ComposePollUI
 import AlertUI
 import PresentationDataUtils
 import UndoUI
 import TelegramNotices
-import GameUI
 import ScreenCaptureDetection
 import GalleryUI
 import OpenInExternalAppUI
 import LegacyUI
 import InstantPageUI
 import LocationUI
-import BotPaymentsUI
 import DeleteChatPeerActionSheetItem
 import HashtagSearchUI
 import LegacyMediaPickerUI
@@ -72,8 +69,6 @@ import ChatPresentationInterfaceState
 import Pasteboard
 import ChatSendMessageActionUI
 import ChatTextLinkEditUI
-import WebUI
-import PremiumUI
 import ImageTransparency
 import StickerPackPreviewUI
 import TextNodeWithEntities
@@ -90,7 +85,6 @@ import StorageUsageScreen
 import AvatarEditorScreen
 import ChatScheduleTimeController
 import ICloudResources
-import StoryContainerScreen
 import MoreHeaderButton
 import VolumeButtons
 import ChatAvatarNavigationNode
@@ -101,7 +95,6 @@ import SaveToCameraRoll
 import ChatMessageDateAndStatusNode
 import ReplyAccessoryPanelNode
 import TextSelectionNode
-import ChatMessagePollBubbleContentNode
 import ChatMessageItem
 import ChatMessageItemImpl
 import ChatMessageItemView
@@ -154,12 +147,8 @@ extension ChatControllerImpl {
                         } else {
                             self.playShakeAnimation()
                         }
-                    case let .withBotStartPayload(botStart):
-                        self.updateChatPresentationInterfaceState(animated: true, interactive: true, {
-                            $0.updatedBotStartPayload(botStart.payload)
-                        })
-                    case .withAttachBot:
-                        self.presentAttachmentMenu(subject: .default)
+                    case .withBotStartPayload:
+                        break
                     default:
                         break
                 }
@@ -229,16 +218,8 @@ extension ChatControllerImpl {
                                         self.effectiveNavigationController?.pushViewController(ChatControllerImpl(context: self.context, chatLocation: .peer(id: peer.id), subject: subject))
                                     }
                                 }
-                            case let .withBotStartPayload(botStart):
-                                self.effectiveNavigationController?.pushViewController(ChatControllerImpl(context: self.context, chatLocation: .peer(id: peer.id), botStart: botStart))
-                            case let .withAttachBot(attachBotStart):
-                                if let navigationController = self.effectiveNavigationController {
-                                    self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: self.context, chatLocation: .peer(peer), attachBotStart: attachBotStart))
-                                }
-                            case let .withBotApp(botAppStart):
-                                if let navigationController = self.effectiveNavigationController {
-                                    self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: self.context, chatLocation: .peer(peer), botAppStart: botAppStart))
-                                }
+                            case .withBotStartPayload:
+                                break
                         }
                     }
                 } else {

@@ -38,16 +38,70 @@ final class PeerInfoPaneWrapper {
     }
 }
 
+private final class EmptyPeerInfoPaneNode: ASDisplayNode, PeerInfoPaneNode {
+    private let ready = Promise<Bool>()
+    
+    override init() {
+        super.init()
+        self.ready.set(.single(true))
+    }
+    
+    var isReady: Signal<Bool, NoError> {
+        return self.ready.get()
+    }
+    
+    weak var parentController: ViewController?
+    
+    var status: Signal<PeerInfoStatusData?, NoError> {
+        return .single(nil)
+    }
+    
+    var tabBarOffsetUpdated: ((ContainedViewLayoutTransition) -> Void)?
+    var tabBarOffset: CGFloat {
+        return 0.0
+    }
+    
+    func update(size: CGSize, topInset: CGFloat, sideInset: CGFloat, bottomInset: CGFloat, deviceMetrics: DeviceMetrics, visibleHeight: CGFloat, isScrollingLockedAtTop: Bool, expandProgress: CGFloat, navigationHeight: CGFloat, presentationData: PresentationData, synchronous: Bool, transition: ContainedViewLayoutTransition) {
+    }
+    
+    func scrollToTop() -> Bool {
+        return false
+    }
+    
+    func transferVelocity(_ velocity: CGFloat) {
+    }
+    
+    func cancelPreviewGestures() {
+    }
+    
+    func findLoadedMessage(id: MessageId) -> Message? {
+        return nil
+    }
+    
+    func transitionNodeForGallery(messageId: MessageId, media: Media) -> (ASDisplayNode, CGRect, () -> (UIView?, UIView?))? {
+        return nil
+    }
+    
+    func addToTransitionSurface(view: UIView) {
+    }
+    
+    func updateHiddenMedia() {
+    }
+    
+    func updateSelectedMessages(animated: Bool) {
+    }
+    
+    func ensureMessageIsVisible(id: MessageId) {
+    }
+}
+
 final class PeerInfoPaneTabsContainerPaneNode: ASDisplayNode {
     private let pressed: () -> Void
     
     private let titleNode: ImmediateTextNode
     private let buttonNode: HighlightTrackingButtonNode
-    private var iconLayers: [AnyHashable: InlineStickerItemLayer] = [:]
     
     private var isSelected: Bool = false
-    private var icons: [ProfileGiftsContext.State.StarGift] = []
-    private var titleWidth: CGFloat?
     
     init(pressed: @escaping () -> Void) {
         self.pressed = pressed
@@ -69,89 +123,9 @@ final class PeerInfoPaneTabsContainerPaneNode: ASDisplayNode {
         self.pressed()
     }
     
-    func updateText(context: AccountContext, title: String, icons: [ProfileGiftsContext.State.StarGift] = [], isSelected: Bool, presentationData: PresentationData) {
+    func updateText(title: String, isSelected: Bool, presentationData: PresentationData) {
         self.isSelected = isSelected
         self.titleNode.attributedText = NSAttributedString(string: title, font: Font.medium(14.0), textColor: isSelected ? presentationData.theme.list.itemAccentColor : presentationData.theme.list.itemSecondaryTextColor)
-        self.icons = icons
-        
-        if !icons.isEmpty {
-            var validIds = Set<AnyHashable>()
-            var index = 0
-            for icon in icons {
-                let id: AnyHashable
-                if let reference = icon.reference {
-                    id = reference
-                } else {
-                    id = index
-                }
-                validIds.insert(id)
-                
-                let iconSize = CGSize(width: 18.0, height: 18.0)
-                if let _ = self.iconLayers[id] {
-                    
-                } else {
-                    var file: TelegramMediaFile?
-                    switch icon.gift {
-                    case let .generic(gift):
-                        file = gift.file
-                    case let .unique(gift):
-                        for attribute in gift.attributes {
-                            if case let .model(_, fileValue, _) = attribute {
-                                file = fileValue
-                            }
-                        }
-                    }
-                    guard let file else {
-                        continue
-                    }
-                    
-                    let emoji = ChatTextInputTextCustomEmojiAttribute(
-                        interactivelySelectedFromPackId: nil,
-                        fileId: file.fileId.id,
-                        file: file
-                    )
-                    let animationLayer = InlineStickerItemLayer(
-                        context: .account(context),
-                        userLocation: .other,
-                        attemptSynchronousLoad: false,
-                        emoji: emoji,
-                        file: file,
-                        cache: context.animationCache,
-                        renderer: context.animationRenderer,
-                        unique: true,
-                        placeholderColor: presentationData.theme.list.mediaPlaceholderColor,
-                        pointSize: iconSize,
-                        loopCount: 1
-                    )
-                    animationLayer.isVisibleForAnimations = true
-                    self.iconLayers[id] = animationLayer
-                    self.layer.addSublayer(animationLayer)
-                    
-                    animationLayer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
-                    animationLayer.animateScale(from: 0.01, to: 1.0, duration: 0.2)
-                }
-                index += 1
-            }
-            
-            var removeIds: [AnyHashable] = []
-            for (id, layer) in self.iconLayers {
-                if !validIds.contains(id) {
-                    removeIds.append(id)
-                    layer.animateScale(from: 1.0, to: 0.01, duration: 0.25, removeOnCompletion: false)
-                    layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.25, removeOnCompletion: false, completion: { _ in
-                        layer.removeFromSuperlayer()
-                    })
-                }
-            }
-            for id in removeIds {
-                self.iconLayers.removeValue(forKey: id)
-            }
-        } else {
-            for (_, layer) in self.iconLayers {
-                layer.removeFromSuperlayer()
-            }
-            self.iconLayers.removeAll()
-        }
         
         self.buttonNode.accessibilityLabel = title
         self.buttonNode.accessibilityTraits = [.button]
@@ -162,51 +136,10 @@ final class PeerInfoPaneTabsContainerPaneNode: ASDisplayNode {
     
     func updateLayout(height: CGFloat) -> CGFloat {
         let titleSize = self.titleNode.updateLayout(CGSize(width: 200.0, height: .greatestFiniteMagnitude))
-        let iconSize = CGSize(width: 18.0, height: 18.0)
-        let spacing: CGFloat = 1.0
         
         self.titleNode.frame = CGRect(origin: CGPoint(x: 0.0, y: floor((height - titleSize.height) / 2.0)), size: titleSize)
-        self.titleWidth = titleSize.width
         
-        var totalWidth = titleSize.width
-        if !self.iconLayers.isEmpty {
-            totalWidth += 2.0
-            totalWidth += (iconSize.width + spacing) * CGFloat(self.iconLayers.count)
-            totalWidth -= spacing
-        }
-
-        self.layoutIcons(transition: .animated(duration: 0.3, curve: .spring))
-
-        return totalWidth
-    }
-    
-    func layoutIcons(transition: ContainedViewLayoutTransition) {
-        guard let titleWidth = self.titleWidth else {
-            return
-        }
-        let iconSize = CGSize(width: 18.0, height: 18.0)
-        let spacing: CGFloat = 1.0
-
-        var origin = CGPoint(x: titleWidth + 2.0, y: 15.0)
-        
-        var index = 0
-        for icon in self.icons {
-            let id: AnyHashable
-            if let reference = icon.reference {
-                id = reference
-            } else {
-                id = index
-            }
-            if let layer = self.iconLayers[id] {
-                var iconTransition = transition
-                if layer.frame.width.isZero {
-                    iconTransition = .immediate
-                }
-                iconTransition.updateFrame(layer: layer, frame: CGRect(origin: origin, size: iconSize))
-            }
-            origin.x += iconSize.width + spacing
-            index += 1
-        }
+        return titleSize.width
     }
     
     func updateArea(size: CGSize, sideInset: CGFloat) {
@@ -217,7 +150,6 @@ final class PeerInfoPaneTabsContainerPaneNode: ASDisplayNode {
 struct PeerInfoPaneSpecifier: Equatable {
     var key: PeerInfoPaneKey
     var title: String
-    var icons: [ProfileGiftsContext.State.StarGift]
 }
 
 private func interpolateFrame(from fromValue: CGRect, to toValue: CGRect, t: CGFloat) -> CGRect {
@@ -284,7 +216,7 @@ final class PeerInfoPaneTabsContainerNode: ASDisplayNode {
                     })
                     self.paneNodes[specifier.key] = paneNode
                 }
-                paneNode.updateText(context: self.context, title: specifier.title, icons: specifier.icons, isSelected: selectedPane == specifier.key, presentationData: presentationData)
+                paneNode.updateText(title: specifier.title, isSelected: selectedPane == specifier.key, presentationData: presentationData)
             }
             var removeKeys: [PeerInfoPaneKey] = []
             for (key, _) in self.paneNodes {
@@ -539,61 +471,7 @@ private final class PeerInfoPendingPane {
         let paneNode: PeerInfoPaneNode
         switch key {
         case .gifts:
-            var canManage = false
-            if let peer = data.peer {
-                if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                    if channel.hasPermission(.sendSomething) {
-                        canManage = true
-                    }
-                }
-            }
-            paneNode = PeerInfoGiftsPaneNode(context: context, peerId: peerId, chatControllerInteraction: chatControllerInteraction, profileGifts: data.profileGiftsContext!, canManage: canManage)
-        case .stories, .storyArchive, .botPreview:
-            var canManage = false
-            if let peer = data.peer {
-                if peer.id == context.account.peerId {
-                    canManage = true
-                } else if let channel = peer as? TelegramChannel {
-                    if channel.hasPermission(.editStories) {
-                        canManage = true
-                    }
-                }
-            }
-            
-//            var listContext: StoryListContext?
-            let scope: PeerInfoStoryPaneNode.Scope = .peer(id: peerId, isSaved: false, isArchived: key == .storyArchive)
-//            switch key {
-//            case .storyArchive:
-//                listContext = data.storyArchiveListContext
-//            case .botPreview:
-//                listContext = data.botPreviewStoryListContext
-//                scope = .botPreview(id: peerId)
-//                
-//                if let peer = data.peer {
-//                    if let user = peer as? TelegramUser, let botInfo = user.botInfo, botInfo.flags.contains(.canEdit) {
-//                        canManage = true
-//                    }
-//                }
-//                
-//                captureProtected = false
-//            default:
-//                listContext = data.storyListContext
-//            }
-            
-            let visualPaneNode = PeerInfoStoryPaneNode(context: context, scope: scope, captureProtected: captureProtected, isProfileEmbedded: true, canManageStories: canManage, navigationController: chatControllerInteraction.navigationController, listContext: nil)
-            paneNode = visualPaneNode
-            visualPaneNode.openCurrentDate = {
-                openMediaCalendar()
-            }
-            visualPaneNode.paneDidScroll = {
-                paneDidScroll()
-            }
-            visualPaneNode.ensureRectVisible = { sourceView, rect in
-                ensureRectVisible(sourceView, rect)
-            }
-            visualPaneNode.emptyAction = {
-                openAddStory()
-            }
+            paneNode = EmptyPeerInfoPaneNode()
         case .media:
             let visualPaneNode = PeerInfoVisualMediaPaneNode(context: context, chatControllerInteraction: chatControllerInteraction, peerId: peerId, chatLocation: chatLocation, chatLocationContextHolder: chatLocationContextHolder, contentType: .photoOrVideo, captureProtected: captureProtected)
             paneNode = visualPaneNode
@@ -944,33 +822,13 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
     }
     
     func updateSelectedStoryIds(_ selectedStoryIds: Set<Int32>?, animated: Bool) {
-        for (_, pane) in self.currentPanes {
-            if let paneNode = pane.node as? PeerInfoStoryPaneNode {
-                paneNode.updateSelectedStories(selectedStoryIds: selectedStoryIds, animated: animated)
-            }
-        }
-        for (_, pane) in self.pendingPanes {
-            if let paneNode = pane.pane.node as? PeerInfoStoryPaneNode {
-                paneNode.updateSelectedStories(selectedStoryIds: selectedStoryIds, animated: false)
-            }
-        }
+        let _ = selectedStoryIds
+        let _ = animated
     }
     
     func updatePaneIsReordering(isReordering: Bool, animated: Bool) {
-        for (_, pane) in self.currentPanes {
-            if let paneNode = pane.node as? PeerInfoStoryPaneNode {
-                paneNode.updateIsReordering(isReordering: isReordering, animated: animated)
-            } else if let paneNode = pane.node as? PeerInfoGiftsPaneNode {
-                paneNode.updateIsReordering(isReordering: isReordering, animated: animated)
-            }
-        }
-        for (_, pane) in self.pendingPanes {
-            if let paneNode = pane.pane.node as? PeerInfoStoryPaneNode {
-                paneNode.updateIsReordering(isReordering: isReordering, animated: false)
-            } else if let paneNode = pane.pane.node as? PeerInfoGiftsPaneNode {
-                paneNode.updateIsReordering(isReordering: isReordering, animated: animated)
-            }
-        }
+        let _ = isReordering
+        let _ = animated
     }
     
     func update(size: CGSize, sideInset: CGFloat, bottomInset: CGFloat, deviceMetrics: DeviceMetrics, visibleHeight: CGFloat, expansionFraction: CGFloat, presentationData: PresentationData, data: PeerInfoScreenData?, areTabsHidden: Bool, disableTabSwitching: Bool, navigationHeight: CGFloat, transition: ContainedViewLayoutTransition) {
@@ -982,10 +840,6 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
         
         let previousCurrentPaneKey = self.currentPaneKey
         var updateCurrentPaneStatus = false
-        
-        if let previousAvailablePanes, !previousAvailablePanes.contains(.stories), availablePanes.contains(.stories) {
-            self.pendingSwitchToPaneKey = .stories
-        }
         
         if let currentPaneKey = self.currentPaneKey, !availablePanes.contains(currentPaneKey) {
             var nextCandidatePaneKey: PeerInfoPaneKey?
@@ -1020,22 +874,15 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
         self.currentParams = (size, sideInset, bottomInset, deviceMetrics, visibleHeight, expansionFraction, presentationData, data, areTabsHidden, disableTabSwitching, navigationHeight)
         
         transition.updateAlpha(node: self.coveringBackgroundNode, alpha: expansionFraction)
-        
-//        transition.updateAlpha(node: self.additionalBackgroundNode, alpha: 1.0 - expansionFraction)
-        
-        // @xsun
-//        self.backgroundColor = presentationData.theme.list.plainBackgroundColor
-//        self.coveringBackgroundNode.updateColor(color: presentationData.theme.rootController.navigationBar.opaqueBackgroundColor, transition: .immediate)
-//        self.separatorNode.backgroundColor = presentationData.theme.list.itemBlocksSeparatorColor
-//        self.additionalBackgroundNode.backgroundColor = presentationData.theme.list.itemBlocksBackgroundColor
-//        self.tabsSeparatorNode.backgroundColor = presentationData.theme.list.itemBlocksSeparatorColor
 
-        self.backgroundColor = .cyan
-        self.coveringBackgroundNode.updateColor(color: .blue, transition: .immediate)
-        self.separatorNode.backgroundColor = .brown
-        self.additionalBackgroundNode.backgroundColor = .darkGray
-        self.tabsSeparatorNode.backgroundColor = .green
-        
+        transition.updateAlpha(node: self.additionalBackgroundNode, alpha: 1.0 - expansionFraction)
+
+        self.backgroundColor = presentationData.theme.list.plainBackgroundColor
+        self.coveringBackgroundNode.updateColor(color: presentationData.theme.rootController.navigationBar.opaqueBackgroundColor, transition: .immediate)
+        self.separatorNode.backgroundColor = presentationData.theme.list.itemBlocksSeparatorColor
+        self.additionalBackgroundNode.backgroundColor = presentationData.theme.list.itemBlocksBackgroundColor
+        self.tabsSeparatorNode.backgroundColor = presentationData.theme.list.itemBlocksSeparatorColor
+
         let isScrollingLockedAtTop = expansionFraction < 1.0 - CGFloat.ulpOfOne
 
         let tabsHeight: CGFloat = 48.0
@@ -1272,14 +1119,7 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
 
         self.tabsContainerNode.update(size: CGSize(width: size.width - sideInset * 2.0, height: tabsHeight), presentationData: presentationData, paneList: availablePanes.map { key in
             let title: String
-            var icons: [ProfileGiftsContext.State.StarGift] = []
             switch key {
-            case .stories:
-                title = presentationData.strings.PeerInfo_PaneStories
-            case .storyArchive:
-                title = presentationData.strings.PeerInfo_PaneArchivedStories
-            case .botPreview:
-                title = presentationData.strings.PeerInfo_PaneBotPreviews
             case .media:
                 title = presentationData.strings.PeerInfo_PaneMedia
             case .files:
@@ -1306,11 +1146,8 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
                 title = presentationData.strings.PeerInfo_SavedMessagesTabTitle
             case .gifts:
                 title = presentationData.strings.PeerInfo_PaneGifts
-                if let gifts = data?.profileGiftsContext?.currentState?.gifts.prefix(3) {
-                    icons = Array(gifts)
-                }
             }
-            return PeerInfoPaneSpecifier(key: key, title: title, icons: icons)
+            return PeerInfoPaneSpecifier(key: key, title: title)
         }, selectedPane: self.currentPaneKey, disableSwitching: disableTabSwitching, transitionFraction: self.transitionFraction, transition: transition)
         
         for (_, pane) in self.pendingPanes {

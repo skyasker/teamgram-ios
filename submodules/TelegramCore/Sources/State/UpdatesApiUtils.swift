@@ -87,18 +87,6 @@ extension Api.MessageMedia {
         }
     }
     
-    var preCachedStories: [StoryId: Api.StoryItem]? {
-        switch self {
-        case let .messageMediaStory(_, peerId, id, story):
-            if let story = story {
-                return [StoryId(peerId: peerId.peerId, id: id): story]
-            } else {
-                return nil
-            }
-        default:
-            return nil
-        }
-    }
 }
 
 extension Api.Message {
@@ -167,14 +155,6 @@ extension Api.Message {
         }
     }
     
-    var preCachedStories: [StoryId: Api.StoryItem]? {
-        switch self {
-        case let .message(_, _, _, _, _, _, _, _, _, _, _, _, _, media, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _):
-            return media?.preCachedStories
-        default:
-            return nil
-        }
-    }
 }
 
 extension Api.Chat {
@@ -591,34 +571,6 @@ extension Api.Updates {
             return result
         default:
             return []
-        }
-    }
-}
-
-extension Api.EncryptedChat {
-    var peerId: PeerId {
-        switch self {
-            case let .encryptedChat(id, _, _, _, _, _, _):
-                return PeerId(namespace: Namespaces.Peer.SecretChat, id: PeerId.Id._internalFromInt64Value(Int64(id)))
-            case let .encryptedChatDiscarded(_, id):
-                return PeerId(namespace: Namespaces.Peer.SecretChat, id: PeerId.Id._internalFromInt64Value(Int64(id)))
-            case let .encryptedChatEmpty(id):
-                return PeerId(namespace: Namespaces.Peer.SecretChat, id: PeerId.Id._internalFromInt64Value(Int64(id)))
-            case let .encryptedChatRequested(_, _, id, _, _, _, _, _):
-                return PeerId(namespace: Namespaces.Peer.SecretChat, id: PeerId.Id._internalFromInt64Value(Int64(id)))
-            case let .encryptedChatWaiting(id, _, _, _, _):
-                return PeerId(namespace: Namespaces.Peer.SecretChat, id: PeerId.Id._internalFromInt64Value(Int64(id)))
-        }
-    }
-}
-
-extension Api.EncryptedMessage {
-    var peerId: PeerId {
-        switch self {
-            case let .encryptedMessage(_, chatId, _, _, _):
-                return PeerId(namespace: Namespaces.Peer.SecretChat, id: PeerId.Id._internalFromInt64Value(Int64(chatId)))
-            case let .encryptedMessageService(_, chatId, _, _):
-                return PeerId(namespace: Namespaces.Peer.SecretChat, id: PeerId.Id._internalFromInt64Value(Int64(chatId)))
         }
     }
 }

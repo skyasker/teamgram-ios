@@ -14,7 +14,6 @@ import StickerPeekUI
 import ContextUI
 import ChatPresentationInterfaceState
 import UndoUI
-import PremiumUI
 import ChatControllerInteraction
 import ChatContextResultPeekContent
 import ChatInputContextPanelNode
@@ -176,13 +175,7 @@ final class HorizontalListContextResultsChatInputContextPanelNode: ChatInputCont
                                     }
                                 })))
                             }
-                            selectedItemNodeAndContent = (itemNode.view, itemNode.bounds, StickerPreviewPeekContent(context: item.context, theme: strongSelf.theme, strings: strongSelf.strings, item: .found(FoundStickerItem(file: file, stringRepresentations: [])), menu: menuItems, openPremiumIntro: { [weak self] in
-                                guard let strongSelf = self else {
-                                    return
-                                }
-                                let controller = PremiumIntroScreen(context: strongSelf.context, source: .stickers)
-                                strongSelf.interfaceInteraction?.getNavigationController()?.pushViewController(controller)
-                            }))
+                            selectedItemNodeAndContent = (itemNode.view, itemNode.bounds, StickerPreviewPeekContent(context: item.context, theme: strongSelf.theme, strings: strongSelf.strings, item: .found(FoundStickerItem(file: file, stringRepresentations: [])), menu: menuItems, openPremiumIntro: {}))
                         } else {
                             var menuItems: [ContextMenuItem] = []
                             if case let .internalReference(internalReference) = item.result, let file = internalReference.file, file.isAnimated {
@@ -203,20 +196,9 @@ final class HorizontalListContextResultsChatInputContextPanelNode: ChatInputCont
                                         switch result {
                                             case .generic:
                                             interfaceInteraction?.presentController(UndoOverlayController(presentationData: presentationData, content: .universal(animation: "anim_gif", scale: 0.075, colors: [:], title: nil, text: presentationData.strings.Gallery_GifSaved, customUndoText: nil, timeout: nil), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
-                                            case let .limitExceeded(limit, premiumLimit):
-                                                let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-                                                let text: String
-                                                if limit == premiumLimit || premiumConfiguration.isPremiumDisabled {
-                                                    text = presentationData.strings.Premium_MaxSavedGifsFinalText
-                                                } else {
-                                                    text = presentationData.strings.Premium_MaxSavedGifsText("\(premiumLimit)").string
-                                                }
-                                                interfaceInteraction?.presentController(UndoOverlayController(presentationData: presentationData, content: .universal(animation: "anim_gif", scale: 0.075, colors: [:], title: presentationData.strings.Premium_MaxSavedGifsTitle("\(limit)").string, text: text, customUndoText: nil, timeout: nil), elevatedLayout: false, animateInAsReplacement: false, action: { action in
-                                                    if case .info = action {
-                                                        let controller = PremiumIntroScreen(context: context, source: .savedGifs)
-                                                        interfaceInteraction?.getNavigationController()?.pushViewController(controller)
-                                                        return true
-                                                    }
+                                            case let .limitExceeded(limit, _):
+                                                let text = presentationData.strings.Premium_MaxSavedGifsFinalText
+                                                interfaceInteraction?.presentController(UndoOverlayController(presentationData: presentationData, content: .universal(animation: "anim_gif", scale: 0.075, colors: [:], title: presentationData.strings.Premium_MaxSavedGifsTitle("\(limit)").string, text: text, customUndoText: nil, timeout: nil), elevatedLayout: false, animateInAsReplacement: false, action: { _ in
                                                     return false
                                                 }), nil)
                                         }

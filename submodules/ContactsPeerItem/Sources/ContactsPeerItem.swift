@@ -207,8 +207,6 @@ public class ContactsPeerItem: ItemListItem, ListViewItemWithHeader {
     let arrowAction: (() -> Void)?
     let animationCache: AnimationCache?
     let animationRenderer: MultiAnimationRenderer?
-    let storyStats: (total: Int, unseen: Int, hasUnseenCloseFriends: Bool)?
-    let openStories: ((ContactsPeerItemPeer, ASDisplayNode) -> Void)?
     let adButtonAction: ((ASDisplayNode) -> Void)?
     
     public let selectable: Bool
@@ -252,8 +250,6 @@ public class ContactsPeerItem: ItemListItem, ListViewItemWithHeader {
         contextAction: ((ASDisplayNode, ContextGesture?, CGPoint?) -> Void)? = nil, arrowAction: (() -> Void)? = nil,
         animationCache: AnimationCache? = nil,
         animationRenderer: MultiAnimationRenderer? = nil,
-        storyStats: (total: Int, unseen: Int, hasUnseenCloseFriends: Bool)? = nil,
-        openStories: ((ContactsPeerItemPeer, ASDisplayNode) -> Void)? = nil,
         adButtonAction: ((ASDisplayNode) -> Void)? = nil
     ) {
         self.presentationData = presentationData
@@ -291,8 +287,6 @@ public class ContactsPeerItem: ItemListItem, ListViewItemWithHeader {
         self.arrowAction = arrowAction
         self.animationCache = animationCache
         self.animationRenderer = animationRenderer
-        self.storyStats = storyStats
-        self.openStories = openStories
         self.adButtonAction = adButtonAction
         
         if let index = index {
@@ -468,8 +462,6 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
     private var actionButtonNode: HighlightTrackingButtonNode?
     private var actionButtonTitleNode: TextNode?
     private var actionButtonBackgroundNode: ASImageNode?
-    
-    private var avatarTapRecognizer: UITapGestureRecognizer?
     
     private var isHighlighted: Bool = false
 
@@ -877,14 +869,9 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
             switch item.peer {
             case let .thread(_, title, _, _):
                 titleAttributedString = NSAttributedString(string: title, font: titleBoldFont, textColor: item.presentationData.theme.list.itemPrimaryTextColor)
-            case let .peer(peer, chatPeer):
+            case let .peer(peer, _):
                 if let peer = peer {
-                    let textColor: UIColor
-                    if case .secretChat = chatPeer {
-                        textColor = item.presentationData.theme.chatList.secretTitleColor
-                    } else {
-                        textColor = item.presentationData.theme.list.itemPrimaryTextColor
-                    }
+                    let textColor: UIColor = item.presentationData.theme.list.itemPrimaryTextColor
                     if case let .user(user) = peer {
                         if peer.id == item.context.account.peerId, case let .generalSearch(isSavedMessages) = item.peerMode, case .treatSelfAsSaved = item.aliasHandling {
                             if isSavedMessages {
@@ -1234,29 +1221,6 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                                 case .thread:
                                     break
                             }
-                            
-                            strongSelf.avatarNode.setStoryStats(
-                                storyStats: item.storyStats.flatMap { stats in
-                                    return AvatarNode.StoryStats(
-                                        totalCount: stats.total,
-                                        unseenCount: stats.unseen,
-                                        hasUnseenCloseFriendsItems: stats.hasUnseenCloseFriends
-                                    )
-                                },
-                                presentationParams: AvatarNode.StoryPresentationParams(
-                                    colors: AvatarNode.Colors(theme: item.presentationData.theme),
-                                    lineWidth: 1.33,
-                                    inactiveLineWidth: 1.33
-                                ),
-                                transition: animated ? ComponentTransition(animation: .curve(duration: 0.25, curve: .easeInOut)) : .immediate
-                            )
-                            
-                            if strongSelf.avatarTapRecognizer == nil {
-                                let avatarTapRecognizer = UITapGestureRecognizer(target: strongSelf, action: #selector(strongSelf.avatarStoryTapGesture(_:)))
-                                strongSelf.avatarTapRecognizer = avatarTapRecognizer
-                                strongSelf.avatarNode.view.addGestureRecognizer(avatarTapRecognizer)
-                            }
-                            strongSelf.avatarNode.isUserInteractionEnabled = item.storyStats != nil
                             
                             let transition: ContainedViewLayoutTransition
                             if animated {
@@ -1939,11 +1903,4 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
         }
     }
     
-    @objc private func avatarStoryTapGesture(_ recognizer: UITapGestureRecognizer) {
-        if case .ended = recognizer.state {
-            if let (item, _, _, _, _, _) = self.layoutParams {
-                item.openStories?(item.peer, self)
-            }
-        }
-    }
 }

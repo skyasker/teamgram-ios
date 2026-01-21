@@ -125,7 +125,6 @@ public enum ChatListEntry: Comparable {
         public var hasFailed: Bool
         public var isContact: Bool
         public var autoremoveTimeout: Int32?
-        public var storyStats: PeerStoryStats?
         public var extractedCachedData: AnyHashable?
         
         public init(
@@ -142,7 +141,6 @@ public enum ChatListEntry: Comparable {
             hasFailed: Bool,
             isContact: Bool,
             autoremoveTimeout: Int32?,
-            storyStats: PeerStoryStats?,
             extractedCachedData: AnyHashable?
         ) {
             self.index = index
@@ -158,7 +156,6 @@ public enum ChatListEntry: Comparable {
             self.hasFailed = hasFailed
             self.isContact = isContact
             self.autoremoveTimeout = autoremoveTimeout
-            self.storyStats = storyStats
             self.extractedCachedData = extractedCachedData
         }
         
@@ -174,9 +171,6 @@ public enum ChatListEntry: Comparable {
             }
             for i in 0 ..< lhs.messages.count {
                 if lhs.messages[i].stableVersion != rhs.messages[i].stableVersion {
-                    return false
-                }
-                if lhs.messages[i].associatedStories != rhs.messages[i].associatedStories {
                     return false
                 }
             }
@@ -216,9 +210,6 @@ public enum ChatListEntry: Comparable {
                 return false
             }
             if lhs.autoremoveTimeout != rhs.autoremoveTimeout {
-                return false
-            }
-            if lhs.storyStats != rhs.storyStats {
                 return false
             }
             if lhs.extractedCachedData != rhs.extractedCachedData {
@@ -263,39 +254,6 @@ public enum ChatListEntry: Comparable {
     }
 }
 
-public struct PeerStoryStats: Equatable {
-    public var totalCount: Int
-    public var unseenCount: Int
-    public var hasUnseenCloseFriends: Bool
-    
-    public init(totalCount: Int, unseenCount: Int, hasUnseenCloseFriends: Bool) {
-        self.totalCount = totalCount
-        self.unseenCount = unseenCount
-        self.hasUnseenCloseFriends = hasUnseenCloseFriends
-    }
-}
-
-func fetchPeerStoryStats(postbox: PostboxImpl, peerId: PeerId) -> PeerStoryStats? {
-    guard let topItems = postbox.storyTopItemsTable.get(peerId: peerId) else {
-        return nil
-    }
-    if topItems.id == 0 {
-        return nil
-    }
-    
-    var maxSeenId: Int32 = 0
-    if let state = postbox.storyPeerStatesTable.get(key: .peer(peerId)) {
-        maxSeenId = state.maxSeenId
-    }
-    
-    if topItems.isExact {
-        let stats = postbox.storyItemsTable.getStats(peerId: peerId, maxSeenId: maxSeenId)
-        return PeerStoryStats(totalCount: stats.total, unseenCount: stats.unseen, hasUnseenCloseFriends: stats.hasUnseenCloseFriends)
-    } else {
-        return PeerStoryStats(totalCount: 1, unseenCount: topItems.id > maxSeenId ? 1 : 0, hasUnseenCloseFriends: false)
-    }
-}
-
 enum MutableChatListEntry: Equatable {
     struct MessageEntryData {
         var index: ChatListIndex
@@ -313,7 +271,6 @@ enum MutableChatListEntry: Equatable {
         var hasFailedMessages: Bool
         var isContact: Bool
         var autoremoveTimeout: Int32?
-        var storyStats: PeerStoryStats?
         var extractedCachedData: AnyHashable?
         
         init(
@@ -332,7 +289,6 @@ enum MutableChatListEntry: Equatable {
             hasFailedMessages: Bool,
             isContact: Bool,
             autoremoveTimeout: Int32?,
-            storyStats: PeerStoryStats?,
             extractedCachedData: AnyHashable?
         ) {
             self.index = index
@@ -350,7 +306,6 @@ enum MutableChatListEntry: Equatable {
             self.hasFailedMessages = hasFailedMessages
             self.isContact = isContact
             self.autoremoveTimeout = autoremoveTimeout
-            self.storyStats = storyStats
             self.extractedCachedData = extractedCachedData
         }
     }
@@ -704,7 +659,7 @@ final class MutableChatListView {
                             renderedPeers.append(ChatListGroupReferencePeer(peer: renderedPeer, isUnread: isUnread))
                             
                             if foundIndices.count == 1 && message == nil {
-                                message = postbox.messageHistoryTable.getMessage(messageIndex).flatMap({ postbox.messageHistoryTable.renderMessage($0, peerTable: postbox.peerTable, threadIndexTable: postbox.messageHistoryThreadIndexTable, storyTable: postbox.storyTable) })
+                                message = postbox.messageHistoryTable.getMessage(messageIndex).flatMap({ postbox.messageHistoryTable.renderMessage($0, peerTable: postbox.peerTable, threadIndexTable: postbox.messageHistoryThreadIndexTable) })
                             }
                         }
                     }
@@ -955,8 +910,6 @@ final class MutableChatListView {
                 }
             }
             
-            let storyStats = fetchPeerStoryStats(postbox: postbox, peerId: index.messageIndex.id.peerId)
-            
             var extractedCachedData: AnyHashable?
             if let extractCachedData = self.extractCachedData {
                 extractedCachedData = postbox.cachedPeerDataTable.get(index.messageIndex.id.peerId).flatMap(extractCachedData)
@@ -978,7 +931,6 @@ final class MutableChatListView {
                 hasFailedMessages: postbox.messageHistoryFailedTable.contains(peerId: index.messageIndex.id.peerId),
                 isContact: isContact,
                 autoremoveTimeout: autoremoveTimeout,
-                storyStats: storyStats,
                 extractedCachedData: extractedCachedData
             ))
         default:
@@ -1026,7 +978,6 @@ public final class ChatListView {
                     hasFailed: entryData.hasFailedMessages,
                     isContact: entryData.isContact,
                     autoremoveTimeout: entryData.autoremoveTimeout,
-                    storyStats: entryData.storyStats,
                     extractedCachedData: entryData.extractedCachedData
                 )))
             case let .HoleEntry(hole):
@@ -1061,7 +1012,6 @@ public final class ChatListView {
                         hasFailed: entryData.hasFailedMessages,
                         isContact: entryData.isContact,
                         autoremoveTimeout: entryData.autoremoveTimeout,
-                        storyStats: entryData.storyStats,
                         extractedCachedData: entryData.extractedCachedData
                     )),
                     info: entry.info

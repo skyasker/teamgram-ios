@@ -1,6 +1,5 @@
 #import "TGBridgeUser.h"
 //#import "TGWatchCommon.h"
-#import "TGBridgeBotInfo.h"
 
 //#import "../Extension/TGStringUtils.h"
 

@@ -21,7 +21,6 @@
     UIView *_buttonsWrapperView;
     TGModernButton *_cancelButton;
     TGModernButton *_doneButton;
-    UIView<TGPhotoSendStarsButtonView> *_starsDoneButton;
     
     UILabel *_infoLabel;
     
@@ -59,24 +58,12 @@
         [_cancelButton addTarget:self action:@selector(cancelButtonPressed) forControlEvents:UIControlEventTouchUpInside];
         [_backgroundView addSubview:_cancelButton];
         
-        if (stickersContext != nil) {
-            __weak TGPhotoToolbarView *weakSelf = self;
-            _starsDoneButton = [stickersContext sendStarsButtonAction:^{
-                __strong TGPhotoToolbarView *strongSelf = weakSelf;
-                if (strongSelf == nil)
-                    return;
-                [strongSelf doneButtonPressed];
-            }];
-            _starsDoneButton.exclusiveTouch = true;
-            [_backgroundView addSubview:_starsDoneButton];
-        } else {
-            _doneButton = [[TGModernButton alloc] initWithFrame:CGRectMake(0, 0, buttonSize.width, buttonSize.height)];
-            _doneButton.exclusiveTouch = true;
-            _doneButton.adjustsImageWhenHighlighted = false;
-            [self setDoneButtonType:doneButton];
-            [_doneButton addTarget:self action:@selector(doneButtonPressed) forControlEvents:UIControlEventTouchUpInside];
-            [_backgroundView addSubview:_doneButton];
-        }
+        _doneButton = [[TGModernButton alloc] initWithFrame:CGRectMake(0, 0, buttonSize.width, buttonSize.height)];
+        _doneButton.exclusiveTouch = true;
+        _doneButton.adjustsImageWhenHighlighted = false;
+        [self setDoneButtonType:doneButton];
+        [_doneButton addTarget:self action:@selector(doneButtonPressed) forControlEvents:UIControlEventTouchUpInside];
+        [_backgroundView addSubview:_doneButton];
         
         _longPressGestureRecognizer = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(doneButtonLongPressed:)];
         _longPressGestureRecognizer.minimumPressDuration = 0.4;
@@ -678,13 +665,7 @@
         CGFloat leftEdge = _cancelButton.frame.size.width;
         CGFloat rightEdge = 0.0f;
 
-        if (_starsDoneButton != nil) {
-            CGSize buttonSize = [_starsDoneButton updateCount:_sendPaidMessageStars];
-            rightEdge = buttonSize.width + 2.0f;
-            [_starsDoneButton updateFrame:CGRectMake(self.frame.size.width - rightEdge, 2.0f, buttonSize.width, buttonSize.height)];
-        } else {
-            rightEdge = _cancelButton.frame.size.width;
-        }
+        rightEdge = _doneButton.frame.size.width;
 
         CGFloat availableWidth = self.frame.size.width - leftEdge - rightEdge;
         CGFloat startX = leftEdge;

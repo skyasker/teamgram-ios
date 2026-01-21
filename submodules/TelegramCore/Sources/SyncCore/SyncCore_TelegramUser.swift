@@ -212,9 +212,6 @@ public final class TelegramUser: Peer, Equatable {
             switch emojiStatus.content {
             case let .emoji(fileId):
                 mediaIds.append(MediaId(namespace: Namespaces.Media.CloudFile, id: fileId))
-            case let .starGift(_, fileId, _, _, patternFileId, _, _, _, _):
-                mediaIds.append(MediaId(namespace: Namespaces.Media.CloudFile, id: fileId))
-                mediaIds.append(MediaId(namespace: Namespaces.Media.CloudFile, id: patternFileId))
             }
         }
         if let backgroundEmojiId = self.backgroundEmojiId {

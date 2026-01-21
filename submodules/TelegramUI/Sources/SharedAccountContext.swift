@@ -11,7 +11,6 @@ import AccountContext
 import DeviceLocationManager
 import LegacyUI
 import ChatListUI
-import PeersNearbyUI
 import PeerInfoUI
 import SettingsUI
 import UrlHandling
@@ -24,10 +23,45 @@ import LocationUI
 import AppLock
 import WallpaperBackgroundNode
 import InAppPurchaseManager
-import PremiumUI
 import StickerPackPreviewUI
 import ChatControllerInteraction
 import ChatPresentationInterfaceState
+import StorageUsageScreen
+import DebugSettingsUI
+import MediaPickerUI
+import Photos
+import TextFormat
+import ChatTextLinkEditUI
+import AttachmentTextInputPanelNode
+import ChatEntityKeyboardInputNode
+import HashtagSearchUI
+import TelegramAccountAuxiliaryMethods
+import PeerSelectionController
+import LegacyMessageInputPanel
+import StatisticsUI
+import ChatHistoryEntry
+import ChatMessageItem
+import ChatMessageItemImpl
+import ChatRecentActionsController
+import PeerInfoScreen
+import ChatQrCodeScreen
+import UndoUI
+import ChatMessageNotificationItem
+import BusinessLocationSetupScreen
+import BusinessHoursSetupScreen
+import AutomaticBusinessMessageSetupScreen
+import CollectibleItemInfoScreen
+import StickerPickerScreen
+import MediaEditor
+import MediaEditorScreen
+import BusinessIntroSetupScreen
+import TelegramNotices
+import CameraScreen
+import BirthdayPickerScreen
+import ContentReportScreen
+import AffiliateProgramSetupScreen
+import GalleryUI
+import ShareController
 
 // Stubs for removed call-related types
 public class CallStatusBarNodeImpl: CallStatusBarNode {
@@ -65,54 +99,29 @@ public class PresentationCallManagerImpl {
         return []
     }
 }
-import StorageUsageScreen
-import DebugSettingsUI
-import MediaPickerUI
-import Photos
-import TextFormat
-import ChatTextLinkEditUI
-import AttachmentTextInputPanelNode
-import ChatEntityKeyboardInputNode
-import HashtagSearchUI
-import PeerInfoStoryGridScreen
-import TelegramAccountAuxiliaryMethods
-import PeerSelectionController
-import LegacyMessageInputPanel
-import StatisticsUI
-import ChatHistoryEntry
-import ChatMessageItem
-import ChatMessageItemImpl
-import ChatRecentActionsController
-import PeerInfoScreen
-import ChatQrCodeScreen
-import UndoUI
-import ChatMessageNotificationItem
-import ChatbotSetupScreen
-import BusinessLocationSetupScreen
-import BusinessHoursSetupScreen
-import AutomaticBusinessMessageSetupScreen
-import CollectibleItemInfoScreen
-import StickerPickerScreen
-import MediaEditor
-import MediaEditorScreen
-import BusinessIntroSetupScreen
-import TelegramNotices
-import BotSettingsScreen
-import CameraScreen
-import BirthdayPickerScreen
-import StarsTransactionsScreen
-import StarsPurchaseScreen
-import StarsTransferScreen
-import StarsTransactionScreen
-import StarsWithdrawalScreen
-import MiniAppListScreen
-import GiftOptionsScreen
-import GiftViewScreen
-import StarsIntroScreen
-import ContentReportScreen
-import AffiliateProgramSetupScreen
-import GalleryUI
-import ShareController
+
+private final class EmptyMiniAppListScreenInitialData: MiniAppListScreenInitialData {
+}
+
+private final class EmptyChatbotSetupScreenInitialData: ChatbotSetupScreenInitialData {
+}
+
+private final class EmptyRecentSessionsController: ViewController, RecentSessionsController {
+    init() {
+        super.init(navigationBarPresentationData: nil)
+    }
+
+    required init(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}
+
+private func unsupportedFeatureController(context: AccountContext) -> ViewController {
+    let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+    return textAlertController(context: context, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [
+        TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
+    ])
+}
 
 private final class AccountUserInterfaceInUseContext {
     let subscribers = Bag<(Bool) -> Void>()
@@ -911,16 +920,14 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         if let primary = self.activeAccountsValue?.primary {
             let _ = (primary.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: primary.account.peerId))
             |> deliverOnMainQueue).start(next: { [weak self] peer in
-                guard let self, case let .user(user) = peer else {
+                guard let self, case .user = peer else {
                     return
                 }
-                if user.isPremium {
-                    let _ = updateMediaDownloadSettingsInteractively(accountManager: self.accountManager, { settings in
-                        var settings = settings
-                        settings.energyUsageSettings.loopEmoji = true
-                        return settings
-                    }).start()
-                }
+                let _ = updateMediaDownloadSettingsInteractively(accountManager: self.accountManager, { settings in
+                    var settings = settings
+                    settings.energyUsageSettings.loopEmoji = true
+                    return settings
+                }).start()
             })
         }
 
@@ -1121,7 +1128,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         |> mapToSignal { settings, activeAccountsAndInfo, apsNotificationToken -> Signal<(Bool, Data?), NoError> in
             let (primary, activeAccounts, _) = activeAccountsAndInfo
             var appliedApsList: [Signal<Bool?, NoError>] = []
-            var appliedVoipList: [Signal<Never, NoError>] = []
             var activeProductionUserIds = activeAccounts.map({ $0.1 }).filter({ !$0.account.testingEnvironment }).map({ $0.account.peerId.id })
             var activeTestingUserIds = activeAccounts.map({ $0.1 }).filter({ $0.account.testingEnvironment }).map({ $0.account.peerId.id })
 
@@ -1145,7 +1151,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
 
             for (_, account, _) in activeAccounts {
                 let appliedAps: Signal<Bool, NoError>
-                let appliedVoip: Signal<Never, NoError>
 
                 if !activeProductionUserIds.contains(account.account.peerId.id) && !activeTestingUserIds.contains(account.account.peerId.id) {
                     if let apsNotificationToken {
@@ -1157,33 +1162,15 @@ public final class SharedAccountContextImpl: SharedAccountContext {
                         appliedAps = .single(true)
                     }
 
-                    appliedVoip = self.voipNotificationToken
-                    |> distinctUntilChanged(isEqual: { $0 == $1 })
-                    |> mapToSignal { token -> Signal<Never, NoError> in
-                        guard let token = token else {
-                            return .complete()
-                        }
-                        return account.engine.accountData.unregisterNotificationToken(token: token, type: .voip, otherAccountUserIds: (account.account.testingEnvironment ? allTestingUserIds : allProductionUserIds).filter({ $0 != account.account.peerId.id }))
-                    }
                 } else {
                     if let apsNotificationToken {
                         appliedAps = account.engine.accountData.registerNotificationToken(token: apsNotificationToken, type: .aps(encrypt: true), sandbox: sandbox, otherAccountUserIds: (account.account.testingEnvironment ? activeTestingUserIds : activeProductionUserIds).filter({ $0 != account.account.peerId.id }), excludeMutedChats: !settings.includeMuted)
                     } else {
                         appliedAps = .single(true)
                     }
-                    appliedVoip = self.voipNotificationToken
-                    |> distinctUntilChanged(isEqual: { $0 == $1 })
-                    |> mapToSignal { token -> Signal<Never, NoError> in
-                        guard let token = token else {
-                            return .complete()
-                        }
-                        return account.engine.accountData.registerNotificationToken(token: token, type: .voip, sandbox: sandbox, otherAccountUserIds: (account.account.testingEnvironment ? activeTestingUserIds : activeProductionUserIds).filter({ $0 != account.account.peerId.id }), excludeMutedChats: !settings.includeMuted)
-                        |> ignoreValues
-                    }
                 }
 
                 appliedApsList.append(Signal<Bool?, NoError>.single(nil) |> then(appliedAps |> map(Optional.init)))
-                appliedVoipList.append(appliedVoip)
             }
 
             let allApsSuccess = combineLatest(appliedApsList)
@@ -1191,19 +1178,8 @@ public final class SharedAccountContextImpl: SharedAccountContext {
                 return !values.contains(false)
             }
 
-            let allVoipSuccess = combineLatest(appliedVoipList)
-
-            return combineLatest(
-                allApsSuccess,
-                Signal<Void, NoError>.single(Void())
-                |> then(
-                    allVoipSuccess
-                    |> map { _ -> Void in
-                        return Void()
-                    }
-                )
-            )
-            |> map { allApsSuccess, _ -> (Bool, Data?) in
+            return allApsSuccess
+            |> map { allApsSuccess -> (Bool, Data?) in
                 return (allApsSuccess, apsNotificationToken)
             }
         }
@@ -1449,7 +1425,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
 
         if !found {
             let controllerParams = LocationViewParams(sendLiveLocation: { location in
-                //let outMessage: EnqueueMessage = .message(text: "", attributes: [], mediaReference: .standalone(media: location), threadId: nil, replyToMessageId: nil, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil)
+                //let outMessage: EnqueueMessage = .message(text: "", attributes: [], mediaReference: .standalone(media: location), threadId: nil, replyToMessageId: nil, localGroupingKey: nil, correlationId: nil)
 //                params.enqueueMessage(outMessage)
             }, stopLiveLocation: { messageId in
                 if let messageId = messageId {
@@ -1496,7 +1472,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makePeersNearbyController(context: AccountContext) -> ViewController {
-        return peersNearbyController(context: context)
+        return unsupportedFeatureController(context: context)
     }
 
     public func makeChatController(context: AccountContext, chatLocation: ChatLocation, subject: ChatControllerSubject?, botStart: ChatControllerInitialBotStart?, mode: ChatControllerPresentationMode, params: ChatControllerParams?) -> ChatController {
@@ -1535,8 +1511,8 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         return nil
     }
 
-    public func makeChatRecentActionsController(context: AccountContext, peer: Peer, adminPeerId: PeerId?, starsState: StarsRevenueStats?) -> ViewController {
-        return ChatRecentActionsController(context: context, peer: peer, adminPeerId: adminPeerId, starsState: starsState)
+    public func makeChatRecentActionsController(context: AccountContext, peer: Peer, adminPeerId: PeerId?) -> ViewController {
+        return ChatRecentActionsController(context: context, peer: peer, adminPeerId: adminPeerId)
     }
 
     public func presentContactsWarningSuppression(context: AccountContext, present: (ViewController, Any?) -> Void) {
@@ -1560,7 +1536,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makeLocalizationListController(context: AccountContext) -> ViewController {
-        return LocalizationListController(context: context)
+        return unsupportedFeatureController(context: context)
     }
 
     public func openAddContact(context: AccountContext, firstName: String, lastName: String, phoneNumber: String, label: String, present: @escaping (ViewController, Any?) -> Void, pushController: @escaping (ViewController) -> Void, completed: @escaping () -> Void) {
@@ -1675,7 +1651,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         }, cancelInteractiveKeyboardGestures: {
         }, dismissTextInput: {
         }, scrollToMessageId: { _ in
-        }, navigateToStory: { _, _ in
         }, attemptedNavigationToPrivateQuote: { _ in
         }, forceUpdateWarpContents: {
         }, playShakeAnimation: {
@@ -1695,7 +1670,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
             chatLocation = .peer(id: messages.first!.id.peerId)
         }
 
-        return ChatMessageItemImpl(presentationData: ChatPresentationData(theme: ChatPresentationThemeData(theme: theme, wallpaper: wallpaper), fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameDisplayOrder: nameOrder, disableAnimations: false, largeEmoji: false, chatBubbleCorners: chatBubbleCorners, animatedEmojiScale: 1.0, isPreview: isPreview), context: context, chatLocation: chatLocation, associatedData: ChatMessageItemAssociatedData(automaticDownloadPeerType: .contact, automaticDownloadPeerId: nil, automaticDownloadNetworkType: .cellular, isRecentActions: false, subject: nil, contactsPeerIds: Set(), animatedEmojiStickers: [:], forcedResourceStatus: forcedResourceStatus, availableReactions: availableReactions, availableMessageEffects: nil, savedMessageTags: nil, defaultReaction: nil, isPremium: false, accountPeer: accountPeer.flatMap(EnginePeer.init), forceInlineReactions: true, isStandalone: isStandalone), controllerInteraction: controllerInteraction, content: content, disableDate: true, additionalContent: nil)
+        return ChatMessageItemImpl(presentationData: ChatPresentationData(theme: ChatPresentationThemeData(theme: theme, wallpaper: wallpaper), fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameDisplayOrder: nameOrder, disableAnimations: false, largeEmoji: false, chatBubbleCorners: chatBubbleCorners, animatedEmojiScale: 1.0, isPreview: isPreview), context: context, chatLocation: chatLocation, associatedData: ChatMessageItemAssociatedData(automaticDownloadPeerType: .contact, automaticDownloadPeerId: nil, automaticDownloadNetworkType: .cellular, isRecentActions: false, subject: nil, contactsPeerIds: Set(), animatedEmojiStickers: [:], forcedResourceStatus: forcedResourceStatus, availableReactions: availableReactions, availableMessageEffects: nil, savedMessageTags: nil, defaultReaction: nil, isPremium: true, accountPeer: accountPeer.flatMap(EnginePeer.init), forceInlineReactions: true, isStandalone: isStandalone), controllerInteraction: controllerInteraction, content: content, disableDate: true, additionalContent: nil)
     }
 
     public func makeChatMessageDateHeaderItem(context: AccountContext, timestamp: Int32, theme: PresentationTheme, strings: PresentationStrings, wallpaper: TelegramWallpaper, fontSize: PresentationFontSize, chatBubbleCorners: PresentationChatBubbleCorners, dateTimeFormat: PresentationDateTimeFormat, nameOrder: PresentationPersonNameOrder) -> ListViewItemHeader {
@@ -1703,7 +1678,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makeChatMessageAvatarHeaderItem(context: AccountContext, timestamp: Int32, peer: Peer, message: Message, theme: PresentationTheme, strings: PresentationStrings, wallpaper: TelegramWallpaper, fontSize: PresentationFontSize, chatBubbleCorners: PresentationChatBubbleCorners, dateTimeFormat: PresentationDateTimeFormat, nameOrder: PresentationPersonNameOrder) -> ListViewItemHeader {
-        return ChatMessageAvatarHeader(timestamp: timestamp, peerId: peer.id, peer: peer, messageReference: nil, message: message, presentationData: ChatPresentationData(theme: ChatPresentationThemeData(theme: theme, wallpaper: wallpaper), fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameDisplayOrder: nameOrder, disableAnimations: false, largeEmoji: false, chatBubbleCorners: chatBubbleCorners, animatedEmojiScale: 1.0, isPreview: true), context: context, controllerInteraction: nil, storyStats: nil)
+        return ChatMessageAvatarHeader(timestamp: timestamp, peerId: peer.id, peer: peer, messageReference: nil, message: message, presentationData: ChatPresentationData(theme: ChatPresentationThemeData(theme: theme, wallpaper: wallpaper), fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameDisplayOrder: nameOrder, disableAnimations: false, largeEmoji: false, chatBubbleCorners: chatBubbleCorners, animatedEmojiScale: 1.0, isPreview: true), context: context, controllerInteraction: nil)
     }
 
     public func openImagePicker(context: AccountContext, completion: @escaping (UIImage) -> Void, present: @escaping (ViewController) -> Void) {
@@ -1751,7 +1726,9 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makeRecentSessionsController(context: AccountContext, activeSessionsContext: ActiveSessionsContext) -> ViewController & RecentSessionsController {
-        return recentSessionsController(context: context, activeSessionsContext: activeSessionsContext, webSessionsContext: context.engine.privacy.webSessions(), websitesOnly: false)
+        let _ = context
+        let _ = activeSessionsContext
+        return EmptyRecentSessionsController()
     }
 
     public func makeChatQrCodeScreen(context: AccountContext, peer: Peer, threadId: Int64?, temporary: Bool) -> ViewController {
@@ -1803,15 +1780,15 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makeHashtagSearchController(context: AccountContext, peer: EnginePeer?, query: String, stories: Bool, forceDark: Bool) -> ViewController {
-        return HashtagSearchController(context: context, peer: peer, query: query, mode: stories ? .chatOnly : .generic, stories: stories, forceDark: forceDark)
+        return HashtagSearchController(context: context, peer: peer, query: query, mode: .generic, stories: false, forceDark: forceDark)
     }
 
     public func makeStorySearchController(context: AccountContext, scope: StorySearchControllerScope, listContext: SearchStoryListContext?) -> ViewController {
-        return StorySearchGridScreen(context: context, scope: scope, listContext: listContext)
+        return unsupportedFeatureController(context: context)
     }
 
     public func makeMyStoriesController(context: AccountContext, isArchive: Bool) -> ViewController {
-        return PeerInfoStoryGridScreen(context: context, peerId: context.account.peerId, scope: isArchive ? .archive : .saved)
+        return unsupportedFeatureController(context: context)
     }
 
     public func makeArchiveSettingsController(context: AccountContext) -> ViewController {
@@ -1823,15 +1800,17 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makeBusinessSetupScreen(context: AccountContext) -> ViewController {
-        return PremiumIntroScreen(context: context, mode: .business, source: .settings, modal: false, forceDark: false)
+        return unsupportedFeatureController(context: context)
     }
 
     public func makeChatbotSetupScreen(context: AccountContext, initialData: ChatbotSetupScreenInitialData) -> ViewController {
-        return ChatbotSetupScreen(context: context, initialData: initialData as! ChatbotSetupScreen.InitialData)
+        let _ = initialData
+        return unsupportedFeatureController(context: context)
     }
 
     public func makeChatbotSetupScreenInitialData(context: AccountContext) -> Signal<ChatbotSetupScreenInitialData, NoError> {
-        return ChatbotSetupScreen.initialData(context: context)
+        let _ = context
+        return .single(EmptyChatbotSetupScreenInitialData())
     }
 
     public func makeBusinessLocationSetupScreen(context: AccountContext, initialValue: TelegramBusinessLocation?, completion: @escaping (TelegramBusinessLocation?) -> Void) -> ViewController {
@@ -1883,708 +1862,47 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makeBotSettingsScreen(context: AccountContext, peerId: EnginePeer.Id?) -> ViewController {
-        if let peerId {
-            return botSettingsScreen(context: context, peerId: peerId)
-        } else {
-            return botListSettingsScreen(context: context)
-        }
+        return ViewController(navigationBarPresentationData: nil)
     }
 
     public func makePremiumIntroController(context: AccountContext, source: PremiumIntroSource, forceDark: Bool, dismissed: (() -> Void)?) -> ViewController {
-        var modal = true
-        let mappedSource: PremiumSource
-        switch source {
-        case .settings:
-            mappedSource = .settings
-            modal = false
-        case .stickers:
-            mappedSource = .stickers
-        case .reactions:
-            mappedSource = .reactions
-        case .ads:
-            mappedSource = .ads
-        case .upload:
-            mappedSource = .upload
-        case .groupsAndChannels:
-            mappedSource = .groupsAndChannels
-        case .pinnedChats:
-            mappedSource = .pinnedChats
-        case .publicLinks:
-            mappedSource = .publicLinks
-        case .savedGifs:
-            mappedSource = .savedGifs
-        case .savedStickers:
-            mappedSource = .savedStickers
-        case .folders:
-            mappedSource = .folders
-        case .chatsPerFolder:
-            mappedSource = .chatsPerFolder
-        case .appIcons:
-            mappedSource = .appIcons
-        case .accounts:
-            mappedSource = .accounts
-        case .about:
-            mappedSource = .about
-        case let .deeplink(reference):
-            mappedSource = .deeplink(reference)
-        case let .profile(peerId):
-            mappedSource = .profile(peerId)
-        case let .emojiStatus(peerId, fileId, file, packTitle):
-            mappedSource = .emojiStatus(peerId, fileId, file, packTitle)
-        case .voiceToText:
-            mappedSource = .voiceToText
-        case .fasterDownload:
-            mappedSource = .fasterDownload
-        case .translation:
-            mappedSource = .translation
-        case .stories:
-            mappedSource = .stories
-        case .storiesDownload:
-            mappedSource = .storiesDownload
-        case .storiesStealthMode:
-            mappedSource = .storiesStealthMode
-        case .storiesPermanentViews:
-            mappedSource = .storiesPermanentViews
-        case .storiesFormatting:
-            mappedSource = .storiesFormatting
-        case .storiesExpirationDurations:
-            mappedSource = .storiesExpirationDurations
-        case .storiesSuggestedReactions:
-            mappedSource = .storiesSuggestedReactions
-        case .storiesHigherQuality:
-            mappedSource = .storiesHigherQuality
-        case .storiesLinks:
-            mappedSource = .storiesLinks
-        case let .channelBoost(peerId):
-            mappedSource = .channelBoost(peerId)
-        case .nameColor:
-            mappedSource = .nameColor
-        case .similarChannels:
-            mappedSource = .similarChannels
-        case .wallpapers:
-            mappedSource = .wallpapers
-        case .presence:
-            mappedSource = .presence
-        case .readTime:
-            mappedSource = .readTime
-        case .messageTags:
-            mappedSource = .messageTags
-        case .folderTags:
-            mappedSource = .folderTags
-        case .messageEffects:
-            mappedSource = .messageEffects
-        case .animatedEmoji:
-            mappedSource = .animatedEmoji
-        case .paidMessages:
-            mappedSource = .paidMessages
-        }
-        let controller = PremiumIntroScreen(context: context, source: mappedSource, modal: modal, forceDark: forceDark)
-        controller.wasDismissed = dismissed
-        return controller
+        let _ = source
+        let _ = forceDark
+        let _ = dismissed
+        return unsupportedFeatureController(context: context)
     }
 
     public func makePremiumDemoController(context: AccountContext, subject: PremiumDemoSubject, forceDark: Bool, action: @escaping () -> Void, dismissed: (() -> Void)?) -> ViewController {
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-        var buttonText: String = presentationData.strings.Common_OK
-        let mappedSubject: PremiumDemoScreen.Subject
-        switch subject {
-        case .doubleLimits:
-            mappedSubject = .doubleLimits
-        case .moreUpload:
-            mappedSubject = .moreUpload
-        case .fasterDownload:
-            mappedSubject = .fasterDownload
-        case .voiceToText:
-            mappedSubject = .voiceToText
-        case .noAds:
-            mappedSubject = .noAds
-        case .uniqueReactions:
-            mappedSubject = .uniqueReactions
-        case .premiumStickers:
-            mappedSubject = .premiumStickers
-        case .advancedChatManagement:
-            mappedSubject = .advancedChatManagement
-        case .profileBadge:
-            mappedSubject = .profileBadge
-        case .animatedUserpics:
-            mappedSubject = .animatedUserpics
-        case .appIcons:
-            mappedSubject = .appIcons
-        case .animatedEmoji:
-            mappedSubject = .animatedEmoji
-        case .emojiStatus:
-            mappedSubject = .emojiStatus
-        case .translation:
-            mappedSubject = .translation
-        case .stories:
-            mappedSubject = .stories
-            buttonText = presentationData.strings.Story_PremiumUpgradeStoriesButton
-        case .colors:
-            mappedSubject = .colors
-        case .wallpapers:
-            mappedSubject = .wallpapers
-        case .messageTags:
-            mappedSubject = .messageTags
-        case .lastSeen:
-            mappedSubject = .lastSeen
-        case .messagePrivacy:
-            mappedSubject = .messagePrivacy
-        case .folderTags:
-            mappedSubject = .folderTags
-        case .messageEffects:
-            mappedSubject = .messageEffects
-        case .paidMessages:
-            mappedSubject = .paidMessages
-        case .business:
-            mappedSubject = .business
-            buttonText = presentationData.strings.Chat_EmptyStateIntroFooterPremiumActionButton
-        default:
-            mappedSubject = .doubleLimits
-        }
-
-        switch mappedSubject {
-        case .stories, .business, .doubleLimits:
-            let controller = PremiumLimitsListScreen(context: context, subject: mappedSubject, source: .other, order: [mappedSubject.perk], buttonText: buttonText, isPremium: false, forceDark: forceDark)
-            controller.action = action
-            if let dismissed {
-                controller.disposed = dismissed
-            }
-            return controller
-        default:
-            return PremiumDemoScreen(context: context, subject: mappedSubject, forceDark: forceDark, action: action)
-        }
+        let _ = subject
+        let _ = forceDark
+        let _ = action
+        let _ = dismissed
+        return unsupportedFeatureController(context: context)
     }
 
     public func makePremiumLimitController(context: AccountContext, subject: PremiumLimitSubject, count: Int32, forceDark: Bool, cancel: @escaping () -> Void, action: @escaping () -> Bool) -> ViewController {
-        let mappedSubject: PremiumLimitScreen.Subject
-        switch subject {
-        case .folders:
-            mappedSubject = .folders
-        case .chatsPerFolder:
-            mappedSubject = .chatsPerFolder
-        case .pins:
-            mappedSubject = .pins
-        case .files:
-            mappedSubject = .files
-        case .accounts:
-            mappedSubject = .accounts
-        case .linksPerSharedFolder:
-            mappedSubject = .linksPerSharedFolder
-        case .membershipInSharedFolders:
-            mappedSubject = .membershipInSharedFolders
-        case .channels:
-            mappedSubject = .channels
-        case .expiringStories:
-            mappedSubject = .expiringStories
-        case .storiesWeekly:
-            mappedSubject = .storiesWeekly
-        case .storiesMonthly:
-            mappedSubject = .storiesMonthly
-        case let .storiesChannelBoost(peer, isCurrent, level, currentLevelBoosts, nextLevelBoosts, link, myBoostCount, canBoostAgain):
-            mappedSubject = .storiesChannelBoost(peer: peer, boostSubject: .stories, isCurrent: isCurrent, level: level, currentLevelBoosts: currentLevelBoosts, nextLevelBoosts: nextLevelBoosts, link: link, myBoostCount: myBoostCount, canBoostAgain: canBoostAgain)
-        }
-        return PremiumLimitScreen(context: context, subject: mappedSubject, count: count, forceDark: forceDark, cancel: cancel, action: action)
-    }
-
-    public func makeStarsGiftController(context: AccountContext, birthdays: [EnginePeer.Id: TelegramBirthday]?, completion: @escaping (([EnginePeer.Id]) -> Void)) -> ViewController {
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-
-        var presentBirthdayPickerImpl: (() -> Void)?
-        let starsMode: ContactSelectionControllerMode = .starsGifting(birthdays: birthdays, hasActions: false, showSelf: false, selfSubtitle: nil)
-
-        let contactOptions: Signal<[ContactListAdditionalOption], NoError> = context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Birthday(id: context.account.peerId))
-        |> map { birthday in
-            if birthday == nil {
-                return [ContactListAdditionalOption(
-                    title: presentationData.strings.Premium_Gift_ContactSelection_AddBirthday,
-                    icon: .generic(UIImage(bundleImageName: "Contact List/AddBirthdayIcon")!),
-                    action: {
-                        presentBirthdayPickerImpl?()
-                    },
-                    clearHighlightAutomatically: true
-                )]
-            } else {
-                return []
-            }
-        }
-        |> deliverOnMainQueue
-
-        let options = Promise<[StarsGiftOption]>()
-        options.set(context.engine.payments.starsGiftOptions(peerId: nil))
-        let controller = context.sharedContext.makeContactSelectionController(ContactSelectionControllerParams(
-            context: context,
-            mode: starsMode,
-            autoDismiss: false,
-            title: { strings in return strings.Stars_Purchase_GiftStars },
-            options: contactOptions
-        ))
-        let _ = (controller.result
-        |> deliverOnMainQueue).start(next: { result in
-            if let (peers, _, _, _, _, _) = result, let contactPeer = peers.first, case let .peer(peer, _, _) = contactPeer {
-                completion([peer.id])
-            }
-        })
-
-        presentBirthdayPickerImpl = { [weak controller] in
-            guard let controller else {
-                return
-            }
-            let _ = context.engine.notices.dismissServerProvidedSuggestion(suggestion: .setupBirthday).startStandalone()
-
-            let settingsPromise: Promise<AccountPrivacySettings?>
-            if let rootController = context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface, let current = rootController.getPrivacySettings() {
-                settingsPromise = current
-            } else {
-                settingsPromise = Promise()
-                settingsPromise.set(.single(nil) |> then(context.engine.privacy.requestAccountPrivacySettings() |> map(Optional.init)))
-            }
-            let birthdayController = BirthdayPickerScreen(context: context, settings: settingsPromise.get(), openSettings: {
-                context.sharedContext.makeBirthdayPrivacyController(context: context, settings: settingsPromise, openedFromBirthdayScreen: true, present: { [weak controller] c in
-                    controller?.push(c)
-                })
-            }, completion: { [weak controller] value in
-                let _ = context.engine.accountData.updateBirthday(birthday: value).startStandalone()
-
-                controller?.present(UndoOverlayController(presentationData: presentationData, content: .actionSucceeded(title: nil, text: presentationData.strings.Birthday_Added, cancel: nil, destructive: false), elevatedLayout: false, action: { _ in
-                    return true
-                }), in: .current)
-            })
-            controller.push(birthdayController)
-        }
-
-        return controller
-    }
-
-    public func makePremiumGiftController(context: AccountContext, source: PremiumGiftSource, completion: (([EnginePeer.Id]) -> Void)?) -> ViewController {
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-
-        var presentExportAlertImpl: (() -> Void)?
-        var presentTransferAlertImpl: ((EnginePeer) -> Void)?
-
-        var presentBirthdayPickerImpl: (() -> Void)?
-        var mode: ContactSelectionControllerMode = .generic
-        var currentBirthdays: [EnginePeer.Id: TelegramBirthday]?
-
-        if case let .starGiftTransfer(birthdays, _, _, _, _, showSelf) = source {
-            mode = .starsGifting(birthdays: birthdays, hasActions: false, showSelf: showSelf, selfSubtitle: presentationData.strings.Premium_Gift_ContactSelection_TransferSelf)
-            currentBirthdays = birthdays
-        } else if case let .chatList(birthdays) = source {
-            mode = .starsGifting(birthdays: birthdays, hasActions: true, showSelf: true, selfSubtitle: presentationData.strings.Premium_Gift_ContactSelection_BuySelf)
-            currentBirthdays = birthdays
-        } else if case let .settings(birthdays) = source {
-            mode = .starsGifting(birthdays: birthdays, hasActions: true, showSelf: true, selfSubtitle: presentationData.strings.Premium_Gift_ContactSelection_BuySelf)
-            currentBirthdays = birthdays
-        } else {
-            mode = .starsGifting(birthdays: nil, hasActions: true, showSelf: false, selfSubtitle: nil)
-        }
-
-        var allowChannelsInSearch = false
-        var isChannelGift = false
-        let contactOptions: Signal<[ContactListAdditionalOption], NoError>
-        if case let .starGiftTransfer(_, reference, _, _, canExportDate, _) = source {
-            allowChannelsInSearch = true
-            if case let .peer(peerId, _) = reference, peerId.namespace == Namespaces.Peer.CloudChannel {
-                isChannelGift = true
-            }
-            var subtitle: String?
-            if let canExportDate {
-                let currentTime = Int32(CFAbsoluteTimeGetCurrent() + kCFAbsoluteTimeIntervalSince1970)
-                if currentTime > canExportDate {
-                    subtitle = nil
-                } else {
-                    let delta = canExportDate - currentTime
-                    let days: Int32 = Int32(ceil(Float(delta) / 86400.0))
-                    let daysString = presentationData.strings.Gift_Transfer_SendUnlocks_Days(days)
-                    subtitle = presentationData.strings.Gift_Transfer_SendUnlocks(daysString).string
-                }
-                contactOptions = .single([
-                    ContactListAdditionalOption(
-                        title: presentationData.strings.Gift_Transfer_SendViaBlockchain,
-                        subtitle: subtitle,
-                        icon: .generic(UIImage(bundleImageName: "Item List/Ton")!),
-                        style: .generic,
-                        action: {
-                            presentExportAlertImpl?()
-                        },
-                        clearHighlightAutomatically: true
-                    )
-                ])
-            } else {
-                contactOptions = .single([])
-            }
-        } else if currentBirthdays != nil || "".isEmpty {
-            contactOptions = context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Birthday(id: context.account.peerId))
-            |> map { birthday in
-                if birthday == nil {
-                    return [ContactListAdditionalOption(
-                        title: presentationData.strings.Premium_Gift_ContactSelection_AddBirthday,
-                        icon: .generic(UIImage(bundleImageName: "Contact List/AddBirthdayIcon")!),
-                        action: {
-                            presentBirthdayPickerImpl?()
-                        },
-                        clearHighlightAutomatically: true
-                    )]
-                } else {
-                    return []
-                }
-            }
-            |> deliverOnMainQueue
-        } else {
-            contactOptions = .single([])
-        }
-
-        var openProfileImpl: ((EnginePeer) -> Void)?
-        var sendMessageImpl: ((EnginePeer) -> Void)?
-
-        let title: String
-        if case .starGiftTransfer = source {
-            title = presentationData.strings.Gift_Transfer_Title
-        } else {
-            title = presentationData.strings.Gift_PremiumOrStars_Title
-        }
-
-        let options = Promise<[PremiumGiftCodeOption]>()
-        options.set(context.engine.payments.premiumGiftCodeOptions(peerId: nil))
-        let controller = context.sharedContext.makeContactSelectionController(ContactSelectionControllerParams(
-            context: context,
-            mode: mode,
-            autoDismiss: false,
-            title: { _ in return title },
-            options: contactOptions,
-            allowChannelsInSearch: allowChannelsInSearch,
-            openProfile: { peer in
-                openProfileImpl?(peer)
-            },
-            sendMessage: { peer in
-                sendMessageImpl?(peer)
-            }
-        ))
-        controller.navigationPresentation = .modal
-
-        let _ = combineLatest(queue: Queue.mainQueue(), controller.result, options.get())
-        .startStandalone(next: { [weak controller] result, options in
-            if let (peers, _, _, _, _, _) = result, let contactPeer = peers.first, case let .peer(peer, _, _) = contactPeer, let starsContext = context.starsContext {
-                if case .starGiftTransfer = source {
-                    presentTransferAlertImpl?(EnginePeer(peer))
-                } else {
-                    let premiumOptions = options.filter { $0.users == 1 }.map { CachedPremiumGiftOption(months: $0.months, currency: $0.currency, amount: $0.amount, botUrl: "", storeProductId: $0.storeProductId) }
-                    let giftController = GiftOptionsScreen(context: context, starsContext: starsContext, peerId: peer.id, premiumOptions: premiumOptions, hasBirthday: currentBirthdays?[peer.id] != nil)
-                    giftController.navigationPresentation = .modal
-                    controller?.push(giftController)
-                }
-            }
-        })
-
-        sendMessageImpl = { [weak self, weak controller] peer in
-            guard let self, let controller, let navigationController = controller.navigationController as? NavigationController else {
-                return
-            }
-            self.navigateToChatController(
-                NavigateToChatControllerParams(
-                    navigationController: navigationController,
-                    context: context,
-                    chatLocation: .peer(peer)
-                )
-            )
-        }
-
-        openProfileImpl = { [weak self, weak controller] peer in
-            guard let self, let controller else {
-                return
-            }
-            if let infoController = self.makePeerInfoController(
-                context: context,
-                updatedPresentationData: nil,
-                peer: peer._asPeer(),
-                mode: .generic,
-                avatarInitiallyExpanded: peer.smallProfileImage != nil,
-                fromChat: false,
-                requestsContext: nil
-            ) {
-                controller.replace(with: infoController)
-            }
-        }
-
-        presentBirthdayPickerImpl = { [weak controller] in
-            guard let controller else {
-                return
-            }
-            let _ = context.engine.notices.dismissServerProvidedSuggestion(suggestion: .setupBirthday).startStandalone()
-
-            let settingsPromise: Promise<AccountPrivacySettings?>
-            if let rootController = context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface, let current = rootController.getPrivacySettings() {
-                settingsPromise = current
-            } else {
-                settingsPromise = Promise()
-                settingsPromise.set(.single(nil) |> then(context.engine.privacy.requestAccountPrivacySettings() |> map(Optional.init)))
-            }
-            let birthdayController = BirthdayPickerScreen(context: context, settings: settingsPromise.get(), openSettings: {
-                context.sharedContext.makeBirthdayPrivacyController(context: context, settings: settingsPromise, openedFromBirthdayScreen: true, present: { [weak controller] c in
-                    controller?.push(c)
-                })
-            }, completion: { [weak controller] value in
-                let _ = context.engine.accountData.updateBirthday(birthday: value).startStandalone()
-
-                controller?.present(UndoOverlayController(presentationData: presentationData, content: .actionSucceeded(title: nil, text: presentationData.strings.Birthday_Added, cancel: nil, destructive: false), elevatedLayout: false, action: { _ in
-                    return true
-                }), in: .current)
-            })
-            controller.push(birthdayController)
-        }
-
-        presentExportAlertImpl = { [weak controller] in
-            guard let controller, case let .starGiftTransfer(_, reference, gift, _, canExportDate, _) = source, let canExportDate else {
-                return
-            }
-            let currentTime = Int32(CFAbsoluteTimeGetCurrent() + kCFAbsoluteTimeIntervalSince1970)
-            if currentTime > canExportDate {
-                let alertController = giftWithdrawAlertController(context: context, gift: gift, commit: {
-                    let _ = (context.engine.payments.checkStarGiftWithdrawalAvailability(reference: reference)
-                    |> deliverOnMainQueue).start(error: { [weak controller] error in
-                        switch error {
-                        case .serverProvided:
-                            return
-                        case .requestPassword:
-                            let alertController = confirmGiftWithdrawalController(context: context, reference: reference, present: { [weak controller] c, a in
-                                controller?.present(c, in: .window(.root))
-                            }, completion: { [weak controller] url in
-                                let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                                context.sharedContext.openExternalUrl(context: context, urlContext: .generic, url: url, forceExternal: true, presentationData: presentationData, navigationController: nil, dismissInput: {})
-
-                                guard let controller, let navigationController = controller.navigationController as? NavigationController else {
-                                    return
-                                }
-                                var controllers = navigationController.viewControllers
-                                controllers = controllers.filter { !($0 is ContactSelectionController) }
-                                navigationController.setViewControllers(controllers, animated: true)
-                            })
-                            controller?.present(alertController, in: .window(.root))
-                        default:
-                            let alertController = giftWithdrawalController(context: context, reference: reference, initialError: error, present: { [weak controller] c, a in
-                                controller?.present(c, in: .window(.root))
-                            }, completion: { _ in
-
-                            })
-                            controller?.present(alertController, in: .window(.root))
-                        }
-                    })
-                })
-                controller.present(alertController, in: .window(.root))
-            } else {
-                let delta = canExportDate - currentTime
-                let days: Int32 = Int32(ceil(Float(delta) / 86400.0))
-                let daysString = presentationData.strings.Gift_Transfer_UnlockPending_Text_Days(days)
-                let title = presentationData.strings.Gift_Transfer_UnlockPending_Title
-                let text = presentationData.strings.Gift_Transfer_UnlockPending_Text(daysString).string
-                let alertController = textAlertController(context: context, title: title, text: text, actions: [
-                    TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
-                ])
-                controller.present(alertController, in: .window(.root))
-            }
-        }
-
-        presentTransferAlertImpl = { [weak controller] peer in
-            guard let controller, case let .starGiftTransfer(_, _, gift, transferStars, _, _) = source else {
-                return
-            }
-            let alertController = giftTransferAlertController(context: context, gift: gift, peer: peer, transferStars: transferStars, commit: { [weak controller] in
-                completion?([peer.id])
-
-                guard let controller, let navigationController = controller.navigationController as? NavigationController else {
-                    return
-                }
-                var controllers = navigationController.viewControllers
-                controllers = controllers.filter { !($0 is ContactSelectionController) }
-
-                if !isChannelGift {
-                    if peer.id.namespace == Namespaces.Peer.CloudChannel {
-                        if let controller = context.sharedContext.makePeerInfoController(
-                            context: context,
-                            updatedPresentationData: nil,
-                            peer: peer._asPeer(),
-                            mode: .gifts,
-                            avatarInitiallyExpanded: false,
-                            fromChat: false,
-                            requestsContext: nil
-                        ) {
-                            controllers.append(controller)
-                        }
-                    } else {
-                        var foundController = false
-                        for controller in controllers.reversed() {
-                            if let chatController = controller as? ChatController, case .peer(id: peer.id) = chatController.chatLocation {
-                                chatController.hintPlayNextOutgoingGift()
-                                foundController = true
-                                break
-                            }
-                        }
-                        if !foundController {
-                            let chatController = context.sharedContext.makeChatController(context: context, chatLocation: .peer(id: peer.id), subject: nil, botStart: nil, mode: .standard(.default), params: nil)
-                            chatController.hintPlayNextOutgoingGift()
-                            controllers.append(chatController)
-                        }
-                    }
-                }
-                navigationController.setViewControllers(controllers, animated: true)
-
-                Queue.mainQueue().after(0.3) {
-                    let tooltipController = UndoOverlayController(
-                        presentationData: presentationData,
-                        content: .forward(savedMessages: false, text: presentationData.strings.Gift_Transfer_Success("\(gift.title) #\(presentationStringsFormattedNumber(gift.number, presentationData.dateTimeFormat.groupingSeparator))", peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string),
-                        elevatedLayout: false,
-                        action: { _ in return true }
-                    )
-                    if let lastController = controllers.last as? ViewController {
-                        lastController.present(tooltipController, in: .window(.root))
-                    }
-                }
-            })
-            controller.present(alertController, in: .window(.root))
-        }
-
-        return controller
-    }
-
-    public func makeGiftOptionsController(context: AccountContext, peerId: EnginePeer.Id, premiumOptions: [CachedPremiumGiftOption], hasBirthday: Bool, completion: (() -> Void)?) -> ViewController {
-        guard let starsContext = context.starsContext else {
-            fatalError()
-        }
-        let controller = GiftOptionsScreen(context: context, starsContext: starsContext, peerId: peerId, premiumOptions: premiumOptions, hasBirthday: hasBirthday, completion: completion)
-        controller.navigationPresentation = .modal
-        return controller
+        let _ = subject
+        let _ = count
+        let _ = forceDark
+        let _ = cancel
+        let _ = action
+        return unsupportedFeatureController(context: context)
     }
 
     public func makePremiumPrivacyControllerController(context: AccountContext, subject: PremiumPrivacySubject, peerId: EnginePeer.Id) -> ViewController {
-        let mappedSubject: PremiumPrivacyScreen.Subject
-        let introSource: PremiumIntroSource
-
-        switch subject {
-        case .presence:
-            mappedSubject = .presence
-            introSource = .presence
-        case .readTime:
-            mappedSubject = .readTime
-            introSource = .presence
-        }
-
-        var actionImpl: (() -> Void)?
-        var openPremiumIntroImpl: (() -> Void)?
-
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-        let controller = PremiumPrivacyScreen(
-            context: context,
-            peerId: peerId,
-            subject: mappedSubject,
-            action: {
-                actionImpl?()
-            }, openPremiumIntro: {
-                openPremiumIntroImpl?()
-            }
-        )
-        actionImpl = { [weak controller] in
-            guard let parentController = controller, let navigationController = parentController.navigationController as? NavigationController else {
-                return
-            }
-
-            let currentPrivacy = Promise<AccountPrivacySettings>()
-            currentPrivacy.set(context.engine.privacy.requestAccountPrivacySettings())
-
-            let tooltipText: String
-
-            switch subject {
-            case .presence:
-                tooltipText = presentationData.strings.Settings_Privacy_LastSeenRevealedToast
-
-                let _ = (currentPrivacy.get()
-                |> take(1)
-                |> mapToSignal { current in
-                    let presence = current.presence
-                    var disabledFor: [PeerId: SelectivePrivacyPeer] = [:]
-                    switch presence {
-                    case let .enableEveryone(disabledForValue), let .enableContacts(_, disabledForValue, _, _):
-                        disabledFor = disabledForValue
-                    default:
-                        break
-                    }
-                    disabledFor.removeValue(forKey: peerId)
-
-                    return context.engine.privacy.updateSelectiveAccountPrivacySettings(type: .presence, settings: .enableEveryone(disableFor: disabledFor))
-                }
-                |> deliverOnMainQueue).startStandalone(completed: { [weak navigationController] in
-                    let _ = context.engine.peers.fetchAndUpdateCachedPeerData(peerId: peerId).startStandalone()
-
-                    if let parentController = navigationController?.viewControllers.last as? ViewController {
-                        parentController.present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: tooltipText, timeout: 4.0, customUndoText: nil), elevatedLayout: false, action: { _ in
-                            return true
-                        }), in: .window(.root))
-                    }
-                })
-            case .readTime:
-                tooltipText = presentationData.strings.Settings_Privacy_MessageReadTimeRevealedToast
-
-                let _ = (currentPrivacy.get()
-                |> take(1)
-                |> mapToSignal { current in
-                    var settings = current.globalSettings
-                    settings.hideReadTime = false
-                    return context.engine.privacy.updateGlobalPrivacySettings(settings: settings)
-                }
-                |> deliverOnMainQueue).startStandalone(completed: { [weak navigationController] in
-                    if let parentController = navigationController?.viewControllers.last as? ViewController {
-                        parentController.present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: tooltipText, timeout: 4.0, customUndoText: nil), elevatedLayout: false, action: { _ in
-                            return true
-                        }), in: .window(.root))
-                    }
-                })
-            }
-        }
-        openPremiumIntroImpl = { [weak controller] in
-            guard let parentController = controller else {
-                return
-            }
-            let controller = context.sharedContext.makePremiumIntroController(context: context, source: introSource, forceDark: false, dismissed: nil)
-            parentController.push(controller)
-        }
-
-        return controller
+        let _ = subject
+        let _ = peerId
+        return unsupportedFeatureController(context: context)
     }
 
     public func makePremiumBoostLevelsController(context: AccountContext, peerId: EnginePeer.Id, subject: BoostSubject, boostStatus: ChannelBoostStatus, myBoostStatus: MyBoostStatus, forceDark: Bool, openStats: (() -> Void)?) -> ViewController {
-        let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-
-        var pushImpl: ((ViewController) -> Void)?
-        var dismissImpl: (() -> Void)?
-        let controller = PremiumBoostLevelsScreen(
-            context: context,
-            peerId: peerId,
-            mode: .owner(subject: subject),
-            status: boostStatus,
-            myBoostStatus: myBoostStatus,
-            openStats: openStats,
-            openGift: premiumConfiguration.giveawayGiftsPurchaseAvailable ? {
-                var updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?
-                if forceDark {
-                    let presentationData = context.sharedContext.currentPresentationData.with { $0 }.withUpdated(theme: defaultDarkColorPresentationTheme)
-                    updatedPresentationData = (presentationData, .single(presentationData))
-                }
-                let controller = createGiveawayController(context: context, updatedPresentationData: updatedPresentationData, peerId: peerId, subject: .generic)
-                pushImpl?(controller)
-
-                Queue.mainQueue().after(0.4) {
-                    dismissImpl?()
-                }
-            } : nil,
-            forceDark: forceDark
-        )
-        pushImpl = { [weak controller] c in
-            controller?.push(c)
-        }
-        dismissImpl = { [weak controller] in
-            if let controller, let navigationController = controller.navigationController as? NavigationController {
-                navigationController.setViewControllers(navigationController.viewControllers.filter { !($0 is PremiumBoostLevelsScreen) }, animated: false)
-            }
-        }
-        return controller
+        let _ = peerId
+        let _ = subject
+        let _ = boostStatus
+        let _ = myBoostStatus
+        let _ = forceDark
+        let _ = openStats
+        return unsupportedFeatureController(context: context)
     }
 
     public func makeStickerPackScreen(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?, mainStickerPack: StickerPackReference, stickerPacks: [StickerPackReference], loadedStickerPacks: [LoadedStickerPack], actionTitle: String?, isEditing: Bool, expandIfNeeded: Bool, parentNavigationController: NavigationController?, sendSticker: ((FileMediaReference, UIView, CGRect) -> Bool)?, actionPerformed: ((Bool) -> Void)?) -> ViewController {
@@ -2601,50 +1919,14 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makeBotPreviewEditorScreen(context: AccountContext, source: Any?, target: Stories.PendingTarget, transitionArguments: (UIView, CGRect, UIImage?)?, transitionOut: @escaping () -> BotPreviewEditorTransitionOut?, externalState: MediaEditorTransitionOutExternalState, completion: @escaping (MediaEditorScreenResult, @escaping (@escaping () -> Void) -> Void) -> Void, cancelled: @escaping () -> Void) -> ViewController {
-        let subject: Signal<MediaEditorScreenImpl.Subject?, NoError>
-        if let asset = source as? PHAsset {
-            subject = .single(.asset(asset))
-        } else if let image = source as? UIImage {
-            subject = .single(.image(image: image, dimensions: PixelDimensions(image.size), additionalImage: nil, additionalImagePosition: .bottomRight))
-        } else {
-            subject = .single(.empty(PixelDimensions(width: 1080, height: 1920)))
-        }
-        let editorController = MediaEditorScreenImpl(
-            context: context,
-            mode: .botPreview,
-            subject: subject,
-            customTarget: nil,
-            transitionIn: transitionArguments.flatMap { .gallery(
-                MediaEditorScreenImpl.TransitionIn.GalleryTransitionIn(
-                    sourceView: $0.0,
-                    sourceRect: $0.1,
-                    sourceImage: $0.2
-                )
-            ) },
-            transitionOut: { finished, isNew in
-                if !finished, let transitionArguments {
-                    return MediaEditorScreenImpl.TransitionOut(
-                        destinationView: transitionArguments.0,
-                        destinationRect: transitionArguments.0.bounds,
-                        destinationCornerRadius: 0.0
-                    )
-                } else if finished, let transitionOut = transitionOut(), let destinationView = transitionOut.destinationView {
-                    return MediaEditorScreenImpl.TransitionOut(
-                        destinationView: destinationView,
-                        destinationRect: transitionOut.destinationRect,
-                        destinationCornerRadius: transitionOut.destinationCornerRadius,
-                        completion: transitionOut.completion
-                    )
-                }
-                return nil
-            }, completion: { result, commit in
-                completion(result, commit)
-            } as (MediaEditorScreenImpl.Result, @escaping (@escaping () -> Void) -> Void) -> Void
-        )
-        editorController.cancelled = { _ in
-            cancelled()
-        }
-        return editorController
+        let _ = source
+        let _ = target
+        let _ = transitionArguments
+        let _ = transitionOut
+        let _ = externalState
+        let _ = completion
+        let _ = cancelled
+        return unsupportedFeatureController(context: context)
     }
 
     public func makeStickerEditorScreen(context: AccountContext, source: Any?, intro: Bool, transitionArguments: (UIView, CGRect, UIImage?)?, completion: @escaping (TelegramMediaFile, [String], @escaping () -> Void) -> Void, cancelled: @escaping () -> Void) -> ViewController {
@@ -2716,32 +1998,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makeStoryMediaEditorScreen(context: AccountContext, source: Any?, text: String?, link: (url: String, name: String?)?, completion: @escaping (MediaEditorScreenResult, @escaping (@escaping () -> Void) -> Void) -> Void) -> ViewController {
-        let subject: Signal<MediaEditorScreenImpl.Subject?, NoError>
-        if let image = source as? UIImage {
-            subject = .single(.image(image: image, dimensions: PixelDimensions(image.size), additionalImage: nil, additionalImagePosition: .bottomRight))
-        } else if let path = source as? String {
-            subject = .single(.video(videoPath: path, thumbnail: nil, mirror: false, additionalVideoPath: nil, additionalThumbnail: nil, dimensions: PixelDimensions(width: 1080, height: 1920), duration: 0.0, videoPositionChanges: [], additionalVideoPosition: .bottomRight))
-        } else {
-            subject = .single(.empty(PixelDimensions(width: 1080, height: 1920)))
-        }
-        let editorController = MediaEditorScreenImpl(
-            context: context,
-            mode: .storyEditor,
-            subject: subject,
-            customTarget: nil,
-            initialCaption: text.flatMap { NSAttributedString(string: $0) },
-            initialLink: link,
-            transitionIn: nil,
-            transitionOut: { finished, isNew in
-                return nil
-            }, completion: { result, commit in
-                completion(result, commit)
-            } as (MediaEditorScreenImpl.Result, @escaping (@escaping () -> Void) -> Void) -> Void
-        )
-//        editorController.cancelled = { _ in
-//            cancelled()
-//        }
-        return editorController
+        return unsupportedFeatureController(context: context)
     }
 
     public func makeMediaPickerScreen(context: AccountContext, hasSearch: Bool, completion: @escaping (Any) -> Void) -> ViewController {
@@ -2749,7 +2006,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makeStoryMediaPickerScreen(context: AccountContext, isDark: Bool, forCollage: Bool, selectionLimit: Int?, getSourceRect: @escaping () -> CGRect, completion: @escaping (Any, UIView, CGRect, UIImage?, @escaping (Bool?) -> (UIView, CGRect)?, @escaping () -> Void) -> Void, multipleCompletion: @escaping ([Any]) -> Void, dismissed: @escaping () -> Void, groupsPresented: @escaping () -> Void) -> ViewController {
-        return storyMediaPickerController(context: context, isDark: isDark, forCollage: forCollage, selectionLimit: selectionLimit, getSourceRect: getSourceRect, completion: completion, multipleCompletion: multipleCompletion, dismissed: dismissed, groupsPresented: groupsPresented)
+        return unsupportedFeatureController(context: context)
     }
 
     public func makeStickerMediaPickerScreen(context: AccountContext, getSourceRect: @escaping () -> CGRect?, completion: @escaping (Any?, UIView?, CGRect, UIImage?, Bool, @escaping (Bool?) -> (UIView, CGRect)?, @escaping () -> Void) -> Void, dismissed: @escaping () -> Void) -> ViewController {
@@ -2776,11 +2033,14 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makeDataAndStorageController(context: AccountContext, sensitiveContent: Bool) -> ViewController {
-        return dataAndStorageController(context: context, focusOnItemTag: sensitiveContent ? DataAndStorageEntryTag.sensitiveContent : nil)
+        let _ = sensitiveContent
+        return unsupportedFeatureController(context: context)
     }
 
     public func makeInstalledStickerPacksController(context: AccountContext, mode: InstalledStickerPacksControllerMode, forceTheme: PresentationTheme?) -> ViewController {
-        return installedStickerPacksController(context: context, mode: mode, forceTheme: forceTheme)
+        let _ = mode
+        let _ = forceTheme
+        return unsupportedFeatureController(context: context)
     }
 
     public func makeChannelStatsController(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?, peerId: EnginePeer.Id, boosts: Bool, boostStatus: ChannelBoostStatus?) -> ViewController {
@@ -2792,153 +2052,16 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makeStoryStatsController(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?, peerId: EnginePeer.Id, storyId: Int32, storyItem: EngineStoryItem, fromStory: Bool) -> ViewController {
-        return messageStatsController(context: context, updatedPresentationData: updatedPresentationData, subject: .story(peerId: peerId, id: storyId, item: storyItem, fromStory: fromStory))
-    }
-
-    public func makeStarsTransactionsScreen(context: AccountContext, starsContext: StarsContext) -> ViewController {
-        return StarsTransactionsScreen(context: context, starsContext: starsContext)
-    }
-
-    public func makeStarsPurchaseScreen(context: AccountContext, starsContext: StarsContext, options: [Any], purpose: StarsPurchasePurpose, completion: @escaping (Int64) -> Void) -> ViewController {
-        return StarsPurchaseScreen(context: context, starsContext: starsContext, options: options, purpose: purpose, completion: completion)
-    }
-
-    public func makeStarsTransferScreen(context: AccountContext, starsContext: StarsContext, invoice: TelegramMediaInvoice, source: BotPaymentInvoiceSource, extendedMedia: [TelegramExtendedMedia], inputData: Signal<(StarsContext.State, BotPaymentForm, EnginePeer?, EnginePeer?)?, NoError>, completion: @escaping (Bool) -> Void) -> ViewController {
-        return StarsTransferScreen(context: context, starsContext: starsContext, invoice: invoice, source: source, extendedMedia: extendedMedia, inputData: inputData, completion: completion)
-    }
-
-    public func makeStarsSubscriptionTransferScreen(context: AccountContext, starsContext: StarsContext, invoice: TelegramMediaInvoice, link: String, inputData: Signal<(StarsContext.State, BotPaymentForm, EnginePeer?, EnginePeer?)?, NoError>, navigateToPeer: @escaping (EnginePeer) -> Void) -> ViewController {
-        return StarsTransferScreen(context: context, starsContext: starsContext, invoice: invoice, source: .starsChatSubscription(hash: link), extendedMedia: [], inputData: inputData, navigateToPeer: navigateToPeer, completion: { _ in })
-    }
-
-    public func makeStarsTransactionScreen(context: AccountContext, transaction: StarsContext.State.Transaction, peer: EnginePeer) -> ViewController {
-        return StarsTransactionScreen(context: context, subject: .transaction(transaction, peer))
-    }
-
-    public func makeStarsReceiptScreen(context: AccountContext, receipt: BotPaymentReceipt) -> ViewController {
-        return StarsTransactionScreen(context: context, subject: .receipt(receipt))
-    }
-
-    public func makeStarsSubscriptionScreen(context: AccountContext, subscription: StarsContext.State.Subscription, update: @escaping (Bool) -> Void) -> ViewController {
-        return StarsTransactionScreen(context: context, subject: .subscription(subscription), updateSubscription: update)
-    }
-
-    public func makeStarsSubscriptionScreen(context: AccountContext, peer: EnginePeer, pricing: StarsSubscriptionPricing, importer: PeerInvitationImportersState.Importer, usdRate: Double) -> ViewController {
-        return StarsTransactionScreen(context: context, subject: .importer(peer, pricing, importer, usdRate))
-    }
-
-    public func makeStarsStatisticsScreen(context: AccountContext, peerId: EnginePeer.Id, revenueContext: StarsRevenueStatsContext) -> ViewController {
-        return StarsStatisticsScreen(context: context, peerId: peerId, revenueContext: revenueContext)
-    }
-
-    public func makeStarsAmountScreen(context: AccountContext, initialValue: Int64?, completion: @escaping (Int64) -> Void) -> ViewController {
-        return StarsWithdrawScreen(context: context, mode: .paidMedia(initialValue), completion: completion)
-    }
-
-    public func makeStarsWithdrawalScreen(context: AccountContext, stats: StarsRevenueStats, completion: @escaping (Int64) -> Void) -> ViewController {
-        return StarsWithdrawScreen(context: context, mode: .withdraw(stats), completion: completion)
-    }
-
-    public func makeStarsWithdrawalScreen(context: AccountContext, completion: @escaping (Int64) -> Void) -> ViewController {
-        return StarsWithdrawScreen(context: context, mode: .accountWithdraw, completion: completion)
-    }
-
-    public func makeStarsGiftScreen(context: AccountContext, message: EngineMessage) -> ViewController {
-        return StarsTransactionScreen(context: context, subject: .gift(message))
-    }
-
-    public func makeStarsGiveawayBoostScreen(context: AccountContext, peerId: EnginePeer.Id, boost: ChannelBoostersContext.State.Boost) -> ViewController {
-        return StarsTransactionScreen(context: context, subject: .boost(peerId, boost))
-    }
-
-    public func makeStarsIntroScreen(context: AccountContext) -> ViewController {
-        return StarsIntroScreen(context: context)
-    }
-
-    public func makeGiftViewScreen(context: AccountContext, message: EngineMessage, shareStory: ((StarGift.UniqueGift) -> Void)?) -> ViewController {
-        return GiftViewScreen(context: context, subject: .message(message), shareStory: shareStory)
-    }
-
-    public func makeGiftViewScreen(context: AccountContext, gift: StarGift.UniqueGift, shareStory: ((StarGift.UniqueGift) -> Void)?, dismissed: (() -> Void)?) -> ViewController {
-        let controller = GiftViewScreen(context: context, subject: .uniqueGift(gift), shareStory: shareStory)
-        controller.disposed = {
-            dismissed?()
-        }
-        return controller
-    }
-
-    public func makeGiftWearPreviewScreen(context: AccountContext, gift: StarGift.UniqueGift) -> ViewController {
-        let controller = GiftViewScreen(context: context, subject: .wearPreview(gift))
-        return controller
+        let _ = updatedPresentationData
+        let _ = peerId
+        let _ = storyId
+        let _ = storyItem
+        let _ = fromStory
+        return unsupportedFeatureController(context: context)
     }
 
     public func makeStorySharingScreen(context: AccountContext, subject: StorySharingSubject, parentController: ViewController) -> ViewController {
-        let editorSubject: Signal<MediaEditorScreenImpl.Subject?, NoError>
-        switch subject {
-        case let .messages(messages):
-            editorSubject = .single(.message(messages.map { $0.id }))
-        case let .gift(gift):
-            editorSubject = .single(.gift(gift))
-        }
-
-        let externalState = MediaEditorTransitionOutExternalState(
-            storyTarget: nil,
-            isForcedTarget: false,
-            isPeerArchived: false,
-            transitionOut: nil
-        )
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-        let controller = MediaEditorScreenImpl(
-            context: context,
-            mode: .storyEditor,
-            subject: editorSubject,
-            transitionIn: nil,
-            transitionOut: { _, _ in
-                return nil
-            },
-            completion: { [weak parentController] result, commit in
-                let targetPeerId: EnginePeer.Id
-                let target: Stories.PendingTarget
-                if let sendAsPeerId = result.options.sendAsPeerId {
-                    target = .peer(sendAsPeerId)
-                    targetPeerId = sendAsPeerId
-                } else {
-                    target = .myStories
-                    targetPeerId = context.account.peerId
-                }
-                externalState.storyTarget = target
-
-                if let rootController = context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface {
-                    rootController.proceedWithStoryUpload(target: target, result: result, existingMedia: nil, forwardInfo: nil, externalState: externalState, commit: commit)
-                }
-
-                let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: targetPeerId))
-                |> deliverOnMainQueue).start(next: { peer in
-                    guard let peer else {
-                        return
-                    }
-                    let text: String
-                    if case .channel = peer {
-                        text = presentationData.strings.Story_MessageReposted_Channel(peer.compactDisplayTitle).string
-                    } else {
-                        text = presentationData.strings.Story_MessageReposted_Personal
-                    }
-                    Queue.mainQueue().after(0.25) {
-                        parentController?.present(UndoOverlayController(
-                            presentationData: presentationData,
-                            content: .forward(savedMessages: false, text: text),
-                            elevatedLayout: false,
-                            action: { _ in return false }
-                        ), in: .current)
-
-                        Queue.mainQueue().after(0.1) {
-                            HapticFeedback().success()
-                        }
-                    }
-                })
-            }
-        )
-        return controller
+        return unsupportedFeatureController(context: context)
     }
 
     public func makeContentReportScreen(context: AccountContext, subject: ReportContentSubject, forceDark: Bool, present: @escaping (ViewController) -> Void, completion: @escaping () -> Void, requestSelectMessages: ((String, Data, String?) -> Void)?) {
@@ -2952,22 +2075,25 @@ public final class SharedAccountContextImpl: SharedAccountContext {
 
     public func makeShareController(context: AccountContext, subject: ShareControllerSubject, forceExternal: Bool, shareStory: (() -> Void)?, enqueued: (([PeerId], [Int64]) -> Void)?, actionCompleted: (() -> Void)?) -> ViewController {
         let controller = ShareController(context: context, subject: subject, externalShare: forceExternal)
-        controller.shareStory = shareStory
+        controller.shareStory = nil
         controller.enqueued = enqueued
         controller.actionCompleted = actionCompleted
         return controller
     }
 
     public func makeMiniAppListScreenInitialData(context: AccountContext) -> Signal<MiniAppListScreenInitialData, NoError> {
-        return MiniAppListScreen.initialData(context: context)
+        return .single(EmptyMiniAppListScreenInitialData())
     }
 
     public func makeMiniAppListScreen(context: AccountContext, initialData: MiniAppListScreenInitialData) -> ViewController {
-        return MiniAppListScreen(context: context, initialData: initialData as! MiniAppListScreen.InitialData)
+        return ViewController(navigationBarPresentationData: nil)
     }
 
     public func makeIncomingMessagePrivacyScreen(context: AccountContext, value: GlobalPrivacySettings.NonContactChatsPrivacy, exceptions: SelectivePrivacySettings, update: @escaping (GlobalPrivacySettings.NonContactChatsPrivacy) -> Void) -> ViewController {
-        return incomingMessagePrivacyScreen(context: context, value: value, exceptions: exceptions, update: update)
+        let _ = value
+        let _ = exceptions
+        let _ = update
+        return unsupportedFeatureController(context: context)
     }
 
     public func openWebApp(context: AccountContext, parentController: ViewController, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?, botPeer: EnginePeer, chatPeer: EnginePeer?, threadId: Int64?, buttonText: String, url: String, simple: Bool, source: ChatOpenWebViewSource, skipTermsOfService: Bool, payload: String?) {
@@ -3006,7 +2132,6 @@ private func peerInfoControllerImpl(context: AccountContext, updatedPresentation
     } else if let _ = peer as? TelegramChannel {
         var forumTopicThread: ChatReplyThreadMessage?
         var switchToRecommendedChannels = false
-        var switchToGifts = false
         var switchToGroupsInCommon = false
         switch mode {
         case let .forumTopic(thread):
@@ -3014,13 +2139,13 @@ private func peerInfoControllerImpl(context: AccountContext, updatedPresentation
         case .recommendedChannels:
             switchToRecommendedChannels = true
         case .gifts:
-            switchToGifts = true
+            break
         case .groupsInCommon:
             switchToGroupsInCommon = true
         default:
             break
         }
-        return PeerInfoScreenImpl(context: context, updatedPresentationData: updatedPresentationData, peerId: peer.id, avatarInitiallyExpanded: avatarInitiallyExpanded, isOpenedFromChat: isOpenedFromChat, nearbyPeerDistance: nil, reactionSourceMessageId: nil, callMessages: [], forumTopicThread: forumTopicThread, switchToRecommendedChannels: switchToRecommendedChannels, switchToGifts: switchToGifts, switchToGroupsInCommon: switchToGroupsInCommon)
+        return PeerInfoScreenImpl(context: context, updatedPresentationData: updatedPresentationData, peerId: peer.id, avatarInitiallyExpanded: avatarInitiallyExpanded, isOpenedFromChat: isOpenedFromChat, nearbyPeerDistance: nil, reactionSourceMessageId: nil, callMessages: [], forumTopicThread: forumTopicThread, switchToRecommendedChannels: switchToRecommendedChannels, switchToGroupsInCommon: switchToGroupsInCommon)
     } else if peer is TelegramUser {
         var nearbyPeerDistance: Int32?
         var reactionSourceMessageId: MessageId?
@@ -3028,7 +2153,6 @@ private func peerInfoControllerImpl(context: AccountContext, updatedPresentation
         var hintGroupInCommon: PeerId?
         var forumTopicThread: ChatReplyThreadMessage?
         var isMyProfile = false
-        var switchToGifts = false
         var switchToGroupsInCommon = false
 
         switch mode {
@@ -3047,18 +2171,15 @@ private func peerInfoControllerImpl(context: AccountContext, updatedPresentation
         case .myProfile:
             isMyProfile = true
         case .gifts:
-            switchToGifts = true
+            break
         case .myProfileGifts:
             isMyProfile = true
-            switchToGifts = true
         case .groupsInCommon:
             switchToGroupsInCommon = true
         default:
             break
         }
-        return PeerInfoScreenImpl(context: context, updatedPresentationData: updatedPresentationData, peerId: peer.id, avatarInitiallyExpanded: avatarInitiallyExpanded, isOpenedFromChat: isOpenedFromChat, nearbyPeerDistance: nearbyPeerDistance, reactionSourceMessageId: reactionSourceMessageId, callMessages: callMessages, isMyProfile: isMyProfile, hintGroupInCommon: hintGroupInCommon, forumTopicThread: forumTopicThread, switchToGifts: switchToGifts, switchToGroupsInCommon: switchToGroupsInCommon)
-    } else if peer is TelegramSecretChat {
-        return PeerInfoScreenImpl(context: context, updatedPresentationData: updatedPresentationData, peerId: peer.id, avatarInitiallyExpanded: avatarInitiallyExpanded, isOpenedFromChat: isOpenedFromChat, nearbyPeerDistance: nil, reactionSourceMessageId: nil, callMessages: [])
+        return PeerInfoScreenImpl(context: context, updatedPresentationData: updatedPresentationData, peerId: peer.id, avatarInitiallyExpanded: avatarInitiallyExpanded, isOpenedFromChat: isOpenedFromChat, nearbyPeerDistance: nearbyPeerDistance, reactionSourceMessageId: reactionSourceMessageId, callMessages: callMessages, isMyProfile: isMyProfile, hintGroupInCommon: hintGroupInCommon, forumTopicThread: forumTopicThread, switchToGroupsInCommon: switchToGroupsInCommon)
     }
     return nil
 }

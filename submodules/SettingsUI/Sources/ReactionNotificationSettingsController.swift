@@ -21,9 +21,7 @@ private final class ReactionNotificationSettingsControllerArguments {
     let soundSelectionDisposable: MetaDisposable
     
     let openMessages: () -> Void
-    let openStories: () -> Void
     let toggleMessages: (Bool) -> Void
-    let toggleStories: (Bool) -> Void
     let updatePreviews: (Bool) -> Void
     let openSound: (PeerMessageSound) -> Void
         
@@ -31,18 +29,14 @@ private final class ReactionNotificationSettingsControllerArguments {
         context: AccountContext,
         soundSelectionDisposable: MetaDisposable,
         openMessages: @escaping () -> Void,
-        openStories: @escaping () -> Void,
         toggleMessages: @escaping (Bool) -> Void,
-        toggleStories: @escaping (Bool) -> Void,
         updatePreviews: @escaping (Bool) -> Void,
         openSound: @escaping (PeerMessageSound) -> Void
     ) {
         self.context = context
         self.soundSelectionDisposable = soundSelectionDisposable
         self.openMessages = openMessages
-        self.openStories = openStories
         self.toggleMessages = toggleMessages
-        self.toggleStories = toggleStories
         self.updatePreviews = updatePreviews
         self.openSound = openSound
     }
@@ -57,7 +51,6 @@ private enum ReactionNotificationSettingsEntry: ItemListNodeEntry {
     enum StableId: Hashable {
         case categoriesHeader
         case messages
-        case stories
         case optionsHeader
         case previews
         case sound
@@ -65,7 +58,6 @@ private enum ReactionNotificationSettingsEntry: ItemListNodeEntry {
     
     case categoriesHeader(String)
     case messages(title: String, text: String?, value: Bool)
-    case stories(title: String, text: String?, value: Bool)
     
     case optionsHeader(String)
     case previews(String, Bool)
@@ -73,7 +65,7 @@ private enum ReactionNotificationSettingsEntry: ItemListNodeEntry {
     
     var section: ItemListSectionId {
         switch self {
-        case .categoriesHeader, .messages, .stories:
+        case .categoriesHeader, .messages:
             return ReactionNotificationSettingsSection.categories.rawValue
         case .optionsHeader, .previews, .sound:
             return ReactionNotificationSettingsSection.options.rawValue
@@ -86,8 +78,6 @@ private enum ReactionNotificationSettingsEntry: ItemListNodeEntry {
             return .categoriesHeader
         case .messages:
             return .messages
-        case .stories:
-            return .stories
         case .optionsHeader:
             return .optionsHeader
         case .previews:
@@ -103,14 +93,12 @@ private enum ReactionNotificationSettingsEntry: ItemListNodeEntry {
             return 0
         case .messages:
             return 1
-        case .stories:
-            return 2
         case .optionsHeader:
-            return 3
+            return 2
         case .previews:
-            return 4
+            return 3
         case .sound:
-            return 5
+            return 4
         }
     }
     
@@ -124,12 +112,6 @@ private enum ReactionNotificationSettingsEntry: ItemListNodeEntry {
             }
         case let .messages(title, text, value):
             if case .messages(title, text, value) = rhs {
-                return true
-            } else {
-                return false
-            }
-        case let .stories(title, text, value):
-            if case .stories(title, text, value) = rhs {
                 return true
             } else {
                 return false
@@ -169,12 +151,6 @@ private enum ReactionNotificationSettingsEntry: ItemListNodeEntry {
                 arguments.toggleMessages(value)
             }, action: {
                 arguments.openMessages()
-            })
-        case let .stories(title, text, value):
-            return ItemListSwitchItem(presentationData: presentationData, title: title, text: text, textColor: .accent, value: value, sectionId: self.section, style: .blocks, updated: { value in
-                arguments.toggleStories(value)
-            }, action: {
-                arguments.openStories()
             })
         case let .optionsHeader(text):
             return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
@@ -222,24 +198,9 @@ private func reactionNotificationSettingsEntries(
         messagesValue = true
     }
     
-    let storiesText: String?
-    let storiesValue: Bool
-    switch globalSettings.reactionSettings.stories {
-    case .nobody:
-        storiesText = nil
-        storiesValue = false
-    case .contacts:
-        storiesText = presentationData.strings.Notifications_Reactions_SubtitleContacts
-        storiesValue = true
-    case .everyone:
-        storiesText = presentationData.strings.Notifications_Reactions_SubtitleEveryone
-        storiesValue = true
-    }
-    
     entries.append(.messages(title: presentationData.strings.Notifications_Reactions_ItemMessages, text: messagesText, value: messagesValue))
-    entries.append(.stories(title: presentationData.strings.Notifications_Reactions_ItemStories, text: storiesText, value: storiesValue))
     
-    if messagesValue || storiesValue {
+    if messagesValue {
         entries.append(.optionsHeader(presentationData.strings.Notifications_Options.uppercased()))
         
         entries.append(.previews(presentationData.strings.Notifications_Stories_DisplayName, globalSettings.reactionSettings.hideSender != .hide))
@@ -275,11 +236,7 @@ public func reactionNotificationSettingsController(
         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
         
         let text: String
-        if isMessages {
-            text = presentationData.strings.Notifications_Reactions_SheetTitleMessages
-        } else {
-            text = presentationData.strings.Notifications_Reactions_SheetTitleStories
-        }
+        text = presentationData.strings.Notifications_Reactions_SheetTitleMessages
         
         let actionSheet = ActionSheetController(presentationData: presentationData)
         actionSheet.setItemGroups([ActionSheetItemGroup(items: [
@@ -289,11 +246,7 @@ public func reactionNotificationSettingsController(
                 
                 let _ = updateGlobalNotificationSettingsInteractively(postbox: context.account.postbox, { settings in
                     var settings = settings
-                    if isMessages {
-                        settings.reactionSettings.messages = .everyone
-                    } else {
-                        settings.reactionSettings.stories = .everyone
-                    }
+                    settings.reactionSettings.messages = .everyone
                     return settings
                 }).start()
             }),
@@ -302,11 +255,7 @@ public func reactionNotificationSettingsController(
                 
                 let _ = updateGlobalNotificationSettingsInteractively(postbox: context.account.postbox, { settings in
                     var settings = settings
-                    if isMessages {
-                        settings.reactionSettings.messages = .contacts
-                    } else {
-                        settings.reactionSettings.stories = .contacts
-                    }
+                    settings.reactionSettings.messages = .contacts
                     return settings
                 }).start()
             })
@@ -324,9 +273,6 @@ public func reactionNotificationSettingsController(
         openMessages: {
             openCategory(true)
         },
-        openStories: {
-            openCategory(false)
-        },
         toggleMessages: { value in
             let _ = updateGlobalNotificationSettingsInteractively(postbox: context.account.postbox, { settings in
                 var settings = settings
@@ -334,17 +280,6 @@ public func reactionNotificationSettingsController(
                     settings.reactionSettings.messages = .contacts
                 } else {
                     settings.reactionSettings.messages = .nobody
-                }
-                return settings
-            }).start()
-        },
-        toggleStories: { value in
-            let _ = updateGlobalNotificationSettingsInteractively(postbox: context.account.postbox, { settings in
-                var settings = settings
-                if value {
-                    settings.reactionSettings.stories = .contacts
-                } else {
-                    settings.reactionSettings.stories = .nobody
                 }
                 return settings
             }).start()

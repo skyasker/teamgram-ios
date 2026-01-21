@@ -387,9 +387,8 @@ public final class ChatMessageAvatarHeader: ListViewItemHeader {
     public let presentationData: ChatPresentationData
     public let context: AccountContext
     public let controllerInteraction: ChatControllerInteraction?
-    public let storyStats: PeerStoryStats?
 
-    public init(timestamp: Int32, peerId: PeerId, peer: Peer?, messageReference: MessageReference?, message: Message, presentationData: ChatPresentationData, context: AccountContext, controllerInteraction: ChatControllerInteraction?, storyStats: PeerStoryStats?) {
+    public init(timestamp: Int32, peerId: PeerId, peer: Peer?, messageReference: MessageReference?, message: Message, presentationData: ChatPresentationData, context: AccountContext, controllerInteraction: ChatControllerInteraction?) {
         self.peerId = peerId
         self.peer = peer
         self.messageReference = messageReference
@@ -409,7 +408,6 @@ public final class ChatMessageAvatarHeader: ListViewItemHeader {
         self.context = context
         self.controllerInteraction = controllerInteraction
         self.id = ListViewItemNode.HeaderId(space: 1, id: Id(peerId: peerId, timestampId: dateHeaderTimestampId(timestamp: timestamp)))
-        self.storyStats = storyStats
         
         let isRotated = controllerInteraction?.chatIsRotated ?? true
         
@@ -433,7 +431,7 @@ public final class ChatMessageAvatarHeader: ListViewItemHeader {
     }
 
     public func node(synchronousLoad: Bool) -> ListViewItemHeaderNode {
-        return ChatMessageAvatarHeaderNodeImpl(peerId: self.peerId, peer: self.peer, messageReference: self.messageReference, adMessageId: self.adMessageId, presentationData: self.presentationData, context: self.context, controllerInteraction: self.controllerInteraction, storyStats: self.storyStats, synchronousLoad: synchronousLoad)
+        return ChatMessageAvatarHeaderNodeImpl(peerId: self.peerId, peer: self.peer, messageReference: self.messageReference, adMessageId: self.adMessageId, presentationData: self.presentationData, context: self.context, controllerInteraction: self.controllerInteraction, synchronousLoad: synchronousLoad)
     }
 
     public func updateNode(_ node: ListViewItemHeaderNode, previous: ListViewItemHeader?, next: ListViewItemHeader?) {
@@ -444,7 +442,6 @@ public final class ChatMessageAvatarHeader: ListViewItemHeader {
         if let peer = self.peer {
             node.updatePeer(peer: peer)
         }
-        node.updateStoryStats(storyStats: self.storyStats, theme: self.presentationData.theme.theme, force: false)
     }
 }
 
@@ -456,7 +453,6 @@ public final class ChatMessageAvatarHeaderNodeImpl: ListViewItemHeaderNode, Chat
     private let context: AccountContext
     private var presentationData: ChatPresentationData
     private let controllerInteraction: ChatControllerInteraction?
-    private var storyStats: PeerStoryStats?
     
     private let peerId: PeerId
     private let messageReference: MessageReference?
@@ -469,8 +465,6 @@ public final class ChatMessageAvatarHeaderNodeImpl: ListViewItemHeaderNode, Chat
         
     private var cachedDataDisposable = MetaDisposable()
     private var hierarchyTrackingLayer: HierarchyTrackingLayer?
-    
-    private var backgroundContent: WallpaperBubbleBackgroundNode?
     
     private var trackingIsInHierarchy: Bool = false {
         didSet {
@@ -485,7 +479,7 @@ public final class ChatMessageAvatarHeaderNodeImpl: ListViewItemHeaderNode, Chat
         }
     }
     
-    public init(peerId: PeerId, peer: Peer?, messageReference: MessageReference?, adMessageId: EngineMessage.Id?, presentationData: ChatPresentationData, context: AccountContext, controllerInteraction: ChatControllerInteraction?, storyStats: PeerStoryStats?, synchronousLoad: Bool) {
+    public init(peerId: PeerId, peer: Peer?, messageReference: MessageReference?, adMessageId: EngineMessage.Id?, presentationData: ChatPresentationData, context: AccountContext, controllerInteraction: ChatControllerInteraction?, synchronousLoad: Bool) {
         self.peerId = peerId
         self.peer = peer
         self.messageReference = messageReference
@@ -493,7 +487,6 @@ public final class ChatMessageAvatarHeaderNodeImpl: ListViewItemHeaderNode, Chat
         self.presentationData = presentationData
         self.context = context
         self.controllerInteraction = controllerInteraction
-        self.storyStats = storyStats
 
         self.containerNode = ContextControllerSourceNode()
 
@@ -514,10 +507,7 @@ public final class ChatMessageAvatarHeaderNodeImpl: ListViewItemHeaderNode, Chat
         if let peer = peer {
             self.setPeer(context: context, theme: presentationData.theme.theme, synchronousLoad: synchronousLoad, peer: peer, authorOfMessage: messageReference, emptyColor: .black)
         }
-        
-        if let storyStats {
-            self.updateStoryStats(storyStats: storyStats, theme: presentationData.theme.theme, force: true)
-        }
+
 
         self.containerNode.activated = { [weak self] gesture, _ in
             guard let strongSelf = self, let peer = strongSelf.peer else {
@@ -651,55 +641,6 @@ public final class ChatMessageAvatarHeaderNodeImpl: ListViewItemHeaderNode, Chat
         }
     }
     
-    public func updateStoryStats(storyStats: PeerStoryStats?, theme: PresentationTheme, force: Bool) {
-        /*if storyStats != nil {
-            var backgroundContent: WallpaperBubbleBackgroundNode?
-            if let current = self.backgroundContent {
-                backgroundContent = current
-            } else {
-                if let backgroundContentValue = self.controllerInteraction.presentationContext.backgroundNode?.makeBubbleBackground(for: .free) {
-                    backgroundContentValue.clipsToBounds = true
-                    self.backgroundContent = backgroundContentValue
-                    backgroundContent = backgroundContentValue
-                    self.containerNode.insertSubnode(backgroundContentValue, belowSubnode: self.avatarNode)
-                    
-                    let maskLayer = SimpleShapeLayer()
-                    maskLayer.fillColor = nil
-                    maskLayer.strokeColor = UIColor.white.cgColor
-                    maskLayer.lineWidth = 2.0
-                    maskLayer.path = UIBezierPath(ovalIn: CGRect(origin: CGPoint(), size: CGSize(width: 38.0, height: 38.0)).insetBy(dx: 1.0, dy: 1.0)).cgPath
-                    backgroundContentValue.layer.mask = maskLayer
-                }
-            }
-            
-            if let backgroundContent {
-                backgroundContent.frame = CGRect(origin: CGPoint(), size: CGSize(width: 38.0, height: 38.0))
-                backgroundContent.cornerRadius = backgroundContent.bounds.width * 0.5
-            }
-        } else {
-            if let backgroundContent = self.backgroundContent {
-                self.backgroundContent = nil
-                backgroundContent.removeFromSupernode()
-            }
-        }
-        
-        if self.storyStats != storyStats || self.presentationData.theme.theme !== theme || force {
-            var colors = AvatarNode.Colors(theme: theme)
-            colors.seenColors = [UIColor(white: 1.0, alpha: 0.2), UIColor(white: 1.0, alpha: 0.2)]
-            self.avatarNode.setStoryStats(storyStats: storyStats.flatMap { storyStats in
-                return AvatarNode.StoryStats(
-                    totalCount: storyStats.totalCount != 0 ? 1 : 0,
-                    unseenCount: storyStats.unseenCount != 0 ? 1 : 0,
-                    hasUnseenCloseFriendsItems: storyStats.hasUnseenCloseFriends
-                )
-            }, presentationParams: AvatarNode.StoryPresentationParams(
-                colors: colors,
-                lineWidth: 2.0,
-                inactiveLineWidth: 2.0
-            ), transition: .immediate)
-        }*/
-    }
-
     override public func didLoad() {
         super.didLoad()
 
@@ -774,7 +715,7 @@ public final class ChatMessageAvatarHeaderNodeImpl: ListViewItemHeaderNode, Chat
                     if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
                         self.controllerInteraction?.openPeer(EnginePeer(peer), .chat(textInputState: nil, subject: nil, peekData: nil), self.messageReference, .default)
                     } else {
-                        self.controllerInteraction?.openPeer(EnginePeer(peer), .info(nil), self.messageReference, .groupParticipant(storyStats: nil, avatarHeaderNode: self))
+                        self.controllerInteraction?.openPeer(EnginePeer(peer), .info(nil), self.messageReference, .groupParticipant(avatarHeaderNode: self))
                     }
                 }
             }

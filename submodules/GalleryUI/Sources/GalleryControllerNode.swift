@@ -60,9 +60,7 @@ open class GalleryControllerNode: ASDisplayNode, ASScrollViewDelegate, ASGesture
     public init(context: AccountContext, controllerInteraction: GalleryControllerInteraction, pageGap: CGFloat = 20.0, disableTapNavigation: Bool = false) {
         self.context = context
         self.backgroundNode = ASDisplayNode()
-//        @xsun 修改了颜色,图片浏览器背景
-//        self.backgroundNode.backgroundColor = UIColor.black
-        self.backgroundNode.backgroundColor = .cyan
+        self.backgroundNode.backgroundColor = UIColor.black
         self.scrollView = UIScrollView()
         self.scrollView.delaysContentTouches = false
 

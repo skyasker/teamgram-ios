@@ -281,14 +281,6 @@ public extension Peer {
     }
     
     var profileColor: PeerNameColor? {
-        if let emojiStatus {
-            switch emojiStatus.content {
-            case let .starGift(_, _, _, _, _, _, outerColor, _, _):
-                return PeerNameColor.other(outerColor)
-            default:
-                break
-            }
-        }
         switch self {
         case let user as TelegramUser:
             return user.profileColor
@@ -330,14 +322,6 @@ public extension Peer {
     }
     
     var profileBackgroundEmojiId: Int64? {
-        if let emojiStatus {
-            switch emojiStatus.content {
-            case let .starGift(_, _, _, _, patternFileId, _, _, _, _):
-                return patternFileId
-            default:
-                break
-            }
-        }
         switch self {
         case let user as TelegramUser:
             return user.profileBackgroundEmojiId
@@ -396,11 +380,7 @@ public func peerDebugDisplayTitles(_ peers: [Peer]) -> String {
 
 public func messageMainPeer(_ message: EngineMessage) -> EnginePeer? {
     if let peer = message.peers[message.id.peerId] {
-        if let peer = peer as? TelegramSecretChat {
-            return message.peers[peer.regularPeerId].flatMap(EnginePeer.init)
-        } else {
-            return EnginePeer(peer)
-        }
+        return EnginePeer(peer)
     } else {
         return nil
     }
@@ -408,11 +388,7 @@ public func messageMainPeer(_ message: EngineMessage) -> EnginePeer? {
 
 public func peerViewMainPeer(_ view: PeerView) -> Peer? {
     if let peer = view.peers[view.peerId] {
-        if let peer = peer as? TelegramSecretChat {
-            return view.peers[peer.regularPeerId]
-        } else {
-            return peer
-        }
+        return peer
     } else {
         return nil
     }
@@ -424,22 +400,13 @@ public extension RenderedPeer {
         let peerId = message.id.peerId
         if let peer = message.peers[peerId] {
             peers[peer.id] = peer
-            if let peer = peer as? TelegramSecretChat {
-                if let regularPeer = message.peers[peer.regularPeerId] {
-                    peers[regularPeer.id] = regularPeer
-                }
-            }
         }
         self.init(peerId: message.id.peerId, peers: peers, associatedMedia: [:])
     }
     
     var chatMainPeer: Peer? {
         if let peer = self.peers[self.peerId] {
-            if let peer = peer as? TelegramSecretChat {
-                return self.peers[peer.regularPeerId]
-            } else {
-                return peer
-            }
+            return peer
         } else {
             return nil
         }
@@ -519,8 +486,5 @@ public extension PeerId {
             }
         }
         return false
-    }
-    var isSecretChat: Bool {
-        return self.namespace == Namespaces.Peer.SecretChat
     }
 }

@@ -19,7 +19,6 @@ import TelegramAnimatedStickerNode
 import Emoji
 import Markdown
 import ManagedAnimationNode
-import SlotMachineAnimationNode
 import UniversalMediaPlayer
 import ShimmerEffect
 import WallpaperBackgroundNode
@@ -43,7 +42,6 @@ import ChatMessageThreadInfoNode
 import ChatMessageActionButtonsNode
 import ChatSwipeToReplyRecognizer
 import ChatMessageReactionsFooterContentNode
-import ManagedDiceAnimationNode
 import MessageHaptics
 import ChatMessageTransitionNode
 
@@ -63,18 +61,6 @@ extension DefaultAnimatedStickerNodeImpl: GenericAnimatedStickerNode {
         self.stop()
         self.play(fromIndex: frameIndex)
     }
-}
-
-extension SlotMachineAnimationNode: GenericAnimatedStickerNode {
-    public var currentFrameIndex: Int {
-        return 0
-    }
-
-    public func setFrameIndex(_ frameIndex: Int) {
-    }
-}
-
-extension ManagedDiceAnimationNode: GenericAnimatedStickerNode {
 }
 
 public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
@@ -371,54 +357,30 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
             return
         }
         
-        if let telegramDice = self.telegramDice {
-            if telegramDice.emoji == "🎰" {
-                let animationNode = SlotMachineAnimationNode(account: item.context.account)
-                if !item.message.effectivelyIncoming(item.context.account.peerId) {
-                    animationNode.success = { [weak self] onlyHaptic in
-                        if let strongSelf = self, let item = strongSelf.item {
-                            item.controllerInteraction.animateDiceSuccess(true, !onlyHaptic)
+        let animationNode = DefaultAnimatedStickerNodeImpl(useMetalCache: false)
+        animationNode.started = { [weak self] in
+            if let strongSelf = self {
+                strongSelf.imageNode.alpha = 0.0
+                if !strongSelf.enableSynchronousImageApply {
+                    let current = CACurrentMediaTime()
+                    if let setupTimestamp = strongSelf.setupTimestamp, current - setupTimestamp > 0.3 {
+                        if !strongSelf.placeholderNode.alpha.isZero {
+                            strongSelf.animationNode?.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
+                            strongSelf.removePlaceholder(animated: true)
                         }
+                    } else {
+                        strongSelf.removePlaceholder(animated: false)
                     }
                 }
-                self.animationNode = animationNode
-            } else {
-                let animationNode = ManagedDiceAnimationNode(context: item.context, emoji: telegramDice.emoji.strippedEmoji)
-                if !item.message.effectivelyIncoming(item.context.account.peerId) {
-                    animationNode.success = { [weak self] in
-                        if let strongSelf = self, let item = strongSelf.item {
-                            item.controllerInteraction.animateDiceSuccess(true, true)
-                        }
-                    }
-                }
-                self.animationNode = animationNode
-            }
-        } else {
-            let animationNode = DefaultAnimatedStickerNodeImpl(useMetalCache: false)
-            animationNode.started = { [weak self] in
-                if let strongSelf = self {
-                    strongSelf.imageNode.alpha = 0.0
-                    if !strongSelf.enableSynchronousImageApply {
-                        let current = CACurrentMediaTime()
-                        if let setupTimestamp = strongSelf.setupTimestamp, current - setupTimestamp > 0.3 {
-                            if !strongSelf.placeholderNode.alpha.isZero {
-                                strongSelf.animationNode?.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
-                                strongSelf.removePlaceholder(animated: true)
-                            }
-                        } else {
-                            strongSelf.removePlaceholder(animated: false)
-                        }
-                    }
-                    
-                    if let item = strongSelf.item {
-                        if let file = strongSelf.emojiFile, !file.isCustomEmoji {
-                            item.controllerInteraction.seenOneTimeAnimatedMedia.insert(item.message.id)
-                        }
+                
+                if let item = strongSelf.item {
+                    if let file = strongSelf.emojiFile, !file.isCustomEmoji {
+                        item.controllerInteraction.seenOneTimeAnimatedMedia.insert(item.message.id)
                     }
                 }
             }
-            self.animationNode = animationNode
         }
+        self.animationNode = animationNode
         
         if let animationNode = self.animationNode {
             self.contextSourceNode.contentNode.insertSubnode(animationNode, aboveSubnode: self.placeholderNode)
@@ -435,6 +397,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
             self.didChangeFromPendingToSent = true
         }
                 
+        self.telegramDice = nil
         for media in item.message.media {
             if let telegramFile = media as? TelegramMediaFile {
                 if self.telegramFile?.id != telegramFile.id {
@@ -451,26 +414,12 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                     }
                 }
                 break
-            } else if let telegramDice = media as? TelegramMediaDice {
-                self.telegramDice = telegramDice
             }
         }
         
         self.setupNode(item: item)
         
-        if let telegramDice = self.telegramDice, let diceNode = self.animationNode as? SlotMachineAnimationNode {
-            if let value = telegramDice.value {
-                diceNode.setState(value == 0 ? .rolling : .value(value, true))
-            } else {
-                diceNode.setState(.rolling)
-            }
-        } else if let telegramDice = self.telegramDice, let diceNode = self.animationNode as? ManagedDiceAnimationNode {
-            if let value = telegramDice.value {
-                diceNode.setState(value == 0 ? .rolling : .value(value, true))
-            } else {
-                diceNode.setState(.rolling)
-            }
-        } else if self.telegramFile == nil && self.telegramDice == nil {
+        if self.telegramFile == nil && self.telegramDice == nil {
             let (emoji, fitz) = item.message.text.basicEmoji
             
             var emojiFile: TelegramMediaFile?
@@ -1120,7 +1069,6 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
             var replyMessage: Message?
             var replyForward: QuotedReplyMessageAttribute?
             var replyQuote: (quote: EngineMessageReplyQuote, isQuote: Bool)?
-            var replyStory: StoryId?
             for attribute in item.message.attributes {
                 if let attribute = attribute as? InlineBotMessageAttribute {
                     var inlineBotNameString: String?
@@ -1149,14 +1097,12 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                     replyQuote = replyAttribute.quote.flatMap { ($0, replyAttribute.isQuote) }
                 } else if let quoteReplyAttribute = attribute as? QuotedReplyMessageAttribute {
                     replyForward = quoteReplyAttribute
-                } else if let attribute = attribute as? ReplyStoryAttribute {
-                    replyStory = attribute.storyId
                 } else if let attribute = attribute as? ReplyMarkupMessageAttribute, attribute.flags.contains(.inline), !attribute.rows.isEmpty {
                     replyMarkup = attribute
                 }
             }
             
-            var hasReply = replyMessage != nil || replyForward != nil || replyStory != nil
+            var hasReply = replyMessage != nil || replyForward != nil
             if case let .peer(peerId) = item.chatLocation, (peerId == replyMessage?.id.peerId || item.message.threadId == 1), let channel = item.message.peers[item.message.id.peerId] as? TelegramChannel, channel.flags.contains(.isForum), item.message.associatedThreadInfo != nil {
                 if let threadId = item.message.threadId, let replyMessage = replyMessage, Int64(replyMessage.id.id) == threadId {
                     hasReply = false
@@ -1177,7 +1123,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                 ))
             }
             
-            if hasReply, (replyMessage != nil || replyForward != nil || replyStory != nil) {
+            if hasReply, (replyMessage != nil || replyForward != nil) {
                 replyInfoApply = makeReplyInfoLayout(ChatMessageReplyInfoNode.Arguments(
                     presentationData: item.presentationData,
                     strings: item.presentationData.strings,
@@ -1186,7 +1132,6 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                     message: replyMessage,
                     replyForward: replyForward,
                     quote: replyQuote,
-                    story: replyStory,
                     parentMessage: item.message,
                     constrainedSize: CGSize(width: availableContentWidth, height: CGFloat.greatestFiniteMagnitude),
                     animationCache: item.controllerInteraction.presentationContext.animationCache,
@@ -2111,10 +2056,6 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                             return .optionalAction({
                                 item.controllerInteraction.navigateToMessage(item.message.id, attribute.messageId, NavigateToMessageParams(timestamp: nil, quote: attribute.isQuote ? attribute.quote.flatMap { quote in NavigateToMessageParams.Quote(string: quote.text, offset: quote.offset) } : nil))
                             })
-                        } else if let attribute = attribute as? ReplyStoryAttribute {
-                            return .optionalAction({
-                                item.controllerInteraction.navigateToStory(item.message, attribute.storyId)
-                            })
                         } else if let attribute = attribute as? QuotedReplyMessageAttribute {
                             return .action(InternalBubbleTapAction.Action {
                                 item.controllerInteraction.attemptedNavigationToPrivateQuote(attribute.peerId.flatMap { item.message.peers[$0] })
@@ -2683,18 +2624,6 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
         super.animateInsertion(currentTimestamp, duration: duration, options: options)
         
         self.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
-        
-        if let telegramDice = self.telegramDice, let item = self.item, item.message.effectivelyIncoming(item.context.account.peerId) {
-            if let value = telegramDice.value, value != 0 {
-                if let diceNode = self.animationNode as? ManagedDiceAnimationNode {
-                    diceNode.setState(.rolling)
-                    diceNode.setState(.value(value, false))
-                } else if let diceNode = self.animationNode as? SlotMachineAnimationNode {
-                    diceNode.setState(.rolling)
-                    diceNode.setState(.value(value, false))
-                }
-            }
-        }
     }
     
     override public func animateRemoved(_ currentTimestamp: Double, duration: Double) {
@@ -2991,22 +2920,6 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
         }
         if !self.dateAndStatusNode.isHidden {
             return self.dateAndStatusNode.reactionView(value: value)
-        }
-        return nil
-    }
-    
-    override public func targetForStoryTransition(id: StoryId) -> UIView? {
-        guard let item = self.item else {
-            return nil
-        }
-        for attribute in item.message.attributes {
-            if let attribute = attribute as? ReplyStoryAttribute {
-                if attribute.storyId == id {
-                    if let replyInfoNode = self.replyInfoNode {
-                        return replyInfoNode.mediaTransitionView()
-                    }
-                }
-            }
         }
         return nil
     }

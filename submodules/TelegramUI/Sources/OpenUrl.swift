@@ -212,15 +212,6 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             if let navigationController = navigationController {
                                 context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: .peer(peer), subject: subject, updateTextInputState: !peer.id.isGroupOrChannel ? textInputState : nil, peekData: peekData))
                             }
-                        case .withBotStartPayload:
-                            context.sharedContext.applicationBindings.dismissNativeController()
-                            showUnsupported()
-                        case .withAttachBot:
-                            context.sharedContext.applicationBindings.dismissNativeController()
-                            showUnsupported()
-                        case .withBotApp:
-                            context.sharedContext.applicationBindings.dismissNativeController()
-                            showUnsupported()
                         default:
                             break
                     }
@@ -942,9 +933,8 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             }
                         }
                     }
-                    if let amount {
-                        handleResolvedUrl(.starsTopup(amount: amount, purpose: purpose))
-                    }
+                    let _ = amount
+                    let _ = purpose
                 } else if parsedUrl.host == "addlist" {
                     if let components = URLComponents(string: "/?" + query) {
                         var slug: String?
@@ -1018,10 +1008,10 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                         
                         let text: String?
                         switch result {
-                            case let .succeed(serverProvided):
-                                text = serverProvided ? nil : presentationData.strings.Premium_Restore_Success
+                            case .succeed:
+                                text = nil
                             case .failed:
-                                text = presentationData.strings.Premium_Restore_ErrorUnknown
+                                text = nil
                         }
                         if let text = text {
                             let alertController = textAlertController(context: context, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})])

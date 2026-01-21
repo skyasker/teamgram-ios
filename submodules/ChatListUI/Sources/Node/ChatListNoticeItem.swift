@@ -10,7 +10,6 @@ import AppBundle
 import ItemListUI
 import Markdown
 import AccountContext
-import MergedAvatarsNode
 import TextNodeWithEntities
 import TextFormat
 import AvatarNode
@@ -96,7 +95,6 @@ final class ChatListNoticeItemNode: ItemListRevealOptionsItemNode {
     private let separatorNode: ASDisplayNode
     
     private var avatarNode: AvatarNode?
-    private var avatarsNode: MergedAvatarsNode?
     
     private var closeButton: HighlightableButtonNode?
     
@@ -174,7 +172,6 @@ final class ChatListNoticeItemNode: ItemListRevealOptionsItemNode {
             let titleString: NSAttributedString
             let textString: NSAttributedString
             var avatarPeer: EnginePeer?
-            var avatarPeers: [EnginePeer] = []
             
             var okButtonLayout: (TextNodeLayout, () -> TextNode)?
             var cancelButtonLayout: (TextNodeLayout, () -> TextNode)?
@@ -250,7 +247,7 @@ final class ChatListNoticeItemNode: ItemListRevealOptionsItemNode {
                 }
                 titleString = parseMarkdownIntoAttributedString(title, attributes: MarkdownAttributes(body: MarkdownAttributeSet(font: titleFont, textColor: item.theme.rootController.navigationBar.primaryTextColor), bold: MarkdownAttributeSet(font: titleFont, textColor: item.theme.rootController.navigationBar.accentTextColor), link: MarkdownAttributeSet(font: titleFont, textColor: item.theme.rootController.navigationBar.primaryTextColor), linkAttribute: { _ in return nil }))
                 textString = NSAttributedString(string: text, font: textFont, textColor: item.theme.rootController.navigationBar.secondaryTextColor)
-                avatarPeers = Array(peers.prefix(3))
+                avatarPeer = peers.first
             case let .reviewLogin(newSessionReview, totalCount):
                 spacing = 2.0
                 alignment = .center
@@ -266,24 +263,6 @@ final class ChatListNoticeItemNode: ItemListRevealOptionsItemNode {
                 
                 okButtonLayout = makeOkButtonTextLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: item.strings.ChatList_SessionReview_PanelConfirm, font: titleFont, textColor: item.theme.list.itemAccentColor), maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: params.width - sideInset - rightInset, height: 100.0)))
                 cancelButtonLayout = makeCancelButtonTextLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: item.strings.ChatList_SessionReview_PanelReject, font: titleFont, textColor: item.theme.list.itemDestructiveColor), maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: params.width - sideInset - rightInset, height: 100.0)))
-            case let .starsSubscriptionLowBalance(amount, peers):
-                let title: String
-                let text: String
-                let starsValue = item.strings.ChatList_SubscriptionsLowBalance_Stars(Int32(amount.value))
-                if let peer = peers.first, peers.count == 1 {
-                    title = item.strings.ChatList_SubscriptionsLowBalance_Single_Title(starsValue, peer.compactDisplayTitle).string
-                    text = item.strings.ChatList_SubscriptionsLowBalance_Single_Text
-                } else {
-                    title = item.strings.ChatList_SubscriptionsLowBalance_Multiple_Title(starsValue).string
-                    text = item.strings.ChatList_SubscriptionsLowBalance_Multiple_Text
-                }
-                let attributedTitle = NSMutableAttributedString(string: "⭐️\(title)", font: titleFont, textColor: item.theme.rootController.navigationBar.primaryTextColor)
-                if let range = attributedTitle.string.range(of: "⭐️") {
-                    attributedTitle.addAttribute(ChatTextInputAttributes.customEmoji, value: ChatTextInputTextCustomEmojiAttribute(interactivelySelectedFromPackId: nil, fileId: 0, file: nil, custom: .stars(tinted: false)), range: NSRange(range, in: attributedTitle.string))
-                    attributedTitle.addAttribute(.baselineOffset, value: 2.0, range: NSRange(range, in: attributedTitle.string))
-                }
-                titleString = attributedTitle
-                textString = NSAttributedString(string: text, font: smallTextFont, textColor: item.theme.rootController.navigationBar.secondaryTextColor)
             case let .setupPhoto(accountPeer):
                 titleString = NSAttributedString(string: item.strings.ChatList_AddPhoto_Title, font: titleFont, textColor: item.theme.rootController.navigationBar.primaryTextColor)
                 textString = NSAttributedString(string: item.strings.ChatList_AddPhoto_Text, font: smallTextFont, textColor: item.theme.rootController.navigationBar.secondaryTextColor)
@@ -291,10 +270,7 @@ final class ChatListNoticeItemNode: ItemListRevealOptionsItemNode {
             }
             
             var leftInset: CGFloat = sideInset
-            if !avatarPeers.isEmpty {
-                let avatarsWidth = 30.0 + CGFloat(avatarPeers.count - 1) * 16.0
-                leftInset += avatarsWidth + 4.0
-            } else if let _ = avatarPeer {
+            if let _ = avatarPeer {
                 let avatarsWidth: CGFloat = 40.0
                 leftInset += avatarsWidth + 6.0
             }
@@ -335,26 +311,6 @@ final class ChatListNoticeItemNode: ItemListRevealOptionsItemNode {
                         strongSelf.textNode.frame = CGRect(origin: CGPoint(x: leftInset, y: strongSelf.titleNode.textNode.frame.maxY + spacing), size: textLayout.0.size)
                     }
                     
-                    if !avatarPeers.isEmpty {
-                        let avatarsNode: MergedAvatarsNode
-                        if let current = strongSelf.avatarsNode {
-                            avatarsNode = current
-                        } else {
-                            avatarsNode = MergedAvatarsNode()
-                            avatarsNode.isUserInteractionEnabled = false
-                            strongSelf.addSubnode(avatarsNode)
-                            strongSelf.avatarsNode = avatarsNode
-                        }
-                        let avatarSize = CGSize(width: 30.0, height: 30.0)
-                        avatarsNode.update(context: item.context, peers: avatarPeers.map { $0._asPeer() }, synchronousLoad: false, imageSize: avatarSize.width, imageSpacing: 16.0, borderWidth: 2.0 - UIScreenPixel, avatarFontSize: 10.0)
-                        let avatarsSize = CGSize(width: avatarSize.width + 16.0 * CGFloat(avatarPeers.count - 1), height: avatarSize.height)
-                        avatarsNode.updateLayout(size: avatarsSize)
-                        avatarsNode.frame = CGRect(origin: CGPoint(x: sideInset - 6.0, y: floor((layout.size.height - avatarsSize.height) / 2.0)), size: avatarsSize)
-                    } else if let avatarsNode = strongSelf.avatarsNode {
-                        avatarsNode.removeFromSupernode()
-                        strongSelf.avatarsNode = nil
-                    }
-                    
                     if let avatarPeer {
                         let avatarNode: AvatarNode
                         if let current = strongSelf.avatarNode {
@@ -380,7 +336,7 @@ final class ChatListNoticeItemNode: ItemListRevealOptionsItemNode {
                     
                     let hasCloseButton: Bool
                     switch item.notice {
-                    case .xmasPremiumGift, .setupBirthday, .birthdayPremiumGift, .premiumGrace, .starsSubscriptionLowBalance, .setupPhoto:
+                    case .xmasPremiumGift, .setupBirthday, .birthdayPremiumGift, .premiumGrace, .setupPhoto:
                         hasCloseButton = true
                     default:
                         hasCloseButton = false

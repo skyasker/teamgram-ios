@@ -5,7 +5,6 @@ import Display
 import TelegramPresentationData
 import ManagedAnimationNode
 import ComponentFlow
-import PremiumLockButtonSubtitleComponent
 
 public enum WallpaperGalleryToolbarCancelButtonType {
     case cancel
@@ -40,7 +39,6 @@ public final class WallpaperGalleryToolbarNode: ASDisplayNode, WallpaperGalleryT
         private let doneButton = HighlightTrackingButtonNode()
         private var doneButtonBackgroundNode: ASDisplayNode
         private let doneButtonTitleNode: ImmediateTextNode
-        private var doneButtonSubtitle: ComponentView<Empty>?
         
         private let doneButtonSolidBackgroundNode: ASDisplayNode
         private let doneButtonSolidTitleNode: ImmediateTextNode
@@ -54,8 +52,6 @@ public final class WallpaperGalleryToolbarNode: ASDisplayNode, WallpaperGalleryT
                 self.animationNode.isHidden = !self.isLocked
             }
         }
-        
-        var requiredLevel: Int?
         
         init(strings: PresentationStrings) {
             self.strings = strings
@@ -112,9 +108,6 @@ public final class WallpaperGalleryToolbarNode: ASDisplayNode, WallpaperGalleryT
                             strongSelf.doneButtonBackgroundNode.alpha = 0.55
                             strongSelf.doneButtonTitleNode.layer.removeAnimation(forKey: "opacity")
                             strongSelf.doneButtonTitleNode.alpha = 0.55
-                            
-                            strongSelf.doneButtonSubtitle?.view?.layer.removeAnimation(forKey: "opacity")
-                            strongSelf.doneButtonSubtitle?.view?.alpha = 0.55
                         }
                     } else {
                         if strongSelf.isSolid {
@@ -127,9 +120,6 @@ public final class WallpaperGalleryToolbarNode: ASDisplayNode, WallpaperGalleryT
                             strongSelf.doneButtonBackgroundNode.layer.animateAlpha(from: 0.55, to: 1.0, duration: 0.2)
                             strongSelf.doneButtonTitleNode.alpha = 1.0
                             strongSelf.doneButtonTitleNode.layer.animateAlpha(from: 0.55, to: 1.0, duration: 0.2)
-                            
-                            strongSelf.doneButtonSubtitle?.view?.alpha = 1.0
-                            strongSelf.doneButtonSubtitle?.view?.layer.animateAlpha(from: 0.55, to: 1.0, duration: 0.2)
                         }
                     }
                 }
@@ -185,42 +175,7 @@ public final class WallpaperGalleryToolbarNode: ASDisplayNode, WallpaperGalleryT
             
             self.animationNode.frame = CGRect(origin: CGPoint(x: titleOriginX, y: floorToScreenPixels((bounds.height - iconSize.height) / 2.0)), size: iconSize)
             
-            var titleFrame = CGRect(origin: CGPoint(x: titleOriginX + totalWidth - doneTitleSize.width, y: floorToScreenPixels((bounds.height - doneTitleSize.height) / 2.0)), size: doneTitleSize).offsetBy(dx: bounds.minX, dy: bounds.minY)
-            
-            if let requiredLevel = self.requiredLevel {
-                let subtitle: ComponentView<Empty>
-                if let current = self.doneButtonSubtitle {
-                    subtitle = current
-                } else {
-                    subtitle = ComponentView<Empty>()
-                    self.doneButtonSubtitle = subtitle
-                }
-                
-                let subtitleSize = subtitle.update(
-                    transition: .immediate,
-                    component: AnyComponent(
-                        PremiumLockButtonSubtitleComponent(
-                            count: requiredLevel,
-                            color: UIColor(rgb: 0xffffff, alpha: 0.7),
-                            strings: self.strings
-                        )
-                    ),
-                    environment: {},
-                    containerSize: size
-                )
-                
-                if let view = subtitle.view {
-                    if view.superview == nil {
-                        view.isUserInteractionEnabled = false
-                        self.view.addSubview(view)
-                    }
-                    
-                    titleFrame.origin.y -= 8.0
-                    
-                    let subtitleFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((bounds.width - subtitleSize.width) / 2.0), y: titleFrame.maxY + 3.0), size: subtitleSize)
-                    view.frame = subtitleFrame
-                }
-            }
+            let titleFrame = CGRect(origin: CGPoint(x: titleOriginX + totalWidth - doneTitleSize.width, y: floorToScreenPixels((bounds.height - doneTitleSize.height) / 2.0)), size: doneTitleSize).offsetBy(dx: bounds.minX, dy: bounds.minY)
             
             self.doneButtonTitleNode.frame = titleFrame
             
@@ -283,12 +238,6 @@ public final class WallpaperGalleryToolbarNode: ASDisplayNode, WallpaperGalleryT
     public var cancel: (() -> Void)?
     public var done: ((Bool) -> Void)?
     
-    var requiredLevel: Int? {
-        didSet {
-            self.applyButton.requiredLevel = self.requiredLevel
-        }
-    }
-    
     public init(theme: PresentationTheme, strings: PresentationStrings, cancelButtonType: WallpaperGalleryToolbarCancelButtonType = .cancel, doneButtonType: WallpaperGalleryToolbarDoneButtonType = .set) {
         self.theme = theme
         self.strings = strings
@@ -344,10 +293,10 @@ public final class WallpaperGalleryToolbarNode: ASDisplayNode, WallpaperGalleryT
         switch self.doneButtonType {
         case .set:
             applyTitle = strings.Wallpaper_ApplyForAll
-        case let .setPeer(name, isPremium):
+        case let .setPeer(name, _):
             applyTitle = strings.Wallpaper_ApplyForMe
             applyForBothTitle = strings.Wallpaper_ApplyForBoth(name).string
-            applyForBothLocked = !isPremium
+            applyForBothLocked = false
         case .setChannel:
             applyTitle = strings.Wallpaper_ApplyForChannel
         case .proceed:

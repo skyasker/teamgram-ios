@@ -15,7 +15,6 @@ enum ChatListFilterCategoryIcon {
     case nonContacts
     case groups
     case channels
-    case bots
     case muted
     case read
     case archived
@@ -245,9 +244,6 @@ class ChatListFilterPresetCategoryItemNode: ItemListRevealOptionsItemNode, ItemL
                         case .channels:
                             color = .red
                             imageName = "Chat List/Filters/Channel"
-                        case .bots:
-                            color = .violet
-                            imageName = "Chat List/Filters/Bot"
                         case .muted:
                             color = .red
                             imageName = "Chat List/Filters/Muted"

@@ -532,48 +532,8 @@ open class TabBarControllerImpl: ViewController, TabBarController {
         
         self.tabBarControllerNode.tabBarNode.tabBarItems = tabBarItems
         
-        let signals = combineLatest(self.controllers.map({ $0.tabBarItem }).map { tabBarItem -> Signal<Bool, NoError> in
-            if let tabBarItem = tabBarItem, tabBarItem.image == nil {
-                return Signal { [weak tabBarItem] subscriber in
-                    let index = tabBarItem?.addSetImageListener({ image in
-                        if image != nil {
-                            subscriber.putNext(true)
-                            subscriber.putCompletion()
-                        }
-                    })
-                    return ActionDisposable {
-                        Queue.mainQueue().async {
-                            if let index = index {
-                                tabBarItem?.removeSetImageListener(index)
-                            }
-                        }
-                    }
-                }
-                |> runOn(.mainQueue())
-            } else {
-                return .single(true)
-            }
-        })
-        |> map { items -> Bool in
-            for item in items {
-                if !item {
-                    return false
-                }
-            }
-            return true
-        }
-        |> filter { $0 }
-        |> take(1)
-        
-        let allReady = signals
-        |> deliverOnMainQueue
-        |> mapToSignal { _ -> Signal<Bool, NoError> in
-            // wait for tab bar items to be applied
-            return .single(true)
-            |> delay(0.0, queue: Queue.mainQueue())
-        }
-        
-        self._ready.set(allReady)
+        // Keep the tab bar responsive even if some tab bar images are missing.
+        self._ready.set(.single(true))
         
         if let updatedSelectedIndex = updatedSelectedIndex {
             self.selectedIndex = updatedSelectedIndex

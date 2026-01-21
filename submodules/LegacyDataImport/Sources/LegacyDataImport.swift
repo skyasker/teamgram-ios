@@ -82,9 +82,6 @@ private func importDatabaseData(accountManager: AccountManager, account: Tempora
             |> castError(AccountImportError.self)
         }
         
-        let importedSecretChats = loadLegacySecretChats(account: account, basePath: basePath, accountPeerId: PeerId(namespace: Namespaces.Peer.CloudUser, id: accountUserId), database: database)
-        |> castError(AccountImportError.self)
-        
         /*let importedFiles = loadLegacyFiles(account: account, basePath: basePath, accountPeerId: PeerId(namespace: Namespaces.Peer.CloudUser, id: accountUserId), database: database)
         |> castError(AccountImportError.self)*/
         
@@ -96,10 +93,6 @@ private func importDatabaseData(accountManager: AccountManager, account: Tempora
         |> then(
             importedLegacyPreferences
             |> map { _ -> (AccountImportProgressType, Float) in return (.generic, 0.0) }
-        )
-        |> then(
-            importedSecretChats
-            |> map { value -> (AccountImportProgressType, Float) in return (.messages, value) }
         )
     }
 }
@@ -177,7 +170,7 @@ public func importedLegacyAccount(basePath: String, accountManager: AccountManag
                     return .single(result)
                 } else {
                     let askAgain = Signal<(String, Data?)?, AccountImportError> { subscriber in
-                        let alertController = UIAlertController(title: "Warning", message: "If you continue without entering your passcode, all your secret chats will be lost.", preferredStyle: .alert)
+                        let alertController = UIAlertController(title: "Warning", message: "If you continue without entering your passcode, protected data will be lost.", preferredStyle: .alert)
                         
                         let confirmAction = UIAlertAction(title: "Skip", style: .destructive) { _ in
                             subscriber.putError(.generic)

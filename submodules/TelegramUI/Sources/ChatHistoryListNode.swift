@@ -26,7 +26,6 @@ import ChatControllerInteraction
 import TranslateUI
 import ChatHistoryEntry
 import ChatOverscrollControl
-import ChatBotInfoItem
 import ChatUserInfoItem
 import ChatMessageItem
 import ChatMessageItemImpl
@@ -260,8 +259,8 @@ private func mappedInsertEntries(context: AccountContext, chatLocation: ChatLoca
             case let .ChatInfoEntry(data, presentationData):
                 let item: ListViewItem
                 switch data {
-                case let .botInfo(title, text, photo, video):
-                    item = ChatBotInfoItem(title: title, text: text, photo: photo, video: video, controllerInteraction: controllerInteraction, presentationData: presentationData, context: context)
+                case .botInfo:
+                    item = EmptyChatInfoItem()
                 case let .userInfo(peer, verification, registrationDate, phoneCountry, groupsInCommonCount):
                     item = ChatUserInfoItem(peer: peer, verification: verification, registrationDate: registrationDate, phoneCountry: phoneCountry, groupsInCommonCount: groupsInCommonCount, controllerInteraction: controllerInteraction, presentationData: presentationData, context: context)
                 }
@@ -317,8 +316,8 @@ private func mappedUpdateEntries(context: AccountContext, chatLocation: ChatLoca
             case let .ChatInfoEntry(data, presentationData):
                 let item: ListViewItem
                 switch data {
-                case let .botInfo(title, text, photo, video):
-                    item = ChatBotInfoItem(title: title, text: text, photo: photo, video: video, controllerInteraction: controllerInteraction, presentationData: presentationData, context: context)
+                case .botInfo:
+                    item = EmptyChatInfoItem()
                 case let .userInfo(peer, verification, registrationDate, phoneCountry, groupsInCommonCount):
                     item = ChatUserInfoItem(peer: peer, verification: verification, registrationDate: registrationDate, phoneCountry: phoneCountry, groupsInCommonCount: groupsInCommonCount, controllerInteraction: controllerInteraction, presentationData: presentationData, context: context)
                 }
@@ -333,6 +332,50 @@ private func mappedUpdateEntries(context: AccountContext, chatLocation: ChatLoca
 
 private func mappedChatHistoryViewListTransition(context: AccountContext, chatLocation: ChatLocation, associatedData: ChatMessageItemAssociatedData, controllerInteraction: ChatControllerInteraction, mode: ChatHistoryListMode, lastHeaderId: Int64, animateFromPreviousFilter: Bool, transition: ChatHistoryViewTransition) -> ChatHistoryListViewTransition {
     return ChatHistoryListViewTransition(historyView: transition.historyView, deleteItems: transition.deleteItems, insertItems: mappedInsertEntries(context: context, chatLocation: chatLocation, associatedData: associatedData, controllerInteraction: controllerInteraction, mode: mode, lastHeaderId: lastHeaderId, entries: transition.insertEntries), updateItems: mappedUpdateEntries(context: context, chatLocation: chatLocation, associatedData: associatedData, controllerInteraction: controllerInteraction, mode: mode, lastHeaderId: lastHeaderId, entries: transition.updateEntries), options: transition.options, scrollToItem: transition.scrollToItem, stationaryItemRange: transition.stationaryItemRange, initialData: transition.initialData, keyboardButtonsMessage: transition.keyboardButtonsMessage, cachedData: transition.cachedData, cachedDataMessages: transition.cachedDataMessages, readStateData: transition.readStateData, scrolledToIndex: transition.scrolledToIndex, scrolledToSomeIndex: transition.scrolledToSomeIndex, peerType: associatedData.automaticDownloadPeerType, networkType: associatedData.automaticDownloadNetworkType, animateIn: transition.animateIn, reason: transition.reason, flashIndicators: transition.flashIndicators, animateFromPreviousFilter: animateFromPreviousFilter)
+}
+
+private final class EmptyChatInfoItemNode: ListViewItemNode {
+    init() {
+        super.init(layerBacked: true, dynamicBounce: false)
+        self.isUserInteractionEnabled = false
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func applyLayout(_ layout: ListViewItemNodeLayout) {
+        self.insets = layout.insets
+        self.frame = CGRect(origin: .zero, size: layout.size)
+    }
+}
+
+private final class EmptyChatInfoItem: ListViewItem {
+    func nodeConfiguredForParams(async: @escaping (@escaping () -> Void) -> Void, params: ListViewItemLayoutParams, synchronousLoads: Bool, previousItem: ListViewItem?, nextItem: ListViewItem?, completion: @escaping (ListViewItemNode, @escaping () -> (Signal<Void, NoError>?, (ListViewItemApply) -> Void)) -> Void) {
+        let node = EmptyChatInfoItemNode()
+        let layout = ListViewItemNodeLayout(contentSize: CGSize(width: params.width, height: 0.0), insets: UIEdgeInsets())
+        node.applyLayout(layout)
+        async {
+            completion(node, {
+                return (nil, { _ in })
+            })
+        }
+    }
+
+    func updateNode(async: @escaping (@escaping () -> Void) -> Void, node: @escaping () -> ListViewItemNode, params: ListViewItemLayoutParams, previousItem: ListViewItem?, nextItem: ListViewItem?, animation: ListViewItemUpdateAnimation, completion: @escaping (ListViewItemNodeLayout, @escaping (ListViewItemApply) -> Void) -> Void) {
+        let layout = ListViewItemNodeLayout(contentSize: CGSize(width: params.width, height: 0.0), insets: UIEdgeInsets())
+        async {
+            completion(layout, { _ in })
+        }
+    }
+
+    var selectable: Bool {
+        return false
+    }
+
+    var approximateHeight: CGFloat {
+        return 0.0
+    }
 }
 
 private final class ChatHistoryTransactionOpaqueState {
@@ -378,7 +421,7 @@ private func extractAssociatedData(
     if case let .peer(peerId) = chatLocation {
         automaticDownloadPeerId = peerId
         
-        if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.SecretChat {
+        if peerId.namespace == Namespaces.Peer.CloudUser {
             var isContact = false
             for entry in view.additionalData {
                 if case let .peerIsContact(_, value) = entry {
@@ -849,8 +892,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                                 emojiStatus: nil,
                                 approximateBoostLevel: nil,
                                 subscriptionUntilDate: nil,
-                                verificationIconFileId: nil,
-                                sendPaidMessageStars: nil
+                                verificationIconFileId: nil
                             )
                             messagePeers[author.id] = author
                             
@@ -881,8 +923,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                                 associatedMessages: SimpleDictionary<MessageId, Message>(),
                                 associatedMessageIds: [],
                                 associatedMedia: [:],
-                                associatedThreadInfo: nil,
-                                associatedStories: [:]
+                                associatedThreadInfo: nil
                             )
                         }
                         return (10, fakeAdMessages)
@@ -936,9 +977,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         self.unsupportedMessageProcessingManager.process = { [weak context] messageIds in
             context?.account.viewTracker.updateUnsupportedMediaForMessageIds(messageIds: messageIds)
         }
-        self.refreshMediaProcessingManager.process = { [weak context] messageIds in
-            context?.account.viewTracker.refreshSecretMediaMediaForMessageIds(messageIds: Set(messageIds.map(\.messageId)))
-        }
+        self.refreshMediaProcessingManager.process = { _ in }
         self.refreshStoriesProcessingManager.process = { [weak context] messageIds in
             context?.account.viewTracker.refreshStoriesForMessageIds(messageIds: Set(messageIds.map(\.messageId)))
         }
@@ -1374,7 +1413,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                 additionalData.append(.cacheEntry(cachedChannelAdminRanksEntryId(peerId: peerId)))
             }
             additionalData.append(.peer(peerId))
-            if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.SecretChat {
+            if peerId.namespace == Namespaces.Peer.CloudUser {
                 additionalData.append(.peerIsContact(peerId))
             }
         }
@@ -1661,7 +1700,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         )
         
         let translationState: Signal<ChatTranslationState?, NoError>
-        if let peerId = chatLocation.peerId, peerId.namespace != Namespaces.Peer.SecretChat && peerId != context.account.peerId && subject != .scheduledMessages {
+        if let peerId = chatLocation.peerId, peerId != context.account.peerId && subject != .scheduledMessages {
             translationState = chatTranslationState(context: context, peerId: peerId)
         } else {
             translationState = .single(nil)
@@ -1679,23 +1718,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         
         let contentSettings = self.context.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.ContentSettings())
         
-        let maxReadStoryId: Signal<Int32?, NoError>
-        if let peerId = self.chatLocation.peerId, peerId.namespace == Namespaces.Peer.CloudUser {
-            maxReadStoryId = self.context.account.postbox.combinedView(keys: [PostboxViewKey.storiesState(key: .peer(peerId))])
-            |> map { views -> Int32? in
-                guard let view = views.views[PostboxViewKey.storiesState(key: .peer(peerId))] as? StoryStatesView else {
-                    return nil
-                }
-                if let state = view.value?.get(Stories.PeerState.self) {
-                    return state.maxReadId
-                } else {
-                    return nil
-                }
-            }
-            |> distinctUntilChanged
-        } else {
-            maxReadStoryId = .single(nil)
-        }
+        let maxReadStoryId: Signal<Int32?, NoError> = .single(nil)
         
         let recommendedChannels: Signal<RecommendedChannels?, NoError>
         if let peerId = self.chatLocation.peerId, peerId.namespace == Namespaces.Peer.CloudChannel {
@@ -2636,8 +2659,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                     associatedMessages: initialMessage.associatedMessages,
                     associatedMessageIds: initialMessage.associatedMessageIds,
                     associatedMedia: initialMessage.associatedMedia,
-                    associatedThreadInfo: initialMessage.associatedThreadInfo,
-                    associatedStories: initialMessage.associatedStories
+                    associatedThreadInfo: initialMessage.associatedThreadInfo
                 )
                 self.nextPendingDynamicMessageId += 1
                 
@@ -2740,16 +2762,13 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             var messageIdsWithViewCount: [MessageId] = []
             var messageIdsWithLiveLocation: [MessageId] = []
             var messageIdsWithUnsupportedMedia: [MessageAndThreadId] = []
-            var messageIdsWithRefreshMedia: [MessageId] = []
-            var messageIdsWithRefreshStories: [MessageId] = []
             var messageIdsWithUnseenPersonalMention: [MessageId] = []
             var messageIdsWithUnseenReactions: [MessageId] = []
             var messageIdsWithInactiveExtendedMedia = Set<MessageId>()
             var downloadableResourceIds: [(messageId: MessageId, resourceId: String)] = []
             var allVisibleAnchorMessageIds: [(MessageId, Int)] = []
             var visibleAdOpaqueIds: [Data] = []
-            var peerIdsWithRefreshStories: [PeerId] = []
-            var visibleBusinessBotMessageId: EngineMessage.Id?
+            let visibleBusinessBotMessageId: EngineMessage.Id? = nil
             
             if indexRange.0 <= indexRange.1 {
                 for i in (indexRange.0 ... indexRange.1) {
@@ -2757,10 +2776,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                     
                     switch historyView.filteredEntries[i] {
                     case let .MessageEntry(message, _, _, _, _, _):
-                        if let author = message.author as? TelegramUser {
-                            peerIdsWithRefreshStories.append(author.id)
-                        }
-                        
                         var hasUnconsumedMention = false
                         var hasUnconsumedContent = false
                         if message.tags.contains(.unseenPersonalMessage) {
@@ -2771,9 +2786,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                             }
                         }
                         var contentRequiredValidation = false
-                        var mediaRequiredValidation = false
                         var hasUnseenReactions = false
-                        var storiesRequiredValidation = false
                         var factCheckRequired = false
                         for attribute in message.attributes {
                             if attribute is ViewCountMessageAttribute {
@@ -2794,8 +2807,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                                 if message.stableId != ChatHistoryListNodeImpl.fixedAdMessageStableId {
                                     visibleAdOpaqueIds.append(attribute.opaqueId)
                                 }
-                            } else if let _ = attribute as? ReplyStoryAttribute {
-                                storiesRequiredValidation = true
                             } else if let attribute = attribute as? FactCheckMessageAttribute, case .Pending = attribute.content {
                                 factCheckRequired = true
                             }
@@ -2810,22 +2821,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                                     messageIdsWithLiveLocation.append(message.id)
                                 }
                             } else if let telegramFile = media as? TelegramMediaFile {
-                                if telegramFile.isAnimatedSticker, (message.id.peerId.namespace == Namespaces.Peer.SecretChat || !telegramFile.previewRepresentations.isEmpty), let size = telegramFile.size, size > 0 && size <= 128 * 1024 {
-                                    if message.id.peerId.namespace == Namespaces.Peer.SecretChat {
-                                        if telegramFile.fileId.namespace == Namespaces.Media.CloudFile {
-                                            var isValidated = false
-                                            attributes: for attribute in telegramFile.attributes {
-                                                if case .hintIsValidated = attribute {
-                                                    isValidated = true
-                                                    break attributes
-                                                }
-                                            }
-                                            
-                                            if !isValidated {
-                                                mediaRequiredValidation = true
-                                            }
-                                        }
-                                    }
+                                if telegramFile.isAnimatedSticker, !telegramFile.previewRepresentations.isEmpty, let size = telegramFile.size, size > 0 && size <= 128 * 1024 {
                                 }
                                 downloadableResourceIds.append((message.id, telegramFile.resource.id.stringRepresentation))
                             } else if let image = media as? TelegramMediaImage {
@@ -2839,20 +2835,10 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                                 }
                             } else if let paidContent = media as? TelegramMediaPaidContent, let extendedMedia = paidContent.extendedMedia.first, case .preview = extendedMedia {
                                 messageIdsWithInactiveExtendedMedia.insert(message.id)
-                            } else if let _ = media as? TelegramMediaStory {
-                                storiesRequiredValidation = true
-                            } else if let webpage = media as? TelegramMediaWebpage, case let .Loaded(content) = webpage.content, let _ = content.story {
-                                storiesRequiredValidation = true
                             }
                         }
                         if contentRequiredValidation {
                             messageIdsWithUnsupportedMedia.append(MessageAndThreadId(messageId: message.id, threadId: message.threadId))
-                        }
-                        if mediaRequiredValidation {
-                            messageIdsWithRefreshMedia.append(message.id)
-                        }
-                        if storiesRequiredValidation {
-                            messageIdsWithRefreshStories.append(message.id)
                         }
                         if hasUnconsumedMention && !hasUnconsumedContent {
                             messageIdsWithUnseenPersonalMention.append(message.id)
@@ -2876,10 +2862,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                             allVisibleAnchorMessageIds.append((message.id, nodeIndex))
                         }
                     case let .MessageGroupEntry(_, messages, _):
-                        if let author = messages.first?.0.author as? TelegramUser {
-                            peerIdsWithRefreshStories.append(author.id)
-                        }
-                        
                         for (message, _, _, _, _) in messages {
                             var hasUnconsumedMention = false
                             var hasUnconsumedContent = false
@@ -2951,15 +2933,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             for entry in historyView.filteredEntries {
                 switch entry {
                 case let .MessageEntry(message, _, _, _, _, _):
-                    if let _ = message.inlineBotAttribute {
-                        if let visibleBusinessBotMessageIdValue = visibleBusinessBotMessageId {
-                            if visibleBusinessBotMessageIdValue < message.id {
-                                visibleBusinessBotMessageId = message.id
-                            }
-                        } else {
-                            visibleBusinessBotMessageId = message.id
-                        }
-                    }
                     switch message.id.peerId.namespace {
                     case Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudChannel:
                         messageIdsWithPossibleReactions.append(message.id)
@@ -2968,15 +2941,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                     }
                 case let .MessageGroupEntry(_, messages, _):
                     for (message, _, _, _, _) in messages {
-                        if let _ = message.inlineBotAttribute {
-                            if let visibleBusinessBotMessageIdValue = visibleBusinessBotMessageId {
-                                if visibleBusinessBotMessageIdValue < message.id {
-                                    visibleBusinessBotMessageId = message.id
-                                }
-                            } else {
-                                visibleBusinessBotMessageId = message.id
-                            }
-                        }
                         switch message.id.peerId.namespace {
                         case Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudChannel:
                             messageIdsWithPossibleReactions.append(message.id)
@@ -3061,12 +3025,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             if !messageIdsWithUnsupportedMedia.isEmpty {
                 self.unsupportedMessageProcessingManager.add(messageIdsWithUnsupportedMedia)
             }
-            if !messageIdsWithRefreshMedia.isEmpty {
-                self.refreshMediaProcessingManager.add(messageIdsWithRefreshMedia.map { MessageAndThreadId(messageId: $0, threadId: nil) })
-            }
-            if !messageIdsWithRefreshStories.isEmpty {
-                self.refreshStoriesProcessingManager.add(messageIdsWithRefreshStories.map { MessageAndThreadId(messageId: $0, threadId: nil) })
-            }
             if !messageIdsWithUnseenPersonalMention.isEmpty {
                 self.messageMentionProcessingManager.add(messageIdsWithUnseenPersonalMention.map { MessageAndThreadId(messageId: $0, threadId: nil) })
             }
@@ -3097,10 +3055,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                     self.markAdAsSeen(opaqueId: opaqueId)
                 }
             }
-            if !peerIdsWithRefreshStories.isEmpty {
-                self.context.account.viewTracker.refreshStoryStatsForPeerIds(peerIds: peerIdsWithRefreshStories)
-            }
-            
             self.currentEarlierPrefetchMessages = toEarlierMediaMessages
             self.currentLaterPrefetchMessages = toLaterMediaMessages
             if self.currentPrefetchDirectionIsToLater {
@@ -3158,20 +3112,8 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             }
             
             if let visibleBusinessBotMessageId, !self.hasDisplayedBusinessBotMessageTooltip {
-                var foundItemNode: ChatMessageItemView?
-                self.forEachItemNode { itemNode in
-                    if let itemNode = itemNode as? ChatMessageItemView, let item = itemNode.item, item.message.id == visibleBusinessBotMessageId {
-                        foundItemNode = itemNode
-                    }
-                }
-                
-                if let foundItemNode {
-                    self.hasDisplayedBusinessBotMessageTooltip = true
-                    
-                    if let controllerNode = self.controllerInteraction.chatControllerNode() as? ChatControllerNode, let chatController = controllerNode.interfaceInteraction?.chatController() as? ChatControllerImpl {
-                        chatController.displayBusinessBotMessageTooltip(itemNode: foundItemNode)
-                    }
-                }
+                let _ = visibleBusinessBotMessageId
+                self.hasDisplayedBusinessBotMessageTooltip = true
             }
         }
         

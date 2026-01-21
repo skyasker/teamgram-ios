@@ -51,7 +51,6 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     // 在 SearchUI 中定义
     private(set) var searchDisplayController: SearchDisplayController?
     private var isSearchDisplayControllerActive: Bool = false
-    private var storiesUnlocked: Bool = false
     
     private var containerLayout: (ContainerViewLayout, CGFloat)?
     
@@ -66,7 +65,6 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     var openPeopleNearby: (() -> Void)?
     var openInvite: (() -> Void)?
     var openQrScan: (() -> Void)?
-    var openStories: ((EnginePeer, ASDisplayNode) -> Void)?
     
     private var presentationData: PresentationData
     private var presentationDataDisposable: Disposable?
@@ -79,13 +77,7 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     private var isSettingUpContentOffset: Bool = false
     private var didSetupContentOffset: Bool = false
     private var contentOffset: ListViewVisibleContentOffset?
-    private var ignoreStoryInsetAdjustment: Bool = false
     var didAppear: Bool = false
-    
-    private(set) var storySubscriptions: EngineStorySubscriptions?
-    private var storySubscriptionsDisposable: Disposable?
-    
-    let storiesReady = Promise<Bool>()
     
     private var panRecognizer: InteractiveTransitionGestureRecognizer?
     
@@ -111,10 +103,10 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             }
         }
         
-        var contextAction: ((EnginePeer, ASDisplayNode, ContextGesture?, CGPoint?, Bool) -> Void)?
+        var contextAction: ((EnginePeer, ASDisplayNode, ContextGesture?, CGPoint?) -> Void)?
         
-        self.contactListNode = ContactListNode(context: context, presentation: presentation, onlyWriteable: false, isGroupInvitation: false, displaySortOptions: true, contextAction: { peer, node, gesture, location, isStories in
-            contextAction?(peer, node, gesture, location, isStories)
+        self.contactListNode = ContactListNode(context: context, presentation: presentation, onlyWriteable: false, isGroupInvitation: false, displaySortOptions: true, contextAction: { peer, node, gesture, location in
+            contextAction?(peer, node, gesture, location)
         })
         
         super.init()
@@ -153,8 +145,8 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             }
         }
         
-        contextAction = { [weak self] peer, node, gesture, location, isStories in
-            self?.contextAction(peer: peer, node: node, gesture: gesture, location: location, isStories: isStories)
+        contextAction = { [weak self] peer, node, gesture, location in
+            self?.contextAction(peer: peer, node: node, gesture: gesture, location: location)
         }
         
         self.contactListNode.contentOffsetChanged = { [weak self] offset in
@@ -182,41 +174,6 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             self.contentOffset = offset
             self.contentOffsetChanged(offset: offset)
             
-            /*if self.contactListNode.listNode.isTracking {
-                if case let .known(value) = offset {
-                    if !self.storiesUnlocked {
-                        if value < -40.0 {
-                            self.storiesUnlocked = true
-                            DispatchQueue.main.async { [weak self] in
-                                guard let self else {
-                                    return
-                                }
-                                
-                                HapticFeedback().impact()
-                                
-                                self.contactListNode.ignoreStoryInsetAdjustment = true
-                                self.contactListNode.listNode.allowInsetFixWhileTracking = true
-                                self.onStoriesLockedUpdated(isLocked: true)
-                                self.contactListNode.ignoreStoryInsetAdjustment = false
-                                self.contactListNode.listNode.allowInsetFixWhileTracking = false
-                            }
-                        }
-                    }
-                }
-            } else if self.storiesUnlocked {
-                switch offset {
-                case let .known(value):
-                    if value >= ChatListNavigationBar.storiesScrollHeight {
-                        self.storiesUnlocked = false
-                        
-                        DispatchQueue.main.async { [weak self] in
-                            self?.onStoriesLockedUpdated(isLocked: false)
-                        }
-                    }
-                default:
-                    break
-                }
-            }*/
         }
         
         self.contactListNode.contentScrollingEnded = { [weak self] listView in
@@ -226,32 +183,10 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             return self.contentScrollingEnded(listView: listView)
         }
         
-        self.contactListNode.storySubscriptions.set(.single(nil))
-        self.storiesReady.set(.single(true))
-        
-        /*self.storySubscriptionsDisposable = (self.context.engine.messages.storySubscriptions(isHidden: true)
-        |> deliverOnMainQueue).start(next: { [weak self] storySubscriptions in
-            guard let self else {
-                return
-            }
-            
-            self.storySubscriptions = storySubscriptions
-            self.contactListNode.storySubscriptions.set(.single(storySubscriptions))
-            
-            self.storiesReady.set(.single(true))
-        }).strict()*/
-
-        self.contactListNode.openStories = { [weak self] peer, sourceNode in
-            guard let self else {
-                return
-            }
-            self.openStories?(peer, sourceNode)
-        }
     }
     
     deinit {
         self.presentationDataDisposable?.dispose()
-        self.storySubscriptionsDisposable?.dispose()
     }
     
     private func updateThemeAndStrings() {
@@ -265,10 +200,6 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         } else {
             self.contactListNode.scrollToTop()
         }
-    }
-    
-    private func onStoriesLockedUpdated(isLocked: Bool) {
-        self.controller?.requestLayout(transition: .animated(duration: 0.4, curve: .spring))
     }
     
     private func contentOffsetChanged(offset: ListViewVisibleContentOffset) {
@@ -361,9 +292,6 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 primaryContent: primaryContent,
                 secondaryContent: nil,
                 secondaryTransition: 0.0,
-                storySubscriptions: nil,
-                storiesIncludeHidden: true,
-                uploadProgress: [:],
                 tabsNode: tabsNode,
                 tabsNodeIsSearch: tabsNodeIsSearch,
                 accessoryPanelContainer: nil,
@@ -449,22 +377,18 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         }
     }
     
-    private func contextAction(peer: EnginePeer, node: ASDisplayNode?, gesture: ContextGesture?, location: CGPoint?, isStories: Bool) {
+    private func contextAction(peer: EnginePeer, node: ASDisplayNode?, gesture: ContextGesture?, location: CGPoint?) {
         guard let contactsController = self.controller else {
             return
         }
         
-        let items = contactContextMenuItems(context: self.context, peerId: peer.id, contactsController: contactsController, isStories: isStories) |> map { ContextController.Items(content: .list($0)) }
+        let items = contactContextMenuItems(context: self.context, peerId: peer.id, contactsController: contactsController)
+        |> map { ContextController.Items(content: .list($0)) }
         
-        if isStories, let node = node?.subnodes?.first(where: { $0 is ContextExtractedContentContainingNode }) as? ContextExtractedContentContainingNode {
-            let controller = ContextController(presentationData: self.presentationData, source: .extracted(ContactContextExtractedContentSource(sourceNode: node, shouldBeDismissed: .single(false))), items: items, recognizer: nil, gesture: gesture)
-            contactsController.presentInGlobalOverlay(controller)
-        } else {
-            let chatController = self.context.sharedContext.makeChatController(context: self.context, chatLocation: .peer(id: peer.id), subject: nil, botStart: nil, mode: .standard(.previewing), params: nil)
-            chatController.canReadHistory.set(false)
-            let contextController = ContextController(presentationData: self.presentationData, source: .controller(ContextControllerContentSourceImpl(controller: chatController, sourceNode: node)), items: items, gesture: gesture)
-            contactsController.presentInGlobalOverlay(contextController)
-        }
+        let chatController = self.context.sharedContext.makeChatController(context: self.context, chatLocation: .peer(id: peer.id), subject: nil, botStart: nil, mode: .standard(.previewing), params: nil)
+        chatController.canReadHistory.set(false)
+        let contextController = ContextController(presentationData: self.presentationData, source: .controller(ContextControllerContentSourceImpl(controller: chatController, sourceNode: node)), items: items, gesture: gesture)
+        contactsController.presentInGlobalOverlay(contextController)
     }
     
     func activateSearch(placeholderNode: SearchBarPlaceholderNode) {
@@ -473,7 +397,6 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         }
         
         self.isSearchDisplayControllerActive = true
-        self.storiesUnlocked = false
         // SearchDisplayController 在SearchUI包中定义
         // ContactsSearchContainerNode 在ContactListUI包中定义
         self.searchDisplayController = SearchDisplayController(presentationData: self.presentationData, mode: .list, contentNode: ContactsSearchContainerNode(context: self.context, onlyWriteable: false, categories: [.cloudContacts, .global, .deviceContacts], addContact: { [weak self] phoneNumber in
@@ -489,7 +412,7 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 requestOpenDisabledPeerFromSearch(peer, reason)
             }
         }, contextAction: { [weak self] peer, node, gesture, location in
-            self?.contextAction(peer: peer, node: node, gesture: gesture, location: location, isStories: false)
+            self?.contextAction(peer: peer, node: node, gesture: gesture, location: location)
         }), cancel: { [weak self] in
             if let requestDeactivateSearch = self?.requestDeactivateSearch {
                 requestDeactivateSearch()

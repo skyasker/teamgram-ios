@@ -39,7 +39,6 @@ public struct PeerStatusSettings: PostboxCoding, Equatable {
     public var requestChatDate: Int32?
     public var requestChatIsChannel: Bool?
     public var managingBot: ManagingBot?
-    public var paidMessageStars: StarsAmount?
     public var registrationDate: String?
     public var phoneCountry: String?
     public var nameChangeDate: Int32?
@@ -51,7 +50,6 @@ public struct PeerStatusSettings: PostboxCoding, Equatable {
         self.requestChatTitle = nil
         self.requestChatDate = nil
         self.managingBot = nil
-        self.paidMessageStars = nil
         self.registrationDate = nil
         self.phoneCountry = nil
         self.nameChangeDate = nil
@@ -65,7 +63,6 @@ public struct PeerStatusSettings: PostboxCoding, Equatable {
         requestChatDate: Int32? = nil,
         requestChatIsChannel: Bool? = nil,
         managingBot: ManagingBot? = nil,
-        paidMessageStars: StarsAmount? = nil,
         registrationDate: String? = nil,
         phoneCountry: String? = nil,
         nameChangeDate: Int32? = nil,
@@ -77,7 +74,6 @@ public struct PeerStatusSettings: PostboxCoding, Equatable {
         self.requestChatDate = requestChatDate
         self.requestChatIsChannel = requestChatIsChannel
         self.managingBot = managingBot
-        self.paidMessageStars = paidMessageStars
         self.registrationDate = registrationDate
         self.phoneCountry = phoneCountry
         self.nameChangeDate = nameChangeDate
@@ -91,7 +87,6 @@ public struct PeerStatusSettings: PostboxCoding, Equatable {
         self.requestChatDate = decoder.decodeOptionalInt32ForKey("requestChatDate")
         self.requestChatIsChannel = decoder.decodeOptionalBoolForKey("requestChatIsChannel")
         self.managingBot = decoder.decodeCodable(ManagingBot.self, forKey: "managingBot")
-        self.paidMessageStars = decoder.decodeCodable(StarsAmount.self, forKey: "paidMessageStars")
         self.registrationDate = decoder.decodeOptionalStringForKey("registrationDate")
         self.phoneCountry = decoder.decodeOptionalStringForKey("phoneCountry")
         self.nameChangeDate = decoder.decodeOptionalInt32ForKey("nameChangeDate")
@@ -124,11 +119,6 @@ public struct PeerStatusSettings: PostboxCoding, Equatable {
             encoder.encodeCodable(managingBot, forKey: "managingBot")
         } else {
             encoder.encodeNil(forKey: "managingBot")
-        }
-        if let paidMessageStars = self.paidMessageStars {
-            encoder.encodeCodable(paidMessageStars, forKey: "paidMessageStars")
-        } else {
-            encoder.encodeNil(forKey: "paidMessageStars")
         }
         if let registrationDate = self.registrationDate {
             encoder.encodeString(registrationDate, forKey: "registrationDate")

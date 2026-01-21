@@ -33,7 +33,6 @@ public enum SemanticStatusNodeState: Equatable {
     case pause
     case check(appearance: CheckAppearance?)
     case progress(value: CGFloat?, cancelEnabled: Bool, appearance: ProgressAppearance?)
-    case secretTimeout(position: Double, duration: Double, generationTimestamp: Double, appearance: ProgressAppearance?)
     case customIcon(UIImage)
 }
 
@@ -53,7 +52,6 @@ enum SemanticStatusNodeIcon: Equatable {
     case download
     case play
     case pause
-    case secretTimeout
     case custom(UIImage)
 }
 
@@ -106,8 +104,6 @@ private extension SemanticStatusNodeState {
                 icon = .pause
             case let .customIcon(image):
                 icon = .custom(image)
-            case .secretTimeout:
-                icon = .none
             default:
                 preconditionFailure()
             }
@@ -128,13 +124,6 @@ private extension SemanticStatusNodeState {
                 return current
             } else {
                 return SemanticStatusNodeCheckContext(value: 0.0, appearance: appearance)
-            }
-        case let .secretTimeout(position, duration, generationTimestamp, appearance):
-            if let current = current as? SemanticStatusNodeSecretTimeoutContext {
-                current.updateValue(position: position, duration: duration, generationTimestamp: generationTimestamp)
-                return current
-            } else {
-                return SemanticStatusNodeSecretTimeoutContext(position: position, duration: duration, generationTimestamp: generationTimestamp, appearance: appearance)
             }
         case let .progress(value, cancelEnabled, appearance):
             if let current = current as? SemanticStatusNodeProgressContext, current.displayCancel == cancelEnabled {

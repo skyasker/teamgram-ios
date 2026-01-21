@@ -178,9 +178,7 @@ final class ChatMessageNotificationItemNode: NotificationItemNode {
         var isRound = false
         var messageText: String
         var messageEntities: [MessageTextEntity]?
-        if item.messages.first?.id.peerId.namespace == Namespaces.Peer.SecretChat {
-            messageText = item.strings.PUSH_ENCRYPTED_MESSAGE("").string
-        } else if item.messages.count == 1 {
+        if item.messages.count == 1 {
             let message = item.messages[0]
             for media in message.media {
                 if let image = media as? TelegramMediaImage {

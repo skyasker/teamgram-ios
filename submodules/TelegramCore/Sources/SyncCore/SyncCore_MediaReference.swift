@@ -276,7 +276,6 @@ public enum AnyMediaReference: Equatable {
     case attachBot(peer: PeerReference, media: Media)
     case customEmoji(media: Media)
     case story(peer: PeerReference, id: Int32, media: Media)
-    case starsTransaction(transaction: StarsTransactionReference, media: Media)
     
     public static func ==(lhs: AnyMediaReference, rhs: AnyMediaReference) -> Bool {
         switch lhs {
@@ -346,12 +345,6 @@ public enum AnyMediaReference: Equatable {
                 } else {
                     return false
                 }
-            case let .starsTransaction(lhsTransaction, lhsMedia):
-                if case let .starsTransaction(rhsTransaction, rhsMedia) = rhs, lhsTransaction == rhsTransaction, lhsMedia.isEqual(to: rhsMedia) {
-                    return true
-                } else {
-                    return false
-                }
         }
     }
     
@@ -378,8 +371,6 @@ public enum AnyMediaReference: Equatable {
             case .customEmoji:
                 return nil
             case .story:
-                return nil
-            case .starsTransaction:
                 return nil
         }
     }
@@ -430,10 +421,6 @@ public enum AnyMediaReference: Equatable {
                 if let media = media as? T {
                     return .story(peer: peer, id: id, media: media)
                 }
-            case let .starsTransaction(transaction, media):
-                if let media = media as? T {
-                    return .starsTransaction(transaction: transaction, media: media)
-                }
         }
         return nil
     }
@@ -462,8 +449,6 @@ public enum AnyMediaReference: Equatable {
                 return media
             case let .story(_, _, media):
                 return media
-            case let .starsTransaction(_, media):
-                return media
         }
     }
     
@@ -491,8 +476,6 @@ public enum AnyMediaReference: Equatable {
                 return .customEmoji(media: media)
             case let .story(peer, id, _):
                 return .story(peer: peer, id: id, media: media)
-            case let .starsTransaction(transaction, _):
-                return .starsTransaction(transaction: transaction, media: media)
         }
     }
     
@@ -592,7 +575,6 @@ public enum MediaReference<T: Media> {
         case attachBot
         case customEmoji
         case story
-        case starsTransaction
     }
     
     case standalone(media: T)
@@ -606,7 +588,6 @@ public enum MediaReference<T: Media> {
     case attachBot(peer: PeerReference, media: T)
     case customEmoji(media: T)
     case story(peer: PeerReference, id: Int32, media: T)
-    case starsTransaction(transaction: StarsTransactionReference, media: T)
     
     public init?(decoder: PostboxDecoder) {
         guard let caseIdValue = decoder.decodeOptionalInt32ForKey("_r"), let caseId = CodingCase(rawValue: caseIdValue) else {
@@ -675,12 +656,6 @@ public enum MediaReference<T: Media> {
                 }
                 let id = decoder.decodeInt32ForKey("sid", orElse: 0)
                 self = .story(peer: peer, id: id, media: media)
-            case .starsTransaction:
-                let transaction = decoder.decodeObjectForKey("tr", decoder: { StarsTransactionReference(decoder: $0) }) as! StarsTransactionReference
-                guard let media = decoder.decodeObjectForKey("m") as? T else {
-                    return nil
-                }
-                self = .starsTransaction(transaction: transaction, media: media)
         }
     }
     
@@ -726,10 +701,6 @@ public enum MediaReference<T: Media> {
             encoder.encodeObject(peer, forKey: "pr")
             encoder.encodeInt32(id, forKey: "sid")
             encoder.encodeObject(media, forKey: "m")
-        case let .starsTransaction(transaction, media):
-            encoder.encodeInt32(CodingCase.starsTransaction.rawValue, forKey: "_r")
-            encoder.encodeObject(transaction, forKey: "tr")
-            encoder.encodeObject(media, forKey: "m")
         }
     }
     
@@ -758,8 +729,6 @@ public enum MediaReference<T: Media> {
                 return .customEmoji(media: media)
             case let .story(peer, id, media):
                 return .story(peer: peer, id: id, media: media)
-            case let .starsTransaction(transaction, media):
-                return .starsTransaction(transaction: transaction, media: media)
         }
     }
     
@@ -791,8 +760,6 @@ public enum MediaReference<T: Media> {
                 return media
             case let .story(_, _, media):
                 return media
-            case let .starsTransaction(_, media):
-                return media
         }
     }
     
@@ -820,8 +787,6 @@ public enum MediaReference<T: Media> {
             return .customEmoji(media: media)
         case let .story(peer, id, _):
             return .story(peer: peer, id: id, media: media)
-        case let .starsTransaction(transaction, _):
-            return .starsTransaction(transaction: transaction, media: media)
         }
     }
     

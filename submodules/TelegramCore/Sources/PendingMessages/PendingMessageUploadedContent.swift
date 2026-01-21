@@ -9,7 +9,6 @@ enum PendingMessageUploadedContent {
     case media(Api.InputMedia, String)
     case forward(ForwardSourceInfoAttribute)
     case chatContextResult(OutgoingChatContextResultMessageAttribute)
-    case secretMedia(Api.InputEncryptedFile, Int64, SecretFileEncryptionKey)
     case messageScreenshot
 }
 
@@ -72,9 +71,7 @@ func messageContentToUpload(accountPeerId: PeerId, network: Network, postbox: Po
     var autoclearMessageAttribute: AutoclearTimeoutMessageAttribute?
     for attribute in attributes {
         if let attribute = attribute as? OutgoingChatContextResultMessageAttribute {
-            if peerId.namespace != Namespaces.Peer.SecretChat {
-                contextResult = attribute
-            }
+            contextResult = attribute
         } else if let attribute = attribute as? AutoremoveTimeoutMessageAttribute {
             autoremoveMessageAttribute = attribute
         } else if let attribute = attribute as? AutoclearTimeoutMessageAttribute {
@@ -85,9 +82,7 @@ func messageContentToUpload(accountPeerId: PeerId, network: Network, postbox: Po
     var forwardInfo: ForwardSourceInfoAttribute?
     for attribute in attributes {
         if let attribute = attribute as? ForwardSourceInfoAttribute {
-            if peerId.namespace != Namespaces.Peer.SecretChat {
-                forwardInfo = attribute
-            }
+            forwardInfo = attribute
         }
     }
     
@@ -97,14 +92,6 @@ func messageContentToUpload(accountPeerId: PeerId, network: Network, postbox: Po
         return .immediate(.content(PendingMessageUploadedContentAndReuploadInfo(content: .forward(forwardInfo), reuploadInfo: nil, cacheReferenceKey: nil)), .text)
     } else if let contextResult = contextResult {
         return .immediate(.content(PendingMessageUploadedContentAndReuploadInfo(content: .chatContextResult(contextResult), reuploadInfo: nil, cacheReferenceKey: nil)), .text)
-    } else if let media = media.first as? TelegramMediaStory {
-        return .signal(postbox.transaction { transaction -> PendingMessageUploadedContentResult in
-            guard let inputPeer = transaction.getPeer(media.storyId.peerId).flatMap(apiInputPeer) else {
-                return .progress(PendingMessageUploadedContentProgress(progress: 0.0))
-            }
-            return .content(PendingMessageUploadedContentAndReuploadInfo(content: .media(.inputMediaStory(peer: inputPeer, id: media.storyId.id), ""), reuploadInfo: nil, cacheReferenceKey: nil))
-        }
-        |> castError(PendingMessageUploadError.self), .text)
     } else if let media = media.first as? TelegramMediaWebpage, case let .Loaded(content) = media.content {
         return .signal(postbox.transaction { transaction -> PendingMessageUploadedContentResult in
             var flags: Int32 = 0
@@ -178,28 +165,15 @@ func mediaContentToUpload(accountPeerId: PeerId, network: Network, postbox: Post
             }
         }
     }
-    if let image = media as? TelegramMediaImage, let largest = largestImageRepresentation(image.representations) {
-        if peerId.namespace == Namespaces.Peer.SecretChat, let resource = largest.resource as? SecretFileMediaResource {
-            return .single(.content(PendingMessageUploadedContentAndReuploadInfo(content: .secretMedia(.inputEncryptedFile(id: resource.fileId, accessHash: resource.accessHash), resource.decryptedSize, resource.key), reuploadInfo: nil, cacheReferenceKey: nil)))
-        }
-        if peerId.namespace != Namespaces.Peer.SecretChat, let reference = image.reference, case let .cloud(id, accessHash, maybeFileReference) = reference, let fileReference = maybeFileReference {
+    if let image = media as? TelegramMediaImage {
+        if let reference = image.reference, case let .cloud(id, accessHash, maybeFileReference) = reference, let fileReference = maybeFileReference {
             return .single(.content(PendingMessageUploadedContentAndReuploadInfo(content: .media(Api.InputMedia.inputMediaPhoto(flags: 0, id: Api.InputPhoto.inputPhoto(id: id, accessHash: accessHash, fileReference: Buffer(data: fileReference)), ttlSeconds: nil), text), reuploadInfo: nil, cacheReferenceKey: nil)))
         } else {
             return uploadedMediaImageContent(network: network, postbox: postbox, transformOutgoingMessageMedia: transformOutgoingMessageMedia, forceReupload: forceReupload, isGrouped: isGrouped, peerId: peerId, image: image, messageId: messageId, text: text, attributes: attributes, autoremoveMessageAttribute: autoremoveMessageAttribute, autoclearMessageAttribute: autoclearMessageAttribute, auxiliaryMethods: auxiliaryMethods)
         }
     } else if let file = media as? TelegramMediaFile {
         if let resource = file.resource as? CloudDocumentMediaResource {
-            if peerId.namespace == Namespaces.Peer.SecretChat {
-                for attribute in file.attributes {
-                    if case let .Sticker(_, packReferenceValue, _) = attribute {
-                        if let _ = packReferenceValue {
-                            return .single(.content(PendingMessageUploadedContentAndReuploadInfo(content: PendingMessageUploadedContent.text(text), reuploadInfo: nil, cacheReferenceKey: nil)))
-                        }
-                    }
-                }
-                return uploadedMediaFileContent(network: network, postbox: postbox, auxiliaryMethods: auxiliaryMethods, transformOutgoingMessageMedia: transformOutgoingMessageMedia, messageMediaPreuploadManager: messageMediaPreuploadManager, forceReupload: true, isGrouped: isGrouped, isPaid: false, passFetchProgress: false, forceNoBigParts: false, peerId: peerId, messageId: messageId, text: text, attributes: attributes, autoremoveMessageAttribute: autoremoveMessageAttribute, autoclearMessageAttribute: autoclearMessageAttribute, file: file)
-            } else {
-                if forceReupload {
+            if forceReupload {
                     let finalMediaReference: Signal<AnyMediaReference, NoError>
                     if let mediaReference = mediaReference {
                         finalMediaReference = .single(mediaReference)
@@ -248,22 +222,21 @@ func mediaContentToUpload(accountPeerId: PeerId, network: Network, postbox: Post
                         }
                     }
                 }
-                
-                var flags: Int32 = 0
-                var emojiSearchQuery: String?
-                var videoTimestamp: Int32?
-                for attribute in attributes {
-                    if let attribute = attribute as? EmojiSearchQueryMessageAttribute {
-                        emojiSearchQuery = attribute.query
-                        flags |= (1 << 1)
-                    } else if let attribute = attribute as? ForwardVideoTimestampAttribute {
-                        flags |= (1 << 4)
-                        videoTimestamp = attribute.timestamp
-                    }
+            
+            var flags: Int32 = 0
+            var emojiSearchQuery: String?
+            var videoTimestamp: Int32?
+            for attribute in attributes {
+                if let attribute = attribute as? EmojiSearchQueryMessageAttribute {
+                    emojiSearchQuery = attribute.query
+                    flags |= (1 << 1)
+                } else if let attribute = attribute as? ForwardVideoTimestampAttribute {
+                    flags |= (1 << 4)
+                    videoTimestamp = attribute.timestamp
                 }
-                
-                return .single(.content(PendingMessageUploadedContentAndReuploadInfo(content: .media(Api.InputMedia.inputMediaDocument(flags: flags, id: Api.InputDocument.inputDocument(id: resource.fileId, accessHash: resource.accessHash, fileReference: Buffer(data: resource.fileReference ?? Data())), videoCover: nil, videoTimestamp: videoTimestamp, ttlSeconds: nil, query: emojiSearchQuery), text), reuploadInfo: nil, cacheReferenceKey: nil)))
             }
+            
+            return .single(.content(PendingMessageUploadedContentAndReuploadInfo(content: .media(Api.InputMedia.inputMediaDocument(flags: flags, id: Api.InputDocument.inputDocument(id: resource.fileId, accessHash: resource.accessHash, fileReference: Buffer(data: resource.fileReference ?? Data())), videoCover: nil, videoTimestamp: videoTimestamp, ttlSeconds: nil, query: emojiSearchQuery), text), reuploadInfo: nil, cacheReferenceKey: nil)))
         } else {
             return uploadedMediaFileContent(network: network, postbox: postbox, auxiliaryMethods: auxiliaryMethods, transformOutgoingMessageMedia: transformOutgoingMessageMedia, messageMediaPreuploadManager: messageMediaPreuploadManager, forceReupload: forceReupload, isGrouped: isGrouped, isPaid: false, passFetchProgress: passFetchProgress, forceNoBigParts: forceNoBigParts, peerId: peerId, messageId: messageId, text: text, attributes: attributes, autoremoveMessageAttribute: autoremoveMessageAttribute, autoclearMessageAttribute: autoclearMessageAttribute, file: file)
         }
@@ -292,9 +265,6 @@ func mediaContentToUpload(accountPeerId: PeerId, network: Network, postbox: Post
         }
         return .single(.content(PendingMessageUploadedContentAndReuploadInfo(content: .media(input, text), reuploadInfo: nil, cacheReferenceKey: nil)))
     } else if let poll = media as? TelegramMediaPoll {
-        if peerId.namespace == Namespaces.Peer.SecretChat {
-            return .fail(.generic)
-        }
         var pollFlags: Int32 = 0
         switch poll.kind {
         case let .poll(multipleAnswers):
@@ -356,10 +326,6 @@ private enum PredownloadedResource {
 }
 
 private func maybePredownloadedImageResource(postbox: Postbox, peerId: PeerId, resource: MediaResource, forceRefresh: Bool) -> Signal<PredownloadedResource, PendingMessageUploadError> {
-    if peerId.namespace == Namespaces.Peer.SecretChat {
-        return .single(.none)
-    }
-    
     return Signal<Signal<PredownloadedResource, PendingMessageUploadError>, PendingMessageUploadError> { subscriber in
         let data = postbox.mediaBox.resourceData(resource, option: .complete(waitUntilFetchStatus: false)).start(next: { data in
             if data.complete {
@@ -413,10 +379,6 @@ private func maybePredownloadedImageResource(postbox: Postbox, peerId: PeerId, r
 }
 
 private func maybePredownloadedFileResource(postbox: Postbox, auxiliaryMethods: AccountAuxiliaryMethods, peerId: PeerId, resource: MediaResource, autoRemove: Bool, forceRefresh: Bool) -> Signal<PredownloadedResource, PendingMessageUploadError> {
-    if peerId.namespace == Namespaces.Peer.SecretChat {
-        return .single(.none)
-    }
-    
     if autoRemove {
         return .single(.none)
     }
@@ -605,7 +567,7 @@ if "".isEmpty {
                 } else {
                     imageReference = .standalone(media: transformedImage)
                 }
-                return multipartUpload(network: network, postbox: postbox, source: .resource(imageReference.resourceReference(largestRepresentation.resource)), encrypt: peerId.namespace == Namespaces.Peer.SecretChat, tag: TelegramMediaResourceFetchTag(statsCategory: .image, userContentType: .image), hintFileSize: nil, hintFileIsLarge: false, forceNoBigParts: false)
+                return multipartUpload(network: network, postbox: postbox, source: .resource(imageReference.resourceReference(largestRepresentation.resource)), encrypt: false, tag: TelegramMediaResourceFetchTag(statsCategory: .image, userContentType: .image), hintFileSize: nil, hintFileIsLarge: false, forceNoBigParts: false)
                 |> mapError { _ -> PendingMessageUploadError in return .generic }
                 |> mapToSignal { next -> Signal<PendingMessageUploadedContentResult, PendingMessageUploadError> in
                     switch next {
@@ -679,8 +641,8 @@ if "".isEmpty {
                                     return .fail(.generic)
                                 }
                             }
-                        case let .inputSecretFile(file, size, key):
-                            return .single(.content(PendingMessageUploadedContentAndReuploadInfo(content: .secretMedia(file, size, key), reuploadInfo: nil, cacheReferenceKey: nil)))
+                        case .inputSecretFile(_, _, _):
+                            return .fail(.generic)
                     }
                 }
             }
@@ -795,7 +757,7 @@ private func uploadedThumbnail(network: Network, postbox: Postbox, resourceRefer
                 return .complete()
             case let .inputFile(inputFile):
                 return .single(inputFile)
-            case .inputSecretFile:
+            default:
                 return .single(nil)
         }
     }
@@ -831,7 +793,7 @@ private func uploadedVideoCover(network: Network, postbox: Postbox, resourceRefe
                         return .inputPhotoEmpty
                     }
                 }
-            case .inputSecretFile:
+            default:
                 return .single(nil)
             }
         }
@@ -952,7 +914,7 @@ private func uploadedMediaFileContent(network: Network, postbox: Postbox, auxili
         }
         let upload: Signal<MultipartUploadResult?, PendingMessageUploadError> = .single(nil)
         |> then(
-            messageMediaPreuploadManager.upload(network: network, postbox: postbox, source: .resource(fileReference.resourceReference(file.resource)), encrypt: peerId.namespace == Namespaces.Peer.SecretChat, tag: TelegramMediaResourceFetchTag(statsCategory: statsCategoryForFileWithAttributes(file.attributes), userContentType: nil), hintFileSize: hintSize, hintFileIsLarge: hintFileIsLarge, forceNoBigParts: forceNoBigParts)
+            messageMediaPreuploadManager.upload(network: network, postbox: postbox, source: .resource(fileReference.resourceReference(file.resource)), encrypt: false, tag: TelegramMediaResourceFetchTag(statsCategory: statsCategoryForFileWithAttributes(file.attributes), userContentType: nil), hintFileSize: hintSize, hintFileIsLarge: hintFileIsLarge, forceNoBigParts: forceNoBigParts)
             |> mapError { _ -> PendingMessageUploadError in return .generic }
             |> map(Optional.init)
         )
@@ -1038,15 +1000,13 @@ private func uploadedMediaFileContent(network: Network, postbox: Postbox, auxili
         }
     
         let transformedFileAndThumbnail: Signal<UploadedMediaFileAndThumbnail, PendingMessageUploadError> = .single(.pending)
-        |> then(transform
-        |> mapToSignalPromotingError { media -> Signal<UploadedMediaFileAndThumbnail, PendingMessageUploadError> in
-            switch media {
-                case .pending:
-                    return .single(.pending)
-                case let .done(media):
-                    if peerId.namespace == Namespaces.Peer.SecretChat {
-                        return .single(.done(file, .none, .none))
-                    } else {
+        |> then(
+            transform
+            |> mapToSignalPromotingError { media -> Signal<UploadedMediaFileAndThumbnail, PendingMessageUploadError> in
+                switch media {
+                    case .pending:
+                        return .single(.pending)
+                    case let .done(media):
                         var thumbnailSignal: Signal<UploadedMediaThumbnailResult, PendingMessageUploadError> = .single(.none)
                         var videoCoverSignal: Signal<UploadedMediaThumbnailResult, PendingMessageUploadError> = .single(.none)
                         
@@ -1085,19 +1045,22 @@ private func uploadedMediaFileContent(network: Network, postbox: Postbox, auxili
                                     }
                                 }
                             }
-                            return combineLatest(
-                                thumbnailSignal,
-                                videoCoverSignal
-                            )
-                            |> map { thumbnail, videoCover in
-                                return .done(media, thumbnail, videoCover)
+                            if let cover = media.videoCover, cover.representations.first?.resource != nil {
+                                return combineLatest(
+                                    thumbnailSignal,
+                                    videoCoverSignal
+                                )
+                                |> map { thumbnail, videoCover in
+                                    return .done(media, thumbnail, videoCover)
+                                }
+                            } else {
+                                return .single(.done(file, .none, .none))
                             }
-                        } else {
-                            return .single(.done(file, .none, .none))
                         }
-                    }
+                        return .single(.done(file, .none, .none))
+                }
             }
-        })
+        )
             
         return combineLatest(upload, transformedFileAndThumbnail, resourceStatus)
         |> mapToSignal { content, fileAndThumbnailResult, resourceStatus -> Signal<PendingMessageUploadedContentResult, PendingMessageUploadError> in
@@ -1235,12 +1198,8 @@ private func uploadedMediaFileContent(network: Network, postbox: Postbox, auxili
                     } else {
                         return .complete()
                     }
-                case let .inputSecretFile(file, size, key):
-                    if case .done = fileAndThumbnailResult {
-                        return .single(.content(PendingMessageUploadedContentAndReuploadInfo(content: .secretMedia(file, size, key), reuploadInfo: nil, cacheReferenceKey: nil)))
-                    } else {
-                        return .complete()
-                    }
+                case .inputSecretFile(_, _, _):
+                    return .fail(.generic)
             }
         }
         |> take(until: { result in

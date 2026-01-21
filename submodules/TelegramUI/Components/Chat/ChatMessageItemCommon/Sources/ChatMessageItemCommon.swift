@@ -276,11 +276,7 @@ public func canAddMessageReactions(message: Message) -> Bool {
     if message.id.namespace != Namespaces.Message.Cloud {
         return false
     }
-    if let peer = message.peers[message.id.peerId] {
-        if let _ = peer as? TelegramSecretChat {
-            return false
-        }
-    } else {
+    if message.peers[message.id.peerId] == nil {
         return false
     }
     for media in message.media {
@@ -294,10 +290,6 @@ public func canAddMessageReactions(message: Message) -> Bool {
                 default:
                     return true
                 }
-            }
-        } else if let story = media as? TelegramMediaStory {
-            if story.isMention {
-                return false
             }
         } else if let _ = media as? TelegramMediaExpiredContent {
             return false

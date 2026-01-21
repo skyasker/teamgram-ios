@@ -918,13 +918,10 @@ public class Account {
     private let accountManager: AccountManager<TelegramAccountManagerTypes>
     public private(set) var stateManager: AccountStateManager!
     private(set) var contactSyncManager: ContactSyncManager!
-    public private(set) var callSessionManager: CallSessionManager!
-    
     public private(set) var viewTracker: AccountViewTracker!
     private var resetPeerHoleManagement: ((PeerId) -> Void)?
     
     public private(set) var pendingMessageManager: PendingMessageManager!
-    private(set) var pendingStoryManager: PendingStoryManager?
     public private(set) var pendingUpdateMessageManager: PendingUpdateMessageManager!
     private(set) var messageMediaPreuploadManager: MessageMediaPreuploadManager!
     private(set) var mediaReferenceRevalidationContext: MediaReferenceRevalidationContext!
@@ -985,11 +982,7 @@ public class Account {
     private let smallLogPostDisposable = MetaDisposable()
     
     let networkStatsContext: NetworkStatsContext
-    
-//    @xsun
-//    public let filteredStorySubscriptionsContext: StorySubscriptionsContext?
-//    public let hiddenStorySubscriptionsContext: StorySubscriptionsContext?
-    
+  
     public init(accountManager: AccountManager<TelegramAccountManagerTypes>, id: AccountRecordId, basePath: String, testingEnvironment: Bool, postbox: Postbox, network: Network, networkArguments: NetworkInitializationArguments, peerId: PeerId, auxiliaryMethods: AccountAuxiliaryMethods, supplementary: Bool, isSupportUser: Bool) {
         self.accountManager = accountManager
         self.id = id
@@ -1008,22 +1001,9 @@ public class Account {
         
         self.peerInputActivityManager = PeerInputActivityManager()
         
-//       @xsun
-//        if !supplementary {
-//            self.filteredStorySubscriptionsContext = StorySubscriptionsContext(accountPeerId: peerId, postbox: postbox, network: network, isHidden: false)
-//            self.hiddenStorySubscriptionsContext = StorySubscriptionsContext(accountPeerId: peerId, postbox: postbox, network: network, isHidden: true)
-//        } else {
-//            self.filteredStorySubscriptionsContext = nil
-//            self.hiddenStorySubscriptionsContext = nil
-//        }
-        
-        self.callSessionManager = CallSessionManager(postbox: postbox, network: network, accountPeerId: peerId, maxLayer: networkArguments.voipMaxLayer, versions: networkArguments.voipVersions, addUpdates: { [weak self] updates in
-            self?.stateManager?.addUpdates(updates)
-        })
-        
         self.mediaReferenceRevalidationContext = MediaReferenceRevalidationContext()
         
-        self.stateManager = AccountStateManager(accountPeerId: self.peerId, accountManager: accountManager, postbox: self.postbox, network: self.network, callSessionManager: self.callSessionManager, addIsContactUpdates: { [weak self] updates in
+        self.stateManager = AccountStateManager(accountPeerId: self.peerId, accountManager: accountManager, postbox: self.postbox, network: self.network, addIsContactUpdates: { [weak self] updates in
             self?.contactSyncManager?.addIsContactUpdates(updates)
         }, shouldKeepOnlinePresence: self.shouldKeepOnlinePresence.get(), peerInputActivityManager: self.peerInputActivityManager, auxiliaryMethods: auxiliaryMethods)
         
@@ -1057,11 +1037,6 @@ public class Account {
         
         self.messageMediaPreuploadManager = MessageMediaPreuploadManager()
         self.pendingMessageManager = PendingMessageManager(network: network, postbox: postbox, accountPeerId: peerId, auxiliaryMethods: auxiliaryMethods, stateManager: self.stateManager, localInputActivityManager: self.localInputActivityManager, messageMediaPreuploadManager: self.messageMediaPreuploadManager, revalidationContext: self.mediaReferenceRevalidationContext)
-        if !supplementary {
-            self.pendingStoryManager = PendingStoryManager(postbox: postbox, network: network, accountPeerId: peerId, stateManager: self.stateManager, messageMediaPreuploadManager: self.messageMediaPreuploadManager, revalidationContext: self.mediaReferenceRevalidationContext, auxiliaryMethods: self.auxiliaryMethods)
-        } else {
-            self.pendingStoryManager = nil
-        }
         self.pendingUpdateMessageManager = PendingUpdateMessageManager(postbox: postbox, network: network, stateManager: self.stateManager, messageMediaPreuploadManager: self.messageMediaPreuploadManager, mediaReferenceRevalidationContext: self.mediaReferenceRevalidationContext)
         self.pendingPeerMediaUploadManager = PendingPeerMediaUploadManager(postbox: postbox, network: network, stateManager: self.stateManager, accountPeerId: self.peerId)
         
@@ -1069,7 +1044,6 @@ public class Account {
             Logger.shared.log("Account", "network logged out")
             if let strongSelf = self {
                 strongSelf._loggedOut.set(true)
-                strongSelf.callSessionManager.dropAll()
             }
         }
         self.network.didReceiveSoftAuthResetError = { [weak self] in
@@ -1166,15 +1140,10 @@ public class Account {
             pendingMessageManager?.updatePendingMessageIds(view.ids)
         }))
         
-        self.managedOperationsDisposable.add(managedSecretChatOutgoingOperations(auxiliaryMethods: auxiliaryMethods, postbox: self.postbox, network: self.network, accountPeerId: peerId, mode: .all).start())
         self.managedOperationsDisposable.add(managedCloudChatRemoveMessagesOperations(postbox: self.postbox, network: self.network, stateManager: self.stateManager).start())
         self.managedOperationsDisposable.add(managedAutoremoveMessageOperations(network: self.network, postbox: self.postbox, isRemove: true).start())
         self.managedOperationsDisposable.add(managedAutoremoveMessageOperations(network: self.network, postbox: self.postbox, isRemove: false).start())
-        self.managedOperationsDisposable.add(managedAutoexpireStoryOperations(network: self.network, postbox: self.postbox).start())
         self.managedOperationsDisposable.add(managedPeerTimestampAttributeOperations(network: self.network, postbox: self.postbox).start())
-        self.managedOperationsDisposable.add(managedSynchronizeViewStoriesOperations(postbox: self.postbox, network: self.network, stateManager: self.stateManager).start())
-//        @xsun 注释了下面一行
-//        self.managedOperationsDisposable.add(managedSynchronizePeerStoriesOperations(postbox: self.postbox, network: self.network, stateManager: self.stateManager).start())
         self.managedOperationsDisposable.add(managedLocalTypingActivities(activities: self.localInputActivityManager.allActivities(), postbox: self.stateManager.postbox, network: self.stateManager.network, accountPeerId: self.stateManager.accountPeerId).start())
         
         let extractedExpr1: [Signal<AccountRunningImportantTasks, NoError>] = [
@@ -1189,12 +1158,6 @@ public class Account {
                     //print("hasPendingMessages: true")
                 }
                 return !hasPendingMessages.isEmpty ? AccountRunningImportantTasks.pendingMessages : []
-            },
-            (self.pendingStoryManager?.hasPending ?? .single(false)) |> map { hasPending in
-                if hasPending {
-                    //print("hasPending: true")
-                }
-                return hasPending ? AccountRunningImportantTasks.pendingMessages : []
             },
             self.pendingUpdateMessageManager.updatingMessageMedia |> map { updatingMessageMedia in
                 if !updatingMessageMedia.isEmpty {
@@ -1573,7 +1536,6 @@ public func standaloneStateManager(
                                         accountManager: accountManager,
                                         postbox: postbox,
                                         network: network,
-                                        callSessionManager: nil,
                                         addIsContactUpdates: { _ in
                                         },
                                         shouldKeepOnlinePresence: .single(false),

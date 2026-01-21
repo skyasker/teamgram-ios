@@ -105,11 +105,7 @@ final class PeerInfoHeaderEditingContentNode: ASDisplayNode {
                 switch key {
                 case .firstName:
                     if let peer = peer as? TelegramUser {
-                        if let editableBotInfo = (cachedData as? CachedUserData)?.editableBotInfo {
-                            updateText = editableBotInfo.name
-                        } else {
-                            updateText = peer.firstName ?? ""
-                        }
+                        updateText = peer.firstName ?? ""
                     }
                 case .lastName:
                     updateText = (peer as? TelegramUser)?.lastName ?? ""
@@ -122,11 +118,7 @@ final class PeerInfoHeaderEditingContentNode: ASDisplayNode {
                     } else if let cachedData = cachedData as? CachedGroupData {
                         updateText = cachedData.about ?? ""
                     } else if let cachedData = cachedData as? CachedUserData {
-                        if let editableBotInfo = cachedData.editableBotInfo {
-                            updateText = editableBotInfo.about
-                        } else {
-                            updateText = cachedData.about ?? ""
-                        }
+                        updateText = cachedData.about ?? ""
                     } else {
                         updateText = ""
                     }

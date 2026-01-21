@@ -8,8 +8,6 @@ FOUNDATION_EXPORT const unsigned char WatchCommonVersionString[];
 
 #import <WatchCommonWatch/TGBridgeActionMediaAttachment.h>
 #import <WatchCommonWatch/TGBridgeAudioMediaAttachment.h>
-#import <WatchCommonWatch/TGBridgeBotCommandInfo.h>
-#import <WatchCommonWatch/TGBridgeBotInfo.h>
 #import <WatchCommonWatch/TGBridgeChat.h>
 #import <WatchCommonWatch/TGBridgeChatMessages.h>
 #import <WatchCommonWatch/TGBridgeCommon.h>
@@ -33,4 +31,3 @@ FOUNDATION_EXPORT const unsigned char WatchCommonVersionString[];
 #import <WatchCommonWatch/TGBridgeWebPageMediaAttachment.h>
 #import <WatchCommonWatch/TGBridgePeerIdAdapter.h>
 #import <WatchCommonWatch/TGBridgePeerNotificationSettings.h>
-

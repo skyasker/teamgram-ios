@@ -121,11 +121,9 @@ public final class AccountContextImpl: AccountContext {
     public let downloadedMediaStoreManager: DownloadedMediaStoreManager
     
     public let liveLocationManager: LiveLocationManager?
-    public let peersNearbyManager: PeersNearbyManager?
     public let wallpaperUploadManager: WallpaperUploadManager?
     private let themeUpdateManager: ThemeUpdateManager?
     public let inAppPurchaseManager: InAppPurchaseManager?
-    public let starsContext: StarsContext?
     
     public let peerChannelMemberCategoriesContextsManager = PeerChannelMemberCategoriesContextsManager()
     
@@ -293,18 +291,13 @@ public final class AccountContextImpl: AccountContext {
             self.themeUpdateManager = ThemeUpdateManagerImpl(sharedContext: sharedContext, account: account)
             
             self.inAppPurchaseManager = InAppPurchaseManager(engine: self.engine)
-            self.starsContext = self.engine.payments.peerStarsContext()
         } else {
             self.prefetchManager = nil
             self.wallpaperUploadManager = nil
             self.themeUpdateManager = nil
             self.inAppPurchaseManager = nil
-            self.starsContext = nil
         }
         
-        self.account.stateManager.starsContext = self.starsContext
-        
-        self.peersNearbyManager = nil
 
         // Call functionality removed - using stub implementation
         /*
@@ -379,13 +372,6 @@ public final class AccountContextImpl: AccountContext {
                 }
             })
         }
-
-        // Call functionality removed - voip versions not needed
-        /*
-        account.callSessionManager.updateVersions(versions: PresentationCallManagerImpl.voipVersions(includeExperimental: true, includeReference: true).map { version, supportsVideo -> CallSessionManagerImplementationVersion in
-            CallSessionManagerImplementationVersion(version: version, supportsVideo: supportsVideo)
-        })
-        */
 
         self.animatedEmojiStickersDisposable = (self.engine.stickers.loadedStickerPack(reference: .animatedEmoji, forceActualized: false)
         |> map { animatedEmoji -> [String: [StickerPackItem]] in
@@ -584,149 +570,15 @@ public final class AccountContextImpl: AccountContext {
     }
     
     public func scheduleGroupCall(peerId: PeerId, parentController: ViewController) {
-        let _ = self.sharedContext.callManager?.scheduleGroupCall(context: self, peerId: peerId, endCurrentIfAny: true, parentController: parentController)
+        return
     }
     
     public func joinGroupCall(peerId: PeerId, invite: String?, requestJoinAsPeerId: ((@escaping (PeerId?) -> Void) -> Void)?, activeCall: EngineGroupCallDescription) {
-        let callResult = self.sharedContext.callManager?.joinGroupCall(context: self, peerId: peerId, invite: invite, requestJoinAsPeerId: requestJoinAsPeerId, initialCall: activeCall, endCurrentIfAny: false)
-        if let callResult = callResult, case let .alreadyInProgress(currentPeerId) = callResult {
-            if currentPeerId == peerId {
-                self.sharedContext.navigateToCurrentCall()
-            } else {
-                let dataInput: Signal<(EnginePeer?, EnginePeer?), NoError>
-                if let currentPeerId = currentPeerId {
-                    dataInput = self.engine.data.get(
-                        TelegramEngine.EngineData.Item.Peer.Peer(id: peerId),
-                        TelegramEngine.EngineData.Item.Peer.Peer(id: currentPeerId)
-                    )
-                } else {
-                    dataInput = self.engine.data.get(
-                        TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)
-                    )
-                    |> map { peer -> (EnginePeer?, EnginePeer?) in
-                        return (peer, nil)
-                    }
-                }
-                
-                let _ = (dataInput
-                |> deliverOnMainQueue).start(next: { [weak self] peer, current in
-                    guard let strongSelf = self else {
-                        return
-                    }
-                    guard let peer = peer else {
-                        return
-                    }
-                    let presentationData = strongSelf.sharedContext.currentPresentationData.with { $0 }
-                    if let current = current {
-                        switch current {
-                        case .channel, .legacyGroup:
-                            let title: String
-                            let text: String
-                            if case let .channel(channel) = current, case .broadcast = channel.info {
-                                title = presentationData.strings.Call_LiveStreamInProgressTitle
-                                text = presentationData.strings.Call_LiveStreamInProgressMessage(current.compactDisplayTitle, peer.compactDisplayTitle).string
-                            } else {
-                                title = presentationData.strings.Call_VoiceChatInProgressTitle
-                                text = presentationData.strings.Call_VoiceChatInProgressMessage(current.compactDisplayTitle, peer.compactDisplayTitle).string
-                            }
-
-                            strongSelf.sharedContext.mainWindow?.present(textAlertController(context: strongSelf, title: title, text: text, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .genericAction, title: presentationData.strings.Common_OK, action: {
-                                guard let strongSelf = self else {
-                                    return
-                                }
-                                let _ = strongSelf.sharedContext.callManager?.joinGroupCall(context: strongSelf, peerId: peer.id, invite: invite, requestJoinAsPeerId: requestJoinAsPeerId, initialCall: activeCall, endCurrentIfAny: true)
-                            })]), on: .root)
-                        default:
-                            let text: String
-                            if case let .channel(channel) = peer, case .broadcast = channel.info {
-                                text = presentationData.strings.Call_CallInProgressLiveStreamMessage(current.compactDisplayTitle, peer.compactDisplayTitle).string
-                            } else {
-                                text = presentationData.strings.Call_CallInProgressVoiceChatMessage(current.compactDisplayTitle, peer.compactDisplayTitle).string
-                            }
-                            strongSelf.sharedContext.mainWindow?.present(textAlertController(context: strongSelf, title: presentationData.strings.Call_CallInProgressTitle, text: text, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .genericAction, title: presentationData.strings.Common_OK, action: {
-                                guard let strongSelf = self else {
-                                    return
-                                }
-                                let _ = strongSelf.sharedContext.callManager?.joinGroupCall(context: strongSelf, peerId: peer.id, invite: invite, requestJoinAsPeerId: requestJoinAsPeerId, initialCall: activeCall, endCurrentIfAny: true)
-                            })]), on: .root)
-                        }
-                    } else {
-                        strongSelf.sharedContext.mainWindow?.present(textAlertController(context: strongSelf, title: presentationData.strings.Call_CallInProgressTitle, text: presentationData.strings.Call_ExternalCallInProgressMessage, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_OK, action: {
-                        })]), on: .root)
-                    }
-                })
-            }
-        }
+        return
     }
     
     public func requestCall(peerId: PeerId, isVideo: Bool, completion: @escaping () -> Void) {
-        guard let callResult = self.sharedContext.callManager?.requestCall(context: self, peerId: peerId, isVideo: isVideo, endCurrentIfAny: false) else {
-            return
-        }
-        
-        if case let .alreadyInProgress(currentPeerId) = callResult {
-            if currentPeerId == peerId {
-                completion()
-                self.sharedContext.navigateToCurrentCall()
-            } else {
-                let dataInput: Signal<(EnginePeer?, EnginePeer?), NoError>
-                if let currentPeerId = currentPeerId {
-                    dataInput = self.engine.data.get(
-                        TelegramEngine.EngineData.Item.Peer.Peer(id: peerId),
-                        TelegramEngine.EngineData.Item.Peer.Peer(id: currentPeerId)
-                    )
-                } else {
-                    dataInput = self.engine.data.get(
-                        TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)
-                    )
-                    |> map { peer -> (EnginePeer?, EnginePeer?) in
-                        return (peer, nil)
-                    }
-                }
-                
-                let _ = (dataInput
-                |> deliverOnMainQueue).start(next: { [weak self] peer, current in
-                    guard let strongSelf = self else {
-                        return
-                    }
-                    guard let peer = peer else {
-                        return
-                    }
-                    let presentationData = strongSelf.sharedContext.currentPresentationData.with { $0 }
-                    if let current = current {
-                        switch current {
-                        case .channel, .legacyGroup:
-                            let text: String
-                            if case let .channel(channel) = current, case .broadcast = channel.info {
-                                text = presentationData.strings.Call_LiveStreamInProgressCallMessage(current.compactDisplayTitle, peer.compactDisplayTitle).string
-                            } else {
-                                text = presentationData.strings.Call_VoiceChatInProgressCallMessage(current.compactDisplayTitle, peer.compactDisplayTitle).string
-                            }
-                            strongSelf.sharedContext.mainWindow?.present(textAlertController(context: strongSelf, title: presentationData.strings.Call_VoiceChatInProgressTitle, text: text, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .genericAction, title: presentationData.strings.Common_OK, action: {
-                                guard let strongSelf = self else {
-                                    return
-                                }
-                                let _ = strongSelf.sharedContext.callManager?.requestCall(context: strongSelf, peerId: peerId, isVideo: isVideo, endCurrentIfAny: true)
-                                completion()
-                            })]), on: .root)
-                        default:
-                            strongSelf.sharedContext.mainWindow?.present(textAlertController(context: strongSelf, title: presentationData.strings.Call_CallInProgressTitle, text: presentationData.strings.Call_CallInProgressMessage(current.compactDisplayTitle, peer.compactDisplayTitle).string, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .genericAction, title: presentationData.strings.Common_OK, action: {
-                                guard let strongSelf = self else {
-                                    return
-                                }
-                                let _ = strongSelf.sharedContext.callManager?.requestCall(context: strongSelf, peerId: peerId, isVideo: isVideo, endCurrentIfAny: true)
-                                completion()
-                            })]), on: .root)
-                        }
-                    } else if let strongSelf = self {
-                        strongSelf.sharedContext.mainWindow?.present(textAlertController(context: strongSelf, title: presentationData.strings.Call_CallInProgressTitle, text: presentationData.strings.Call_ExternalCallInProgressMessage, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_OK, action: {
-                        })]), on: .root)
-                    }
-                })
-            }
-        } else {
-            completion()
-        }
+        completion()
     }
 }
 

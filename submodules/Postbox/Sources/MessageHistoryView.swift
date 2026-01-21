@@ -137,7 +137,7 @@ enum MutableMessageHistoryEntry {
             return .IntermediateMessageEntry(updatedMessage, location, monthLocation)
         case let .MessageEntry(value, reloadAssociatedMessages, reloadPeers):
             let message = value.message
-            let updatedMessage = Message(stableId: message.stableId, stableVersion: message.stableVersion, id: message.id, globallyUniqueId: message.globallyUniqueId, groupingKey: message.groupingKey, groupInfo: message.groupInfo, threadId: message.threadId, timestamp: timestamp, flags: message.flags, tags: message.tags, globalTags: message.globalTags, localTags: message.localTags, customTags: message.customTags, forwardInfo: message.forwardInfo, author: message.author, text: message.text, attributes: message.attributes, media: message.media, peers: message.peers, associatedMessages: message.associatedMessages, associatedMessageIds: message.associatedMessageIds, associatedMedia: message.associatedMedia, associatedThreadInfo: message.associatedThreadInfo, associatedStories: message.associatedStories)
+            let updatedMessage = Message(stableId: message.stableId, stableVersion: message.stableVersion, id: message.id, globallyUniqueId: message.globallyUniqueId, groupingKey: message.groupingKey, groupInfo: message.groupInfo, threadId: message.threadId, timestamp: timestamp, flags: message.flags, tags: message.tags, globalTags: message.globalTags, localTags: message.localTags, customTags: message.customTags, forwardInfo: message.forwardInfo, author: message.author, text: message.text, attributes: message.attributes, media: message.media, peers: message.peers, associatedMessages: message.associatedMessages, associatedMessageIds: message.associatedMessageIds, associatedMedia: message.associatedMedia, associatedThreadInfo: message.associatedThreadInfo)
             return .MessageEntry(MessageHistoryMessageEntry(message: updatedMessage, location: value.location, monthLocation: value.monthLocation, attributes: value.attributes), reloadAssociatedMessages: reloadAssociatedMessages, reloadPeers: reloadPeers)
         }
     }
@@ -329,8 +329,6 @@ final class MutableMessageHistoryView: MutablePostboxView {
     
     private var userId: Int64?
     
-    fileprivate var peerStoryStats: [PeerId: PeerStoryStats] = [:]
-    
     init(
         postbox: PostboxImpl,
         orderStatistics: MessageHistoryViewOrderStatistics,
@@ -400,7 +398,6 @@ final class MutableMessageHistoryView: MutablePostboxView {
         self.sampledState = self.state.sample(postbox: postbox, clipHoles: self.clipHoles)
         
         self.render(postbox: postbox)
-        let _ = self.updateStoryStats(postbox: postbox)
     }
     
     private func reset(postbox: PostboxImpl) {
@@ -425,7 +422,6 @@ final class MutableMessageHistoryView: MutablePostboxView {
         }
         self.sampledState = self.state.sample(postbox: postbox, clipHoles: self.clipHoles)
         
-        let _ = self.updateStoryStats(postbox: postbox)
     }
     
     func refreshDueToExternalTransaction(postbox: PostboxImpl) -> Bool {
@@ -750,18 +746,6 @@ final class MutableMessageHistoryView: MutablePostboxView {
                     hasChanges = true
                 }
             }
-            if !transaction.storyEvents.isEmpty {
-                var updatedStories = Set<StoryId>()
-                for event in transaction.storyEvents {
-                    switch event {
-                    case let .updated(id):
-                        updatedStories.insert(id)
-                    }
-                }
-                if loadedState.updateStories(postbox: postbox, updatedStories: updatedStories) {
-                    hasChanges = true
-                }
-            }
             if !transaction.currentUpdatedPeers.isEmpty {
                 if loadedState.updatePeers(postbox: postbox, updatedPeers: transaction.currentUpdatedPeers) {
                     hasChanges = true
@@ -1007,41 +991,15 @@ final class MutableMessageHistoryView: MutablePostboxView {
         if hasChanges {
             self.render(postbox: postbox)
         }
-        if hasChanges || !transaction.currentStoryTopItemEvents.isEmpty || !transaction.storyPeerStatesEvents.isEmpty {
-            if self.updateStoryStats(postbox: postbox) {
-                hasChanges = true
-            }
-        }
-        
         return hasChanges
     }
     
     private func render(postbox: PostboxImpl) {
         for namespace in self.topTaggedMessages.keys {
             if let entry = self.topTaggedMessages[namespace]!, case let .intermediate(message) = entry {
-                let item: MessageHistoryTopTaggedMessage? = .message(postbox.messageHistoryTable.renderMessage(message, peerTable: postbox.peerTable, threadIndexTable: postbox.messageHistoryThreadIndexTable, storyTable: postbox.storyTable))
+                let item: MessageHistoryTopTaggedMessage? = .message(postbox.messageHistoryTable.renderMessage(message, peerTable: postbox.peerTable, threadIndexTable: postbox.messageHistoryThreadIndexTable))
                 self.topTaggedMessages[namespace] = item
             }
-        }
-    }
-    
-    private func updateStoryStats(postbox: PostboxImpl) -> Bool {
-        //TODO:optimize refresh
-        var peerStoryStats: [PeerId: PeerStoryStats] = [:]
-        if case let .loaded(state) = self.sampledState {
-            for entry in state.entries {
-                if let author = entry.message.author {
-                    if let value = fetchPeerStoryStats(postbox: postbox, peerId: author.id) {
-                        peerStoryStats[author.id] = value
-                    }
-                }
-            }
-        }
-        if self.peerStoryStats != peerStoryStats {
-            self.peerStoryStats = peerStoryStats
-            return true
-        } else {
-            return false
         }
     }
     
@@ -1098,7 +1056,6 @@ public final class MessageHistoryView: PostboxView {
     public let isLoading: Bool
     public let isLoadingEarlier: Bool
     public let isAddedToChatList: Bool
-    public let peerStoryStats: [PeerId: PeerStoryStats]
     
     public init(tag: HistoryViewInputTag?, namespaces: MessageIdNamespaces, entries: [MessageHistoryEntry], holeEarlier: Bool, holeLater: Bool, isLoading: Bool) {
         self.tag = tag
@@ -1117,7 +1074,6 @@ public final class MessageHistoryView: PostboxView {
         self.isLoading = isLoading
         self.isLoadingEarlier = false
         self.isAddedToChatList = false
-        self.peerStoryStats = [:]
     }
     
     init(_ mutableView: MutableMessageHistoryView) {
@@ -1342,7 +1298,6 @@ public final class MessageHistoryView: PostboxView {
         }
         
         self.entries = entries
-        self.peerStoryStats = mutableView.peerStoryStats
     }
     
     public init(base: MessageHistoryView, fixed combinedReadStates: MessageHistoryViewReadState?, transient transientReadStates: MessageHistoryViewReadState?) {
@@ -1361,7 +1316,6 @@ public final class MessageHistoryView: PostboxView {
         self.isLoading = base.isLoading
         self.isLoadingEarlier = base.isLoadingEarlier
         self.isAddedToChatList = base.isAddedToChatList
-        self.peerStoryStats = base.peerStoryStats
         
         if let combinedReadStates = combinedReadStates {
             switch combinedReadStates {

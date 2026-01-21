@@ -45,8 +45,6 @@ private struct SharePeerEntry: Comparable, Identifiable {
         switch self.item {
         case let .peer(peer, _, _, _, _, _):
             return peer.peerId.toInt64()
-        case .story:
-            return 0
         }
     }
     
@@ -163,17 +161,10 @@ final class SharePeersContainerNode: ASDisplayNode, ShareContentContainerNode {
         
         self.peersValue.set(.single(peers))
         
-        let canShareStory = controllerInteraction.shareStory != nil
-        
         let items: Signal<[SharePeerEntry], NoError> = combineLatest(self.peersValue.get(), self.foundPeers.get(), self.tick.get(), self.themePromise.get())
         |> map { [weak controllerInteraction] initialPeers, foundPeers, _, theme -> [SharePeerEntry] in
             var entries: [SharePeerEntry] = []
             var index: Int32 = 0
-            
-            if canShareStory {
-                entries.append(SharePeerEntry(index: index, item: .story(isMessage: fromPublicChannel), theme: theme, strings: strings))
-                index += 1
-            }
             
             var existingPeerIds: Set<EnginePeer.Id> = Set()
             entries.append(SharePeerEntry(index: index, item: .peer(peer: EngineRenderedPeer(peer: accountPeer), presence: nil, topicId: nil, threadData: nil, requiresPremiumForMessaging: false, requiresStars: nil), theme: theme, strings: strings))

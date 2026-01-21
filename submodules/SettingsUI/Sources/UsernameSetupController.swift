@@ -292,7 +292,7 @@ private struct UsernameSetupControllerState: Equatable {
     }
 }
 
-private func usernameSetupControllerEntries(presentationData: PresentationData, view: PeerView, state: UsernameSetupControllerState, temporaryOrder: [String]?, mode: UsernameSetupMode) -> [UsernameSetupEntry] {
+private func usernameSetupControllerEntries(presentationData: PresentationData, view: PeerView, state: UsernameSetupControllerState, temporaryOrder: [String]?) -> [UsernameSetupEntry] {
     var entries: [UsernameSetupEntry] = []
     
     if let peer = view.peers[view.peerId] as? TelegramUser {
@@ -308,7 +308,7 @@ private func usernameSetupControllerEntries(presentationData: PresentationData, 
         }
         
         entries.append(.publicLinkHeader(presentationData.theme, presentationData.strings.Username_Username))
-        entries.append(.editablePublicLink(presentationData.theme, presentationData.strings, presentationData.strings.Username_Title, peer.editableUsername, currentUsername, mode == .account))
+        entries.append(.editablePublicLink(presentationData.theme, presentationData.strings, presentationData.strings.Username_Title, peer.editableUsername, currentUsername, true))
         if let status = state.addressNameValidationStatus {
             let statusText: String
             switch status {
@@ -349,21 +349,13 @@ private func usernameSetupControllerEntries(presentationData: PresentationData, 
         }
         
         let otherUsernames = peer.usernames.filter { !$0.flags.contains(.isEditable) }
-        if case .bot = mode {
-            var infoText = presentationData.strings.Username_BotLinkHint
-            if otherUsernames.isEmpty {
-                infoText = presentationData.strings.Username_BotLinkHintExtended
-            }
-            entries.append(.publicLinkInfo(presentationData.theme, infoText))
-        } else {
-            var infoText = presentationData.strings.Username_Help
-            if otherUsernames.isEmpty {
-                infoText += "\n\n"
-                let hintText = presentationData.strings.Username_LinkHint(currentUsername.replacingOccurrences(of: "[", with: "").replacingOccurrences(of: "]", with: "")).string.replacingOccurrences(of: "]", with: "]()")
-                infoText += hintText
-            }
-            entries.append(.publicLinkInfo(presentationData.theme, infoText))
+        var infoText = presentationData.strings.Username_Help
+        if otherUsernames.isEmpty {
+            infoText += "\n\n"
+            let hintText = presentationData.strings.Username_LinkHint(currentUsername.replacingOccurrences(of: "[", with: "").replacingOccurrences(of: "]", with: "")).string.replacingOccurrences(of: "]", with: "]()")
+            infoText += hintText
         }
+        entries.append(.publicLinkInfo(presentationData.theme, infoText))
         
         if !otherUsernames.isEmpty {
             entries.append(.additionalLinkHeader(presentationData.theme, presentationData.strings.Username_LinksOrder))
@@ -388,13 +380,7 @@ private func usernameSetupControllerEntries(presentationData: PresentationData, 
                 i += 1
             }
             
-            let text: String
-            switch mode {
-            case .account:
-                text = presentationData.strings.Username_LinksOrderInfo
-            case .bot:
-                text = presentationData.strings.Username_BotLinksOrderInfo
-            }
+            let text = presentationData.strings.Username_LinksOrderInfo
             entries.append(.additionalLinkInfo(presentationData.theme, text))
         }
     }
@@ -402,12 +388,7 @@ private func usernameSetupControllerEntries(presentationData: PresentationData, 
     return entries
 }
 
-public enum UsernameSetupMode: Equatable {
-    case account
-    case bot(EnginePeer.Id)
-}
-
-public func usernameSetupController(context: AccountContext, mode: UsernameSetupMode = .account) -> ViewController {
+public func usernameSetupController(context: AccountContext) -> ViewController {
     let statePromise = ValuePromise(UsernameSetupControllerState(), ignoreRepeated: true)
     let stateValue = Atomic(value: UsernameSetupControllerState())
     let updateState: ((UsernameSetupControllerState) -> UsernameSetupControllerState) -> Void = { f in
@@ -426,16 +407,8 @@ public func usernameSetupController(context: AccountContext, mode: UsernameSetup
     let updateAddressNameDisposable = MetaDisposable()
     actionsDisposable.add(updateAddressNameDisposable)
     
-    let peerId: EnginePeer.Id
-    let domain: AddressNameDomain
-    switch mode {
-    case .account:
-        domain = .account
-        peerId = context.account.peerId
-    case let .bot(botPeerId):
-        domain = .bot(botPeerId)
-        peerId = botPeerId
-    }
+    let peerId: EnginePeer.Id = context.account.peerId
+    let domain: AddressNameDomain = .account
     
     let arguments = UsernameSetupControllerArguments(account: context.account, updatePublicLinkText: { currentText, text in
         if text.isEmpty {
@@ -488,23 +461,14 @@ public func usernameSetupController(context: AccountContext, mode: UsernameSetup
     }, activateLink: { name in
         dismissInputImpl?()
         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-        let alertText: String
-        if case .bot = mode {
-            alertText = presentationData.strings.Username_BotActivateAlertText
-        } else {
-            alertText = presentationData.strings.Username_ActivateAlertText
-        }
+        let alertText = presentationData.strings.Username_ActivateAlertText
         presentControllerImpl?(textAlertController(context: context, title: presentationData.strings.Username_ActivateAlertTitle, text: alertText, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .defaultAction, title: presentationData.strings.Username_ActivateAlertShow, action: {
             let _ = (context.engine.peers.toggleAddressNameActive(domain: domain, name: name, active: true)
             |> deliverOnMainQueue).start(error: { error in
                 let errorText: String
                 switch error {
                 case .activeLimitReached:
-                    if case .bot = mode {
-                        errorText = presentationData.strings.Username_BotActiveLimitReachedError
-                    } else {
-                        errorText = presentationData.strings.Username_ActiveLimitReachedError
-                    }
+                    errorText = presentationData.strings.Username_ActiveLimitReachedError
                 default:
                     errorText = presentationData.strings.Login_UnknownError
                 }
@@ -514,12 +478,7 @@ public func usernameSetupController(context: AccountContext, mode: UsernameSetup
     }, deactivateLink: { name in
         dismissInputImpl?()
         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-        let alertText: String
-        if case .bot = mode {
-            alertText = presentationData.strings.Username_BotDeactivateAlertText
-        } else {
-            alertText = presentationData.strings.Username_DeactivateAlertText
-        }
+        let alertText = presentationData.strings.Username_DeactivateAlertText
         presentControllerImpl?(textAlertController(context: context, title: presentationData.strings.Username_DeactivateAlertTitle, text: alertText, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .defaultAction, title: presentationData.strings.Username_DeactivateAlertHide, action: {
             let _ = context.engine.peers.toggleAddressNameActive(domain: domain, name: name, active: false).start()
         })]), nil)
@@ -593,14 +552,8 @@ public func usernameSetupController(context: AccountContext, mode: UsernameSetup
             dismissImpl?()
         })
         
-        let title: String
-        if case .bot = mode {
-            title = presentationData.strings.Username_BotTitle
-        } else {
-            title = presentationData.strings.Username_Title
-        }
-        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(title), leftNavigationButton: leftNavigationButton, rightNavigationButton: rightNavigationButton, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back), animateChanges: false)
-        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: usernameSetupControllerEntries(presentationData: presentationData, view: view, state: state, temporaryOrder: temporaryOrder, mode: mode), style: .blocks, focusItemTag: mode == .account ? UsernameEntryTag.username : nil, animateChanges: true)
+        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(presentationData.strings.Username_Title), leftNavigationButton: leftNavigationButton, rightNavigationButton: rightNavigationButton, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back), animateChanges: false)
+        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: usernameSetupControllerEntries(presentationData: presentationData, view: view, state: state, temporaryOrder: temporaryOrder), style: .blocks, focusItemTag: UsernameEntryTag.username, animateChanges: true)
             
         return (controllerState, (listState, arguments))
     } |> afterDisposed {

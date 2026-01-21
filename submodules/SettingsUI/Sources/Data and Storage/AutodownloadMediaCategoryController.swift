@@ -257,9 +257,7 @@ private func autodownloadMediaCategoryControllerEntries(presentationData: Presen
         size = categories.file.sizeLimit
         predownload = categories.file.predownload
     case .story:
-        peers = AutomaticDownloadPeers(category: categories.stories)
-        size = categories.stories.sizeLimit
-        predownload = categories.stories.predownload
+        return []
     }
     
     let downloadTitle: String
@@ -274,22 +272,14 @@ private func autodownloadMediaCategoryControllerEntries(presentationData: Presen
         downloadTitle = presentationData.strings.AutoDownloadSettings_AutodownloadFiles
         sizeTitle = presentationData.strings.AutoDownloadSettings_MaxFileSize
     case .story:
-        downloadTitle = presentationData.strings.AutoDownloadSettings_StoriesSectionHeader
-        sizeTitle = presentationData.strings.AutoDownloadSettings_MaxFileSize
+        return []
     }
-    
-    if case .story = category {
-        entries.append(.peerContacts(presentationData.theme, presentationData.strings.AutoDownloadSettings_Contacts, peers.contacts))
-        if peers.contacts {
-            entries.append(.peerOtherPrivate(presentationData.theme, presentationData.strings.AutoDownloadSettings_StoriesArchivedContacts, peers.otherPrivate))
-        }
-    } else {
-        entries.append(.peerHeader(presentationData.theme, downloadTitle))
-        entries.append(.peerContacts(presentationData.theme, presentationData.strings.AutoDownloadSettings_Contacts, peers.contacts))
-        entries.append(.peerOtherPrivate(presentationData.theme, presentationData.strings.AutoDownloadSettings_PrivateChats, peers.otherPrivate))
-        entries.append(.peerGroups(presentationData.theme, presentationData.strings.AutoDownloadSettings_GroupChats, peers.groups))
-        entries.append(.peerChannels(presentationData.theme, presentationData.strings.AutoDownloadSettings_Channels, peers.channels))
-    }
+
+    entries.append(.peerHeader(presentationData.theme, downloadTitle))
+    entries.append(.peerContacts(presentationData.theme, presentationData.strings.AutoDownloadSettings_Contacts, peers.contacts))
+    entries.append(.peerOtherPrivate(presentationData.theme, presentationData.strings.AutoDownloadSettings_PrivateChats, peers.otherPrivate))
+    entries.append(.peerGroups(presentationData.theme, presentationData.strings.AutoDownloadSettings_GroupChats, peers.groups))
+    entries.append(.peerChannels(presentationData.theme, presentationData.strings.AutoDownloadSettings_Channels, peers.channels))
     
     switch category {
         case .video, .file:
@@ -356,16 +346,7 @@ func autodownloadMediaCategoryController(context: AccountContext, connectionType
                             categories.file.channels = !categories.file.channels
                     }
                 case .story:
-                    switch type {
-                        case .contact:
-                            categories.stories.contacts = !categories.stories.contacts
-                        case .otherPrivate:
-                            categories.stories.otherPrivate = !categories.stories.otherPrivate
-                        case .group:
-                            categories.stories.groups = !categories.stories.groups
-                        case .channel:
-                            categories.stories.channels = !categories.stories.channels
-                    }
+                    break
             }
             switch connectionType {
                 case .cellular:
@@ -389,7 +370,7 @@ func autodownloadMediaCategoryController(context: AccountContext, connectionType
                 case .file:
                     categories.file.sizeLimit = size
                 case .story:
-                    categories.stories.sizeLimit = size
+                    break
             }
             switch connectionType {
                 case .cellular:
@@ -413,7 +394,7 @@ func autodownloadMediaCategoryController(context: AccountContext, connectionType
                 case .file:
                     categories.file.predownload = !categories.file.predownload
                 case .story:
-                    categories.stories.predownload = !categories.stories.predownload
+                    break
             }
             switch connectionType {
                 case .cellular:
@@ -499,4 +480,3 @@ func autodownloadMediaCategoryController(context: AccountContext, connectionType
     }
     return controller
 }
-

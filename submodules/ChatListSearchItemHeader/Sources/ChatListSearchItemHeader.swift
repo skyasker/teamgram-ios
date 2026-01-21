@@ -9,7 +9,6 @@ public enum ChatListSearchItemHeaderType {
     case localPeers
     case members
     case contacts
-    case bots
     case admins
     case globalPeers
     case deviceContacts
@@ -43,8 +42,6 @@ public enum ChatListSearchItemHeaderType {
                 return strings.Channel_Info_Members
             case .contacts:
                 return strings.Contacts_TopSection
-            case .bots:
-                return strings.MemberSearch_BotSection
             case .admins:
                 return strings.Channel_Management_Title
             case .globalPeers:
@@ -108,8 +105,6 @@ public enum ChatListSearchItemHeaderType {
                 return .members
             case .contacts:
                 return .contacts
-            case .bots:
-                return .bots
             case .admins:
                 return .admins
             case .globalPeers:

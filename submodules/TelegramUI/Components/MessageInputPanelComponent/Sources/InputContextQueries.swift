@@ -166,7 +166,7 @@ private func updatedContextQueryResultStateForQuery(context: AccountContext, cha
         let normalizedQuery = query.lowercased()
         
         if let chatLocation, let peerId = chatLocation.peerId {
-            let inlineBots: Signal<[(EnginePeer, Double)], NoError> = types.contains(.contextBots) ? context.engine.peers.recentlyUsedInlineBots() : .single([])
+            let inlineBots: Signal<[(EnginePeer, Double)], NoError> = .single([])
             let strings = context.sharedContext.currentPresentationData.with({ $0 }).strings
             let participants = combineLatest(inlineBots, searchPeerMembers(context: context, peerId: peerId, chatLocation: chatLocation, query: query, scope: .mention))
             |> map { inlineBots, peers -> (ChatPresentationInputQueryResult?) -> ChatPresentationInputQueryResult? in

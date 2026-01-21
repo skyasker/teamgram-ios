@@ -203,20 +203,6 @@ private func locallyGeneratedMessageTimestampsFromUpdateGroups(_ groups: [Update
     return messageTimestamps
 }
 
-private func associatedStoredStories(_ groups: [UpdateGroup]) -> [StoryId: UpdatesStoredStory] {
-    var storedStories: [StoryId: UpdatesStoredStory] = [:]
-    storedStories.removeAll()
-    
-    return storedStories
-}
-
-private func associatedStoredStories(_ difference: Api.updates.Difference) -> [StoryId: UpdatesStoredStory] {
-    var storedStories: [StoryId: UpdatesStoredStory] = [:]
-    storedStories.removeAll()
-    
-    return storedStories
-}
-
 private func peerIdsFromDifference(_ difference: Api.updates.Difference) -> Set<PeerId> {
     var peerIds = Set<PeerId>()
     
@@ -435,7 +421,7 @@ private func locallyGeneratedMessageTimestampsFromDifference(_ difference: Api.u
     return messageTimestamps
 }
 
-func initialStateWithPeerIds(_ transaction: Transaction, peerIds: Set<PeerId>, activeChannelIds: Set<PeerId>, referencedReplyMessageIds: ReferencedReplyMessageIds, referencedGeneralMessageIds: Set<MessageId>, peerIdsRequiringLocalChatState: Set<PeerId>, locallyGeneratedMessageTimestamps: [PeerId: [(MessageId.Namespace, Int32)]], storedStories: [StoryId: UpdatesStoredStory]) -> AccountMutableState {
+func initialStateWithPeerIds(_ transaction: Transaction, peerIds: Set<PeerId>, activeChannelIds: Set<PeerId>, referencedReplyMessageIds: ReferencedReplyMessageIds, referencedGeneralMessageIds: Set<MessageId>, peerIdsRequiringLocalChatState: Set<PeerId>, locallyGeneratedMessageTimestamps: [PeerId: [(MessageId.Namespace, Int32)]]) -> AccountMutableState {
     var peers: [PeerId: Peer] = [:]
     var channelStates: [PeerId: AccountStateChannelState] = [:]
     
@@ -529,7 +515,7 @@ func initialStateWithPeerIds(_ transaction: Transaction, peerIds: Set<PeerId>, a
         }
     }
     
-    let state = AccountMutableState(initialState: AccountInitialState(state: (transaction.getState() as? AuthorizedAccountState)!.state!, peerIds: peerIds, peerIdsRequiringLocalChatState: peerIdsRequiringLocalChatState, channelStates: channelStates, peerChatInfos: peerChatInfos, locallyGeneratedMessageTimestamps: locallyGeneratedMessageTimestamps, cloudReadStates: cloudReadStates, channelsToPollExplicitely: channelsToPollExplicitely), initialPeers: peers, initialReferencedReplyMessageIds: referencedReplyMessageIds, initialReferencedGeneralMessageIds: referencedGeneralMessageIds, initialStoredMessages: storedMessages, initialStoredStories: storedStories, initialReadInboxMaxIds: readInboxMaxIds, storedMessagesByPeerIdAndTimestamp: storedMessagesByPeerIdAndTimestamp, initialSentScheduledMessageIds: Set())
+    let state = AccountMutableState(initialState: AccountInitialState(state: (transaction.getState() as? AuthorizedAccountState)!.state!, peerIds: peerIds, peerIdsRequiringLocalChatState: peerIdsRequiringLocalChatState, channelStates: channelStates, peerChatInfos: peerChatInfos, locallyGeneratedMessageTimestamps: locallyGeneratedMessageTimestamps, cloudReadStates: cloudReadStates, channelsToPollExplicitely: channelsToPollExplicitely), initialPeers: peers, initialReferencedReplyMessageIds: referencedReplyMessageIds, initialReferencedGeneralMessageIds: referencedGeneralMessageIds, initialStoredMessages: storedMessages, initialReadInboxMaxIds: readInboxMaxIds, storedMessagesByPeerIdAndTimestamp: storedMessagesByPeerIdAndTimestamp, initialSentScheduledMessageIds: Set())
     return state
 }
 
@@ -540,7 +526,7 @@ func initialStateWithUpdateGroups(postbox: Postbox, groups: [UpdateGroup]) -> Si
         let associatedMessageIds = associatedMessageIdsFromUpdateGroups(groups)
         let peerIdsRequiringLocalChatState = peerIdsRequiringLocalChatStateFromUpdateGroups(groups)
         
-        return initialStateWithPeerIds(transaction, peerIds: peerIds, activeChannelIds: activeChannelIds, referencedReplyMessageIds: associatedMessageIds.replyIds, referencedGeneralMessageIds: associatedMessageIds.generalIds, peerIdsRequiringLocalChatState: peerIdsRequiringLocalChatState, locallyGeneratedMessageTimestamps: locallyGeneratedMessageTimestampsFromUpdateGroups(groups), storedStories: associatedStoredStories(groups))
+        return initialStateWithPeerIds(transaction, peerIds: peerIds, activeChannelIds: activeChannelIds, referencedReplyMessageIds: associatedMessageIds.replyIds, referencedGeneralMessageIds: associatedMessageIds.generalIds, peerIdsRequiringLocalChatState: peerIdsRequiringLocalChatState, locallyGeneratedMessageTimestamps: locallyGeneratedMessageTimestampsFromUpdateGroups(groups))
     }
 }
 
@@ -550,7 +536,7 @@ func initialStateWithDifference(postbox: Postbox, difference: Api.updates.Differ
         let activeChannelIds = activeChannelsFromDifference(difference)
         let associatedMessageIds = associatedMessageIdsFromDifference(difference)
         let peerIdsRequiringLocalChatState = peerIdsRequiringLocalChatStateFromDifference(difference)
-        return initialStateWithPeerIds(transaction, peerIds: peerIds, activeChannelIds: activeChannelIds, referencedReplyMessageIds: associatedMessageIds.replyIds, referencedGeneralMessageIds: associatedMessageIds.generalIds, peerIdsRequiringLocalChatState: peerIdsRequiringLocalChatState, locallyGeneratedMessageTimestamps: locallyGeneratedMessageTimestampsFromDifference(difference), storedStories: associatedStoredStories(difference))
+        return initialStateWithPeerIds(transaction, peerIds: peerIds, activeChannelIds: activeChannelIds, referencedReplyMessageIds: associatedMessageIds.replyIds, referencedGeneralMessageIds: associatedMessageIds.generalIds, peerIdsRequiringLocalChatState: peerIdsRequiringLocalChatState, locallyGeneratedMessageTimestamps: locallyGeneratedMessageTimestampsFromDifference(difference))
     }
 }
 
@@ -685,15 +671,13 @@ func finalStateWithDifference(accountPeerId: PeerId, postbox: Postbox, network: 
     var updatedState = state
     
     var messages: [Api.Message] = []
-    var encryptedMessages: [Api.EncryptedMessage] = []
     var updates: [Api.Update] = []
     var chats: [Api.Chat] = []
     var users: [Api.User] = []
     
     switch difference {
-        case let .difference(newMessages, newEncryptedMessages, otherUpdates, apiChats, apiUsers, apiState):
+        case let .difference(newMessages, _, otherUpdates, apiChats, apiUsers, apiState):
             messages = newMessages
-            encryptedMessages = newEncryptedMessages
             updates = otherUpdates
             chats = apiChats
             users = apiUsers
@@ -703,9 +687,8 @@ func finalStateWithDifference(accountPeerId: PeerId, postbox: Postbox, network: 
             }
         case let .differenceEmpty(date, seq):
             updatedState.updateState(AuthorizedAccountState.State(pts: updatedState.state.pts, qts: updatedState.state.qts, date: date, seq: seq))
-        case let .differenceSlice(newMessages, newEncryptedMessages, otherUpdates, apiChats, apiUsers, apiState):
+        case let .differenceSlice(newMessages, _, otherUpdates, apiChats, apiUsers, apiState):
             messages = newMessages
-            encryptedMessages = newEncryptedMessages
             updates = otherUpdates
             chats = apiChats
             users = apiUsers
@@ -728,11 +711,6 @@ func finalStateWithDifference(accountPeerId: PeerId, postbox: Postbox, network: 
                 updatedState.addPreCachedResource(resource, data: data)
             }
         }
-        if let preCachedStories = message.preCachedStories {
-            for (id, story) in preCachedStories {
-                updatedState.addPreCachedStory(id: id, story: story)
-            }
-        }
         var peerIsForum = false
         if let peerId = message.peerId {
             peerIsForum = updatedState.isPeerForum(peerId: peerId)
@@ -744,10 +722,6 @@ func finalStateWithDifference(accountPeerId: PeerId, postbox: Postbox, network: 
                 updatedState.addReportMessageDelivery(messageIds: [id])
             }
         }
-    }
-    
-    if !encryptedMessages.isEmpty {
-        updatedState.addSecretMessages(encryptedMessages)
     }
     
     return finalStateWithUpdates(accountPeerId: accountPeerId, postbox: postbox, network: network, state: updatedState, updates: updates, shouldPoll: false, missingUpdates: false, shouldResetChannels: true, updatesDate: nil, asyncResetChannels: asyncResetChannels)
@@ -966,11 +940,6 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                                     updatedState.addPreCachedResource(resource, data: data)
                                 }
                             }
-                            if let preCachedStories = apiMessage.preCachedStories {
-                                for (id, story) in preCachedStories {
-                                    updatedState.addPreCachedStory(id: id, story: story)
-                                }
-                            }
                             var attributes = message.attributes
                             attributes.append(ChannelMessageStateVersionAttribute(pts: pts))
                             updatedState.editMessage(messageId, message: message.withUpdatedAttributes(attributes))
@@ -1039,11 +1008,6 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                             updatedState.addPreCachedResource(resource, data: data)
                         }
                     }
-                    if let preCachedStories = apiMessage.preCachedStories {
-                        for (id, story) in preCachedStories {
-                            updatedState.addPreCachedStory(id: id, story: story)
-                        }
-                    }
                     updatedState.editMessage(messageId, message: message)
                     for media in message.media {
                         if let media = media as? TelegramMediaAction {
@@ -1072,11 +1036,6 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                             if let preCachedResources = apiMessage.preCachedResources {
                                 for (resource, data) in preCachedResources {
                                     updatedState.addPreCachedResource(resource, data: data)
-                                }
-                            }
-                            if let preCachedStories = apiMessage.preCachedStories {
-                                for (id, story) in preCachedStories {
-                                    updatedState.addPreCachedStory(id: id, story: story)
                                 }
                             }
                             var attributes = message.attributes
@@ -1109,11 +1068,6 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                     if let preCachedResources = apiMessage.preCachedResources {
                         for (resource, data) in preCachedResources {
                             updatedState.addPreCachedResource(resource, data: data)
-                        }
-                    }
-                    if let preCachedStories = apiMessage.preCachedStories {
-                        for (id, story) in preCachedStories {
-                            updatedState.addPreCachedStory(id: id, story: story)
                         }
                     }
                     updatedState.addMessages([message], location: .UpperHistoryBlock)
@@ -1429,12 +1383,6 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                         return current
                     }
                 })
-            case let .updateEncryption(chat, date):
-                updatedState.updateSecretChat(chat: chat, timestamp: date)
-            case let .updateNewEncryptedMessage(message, _):
-                updatedState.addSecretMessages([message])
-            case let .updateEncryptedMessagesRead(chatId, maxDate, date):
-                updatedState.readSecretOutbox(peerId: PeerId(namespace: Namespaces.Peer.SecretChat, id: PeerId.Id._internalFromInt64Value(Int64(chatId))), timestamp: maxDate, actionTimestamp: date)
             case let .updateUserTyping(userId, type):
                 if let date = updatesDate, date + 60 > serverTime {
                     let activity = PeerInputActivity(apiType: type, peerId: PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId)), timestamp: date)
@@ -1469,10 +1417,6 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                     }
                     
                     updatedState.addPeerInputActivity(chatPeerId: PeerActivitySpace(peerId: channelPeerId, category: category), peerId: userId.peerId, activity: activity)
-                }
-            case let .updateEncryptedChatTyping(chatId):
-                if let date = updatesDate, date + 60 > serverTime {
-                    updatedState.addPeerInputActivity(chatPeerId: PeerActivitySpace(peerId: PeerId(namespace: Namespaces.Peer.SecretChat, id: PeerId.Id._internalFromInt64Value(Int64(chatId))), category: .global), peerId: nil, activity: .typingText)
                 }
             case let .updateDialogPinned(flags, folderId, peer):
                 let groupId: PeerGroupId = folderId.flatMap(PeerGroupId.init(rawValue:)) ?? .root
@@ -1653,17 +1597,6 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                             updatedState.updatePeerChatInclusion(peerId: peer.peerId, groupId: PeerGroupId(rawValue: folderId), changedGroup: true)
                     }
                 }
-            case let .updatePeerLocated(peers):
-                var peersNearby: [PeerNearby] = []
-                for peer in peers {
-                    switch peer {
-                        case let .peerLocated(peer, expires, distance):
-                            peersNearby.append(.peer(id: peer.peerId, expires: expires, distance: distance))
-                        case let .peerSelfLocated(expires):
-                            peersNearby.append(.selfPeer(expires: expires))
-                    }
-                }
-                updatedState.updatePeersNearby(peersNearby)
             case let .updateNewScheduledMessage(apiMessage):
                 var peerIsForum = false
                 if let peerId = apiMessage.peerId {
@@ -1709,49 +1642,6 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                 updatedState.addUpdateChatListFilterOrder(order: order)
             case let .updateDialogFilter(_, id, filter):
                 updatedState.addUpdateChatListFilter(id: id, filter: filter)
-            case let .updateBotCommands(peer, botId, apiCommands):
-                let botPeerId = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(botId))
-                let commands: [BotCommand] = apiCommands.map { command in
-                    switch command {
-                    case let .botCommand(command, description):
-                        return BotCommand(text: command, description: description)
-                    }
-                }
-                updatedState.updateCachedPeerData(peer.peerId, { current in
-                    if peer.peerId.namespace == Namespaces.Peer.CloudUser, let previous = current as? CachedUserData {
-                        if let botInfo = previous.botInfo {
-                            return previous.withUpdatedBotInfo(BotInfo(description: botInfo.description, photo: botInfo.photo, video: botInfo.video, commands: commands, menuButton: botInfo.menuButton, privacyPolicyUrl: botInfo.privacyPolicyUrl, appSettings: botInfo.appSettings, verifierSettings: botInfo.verifierSettings))
-                        }
-                    } else if peer.peerId.namespace == Namespaces.Peer.CloudGroup, let previous = current as? CachedGroupData {
-                        if let index = previous.botInfos.firstIndex(where: { $0.peerId == botPeerId }) {
-                            var updatedBotInfos = previous.botInfos
-                            let previousBotInfo = updatedBotInfos[index]
-                            updatedBotInfos.remove(at: index)
-                            updatedBotInfos.insert(CachedPeerBotInfo(peerId: botPeerId, botInfo: BotInfo(description: previousBotInfo.botInfo.description, photo: previousBotInfo.botInfo.photo, video: previousBotInfo.botInfo.video, commands: commands, menuButton: previousBotInfo.botInfo.menuButton, privacyPolicyUrl: previousBotInfo.botInfo.privacyPolicyUrl, appSettings: previousBotInfo.botInfo.appSettings, verifierSettings: previousBotInfo.botInfo.verifierSettings)), at: index)
-                            return previous.withUpdatedBotInfos(updatedBotInfos)
-                        }
-                    } else if peer.peerId.namespace == Namespaces.Peer.CloudChannel, let previous = current as? CachedChannelData {
-                        if let index = previous.botInfos.firstIndex(where: { $0.peerId == botPeerId }) {
-                            var updatedBotInfos = previous.botInfos
-                            let previousBotInfo = updatedBotInfos[index]
-                            updatedBotInfos.remove(at: index)
-                            updatedBotInfos.insert(CachedPeerBotInfo(peerId: botPeerId, botInfo: BotInfo(description: previousBotInfo.botInfo.description, photo: previousBotInfo.botInfo.photo, video: previousBotInfo.botInfo.video, commands: commands, menuButton: previousBotInfo.botInfo.menuButton, privacyPolicyUrl: previousBotInfo.botInfo.privacyPolicyUrl, appSettings: previousBotInfo.botInfo.appSettings, verifierSettings: previousBotInfo.botInfo.verifierSettings)), at: index)
-                            return previous.withUpdatedBotInfos(updatedBotInfos)
-                        }
-                    }
-                    return current
-                })
-            case let .updateBotMenuButton(botId, button):
-                let botPeerId = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(botId))
-                let menuButton = BotMenuButton(apiBotMenuButton: button)
-                updatedState.updateCachedPeerData(botPeerId, { current in
-                    if let previous = current as? CachedUserData {
-                        if let botInfo = previous.botInfo {
-                            return previous.withUpdatedBotInfo(BotInfo(description: botInfo.description, photo: botInfo.photo, video: botInfo.video, commands: botInfo.commands, menuButton: menuButton, privacyPolicyUrl: botInfo.privacyPolicyUrl, appSettings: botInfo.appSettings, verifierSettings: botInfo.verifierSettings))
-                        }
-                    }
-                    return current
-                })
             case let .updatePendingJoinRequests(peer, requestsPending, _):
                 updatedState.updateCachedPeerData(peer.peerId, { current in
                     if peer.peerId.namespace == Namespaces.Peer.CloudGroup {
@@ -1784,14 +1674,6 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                 updatedState.reloadConfig()
             case let .updateMessageExtendedMedia(peer, msgId, extendedMedia):
                 updatedState.updateExtendedMedia(MessageId(peerId: peer.peerId, namespace: Namespaces.Message.Cloud, id: msgId), extendedMedia: extendedMedia)
-            case let .updateStory(peerId, story):
-                updatedState.updateStory(peerId: peerId.peerId, story: story)
-            case let .updateReadStories(peerId, id):
-                updatedState.readStories(peerId: peerId.peerId, maxId: id)
-            case let .updateStoriesStealthMode(stealthMode):
-                updatedState.updateStoryStealthMode(stealthMode)
-            case let .updateSentStoryReaction(peerId, storyId, reaction):
-                updatedState.updateStorySentReaction(peerId: peerId.peerId, id: storyId, reaction: reaction)
             case let .updateNewAuthorization(flags, hash, date, device, location):
                 let isUnconfirmed = (flags & (1 << 0)) != 0
                 updatedState.updateNewAuthorization(isUnconfirmed: isUnconfirmed, hash: hash, date: date ?? 0, device: device ?? "", location: location ?? "")
@@ -1799,38 +1681,6 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                 updatedState.updateWallpaper(peerId: peer.peerId, wallpaper: wallpaper.flatMap { TelegramWallpaper(apiWallpaper: $0) })
             case let .updateBroadcastRevenueTransactions(peer, balances):
                 updatedState.updateRevenueBalances(peerId: peer.peerId, balances: RevenueStats.Balances(apiRevenueBalances: balances))
-            case let .updateStarsBalance(balance):
-                updatedState.updateStarsBalance(peerId: accountPeerId, balance: balance)
-            case let .updateStarsRevenueStatus(peer, status):
-                updatedState.updateStarsRevenueStatus(peerId: peer.peerId, status: StarsRevenueStats.Balances(apiStarsRevenueStatus: status))
-            case let .updatePaidReactionPrivacy(privacy):
-                let mappedPrivacy: TelegramPaidReactionPrivacy
-                switch privacy {
-                case .paidReactionPrivacyDefault:
-                    mappedPrivacy = .default
-                case .paidReactionPrivacyAnonymous:
-                    mappedPrivacy = .anonymous
-                case let .paidReactionPrivacyPeer(peer):
-                    let peerId: PeerId
-                    switch peer {
-                    case let .inputPeerChannel(channelId, _):
-                        peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
-                    case let .inputPeerChannelFromMessage(_, _, channelId):
-                        peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
-                    case let .inputPeerChat(chatId):
-                        peerId = PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(chatId))
-                    case .inputPeerEmpty:
-                        peerId = accountPeerId
-                    case .inputPeerSelf:
-                        peerId = accountPeerId
-                    case let .inputPeerUser(userId, _):
-                        peerId = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId))
-                    case let .inputPeerUserFromMessage(_, _, userId):
-                        peerId = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId))
-                    }
-                    mappedPrivacy = .peer(peerId)
-                }
-                updatedState.updateStarsReactionsDefaultPrivacy(privacy: mappedPrivacy)
             default:
                 break
         }
@@ -2241,110 +2091,20 @@ func resolveForumThreads(accountPeerId: PeerId, postbox: Postbox, network: Netwo
     }
 }
 
-func resolveStories<T>(postbox: Postbox, source: FetchMessageHistoryHoleSource, accountPeerId: PeerId, storyIds: Set<StoryId>, additionalPeers: AccumulatedPeers, result: T) -> Signal<T, NoError> {
-    var storyBuckets: [PeerId: [Int32]] = [:]
-    for id in storyIds {
-        if storyBuckets[id.peerId] == nil {
-            storyBuckets[id.peerId] = []
-        }
-        storyBuckets[id.peerId]?.append(id.id)
-    }
-    
-    var signals: [Signal<Never, NoError>] = []
-    for (peerId, allIds) in storyBuckets {
-        var idOffset = 0
-        while idOffset < allIds.count {
-            let bucketLength = min(100, allIds.count - idOffset)
-            let ids = Array(allIds[idOffset ..< (idOffset + bucketLength)])
-            signals.append(_internal_getStoriesById(accountPeerId: accountPeerId, postbox: postbox, source: source, peerId: peerId, peerReference: additionalPeers.get(peerId).flatMap(PeerReference.init), ids: ids, allowFloodWait: false)
-            |> mapToSignal { result -> Signal<Never, NoError> in
-                if let result = result {
-                    return postbox.transaction { transaction -> Void in
-                        for id in ids {
-                            let current = transaction.getStory(id: StoryId(peerId: peerId, id: id))
-                            var updated: CodableEntry?
-                            if let updatedItem = result.first(where: { $0.id == id }) {
-                                if let entry = CodableEntry(updatedItem) {
-                                    updated = entry
-                                }
-                            } else {
-                                updated = CodableEntry(data: Data())
-                            }
-                            if current != updated {
-                                transaction.setStory(id: StoryId(peerId: peerId, id: id), value: updated ?? CodableEntry(data: Data()))
-                            }
-                        }
-                    }
-                    |> ignoreValues
-                } else {
-                    return .complete()
-                }
-            })
-            idOffset += bucketLength
-        }
-    }
-    
-    return combineLatest(signals)
-    |> ignoreValues
-    |> map { _ -> T in
-    }
-    |> then(.single(result))
-}
-
 func resolveAssociatedStories(postbox: Postbox, network: Network, accountPeerId: PeerId, state: AccountMutableState) -> Signal<AccountMutableState, NoError> {
-    return postbox.transaction { transaction -> Signal<AccountMutableState, NoError> in
-        var missingStoryIds = Set<StoryId>()
-        
-        for operation in state.operations {
-            switch operation {
-            case let .AddMessages(messages, _):
-                for message in messages {
-                    for media in message.media {
-                        for id in media.storyIds {
-                            if let existing = transaction.getStory(id: id), case .item = existing.get(Stories.StoredItem.self) {
-                            } else if state.preCachedStories[id] != nil {
-                            } else {
-                                missingStoryIds.insert(id)
-                            }
-                        }
-                    }
-                }
-            default:
-                break
-            }
-        }
-        
-        if !missingStoryIds.isEmpty {
-            return resolveStories(postbox: postbox, source: .network(network), accountPeerId: accountPeerId, storyIds: missingStoryIds, additionalPeers: AccumulatedPeers(peers: Array(state.insertedPeers.values)), result: state)
-        } else {
-            return .single(state)
-        }
-    }
-    |> switchToLatest
+    let _ = postbox
+    let _ = network
+    let _ = accountPeerId
+    return .single(state)
 }
 
 func resolveAssociatedStories<T>(postbox: Postbox, source: FetchMessageHistoryHoleSource, accountPeerId: PeerId, messages: [StoreMessage], additionalPeers: AccumulatedPeers, result: T) -> Signal<T, NoError> {
-    return postbox.transaction { transaction -> Signal<T, NoError> in
-        var missingStoryIds = Set<StoryId>()
-        
-        for message in messages {
-            for media in message.media {
-                for id in media.storyIds {
-                    if let existing = transaction.getStory(id: id), case .item = existing.get(Stories.StoredItem.self) {
-                    } else {
-                        missingStoryIds.insert(id)
-                    }
-                }
-            }
-        }
-        
-        if !missingStoryIds.isEmpty {
-            return resolveStories(postbox: postbox, source: source, accountPeerId: accountPeerId, storyIds: missingStoryIds, additionalPeers: additionalPeers, result: result)
-        } else {
-            return .single(result)
-        }
-    }
-    |> switchToLatest
+    let _ = postbox
+    let _ = source
+    let _ = accountPeerId
+    let _ = messages
+    let _ = additionalPeers
+    return .single(result)
 }
 
 func extractEmojiFileIds(message: StoreMessage, fileIds: inout Set<Int64>) {
@@ -2675,7 +2435,7 @@ func pollChannelOnce(accountPeerId: PeerId, postbox: Postbox, network: Network, 
                 peerChatInfos[peerId] = PeerChatInfo(notificationSettings: notificationSettings)
             }
         }
-        let initialState = AccountMutableState(initialState: AccountInitialState(state: accountState, peerIds: Set(), peerIdsRequiringLocalChatState: Set(), channelStates: channelStates, peerChatInfos: peerChatInfos, locallyGeneratedMessageTimestamps: [:], cloudReadStates: [:], channelsToPollExplicitely: Set()), initialPeers: initialPeers, initialReferencedReplyMessageIds: ReferencedReplyMessageIds(), initialReferencedGeneralMessageIds: Set(), initialStoredMessages: Set(), initialStoredStories: [:], initialReadInboxMaxIds: [:], storedMessagesByPeerIdAndTimestamp: [:], initialSentScheduledMessageIds: Set())
+        let initialState = AccountMutableState(initialState: AccountInitialState(state: accountState, peerIds: Set(), peerIdsRequiringLocalChatState: Set(), channelStates: channelStates, peerChatInfos: peerChatInfos, locallyGeneratedMessageTimestamps: [:], cloudReadStates: [:], channelsToPollExplicitely: Set()), initialPeers: initialPeers, initialReferencedReplyMessageIds: ReferencedReplyMessageIds(), initialReferencedGeneralMessageIds: Set(), initialStoredMessages: Set(), initialReadInboxMaxIds: [:], storedMessagesByPeerIdAndTimestamp: [:], initialSentScheduledMessageIds: Set())
         return pollChannel(accountPeerId: accountPeerId, postbox: postbox, network: network, peer: peer, state: initialState)
         |> mapToSignal { (finalState, _, timeout) -> Signal<Int32, NoError> in
             return resolveAssociatedMessages(accountPeerId: accountPeerId, postbox: postbox, network: network, state: finalState)
@@ -2732,7 +2492,7 @@ public func standalonePollChannelOnce(accountPeerId: PeerId, postbox: Postbox, n
                 peerChatInfos[peerId] = PeerChatInfo(notificationSettings: notificationSettings)
             }
         }
-        let initialState = AccountMutableState(initialState: AccountInitialState(state: accountState, peerIds: Set(), peerIdsRequiringLocalChatState: Set(), channelStates: channelStates, peerChatInfos: peerChatInfos, locallyGeneratedMessageTimestamps: [:], cloudReadStates: [:], channelsToPollExplicitely: Set()), initialPeers: initialPeers, initialReferencedReplyMessageIds: ReferencedReplyMessageIds(), initialReferencedGeneralMessageIds: Set(), initialStoredMessages: Set(), initialStoredStories: [:], initialReadInboxMaxIds: [:], storedMessagesByPeerIdAndTimestamp: [:], initialSentScheduledMessageIds: Set())
+        let initialState = AccountMutableState(initialState: AccountInitialState(state: accountState, peerIds: Set(), peerIdsRequiringLocalChatState: Set(), channelStates: channelStates, peerChatInfos: peerChatInfos, locallyGeneratedMessageTimestamps: [:], cloudReadStates: [:], channelsToPollExplicitely: Set()), initialPeers: initialPeers, initialReferencedReplyMessageIds: ReferencedReplyMessageIds(), initialReferencedGeneralMessageIds: Set(), initialStoredMessages: Set(), initialReadInboxMaxIds: [:], storedMessagesByPeerIdAndTimestamp: [:], initialSentScheduledMessageIds: Set())
         return pollChannel(accountPeerId: accountPeerId, postbox: postbox, network: network, peer: peer, state: initialState)
         |> mapToSignal { (finalState, _, timeout) -> Signal<Never, NoError> in
             return resolveAssociatedMessages(accountPeerId: accountPeerId, postbox: postbox, network: network, state: finalState)
@@ -3018,11 +2778,6 @@ private func pollChannel(accountPeerId: PeerId, postbox: Postbox, network: Netwo
                                 updatedState.addPreCachedResource(resource, data: data)
                             }
                         }
-                        if let preCachedStories = apiMessage.preCachedStories {
-                            for (id, story) in preCachedStories {
-                                updatedState.addPreCachedStory(id: id, story: story)
-                            }
-                        }
                         updatedState.addMessages([message], location: .UpperHistoryBlock)
                         if case let .Id(id) = message.id {
                             updatedState.updateChannelSynchronizedUntilMessage(id.peerId, id: id.id)
@@ -3050,11 +2805,6 @@ private func pollChannel(accountPeerId: PeerId, postbox: Postbox, network: Netwo
                             if let preCachedResources = apiMessage.preCachedResources {
                                 for (resource, data) in preCachedResources {
                                     updatedState.addPreCachedResource(resource, data: data)
-                                }
-                            }
-                            if let preCachedStories = apiMessage.preCachedStories {
-                                for (id, story) in preCachedStories {
-                                    updatedState.addPreCachedStory(id: id, story: story)
                                 }
                             }
                             var attributes = message.attributes
@@ -3174,11 +2924,6 @@ private func pollChannel(accountPeerId: PeerId, postbox: Postbox, network: Netwo
                             if let preCachedResources = apiMessage.preCachedResources {
                                 for (resource, data) in preCachedResources {
                                     updatedState.addPreCachedResource(resource, data: data)
-                                }
-                            }
-                            if let preCachedStories = apiMessage.preCachedStories {
-                                for (id, story) in preCachedStories {
-                                    updatedState.addPreCachedStory(id: id, story: story)
                                 }
                             }
                             
@@ -3322,7 +3067,7 @@ private func optimizedOperations(_ operations: [AccountStateMutationOperation]) 
     var currentAddQuickReplyMessages: OptimizeAddMessagesState?
     for operation in operations {
         switch operation {
-        case .DeleteMessages, .DeleteMessagesWithGlobalIds, .EditMessage, .UpdateMessagePoll, .UpdateMessageReactions, .UpdateMedia, .MergeApiChats, .MergeApiUsers, .MergePeerPresences, .UpdatePeer, .ReadInbox, .ReadOutbox, .ReadGroupFeedInbox, .ResetReadState, .ResetIncomingReadState, .UpdatePeerChatUnreadMark, .ResetMessageTagSummary, .UpdateNotificationSettings, .UpdateGlobalNotificationSettings, .UpdateSecretChat, .AddSecretMessages, .ReadSecretOutbox, .AddPeerInputActivity, .UpdateCachedPeerData, .UpdatePinnedItemIds, .UpdatePinnedSavedItemIds, .UpdatePinnedTopic, .UpdatePinnedTopicOrder, .ReadMessageContents, .UpdateMessageImpressionCount, .UpdateMessageForwardsCount, .UpdateInstalledStickerPacks, .UpdateRecentGifs, .UpdateChatInputState, .UpdateCall, .AddCallSignalingData, .UpdateLangPack, .UpdateMinAvailableMessage, .UpdateIsContact, .UpdatePeerChatInclusion, .UpdatePeersNearby, .UpdateTheme, .SyncChatListFilters, .UpdateChatListFilter, .UpdateChatListFilterOrder, .UpdateReadThread, .UpdateMessagesPinned, .UpdateGroupCallParticipants, .UpdateGroupCall, .UpdateAutoremoveTimeout, .UpdateAttachMenuBots, .UpdateAudioTranscription, .UpdateConfig, .UpdateExtendedMedia, .ResetForumTopic, .UpdateStory, .UpdateReadStories, .UpdateStoryStealthMode, .UpdateStorySentReaction, .UpdateNewAuthorization, .UpdateWallpaper, .UpdateRevenueBalances, .UpdateStarsBalance, .UpdateStarsRevenueStatus, .UpdateStarsReactionsDefaultPrivacy, .ReportMessageDelivery:
+        case .DeleteMessages, .DeleteMessagesWithGlobalIds, .EditMessage, .UpdateMessagePoll, .UpdateMessageReactions, .UpdateMedia, .MergeApiChats, .MergeApiUsers, .MergePeerPresences, .UpdatePeer, .ReadInbox, .ReadOutbox, .ReadGroupFeedInbox, .ResetReadState, .ResetIncomingReadState, .UpdatePeerChatUnreadMark, .ResetMessageTagSummary, .UpdateNotificationSettings, .UpdateGlobalNotificationSettings, .AddPeerInputActivity, .UpdateCachedPeerData, .UpdatePinnedItemIds, .UpdatePinnedSavedItemIds, .UpdatePinnedTopic, .UpdatePinnedTopicOrder, .ReadMessageContents, .UpdateMessageImpressionCount, .UpdateMessageForwardsCount, .UpdateInstalledStickerPacks, .UpdateRecentGifs, .UpdateChatInputState, .UpdateCall, .AddCallSignalingData, .UpdateLangPack, .UpdateMinAvailableMessage, .UpdateIsContact, .UpdatePeerChatInclusion, .UpdateTheme, .SyncChatListFilters, .UpdateChatListFilter, .UpdateChatListFilterOrder, .UpdateReadThread, .UpdateMessagesPinned, .UpdateGroupCallParticipants, .UpdateGroupCall, .UpdateAutoremoveTimeout, .UpdateAttachMenuBots, .UpdateAudioTranscription, .UpdateConfig, .UpdateExtendedMedia, .ResetForumTopic, .UpdateNewAuthorization, .UpdateWallpaper, .UpdateRevenueBalances, .ReportMessageDelivery:
                 if let currentAddMessages = currentAddMessages, !currentAddMessages.messages.isEmpty {
                     result.append(.AddMessages(currentAddMessages.messages, currentAddMessages.location))
                 }
@@ -3429,18 +3174,12 @@ func replayFinalState(
         }
     }
     
-    var peerIdsWithAddedSecretMessages = Set<PeerId>()
-    
     var updatedTypingActivities: [PeerActivitySpace: [PeerId: PeerInputActivity?]] = [:]
     var updatedIncomingThreadReadStates: [MessageId: MessageId.Id] = [:]
     var updatedOutgoingThreadReadStates: [MessageId: MessageId.Id] = [:]
-    var updatedSecretChatTypingActivities = Set<PeerId>()
     var updatedWebpages: [MediaId: TelegramMediaWebpage] = [:]
     var updatedCalls: [Api.PhoneCall] = []
     var addedCallSignalingData: [(Int64, Data)] = []
-    var updatedGroupCallParticipants: [(Int64, GroupCallParticipantsContext.Update)] = []
-    var storyUpdates: [InternalStoryUpdate] = []
-    var updatedPeersNearby: [PeerNearby]?
     var isContactUpdates: [(PeerId, Bool)] = []
     var stickerPackOperations: [AccountStateUpdateStickerPacksOperation] = []
     var recentlyUsedStickers: [MediaId: (MessageIndex, TelegramMediaFile)] = [:]
@@ -3458,23 +3197,10 @@ func replayFinalState(
     var syncAttachMenuBots = false
     var updateConfig = false
     var updatedRevenueBalances: [PeerId: RevenueStats.Balances] = [:]
-    var updatedStarsBalance: [PeerId: StarsAmount] = [:]
-    var updatedStarsRevenueStatus: [PeerId: StarsRevenueStats.Balances] = [:]
-    var updatedStarsReactionsDefaultPrivacy: TelegramPaidReactionPrivacy?
     var reportMessageDelivery = Set<MessageId>()
     
     var holesFromPreviousStateMessageIds: [MessageId] = []
     var clearHolesFromPreviousStateForChannelMessagesWithPts: [PeerIdAndMessageNamespace: Int32] = [:]
-    
-    for (id, story) in finalState.state.preCachedStories {
-        if let storyItem = Stories.StoredItem(apiStoryItem: story, peerId: id.peerId, transaction: transaction) {
-            if let entry = CodableEntry(storyItem) {
-                transaction.setStory(id: id, value: entry)
-            }
-        } else {
-            transaction.setStory(id: id, value: CodableEntry(data: Data()))
-        }
-    }
     
     for (peerId, namespaces) in finalState.state.namespacesWithHolesFromPreviousState {
         for (namespace, namespaceState) in namespaces {
@@ -4325,16 +4051,6 @@ func replayFinalState(
                     
                 }
                 updatePeerPresencesClean(transaction: transaction, accountPeerId: accountPeerId, peerPresences: presences)
-            case let .UpdateSecretChat(chat, _):
-                updateSecretChat(encryptionProvider: encryptionProvider, accountPeerId: accountPeerId, transaction: transaction, mediaBox: mediaBox, chat: chat, requestData: nil)
-            case let .AddSecretMessages(messages):
-                for message in messages {
-                    let peerId = message.peerId
-                    transaction.operationLogAddEntry(peerId: peerId, tag: OperationLogTags.SecretIncomingEncrypted, tagLocalIndex: .automatic, tagMergedIndex: .none, contents: SecretChatIncomingEncryptedOperation(message: message))
-                    peerIdsWithAddedSecretMessages.insert(peerId)
-                }
-            case let .ReadSecretOutbox(peerId, maxTimestamp, actionTimestamp):
-                applyOutgoingReadMaxIndex(transaction: transaction, index: MessageIndex.upperBound(peerId: peerId, timestamp: maxTimestamp, namespace: Namespaces.Message.Local), beginCountdownAt: actionTimestamp)
             case let .AddPeerInputActivity(chatPeerId, peerId, activity):
                 if let peerId = peerId {
                     if updatedTypingActivities[chatPeerId] == nil {
@@ -4342,8 +4058,6 @@ func replayFinalState(
                     } else {
                         updatedTypingActivities[chatPeerId]![peerId] = activity
                     }
-                } else if chatPeerId.peerId.namespace == Namespaces.Peer.SecretChat {
-                    updatedSecretChatTypingActivities.insert(chatPeerId.peerId)
                 }
             case let .UpdatePinnedItemIds(groupId, pinnedOperation):
                 switch pinnedOperation {
@@ -4483,67 +4197,6 @@ func replayFinalState(
                 updatedCalls.append(call)
             case let .AddCallSignalingData(callId, data):
                 addedCallSignalingData.append((callId, data))
-            case let .UpdateGroupCallParticipants(callId, _, participants, version):
-                updatedGroupCallParticipants.append((
-                    callId,
-                    .state(update: GroupCallParticipantsContext.Update.StateUpdate(participants: participants, version: version))
-                ))
-            case let .UpdateGroupCall(peerId, call):
-                switch call {
-                case .groupCall:
-                    if let info = GroupCallInfo(call) {
-                        if let peerId {
-                            transaction.updatePeerCachedData(peerIds: Set([peerId]), update: { _, current in
-                                if let current = current as? CachedChannelData {
-                                    return current.withUpdatedActiveCall(CachedChannelData.ActiveCall(id: info.id, accessHash: info.accessHash, title: info.title, scheduleTimestamp: info.scheduleTimestamp, subscribedToScheduled: info.subscribedToScheduled, isStream: info.isStream))
-                                } else if let current = current as? CachedGroupData {
-                                    return current.withUpdatedActiveCall(CachedChannelData.ActiveCall(id: info.id, accessHash: info.accessHash, title: info.title, scheduleTimestamp: info.scheduleTimestamp, subscribedToScheduled: info.subscribedToScheduled, isStream: info.isStream))
-                                } else {
-                                    return current
-                                }
-                            })
-                        }
-                        
-                        switch call {
-                        case let .groupCall(flags, _, _, participantsCount, title, _, recordStartDate, scheduleDate, _, _, _, _):
-                            let isMuted = (flags & (1 << 1)) != 0
-                            let canChange = (flags & (1 << 2)) != 0
-                            let isVideoEnabled = (flags & (1 << 9)) != 0
-                            let defaultParticipantsAreMuted = GroupCallParticipantsContext.State.DefaultParticipantsAreMuted(isMuted: isMuted, canChange: canChange)
-                            updatedGroupCallParticipants.append((
-                                info.id,
-                                .call(isTerminated: false, defaultParticipantsAreMuted: defaultParticipantsAreMuted, title: title, recordingStartTimestamp: recordStartDate, scheduleTimestamp: scheduleDate, isVideoEnabled: isVideoEnabled, participantCount: Int(participantsCount))
-                            ))
-                        default:
-                            break
-                        }
-                    }
-                case let .groupCallDiscarded(callId, _, _):
-                    updatedGroupCallParticipants.append((
-                        callId,
-                        .call(isTerminated: true, defaultParticipantsAreMuted: GroupCallParticipantsContext.State.DefaultParticipantsAreMuted(isMuted: false, canChange: false), title: nil, recordingStartTimestamp: nil, scheduleTimestamp: nil, isVideoEnabled: false, participantCount: nil)
-                    ))
-                    
-                    if let peerId {
-                        transaction.updatePeerCachedData(peerIds: Set([peerId]), update: { _, current in
-                            if let current = current as? CachedChannelData {
-                                if let activeCall = current.activeCall, activeCall.id == callId {
-                                    return current.withUpdatedActiveCall(nil)
-                                } else {
-                                    return current
-                                }
-                            } else if let current = current as? CachedGroupData {
-                                if let activeCall = current.activeCall, activeCall.id == callId {
-                                    return current.withUpdatedActiveCall(nil)
-                                } else {
-                                    return current
-                                }
-                            } else {
-                                return current
-                            }
-                        })
-                    }
-                }
             case let .UpdateAutoremoveTimeout(peer, autoremoveValue):
                 let peerId = peer.peerId
                 transaction.updatePeerCachedData(peerIds: Set([peerId]), update: { _, current in
@@ -4571,8 +4224,6 @@ func replayFinalState(
                 }
             case let .UpdateIsContact(peerId, value):
                 isContactUpdates.append((peerId, value))
-            case let .UpdatePeersNearby(peersNearby):
-                updatedPeersNearby = peersNearby
             case let .UpdateTheme(theme):
                 updatedThemes[theme.id] = theme
             case let .UpdateWallpaper(peerId, wallpaper):
@@ -4654,6 +4305,8 @@ func replayFinalState(
                 })
             case .UpdateAttachMenuBots:
                 syncAttachMenuBots = true
+            case .UpdateGroupCallParticipants, .UpdateGroupCall:
+                break
             case let .UpdateAudioTranscription(messageId, id, isPending, text):
                 transaction.updateMessage(messageId, update: { currentMessage in
                     var storeForwardInfo: StoreMessageForwardInfo?
@@ -4731,149 +4384,6 @@ func replayFinalState(
                     transaction.replaceMessageTagSummary(peerId: topicId.peerId, threadId: Int64(topicId.id), tagMask: .unseenPersonalMessage, namespace: Namespaces.Message.Cloud, customTag: nil, count: data.unreadMentionCount, maxId: data.topMessageId)
                     transaction.replaceMessageTagSummary(peerId: topicId.peerId, threadId: Int64(topicId.id), tagMask: .unseenReaction, namespace: Namespaces.Message.Cloud, customTag: nil, count: data.unreadReactionCount, maxId: data.topMessageId)
                 }
-            case let .UpdateStory(peerId, story):
-                var updatedPeerEntries: [StoryItemsTableEntry] = transaction.getStoryItems(peerId: peerId)
-                let previousEntryStory = updatedPeerEntries.first(where: { item in
-                    return item.id == story.id
-                }).flatMap { item -> Stories.Item? in
-                    if let value = item.value.get(Stories.StoredItem.self), case let .item(item) = value {
-                        return item
-                    } else {
-                        return nil
-                    }
-                }
-            
-                if let storedItem = Stories.StoredItem(apiStoryItem: story, existingItem: previousEntryStory, peerId: peerId, transaction: transaction) {
-                    if let currentIndex = updatedPeerEntries.firstIndex(where: { $0.id == storedItem.id }) {
-                        if case .item = storedItem {
-                            if let codedEntry = CodableEntry(storedItem) {
-                                updatedPeerEntries[currentIndex] = StoryItemsTableEntry(value: codedEntry, id: storedItem.id, expirationTimestamp: storedItem.expirationTimestamp, isCloseFriends: storedItem.isCloseFriends)
-                            }
-                        }
-                    } else {
-                        if let codedEntry = CodableEntry(storedItem) {
-                            updatedPeerEntries.append(StoryItemsTableEntry(value: codedEntry, id: storedItem.id, expirationTimestamp: storedItem.expirationTimestamp, isCloseFriends: storedItem.isCloseFriends))
-                        }
-                    }
-                    if case .item = storedItem {
-                        if let codedEntry = CodableEntry(storedItem) {
-                            transaction.setStory(id: StoryId(peerId: peerId, id: storedItem.id), value: codedEntry)
-                        }
-                    }
-                } else {
-                    if case let .storyItemDeleted(id) = story {
-                        if let index = updatedPeerEntries.firstIndex(where: { $0.id == id }) {
-                            updatedPeerEntries.remove(at: index)
-                        }
-                    }
-                }
-                
-                var appliedMaxReadId: Int32?
-                if let currentState = transaction.getPeerStoryState(peerId: peerId)?.entry.get(Stories.PeerState.self) {
-                    if let appliedMaxReadIdValue = appliedMaxReadId {
-                        appliedMaxReadId = max(appliedMaxReadIdValue, currentState.maxReadId)
-                    } else {
-                        appliedMaxReadId = currentState.maxReadId
-                    }
-                }
-                
-                transaction.setStoryItems(peerId: peerId, items: updatedPeerEntries)
-                transaction.setPeerStoryState(peerId: peerId, state: Stories.PeerState(
-                    maxReadId: appliedMaxReadId ?? 0
-                ).postboxRepresentation)
-                
-                if let parsedItem = Stories.StoredItem(apiStoryItem: story, peerId: peerId, transaction: transaction) {
-                    storyUpdates.append(InternalStoryUpdate.added(peerId: peerId, item: parsedItem))
-                } else {
-                    storyUpdates.append(InternalStoryUpdate.deleted(peerId: peerId, id: story.id))
-                }
-            case let .UpdateReadStories(peerId, maxId):
-                var appliedMaxReadId = maxId
-                if let currentState = transaction.getPeerStoryState(peerId: peerId)?.entry.get(Stories.PeerState.self) {
-                    appliedMaxReadId = max(appliedMaxReadId, currentState.maxReadId)
-                }
-                
-                transaction.setPeerStoryState(peerId: peerId, state: Stories.PeerState(
-                    maxReadId: appliedMaxReadId
-                ).postboxRepresentation)
-            
-                storyUpdates.append(InternalStoryUpdate.read(peerId: peerId, maxId: maxId))
-            case let .UpdateStoryStealthMode(data):
-                var configuration = _internal_getStoryConfigurationState(transaction: transaction)
-                configuration.stealthModeState = Stories.StealthModeState(apiMode: data)
-                _internal_setStoryConfigurationState(transaction: transaction, state: configuration)
-            case let .UpdateStorySentReaction(peerId, id, reaction):
-                var updatedPeerEntries: [StoryItemsTableEntry] = transaction.getStoryItems(peerId: peerId)
-                
-                if let index = updatedPeerEntries.firstIndex(where: { item in
-                    return item.id == id
-                }) {
-                    if let value = updatedPeerEntries[index].value.get(Stories.StoredItem.self), case let .item(item) = value {
-                        let updatedReaction = MessageReaction.Reaction(apiReaction: reaction)
-                        
-                        let updatedItem: Stories.StoredItem = .item(Stories.Item(
-                            id: item.id,
-                            timestamp: item.timestamp,
-                            expirationTimestamp: item.expirationTimestamp,
-                            media: item.media,
-                            alternativeMediaList: item.alternativeMediaList,
-                            mediaAreas: item.mediaAreas,
-                            text: item.text,
-                            entities: item.entities,
-                            views: _internal_updateStoryViewsForMyReaction(isChannel: peerId.namespace == Namespaces.Peer.CloudChannel, views: item.views, previousReaction: item.myReaction, reaction: updatedReaction),
-                            privacy: item.privacy,
-                            isPinned: item.isPinned,
-                            isExpired: item.isExpired,
-                            isPublic: item.isPublic,
-                            isCloseFriends: item.isCloseFriends,
-                            isContacts: item.isContacts,
-                            isSelectedContacts: item.isSelectedContacts,
-                            isForwardingDisabled: item.isForwardingDisabled,
-                            isEdited: item.isEdited,
-                            isMy: item.isMy,
-                            myReaction: updatedReaction,
-                            forwardInfo: item.forwardInfo,
-                            authorId: item.authorId
-                        ))
-                        if let entry = CodableEntry(updatedItem) {
-                            updatedPeerEntries[index] = StoryItemsTableEntry(value: entry, id: item.id, expirationTimestamp: item.expirationTimestamp, isCloseFriends: item.isCloseFriends)
-                        }
-                    }
-                }
-                transaction.setStoryItems(peerId: peerId, items: updatedPeerEntries)
-                
-                if let value = transaction.getStory(id: StoryId(peerId: peerId, id: id))?.get(Stories.StoredItem.self), case let .item(item) = value {
-                    let updatedReaction = MessageReaction.Reaction(apiReaction: reaction)
-                    
-                    let updatedItem: Stories.StoredItem = .item(Stories.Item(
-                        id: item.id,
-                        timestamp: item.timestamp,
-                        expirationTimestamp: item.expirationTimestamp,
-                        media: item.media,
-                        alternativeMediaList: item.alternativeMediaList,
-                        mediaAreas: item.mediaAreas,
-                        text: item.text,
-                        entities: item.entities,
-                        views: _internal_updateStoryViewsForMyReaction(isChannel: peerId.namespace == Namespaces.Peer.CloudChannel, views: item.views, previousReaction: item.myReaction, reaction: updatedReaction),
-                        privacy: item.privacy,
-                        isPinned: item.isPinned,
-                        isExpired: item.isExpired,
-                        isPublic: item.isPublic,
-                        isCloseFriends: item.isCloseFriends,
-                        isContacts: item.isContacts,
-                        isSelectedContacts: item.isSelectedContacts,
-                        isForwardingDisabled: item.isForwardingDisabled,
-                        isEdited: item.isEdited,
-                        isMy: item.isMy,
-                        myReaction: MessageReaction.Reaction(apiReaction: reaction),
-                        forwardInfo: item.forwardInfo,
-                        authorId: item.authorId
-                    ))
-                    if let entry = CodableEntry(updatedItem) {
-                        transaction.setStory(id: StoryId(peerId: peerId, id: id), value: entry)
-                        storyUpdates.append(InternalStoryUpdate.added(peerId: peerId, item: updatedItem))
-                    }
-                }
             case let .UpdateNewAuthorization(isUnconfirmed, hash, date, device, location):
                 let id = NewSessionReview.Id(id: hash)
                 if isUnconfirmed {
@@ -4890,12 +4400,6 @@ func replayFinalState(
                 }
             case let .UpdateRevenueBalances(peerId, balances):
                 updatedRevenueBalances[peerId] = balances
-            case let .UpdateStarsBalance(peerId, balance):
-                updatedStarsBalance[peerId] = StarsAmount(apiAmount: balance)
-            case let .UpdateStarsRevenueStatus(peerId, status):
-                updatedStarsRevenueStatus[peerId] = status
-            case let .UpdateStarsReactionsDefaultPrivacy(value):
-                updatedStarsReactionsDefaultPrivacy = value
             case let .ReportMessageDelivery(messageIds):
                 reportMessageDelivery = Set(messageIds)
         }
@@ -5218,65 +4722,6 @@ func replayFinalState(
         transaction.setNeedsPeerGroupMessageStatsSynchronization(groupId: groupId, namespace: Namespaces.Message.Cloud)
     }
     
-    for chatPeerId in updatedSecretChatTypingActivities {
-        if let peer = transaction.getPeer(chatPeerId) as? TelegramSecretChat {
-            let authorId = peer.regularPeerId
-            let activityValue: PeerInputActivity? = .typingText
-            if updatedTypingActivities[PeerActivitySpace(peerId: chatPeerId, category: .global)] == nil {
-                updatedTypingActivities[PeerActivitySpace(peerId: chatPeerId, category: .global)] = [authorId: activityValue]
-            } else {
-                updatedTypingActivities[PeerActivitySpace(peerId: chatPeerId, category: .global)]![authorId] = activityValue
-            }
-        }
-    }
-    
-    var addedSecretMessageIds: [MessageId] = []
-    var addedSecretMessageAuthorIds: [PeerId: PeerId] = [:]
-    
-    for peerId in peerIdsWithAddedSecretMessages {
-        inner: while true {
-            let keychain = (transaction.getPeerChatState(peerId) as? SecretChatState)?.keychain
-            if processSecretChatIncomingEncryptedOperations(transaction: transaction, peerId: peerId) {
-                let processResult = processSecretChatIncomingDecryptedOperations(encryptionProvider: encryptionProvider, mediaBox: mediaBox, transaction: transaction, peerId: peerId)
-                if !processResult.addedMessages.isEmpty {
-                    let currentInclusion = transaction.getPeerChatListInclusion(peerId)
-                    if let groupId = currentInclusion.groupId, groupId == Namespaces.PeerGroup.archive {
-                        if let peer = transaction.getPeer(peerId) as? TelegramSecretChat {
-                            let isRemovedFromTotalUnreadCount = resolvedIsRemovedFromTotalUnreadCount(globalSettings: transaction.getGlobalNotificationSettings(), peer: peer, peerSettings: transaction.getPeerNotificationSettings(id: peer.regularPeerId))
-                            
-                            if !isRemovedFromTotalUnreadCount {
-                                transaction.updatePeerChatListInclusion(peerId, inclusion: currentInclusion.withGroupId(groupId: .root))
-                            }
-                        }
-                    }
-                    for message in processResult.addedMessages {
-                        if case let .Id(id) = message.id {
-                            addedSecretMessageIds.append(id)
-                            if let authorId = message.authorId {
-                                if addedSecretMessageAuthorIds[peerId] == nil {
-                                    addedSecretMessageAuthorIds[peerId] = authorId
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            let updatedKeychain = (transaction.getPeerChatState(peerId) as? SecretChatState)?.keychain
-            if updatedKeychain == keychain {
-                break inner
-            }
-        }
-    }
-    
-    for (chatPeerId, authorId) in addedSecretMessageAuthorIds {
-        let activityValue: PeerInputActivity? = nil
-        if updatedTypingActivities[PeerActivitySpace(peerId: chatPeerId, category: .global)] == nil {
-            updatedTypingActivities[PeerActivitySpace(peerId: chatPeerId, category: .global)] = [authorId: activityValue]
-        } else {
-            updatedTypingActivities[PeerActivitySpace(peerId: chatPeerId, category: .global)]![authorId] = activityValue
-        }
-    }
-    
     if !pollLangPacks.isEmpty {
         addSynchronizeLocalizationUpdatesOperation(transaction: transaction)
     } else {
@@ -5353,8 +4798,6 @@ func replayFinalState(
         }
     }
     
-    addedIncomingMessageIds.append(contentsOf: addedSecretMessageIds)
-    
     for (uniqueId, messageIdValue) in finalState.state.updatedOutgoingUniqueMessageIds {
         if let peerId = removePossiblyDeliveredMessagesUniqueIds[uniqueId] {
             let messageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: messageIdValue)
@@ -5366,50 +4809,16 @@ func replayFinalState(
         requestChatListFiltersSync(transaction: transaction)
     }
     
-    for update in storyUpdates {
-        switch update {
-        case let .added(peerId, _):
-            var isContactOrMember = false
-            if transaction.isPeerContact(peerId: peerId) {
-                isContactOrMember = true
-            } else if let peer = transaction.getPeer(peerId) as? TelegramChannel {
-                if peer.participationStatus == .member {
-                    isContactOrMember = true
-                }
-            } else if let peer = transaction.getPeer(peerId) as? TelegramGroup {
-                if case .Member = peer.membership {
-                    isContactOrMember = true
-                }
-            }
-            
-            if shouldKeepUserStoriesInFeed(peerId: peerId, isContactOrMember: isContactOrMember) {
-                if !transaction.storySubscriptionsContains(key: .hidden, peerId: peerId) && !transaction.storySubscriptionsContains(key: .filtered, peerId: peerId) {
-                    _internal_addSynchronizePeerStoriesOperation(peerId: peerId, transaction: transaction)
-                }
-            }
-        default:
-            break
-        }
-    }
-    
-    if let updatedStarsReactionsDefaultPrivacy {
-        _internal_setStarsReactionDefaultPrivacy(privacy: updatedStarsReactionsDefaultPrivacy, transaction: transaction)
-    }
-    
     return AccountReplayedFinalState(
         state: finalState,
         addedIncomingMessageIds: addedIncomingMessageIds,
         addedReactionEvents: addedReactionEvents,
         wasScheduledMessageIds: wasScheduledMessageIds,
-        addedSecretMessageIds: addedSecretMessageIds,
         deletedMessageIds: deletedMessageIds,
         updatedTypingActivities: updatedTypingActivities,
         updatedWebpages: updatedWebpages,
         updatedCalls: updatedCalls,
         addedCallSignalingData: addedCallSignalingData,
-        updatedGroupCallParticipants: updatedGroupCallParticipants,
-        storyUpdates: storyUpdates,
-        updatedPeersNearby: updatedPeersNearby,
         isContactUpdates: isContactUpdates,
         delayNotificatonsUntil: delayNotificatonsUntil,
         updatedIncomingThreadReadStates: updatedIncomingThreadReadStates,
@@ -5417,8 +4826,6 @@ func replayFinalState(
         updateConfig: updateConfig,
         isPremiumUpdated: isPremiumUpdated,
         updatedRevenueBalances: updatedRevenueBalances,
-        updatedStarsBalance: updatedStarsBalance,
-        updatedStarsRevenueStatus: updatedStarsRevenueStatus,
         sentScheduledMessageIds: finalState.state.sentScheduledMessageIds,
         reportMessageDelivery: reportMessageDelivery
     )

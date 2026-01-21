@@ -5,7 +5,6 @@ import TelegramCore
 import AccountContext
 import ChatPresentationInterfaceState
 import ChatInputPanelNode
-import ChatBotStartInputPanelNode
 import ChatChannelSubscriberInputPanelNode
 import ChatMessageSelectionInputPanelNode
 
@@ -99,19 +98,7 @@ func inputPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState
         }
     }
     
-    if chatPresentationInterfaceState.isPremiumRequiredForMessaging {
-        if let currentPanel = (currentPanel as? ChatPremiumRequiredInputPanelNode) ?? (currentSecondaryPanel as? ChatPremiumRequiredInputPanelNode) {
-            currentPanel.interfaceInteraction = interfaceInteraction
-            return (currentPanel, nil)
-        } else {
-            let panel = ChatPremiumRequiredInputPanelNode(theme: chatPresentationInterfaceState.theme)
-            panel.context = context
-            panel.interfaceInteraction = interfaceInteraction
-            return (panel, nil)
-        }
-    }
-    
-    if chatPresentationInterfaceState.peerIsBlocked, let peer = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramUser, peer.botInfo == nil {
+    if chatPresentationInterfaceState.peerIsBlocked, chatPresentationInterfaceState.renderedPeer?.peer is TelegramUser {
         if let currentPanel = (currentPanel as? ChatUnblockInputPanelNode) ?? (currentSecondaryPanel as? ChatUnblockInputPanelNode) {
             currentPanel.interfaceInteraction = interfaceInteraction
             currentPanel.updateThemeAndStrings(theme: chatPresentationInterfaceState.theme, strings: chatPresentationInterfaceState.strings)
@@ -163,30 +150,7 @@ func inputPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState
             }
         }
         
-        if let secretChat = peer as? TelegramSecretChat {
-            switch secretChat.embeddedState {
-                case .handshake:
-                    if let currentPanel = (currentPanel as? SecretChatHandshakeStatusInputPanelNode) ?? (currentSecondaryPanel as? SecretChatHandshakeStatusInputPanelNode) {
-                        return (currentPanel, nil)
-                    } else {
-                        let panel = SecretChatHandshakeStatusInputPanelNode()
-                        panel.context = context
-                        panel.interfaceInteraction = interfaceInteraction
-                        return (panel, nil)
-                    }
-                case .terminated:
-                    if let currentPanel = (currentPanel as? DeleteChatInputPanelNode) ?? (currentSecondaryPanel as? DeleteChatInputPanelNode) {
-                        return (currentPanel, nil)
-                    } else {
-                        let panel = DeleteChatInputPanelNode()
-                        panel.context = context
-                        panel.interfaceInteraction = interfaceInteraction
-                        return (panel, nil)
-                    }
-                case .active:
-                    break
-            }
-        } else if let channel = peer as? TelegramChannel {
+        if let channel = peer as? TelegramChannel {
             var isMember: Bool = false
             switch channel.participationStatus {
             case .kicked:
@@ -351,32 +315,18 @@ func inputPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState
             }
         }
         
-        let displayBotStartPanel = false
-        
-        if displayBotStartPanel, !"".isEmpty {
-            if let currentPanel = (currentPanel as? ChatBotStartInputPanelNode) ?? (currentSecondaryPanel as? ChatBotStartInputPanelNode) {
-                currentPanel.updateThemeAndStrings(theme: chatPresentationInterfaceState.theme, strings: chatPresentationInterfaceState.strings)
+        if let _ = chatPresentationInterfaceState.interfaceState.mediaDraftState {
+            if let currentPanel = (currentPanel as? ChatRecordingPreviewInputPanelNode) ?? (currentSecondaryPanel as? ChatRecordingPreviewInputPanelNode) {
                 return (currentPanel, nil)
             } else {
-                let panel = ChatBotStartInputPanelNode(theme: chatPresentationInterfaceState.theme, strings: chatPresentationInterfaceState.strings)
+                let panel = ChatRecordingPreviewInputPanelNode(theme: chatPresentationInterfaceState.theme)
                 panel.context = context
                 panel.interfaceInteraction = interfaceInteraction
                 return (panel, nil)
             }
-        } else {
-            if let _ = chatPresentationInterfaceState.interfaceState.mediaDraftState {
-                if let currentPanel = (currentPanel as? ChatRecordingPreviewInputPanelNode) ?? (currentSecondaryPanel as? ChatRecordingPreviewInputPanelNode) {
-                    return (currentPanel, nil)
-                } else {
-                    let panel = ChatRecordingPreviewInputPanelNode(theme: chatPresentationInterfaceState.theme)
-                    panel.context = context
-                    panel.interfaceInteraction = interfaceInteraction
-                    return (panel, nil)
-                }
-            }
-            
-            displayInputTextPanel = true
         }
+        
+        displayInputTextPanel = true
     }
     
     if case let .customChatContents(customChatContents) = chatPresentationInterfaceState.subject {

@@ -16,7 +16,6 @@ import TextFormat
 import ChatControllerInteraction
 import ContextUI
 import SwiftSignalKit
-import PremiumUI
 import StickerPeekUI
 import UndoUI
 import Pasteboard
@@ -254,20 +253,10 @@ final class EmojisChatInputContextPanelNode: ChatInputContextPanelNode {
         }
         
         let context = self.context
-        let accountPeerId = context.account.peerId
-        
         let _ = bubbleUpEmojiOrStickersets
         let _ = context
-        let _ = accountPeerId
         
-        return context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: accountPeerId))
-        |> map { peer -> Bool in
-            var hasPremium = false
-            if case let .user(user) = peer, user.isPremium {
-                hasPremium = true
-            }
-            return hasPremium
-        }
+        return .single(true)
         |> deliverOnMainQueue
         |> map { [weak self, weak itemLayer] hasPremium -> (UIView, CGRect, PeekControllerContent)? in
             guard let strongSelf = self, let itemLayer = itemLayer else {
@@ -283,13 +272,8 @@ final class EmojisChatInputContextPanelNode: ChatInputContextPanelNode {
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
             let _ = presentationData
             
-            var isLocked = false
-            if !hasPremium {
-                isLocked = file.isPremiumEmoji
-                if isLocked && chatPeerId == context.account.peerId {
-                    isLocked = false
-                }
-            }
+            let _ = hasPremium
+            let isLocked = false
             
             if let interaction = strongSelf.interfaceInteraction {
                 let _ = interaction
@@ -389,24 +373,7 @@ final class EmojisChatInputContextPanelNode: ChatInputContextPanelNode {
                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Smile"), color: theme.actionSheet.primaryTextColor)
                 }, action: { _, f in
                     f(.default)
-                    
-                    guard let strongSelf = self else {
-                        return
-                    }
-                    
-                    if hasPremium {
-                        setStatus(file)
-                    } else {
-                        var replaceImpl: ((ViewController) -> Void)?
-                        let controller = PremiumDemoScreen(context: context, subject: .animatedEmoji, action: {
-                            let controller = PremiumIntroScreen(context: context, source: .animatedEmoji)
-                            replaceImpl?(controller)
-                        })
-                        replaceImpl = { [weak controller] c in
-                            controller?.replace(with: c)
-                        }
-                        strongSelf.interfaceInteraction?.getNavigationController()?.pushViewController(controller)
-                    }
+                    setStatus(file)
                 })))
                 
                 menuItems.append(.action(ContextMenuActionItem(text: presentationData.strings.EmojiPreview_CopyEmoji, icon: { theme in
@@ -421,22 +388,7 @@ final class EmojisChatInputContextPanelNode: ChatInputContextPanelNode {
                 return nil
             }
             
-            let content = StickerPreviewPeekContent(context: context, theme: presentationData.theme, strings: presentationData.strings, item: .pack(file), isLocked: isLocked, menu: menuItems, openPremiumIntro: { [weak self] in
-                guard let self else {
-                    return
-                }
-                guard let interfaceInteraction = self.interfaceInteraction else {
-                    return
-                }
-                
-                let _ = self
-                let _ = interfaceInteraction
-                
-                let controller = PremiumIntroScreen(context: context, source: .stickers)
-                //let _ = controller
-                
-                interfaceInteraction.getNavigationController()?.pushViewController(controller)
-            })
+            let content = StickerPreviewPeekContent(context: context, theme: presentationData.theme, strings: presentationData.strings, item: .pack(file), isLocked: isLocked, menu: menuItems, openPremiumIntro: {})
             let _ = content
             //return nil
             
@@ -607,4 +559,3 @@ final class EmojisChatInputContextPanelNode: ChatInputContextPanelNode {
         return super.hitTest(point, with: event)
     }
 }
-

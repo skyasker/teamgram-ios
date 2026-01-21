@@ -14,7 +14,6 @@ import NotificationSoundSelectionUI
 import PresentationDataUtils
 import PhoneNumberFormat
 import AccountUtils
-import InstantPageCache
 import NotificationPeerExceptionController
 import QrCodeUI
 import StorageUsageScreen
@@ -24,44 +23,36 @@ enum SettingsSearchableItemIcon {
     case profile
     case proxy
     case savedMessages
-    case calls
     case stickers
     case notifications
     case privacy
     case data
     case appearance
     case language
-    case watch
     case passport
     case support
     case faq
     case chatFolders
     case deleteAccount
     case devices
-    case premium
-    case stories
 }
 
 public enum SettingsSearchableItemId: Hashable {
     case profile(Int32)
     case proxy(Int32)
     case savedMessages(Int32)
-    case calls(Int32)
     case stickers(Int32)
     case notifications(Int32)
     case privacy(Int32)
     case data(Int32)
     case appearance(Int32)
     case language(Int32)
-    case watch(Int32)
     case passport(Int32)
     case support(Int32)
     case faq(Int32)
     case chatFolders(Int32)
     case deleteAccount(Int32)
     case devices(Int32)
-    case premium(Int32)
-    case stories(Int32)
     
     private var namespace: Int32 {
         switch self {
@@ -71,8 +62,6 @@ public enum SettingsSearchableItemId: Hashable {
             return 2
         case .savedMessages:
             return 3
-        case .calls:
-            return 4
         case .stickers:
             return 5
         case .notifications:
@@ -85,8 +74,6 @@ public enum SettingsSearchableItemId: Hashable {
             return 9
         case .language:
             return 10
-        case .watch:
-            return 11
         case .passport:
             return 12
         case .support:
@@ -99,10 +86,6 @@ public enum SettingsSearchableItemId: Hashable {
             return 17
         case .devices:
             return 18
-        case .premium:
-            return 19
-        case .stories:
-            return 20
         }
     }
     
@@ -111,22 +94,18 @@ public enum SettingsSearchableItemId: Hashable {
             case let .profile(id),
                  let .proxy(id),
                  let .savedMessages(id),
-                 let .calls(id),
                  let .stickers(id),
                  let .notifications(id),
                  let .privacy(id),
                  let .data(id),
                  let .appearance(id),
                  let .language(id),
-                 let .watch(id),
                  let .passport(id),
                  let .support(id),
                  let .faq(id),
                  let .chatFolders(id),
                  let .deleteAccount(id),
-                 let .devices(id),
-                 let .premium(id),
-                 let .stories(id):
+                 let .devices(id):
                 return id
         }
     }
@@ -145,8 +124,6 @@ public enum SettingsSearchableItemId: Hashable {
             self = .proxy(id)
         case 3:
             self = .savedMessages(id)
-        case 4:
-            self = .calls(id)
         case 5:
             self = .stickers(id)
         case 6:
@@ -159,8 +136,6 @@ public enum SettingsSearchableItemId: Hashable {
             self = .appearance(id)
         case 10:
             self = .language(id)
-        case 11:
-            self = .watch(id)
         case 12:
             self = .passport(id)
         case 14:
@@ -173,10 +148,6 @@ public enum SettingsSearchableItemId: Hashable {
             self = .deleteAccount(id)
         case 18:
             self = .devices(id)
-        case 19:
-            self = .premium(id)
-        case 20:
-            self = .stories(id)
         default:
             return nil
         }
@@ -473,29 +444,14 @@ private func privacySearchableItems(context: AccountContext, privacySettings: Ac
         } else {
             privacySignal = context.engine.privacy.requestAccountPrivacySettings()
         }
-        let callsSignal: Signal<(VoiceCallSettings, VoipConfiguration)?, NoError>
-        if case .voiceCalls = kind {
-            callsSignal = combineLatest(context.sharedContext.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.voiceCallSettings]), context.account.postbox.preferencesView(keys: [PreferencesKeys.voipConfiguration]))
-            |> take(1)
-            |> map { sharedData, view -> (VoiceCallSettings, VoipConfiguration)? in
-                let voiceCallSettings: VoiceCallSettings = sharedData.entries[ApplicationSpecificSharedDataKeys.voiceCallSettings]?.get(VoiceCallSettings.self) ?? .defaultSettings
-                let voipConfiguration = view.values[PreferencesKeys.voipConfiguration]?.get(VoipConfiguration.self) ?? .defaultValue
-                return (voiceCallSettings, voipConfiguration)
-            }
-        } else {
-            callsSignal = .single(nil)
-        }
-
-        let _ = (combineLatest(privacySignal, callsSignal)
-        |> deliverOnMainQueue).start(next: { info, callSettings in
+        let _ = (privacySignal
+        |> deliverOnMainQueue).start(next: { info in
             let current: SelectivePrivacySettings
             switch kind {
                 case .presence:
                     current = info.presence
                 case .groupInvitations:
                     current = info.groupInvitations
-                case .voiceCalls:
-                    current = info.voiceCalls
                 case .profilePhoto:
                     current = info.profilePhoto
                 case .forwards:
@@ -508,17 +464,9 @@ private func privacySearchableItems(context: AccountContext, privacySettings: Ac
                     current = info.bio
                 case .birthday:
                     current = info.birthday
-                case .giftsAutoSave:
-                    current = info.giftsAutoSave
             }
 
-            present(.push, selectivePrivacySettingsController(context: context, kind: kind, current: current, callSettings: callSettings != nil ? (info.voiceCallsP2P, callSettings!.0) : nil, voipConfiguration: callSettings?.1, callIntegrationAvailable: false, updated: { updated, updatedCallSettings, _, _ in
-                    if let (_, updatedCallSettings) = updatedCallSettings  {
-                        let _ = updateVoiceCallSettingsSettingsInteractively(accountManager: context.sharedContext.accountManager, { _ in
-                            return updatedCallSettings
-                        }).start()
-                    }
-                }))
+            present(.push, selectivePrivacySettingsController(context: context, kind: kind, current: current, updated: { _, _, _ in }))
         })
     }
     
@@ -558,13 +506,10 @@ private func privacySearchableItems(context: AccountContext, privacySettings: Ac
         SettingsSearchableItem(id: .privacy(4), title: strings.Privacy_Forwards, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_Forwards), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings], present: { context, _, present in
             presentSelectivePrivacySettings(context, .forwards, present)
         }),
-        SettingsSearchableItem(id: .privacy(5), title: strings.Privacy_Calls, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_Calls), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings], present: { context, _, present in
-            presentSelectivePrivacySettings(context, .voiceCalls, present)
-        }),
-        SettingsSearchableItem(id: .privacy(6), title: strings.Privacy_GroupsAndChannels, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_GroupsAndChannels), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings], present: { context, _, present in
+        SettingsSearchableItem(id: .privacy(5), title: strings.Privacy_GroupsAndChannels, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_GroupsAndChannels), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings], present: { context, _, present in
             presentSelectivePrivacySettings(context, .groupInvitations, present)
         }),
-        SettingsSearchableItem(id: .privacy(7), title: passcodeTitle, alternate: passcodeAlternate, icon: icon, breadcrumbs: [strings.Settings_PrivacySettings], present: { context, _, present in
+        SettingsSearchableItem(id: .privacy(6), title: passcodeTitle, alternate: passcodeAlternate, icon: icon, breadcrumbs: [strings.Settings_PrivacySettings], present: { context, _, present in
             let _ = passcodeOptionsAccessController(context: context, pushController: { c in 
                 present(.push, c)
             }, completion: { animated in
@@ -580,34 +525,31 @@ private func privacySearchableItems(context: AccountContext, privacySettings: Ac
                 }
             })
         }),
-        SettingsSearchableItem(id: .privacy(8), title: strings.PrivacySettings_TwoStepAuth, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_TwoStepAuth), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings], present: { context, _, present in
+        SettingsSearchableItem(id: .privacy(7), title: strings.PrivacySettings_TwoStepAuth, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_TwoStepAuth), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings], present: { context, _, present in
             present(.push, twoStepVerificationUnlockSettingsController(context: context, mode: .access(intro: true, data: nil)))
         }),
-        webSessionsContext == nil ? nil : SettingsSearchableItem(id: .privacy(10), title: strings.PrivacySettings_WebSessions, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_AuthSessions), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings], present: { context, _, present in
+        webSessionsContext == nil ? nil : SettingsSearchableItem(id: .privacy(9), title: strings.PrivacySettings_WebSessions, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_AuthSessions), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings], present: { context, _, present in
             present(.push, recentSessionsController(context: context, activeSessionsContext: activeSessionsContext ?? context.engine.privacy.activeSessions(), webSessionsContext: webSessionsContext ?? context.engine.privacy.webSessions(), websitesOnly: true))
         }),
-        SettingsSearchableItem(id: .privacy(11), title: strings.PrivacySettings_DeleteAccountTitle, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_DeleteAccountIfAwayFor), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings], present: { context, _, present in
+        SettingsSearchableItem(id: .privacy(10), title: strings.PrivacySettings_DeleteAccountTitle, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_DeleteAccountIfAwayFor), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings], present: { context, _, present in
             presentPrivacySettings(context, present, .accountTimeout)
         }),
-        SettingsSearchableItem(id: .privacy(12), title: strings.PrivacySettings_DataSettings, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_Data_Title), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings], present: { context, _, present in
+        SettingsSearchableItem(id: .privacy(11), title: strings.PrivacySettings_DataSettings, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_Data_Title), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings], present: { context, _, present in
             presentDataPrivacySettings(context, present)
         }),
-        SettingsSearchableItem(id: .privacy(13), title: strings.Privacy_ContactsReset, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_Data_ContactsReset), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings, strings.PrivacySettings_DataSettings], present: { context, _, present in
+        SettingsSearchableItem(id: .privacy(12), title: strings.Privacy_ContactsReset, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_Data_ContactsReset), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings, strings.PrivacySettings_DataSettings], present: { context, _, present in
             presentDataPrivacySettings(context, present)
         }),
-        SettingsSearchableItem(id: .privacy(14), title: strings.Privacy_ContactsSync, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_Data_ContactsSync), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings, strings.PrivacySettings_DataSettings], present: { context, _, present in
+        SettingsSearchableItem(id: .privacy(13), title: strings.Privacy_ContactsSync, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_Data_ContactsSync), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings, strings.PrivacySettings_DataSettings], present: { context, _, present in
             presentDataPrivacySettings(context, present)
         }),
-        SettingsSearchableItem(id: .privacy(15), title: strings.Privacy_TopPeers, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_Data_TopPeers), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings, strings.PrivacySettings_DataSettings], present: { context, _, present in
+        SettingsSearchableItem(id: .privacy(14), title: strings.Privacy_TopPeers, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_Data_TopPeers), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings, strings.PrivacySettings_DataSettings], present: { context, _, present in
             presentDataPrivacySettings(context, present)
         }),
-        SettingsSearchableItem(id: .privacy(16), title: strings.Privacy_DeleteDrafts, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_Data_DeleteDrafts), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings, strings.PrivacySettings_DataSettings], present: { context, _, present in
+        SettingsSearchableItem(id: .privacy(15), title: strings.Privacy_DeleteDrafts, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_Data_DeleteDrafts), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings, strings.PrivacySettings_DataSettings], present: { context, _, present in
             presentDataPrivacySettings(context, present)
         }),
-        SettingsSearchableItem(id: .privacy(17), title: strings.Privacy_PaymentsClearInfo, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_Data_ClearPaymentsInfo), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings, strings.PrivacySettings_DataSettings], present: { context, _, present in
-            presentDataPrivacySettings(context, present)
-        }),
-        SettingsSearchableItem(id: .privacy(18), title: strings.Privacy_SecretChatsLinkPreviews, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_Data_SecretChatLinkPreview), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings, strings.PrivacySettings_DataSettings, strings.Privacy_SecretChatsTitle], present: { context, _, present in
+        SettingsSearchableItem(id: .privacy(16), title: strings.Privacy_PaymentsClearInfo, alternate: synonyms(strings.SettingsSearch_Synonyms_Privacy_Data_ClearPaymentsInfo), icon: icon, breadcrumbs: [strings.Settings_PrivacySettings, strings.PrivacySettings_DataSettings], present: { context, _, present in
             presentDataPrivacySettings(context, present)
         })
     ] as [SettingsSearchableItem?]).compactMap { $0 }
@@ -684,9 +626,6 @@ private func dataSearchableItems(context: AccountContext) -> [SettingsSearchable
         SettingsSearchableItem(id: .data(7), title: strings.ChatSettings_AutoDownloadReset, alternate: synonyms(strings.SettingsSearch_Synonyms_Data_AutoDownloadReset), icon: icon, breadcrumbs: [strings.Settings_ChatSettings], present: { context, _, present in
             presentDataSettings(context, present, .automaticDownloadReset)
         }),
-        SettingsSearchableItem(id: .data(10), title: strings.CallSettings_UseLessData, alternate: synonyms(strings.SettingsSearch_Synonyms_Data_CallsUseLessData), icon: icon, breadcrumbs: [strings.Settings_ChatSettings, strings.Settings_CallSettings], present: { context, _, present in
-            present(.push, voiceCallDataSavingController(context: context))
-        }),
         SettingsSearchableItem(id: .data(12), title: strings.Settings_SaveEditedPhotos, alternate: synonyms(strings.SettingsSearch_Synonyms_Data_SaveEditedPhotos), icon: icon, breadcrumbs: [strings.Settings_ChatSettings], present: { context, _, present in
             presentDataSettings(context, present, .saveEditedPhotos)
         }),
@@ -715,18 +654,6 @@ private func proxySearchableItems(context: AccountContext, servers: [ProxyServer
             present(.modal, proxyServerSettingsController(context: context))
     }))
     
-    var hasSocksServers = false
-    for server in servers {
-        if case .socks5 = server.connection {
-            hasSocksServers = true
-            break
-        }
-    }
-    if hasSocksServers {
-        items.append(SettingsSearchableItem(id: .proxy(2), title: strings.SocksProxySetup_UseForCalls, alternate: synonyms(strings.SettingsSearch_Synonyms_Proxy_UseForCalls), icon: icon, breadcrumbs: [strings.Settings_Proxy], present: { context, _, present in
-                presentProxySettings(context, present)
-        }))
-    }
     return items
 }
 
@@ -806,9 +733,6 @@ private func languageSearchableItems(context: AccountContext, localizations: [Lo
 }
 
 func settingsSearchableItems(context: AccountContext, notificationExceptionsList: Signal<NotificationExceptionsList?, NoError>, archivedStickerPacks: Signal<[ArchivedStickerPackItem]?, NoError>, privacySettings: Signal<AccountPrivacySettings?, NoError>, hasTwoStepAuth: Signal<Bool?, NoError>, twoStepAuthData: Signal<TwoStepVerificationAccessConfiguration?, NoError>, activeSessionsContext: Signal<ActiveSessionsContext?, NoError>, webSessionsContext: Signal<WebSessionsContext?, NoError>) -> Signal<[SettingsSearchableItem], NoError> {
-    let watchAppInstalled = (context.watchManager?.watchAppInstalled ?? .single(false))
-    |> take(1)
-
     let canAddAccount = activeAccountsAndPeers(context: context)
     |> take(1)
     |> map { accountsAndPeers -> Bool in
@@ -902,8 +826,8 @@ func settingsSearchableItems(context: AccountContext, notificationExceptionsList
         }
     }
     
-    return combineLatest(watchAppInstalled, canAddAccount, localizations, notificationSettings, notificationExceptionsList, archivedStickerPacks, proxyServers, privacySettings, hasTwoStepAuth, twoStepAuthData, activeSessionsContext, activeWebSessionsContext)
-    |> map { watchAppInstalled, canAddAccount, localizations, notificationSettings, notificationExceptionsList, archivedStickerPacks, proxyServers, privacySettings, hasTwoStepAuth, twoStepAuthData, activeSessionsContext, activeWebSessionsContext in
+    return combineLatest(canAddAccount, localizations, notificationSettings, notificationExceptionsList, archivedStickerPacks, proxyServers, privacySettings, hasTwoStepAuth, twoStepAuthData, activeSessionsContext, activeWebSessionsContext)
+    |> map { canAddAccount, localizations, notificationSettings, notificationExceptionsList, archivedStickerPacks, proxyServers, privacySettings, hasTwoStepAuth, twoStepAuthData, activeSessionsContext, activeWebSessionsContext in
         let strings = context.sharedContext.currentPresentationData.with { $0 }.strings
         
         var allItems: [SettingsSearchableItem] = []
@@ -950,19 +874,6 @@ func settingsSearchableItems(context: AccountContext, notificationExceptionsList
         
         let languageItems = languageSearchableItems(context: context, localizations: localizations)
         allItems.append(contentsOf: languageItems)
-        
-        let premiumItems = premiumSearchableItems(context: context)
-        allItems.append(contentsOf: premiumItems)
-
-        let storiesItems = storiesSearchableItems(context: context)
-        allItems.append(contentsOf: storiesItems)
-        
-        if watchAppInstalled {
-            let watch = SettingsSearchableItem(id: .watch(0), title: strings.Settings_AppleWatch, alternate: synonyms(strings.SettingsSearch_Synonyms_Watch), icon: .watch, breadcrumbs: [], present: { context, _, present in
-                present(.push, watchSettingsController(context: context))
-            })
-            allItems.append(watch)
-        }
         
         if let hasTwoStepAuth = hasTwoStepAuth, hasTwoStepAuth {
             let passport = SettingsSearchableItem(id: .passport(0), title: strings.Settings_Passport, alternate: synonyms(strings.SettingsSearch_Synonyms_Passport), icon: .passport, breadcrumbs: [], present: { context, _, present in

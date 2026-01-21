@@ -15,17 +15,13 @@
 #import <LegacyComponents/TGAudioMediaAttachment.h>
 #import <LegacyComponents/TGReplyMessageMediaAttachment.h>
 #import <LegacyComponents/TGWebPageMediaAttachment.h>
-#import <LegacyComponents/TGReplyMarkupAttachment.h>
 #import <LegacyComponents/TGMessageEntitiesAttachment.h>
-#import <LegacyComponents/TGBotContextResultAttachment.h>
 #import <LegacyComponents/TGViaUserAttachment.h>
 #import <LegacyComponents/TGGameMediaAttachment.h>
 #import <LegacyComponents/TGInvoiceMediaAttachment.h>
 #import <LegacyComponents/TGAuthorSignatureMediaAttachment.h>
 
 #import <LegacyComponents/TGMessageViewCountContentProperty.h>
-
-#import <LegacyComponents/TGBotReplyMarkup.h>
 
 #import <LegacyComponents/PSCoding.h>
 
@@ -224,8 +220,6 @@ static inline TGMessageSortKey TGTaggedMessageSortKeyExtract(NSData *data, int32
 @property (nonatomic) bool isBroadcast;
 @property (nonatomic) NSUInteger layer;
 
-@property (nonatomic, strong) TGBotReplyMarkup *replyMarkup;
-@property (nonatomic) bool hideReplyMarkup;
 @property (nonatomic) bool forceReply;
 
 @property (nonatomic) bool isSilent;

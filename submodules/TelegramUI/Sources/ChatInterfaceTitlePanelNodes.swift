@@ -19,7 +19,7 @@ func titlePanelForChatPresentationInterfaceState(_ chatPresentationInterfaceStat
     if let search = chatPresentationInterfaceState.search {
         var matches = false
         if chatPresentationInterfaceState.chatLocation.peerId == context.account.peerId {
-            if chatPresentationInterfaceState.hasSearchTags || !chatPresentationInterfaceState.isPremium {
+            if chatPresentationInterfaceState.hasSearchTags {
                 if case .everything = search.domain {
                     matches = true
                 } else if case .tag = search.domain, search.query.isEmpty {
@@ -28,9 +28,6 @@ func titlePanelForChatPresentationInterfaceState(_ chatPresentationInterfaceStat
             }
         }
         if case .standard(.embedded) = chatPresentationInterfaceState.mode {
-            if !chatPresentationInterfaceState.isPremium {
-                matches = false
-            }
         }
         
         if matches {
@@ -59,13 +56,7 @@ func titlePanelForChatPresentationInterfaceState(_ chatPresentationInterfaceStat
         case .quickReplyMessageInput:
             break
         case .businessLinkSetup:
-            if let currentPanel = currentPanel as? ChatBusinessLinkTitlePanelNode {
-                return currentPanel
-            } else {
-                let panel = ChatBusinessLinkTitlePanelNode(context: context)
-                panel.interfaceInteraction = interfaceInteraction
-                return panel
-            }
+            return nil
         }
     default:
         break
@@ -170,14 +161,6 @@ func titlePanelForChatPresentationInterfaceState(_ chatPresentationInterfaceStat
                 return currentPanel
             } else if let controllerInteraction = controllerInteraction {
                 let panel = ChatReportPeerTitlePanelNode(context: context, animationCache: controllerInteraction.presentationContext.animationCache, animationRenderer: controllerInteraction.presentationContext.animationRenderer)
-                panel.interfaceInteraction = interfaceInteraction
-                return panel
-            }
-        } else if !chatPresentationInterfaceState.peerIsBlocked && !inhibitTitlePanelDisplay, let contactStatus = chatPresentationInterfaceState.contactStatus, contactStatus.managingBot != nil {
-            if let currentPanel = currentPanel as? ChatManagingBotTitlePanelNode {
-                return currentPanel
-            } else {
-                let panel = ChatManagingBotTitlePanelNode(context: context)
                 panel.interfaceInteraction = interfaceInteraction
                 return panel
             }

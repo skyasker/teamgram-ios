@@ -97,7 +97,6 @@ final class ShareControllerGridSectionNode: ASDisplayNode {
 final class ShareControllerPeerGridItem: GridItem {
     enum ShareItem: Equatable {
         case peer(peer: EngineRenderedPeer, presence: EnginePeer.Presence?, topicId: Int64?, threadData: MessageHistoryThreadData?, requiresPremiumForMessaging: Bool, requiresStars: Int64?)
-        case story(isMessage: Bool)
         
         var peerId: EnginePeer.Id? {
             if case let .peer(peer, _, _, _, _, _) = self {
@@ -183,8 +182,6 @@ final class ShareControllerPeerGridItemNode: GridItemNode {
                         } else {
                             strongSelf.controllerInteraction?.togglePeer(peer, search)
                         }
-                    } else if case .story = item {
-                        strongSelf.controllerInteraction?.shareStory?()
                     }
                 }
             }
@@ -254,16 +251,6 @@ final class ShareControllerPeerGridItemNode: GridItemNode {
                     self.placeholderNode = nil
                     shimmerNode.removeFromSupernode()
                 }
-            } else if let item, case let .story(isMessage) = item {
-                self.peerNode.setupStoryRepost(
-                    accountPeerId: context.accountPeerId,
-                    postbox: context.stateManager.postbox,
-                    network: context.stateManager.network,
-                    theme: theme,
-                    strings: strings,
-                    synchronousLoad: synchronousLoad,
-                    isMessage: isMessage
-                )
             } else {
                 let shimmerNode: ShimmerEffectNode
                 if let current = self.placeholderNode {

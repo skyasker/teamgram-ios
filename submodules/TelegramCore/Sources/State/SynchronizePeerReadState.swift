@@ -21,18 +21,6 @@ private func inputPeer(postbox: Postbox, peerId: PeerId) -> Signal<Api.InputPeer
     |> take(1)
 }
 
-private func inputSecretChat(postbox: Postbox, peerId: PeerId) -> Signal<Api.InputEncryptedChat, PeerReadStateValidationError> {
-    return postbox.loadedPeerWithId(peerId)
-    |> mapToSignalPromotingError { peer -> Signal<Api.InputEncryptedChat, PeerReadStateValidationError> in
-        if let inputPeer = apiInputSecretChat(peer) {
-            return .single(inputPeer)
-        } else {
-            return .fail(.retry)
-        }
-    }
-    |> take(1)
-}
-
 private func dialogTopMessage(network: Network, postbox: Postbox, peerId: PeerId) -> Signal<(Int32, Int32)?, PeerReadStateValidationError> {
     return inputPeer(postbox: postbox, peerId: peerId)
     |> mapToSignal { inputPeer -> Signal<(Int32, Int32)?, PeerReadStateValidationError> in
@@ -219,95 +207,77 @@ private func validatePeerReadState(network: Network, postbox: Postbox, stateMana
 }
 
 private func pushPeerReadState(network: Network, postbox: Postbox, stateManager: AccountStateManager, peerId: PeerId, readState: PeerReadState) -> Signal<PeerReadState, PeerReadStateValidationError> {
-    if peerId.namespace == Namespaces.Peer.SecretChat {
-        return inputSecretChat(postbox: postbox, peerId: peerId)
-        |> mapToSignal { inputPeer -> Signal<PeerReadState, PeerReadStateValidationError> in
+    return inputPeer(postbox: postbox, peerId: peerId)
+    |> mapToSignal { inputPeer -> Signal<PeerReadState, PeerReadStateValidationError> in
+        switch inputPeer {
+        case let .inputPeerChannel(channelId, accessHash):
             switch readState {
-            case .idBased:
-                return .single(readState)
-            case let .indexBased(maxIncomingReadIndex, _, _, _):
-                return network.request(Api.functions.messages.readEncryptedHistory(peer: inputPeer, maxDate: maxIncomingReadIndex.timestamp))
-                    |> mapError { _ in
-                        return PeerReadStateValidationError.retry
-                    }
-                |> mapToSignal { _ -> Signal<PeerReadState, PeerReadStateValidationError> in
-                    return .single(readState)
+            case let .idBased(maxIncomingReadId, _, _, _, markedUnread):
+                var pushSignal: Signal<Void, NoError> = network.request(Api.functions.channels.readHistory(channel: Api.InputChannel.inputChannel(channelId: channelId, accessHash: accessHash), maxId: maxIncomingReadId))
+                |> `catch` { _ -> Signal<Api.Bool, NoError> in
+                    return .complete()
                 }
-            }
-        }
-    } else {
-        return inputPeer(postbox: postbox, peerId: peerId)
-        |> mapToSignal { inputPeer -> Signal<PeerReadState, PeerReadStateValidationError> in
-            switch inputPeer {
-            case let .inputPeerChannel(channelId, accessHash):
-                switch readState {
-                case let .idBased(maxIncomingReadId, _, _, _, markedUnread):
-                    var pushSignal: Signal<Void, NoError> = network.request(Api.functions.channels.readHistory(channel: Api.InputChannel.inputChannel(channelId: channelId, accessHash: accessHash), maxId: maxIncomingReadId))
+                |> mapToSignal { _ -> Signal<Void, NoError> in
+                    return .complete()
+                }
+                if markedUnread {
+                    pushSignal = pushSignal
+                    |> then(network.request(Api.functions.messages.markDialogUnread(flags: 1 << 0, peer: .inputDialogPeer(peer: inputPeer)))
                     |> `catch` { _ -> Signal<Api.Bool, NoError> in
                         return .complete()
                     }
                     |> mapToSignal { _ -> Signal<Void, NoError> in
                         return .complete()
-                    }
-                    if markedUnread {
-                        pushSignal = pushSignal
-                        |> then(network.request(Api.functions.messages.markDialogUnread(flags: 1 << 0, peer: .inputDialogPeer(peer: inputPeer)))
-                        |> `catch` { _ -> Signal<Api.Bool, NoError> in
-                            return .complete()
-                        }
-                        |> mapToSignal { _ -> Signal<Void, NoError> in
-                            return .complete()
-                        })
-                    }
-                    return pushSignal
-                    |> mapError { _ -> PeerReadStateValidationError in
-                    }
-                    |> mapToSignal { _ -> Signal<PeerReadState, PeerReadStateValidationError> in
-                        return .complete()
-                    }
-                    |> then(Signal<PeerReadState, PeerReadStateValidationError>.single(readState))
-                case .indexBased:
-                    return .single(readState)
+                    })
                 }
-            default:
-                switch readState {
-                case let .idBased(maxIncomingReadId, _, _, _, markedUnread):
-                    var pushSignal: Signal<Void, NoError> = network.request(Api.functions.messages.readHistory(peer: inputPeer, maxId: maxIncomingReadId))
-                    |> map(Optional.init)
-                    |> `catch` { _ -> Signal<Api.messages.AffectedMessages?, NoError> in
-                        return .single(nil)
-                    }
-                    |> mapToSignal { result -> Signal<Void, NoError> in
-                        if let result = result {
-                            switch result {
-                                case let .affectedMessages(pts, ptsCount):
-                                    stateManager.addUpdateGroups([.updatePts(pts: pts, ptsCount: ptsCount)])
-                            }
-                        }
-                        return .complete()
-                    }
-                    
-                    if markedUnread {
-                        pushSignal = pushSignal
-                        |> then(network.request(Api.functions.messages.markDialogUnread(flags: 1 << 0, peer: .inputDialogPeer(peer: inputPeer)))
-                        |> `catch` { _ -> Signal<Api.Bool, NoError> in
-                            return .complete()
-                        }
-                        |> mapToSignal { _ -> Signal<Void, NoError> in
-                            return .complete()
-                        })
-                    }
-                    
-                    return pushSignal
-                    |> mapError { _ -> PeerReadStateValidationError in
-                    }
-                    |> mapToSignal { _ -> Signal<PeerReadState, PeerReadStateValidationError> in
-                        return .complete()
-                    }
-                    |> then(Signal<PeerReadState, PeerReadStateValidationError>.single(readState))
-                case .indexBased:
-                    return .single(readState)
+                return pushSignal
+                |> mapError { _ -> PeerReadStateValidationError in
                 }
+                |> mapToSignal { _ -> Signal<PeerReadState, PeerReadStateValidationError> in
+                    return .complete()
+                }
+                |> then(Signal<PeerReadState, PeerReadStateValidationError>.single(readState))
+            case .indexBased:
+                return .single(readState)
+            }
+        default:
+            switch readState {
+            case let .idBased(maxIncomingReadId, _, _, _, markedUnread):
+                var pushSignal: Signal<Void, NoError> = network.request(Api.functions.messages.readHistory(peer: inputPeer, maxId: maxIncomingReadId))
+                |> map(Optional.init)
+                |> `catch` { _ -> Signal<Api.messages.AffectedMessages?, NoError> in
+                    return .single(nil)
+                }
+                |> mapToSignal { result -> Signal<Void, NoError> in
+                    if let result = result {
+                        switch result {
+                        case let .affectedMessages(pts, ptsCount):
+                            stateManager.addUpdateGroups([.updatePts(pts: pts, ptsCount: ptsCount)])
+                        }
+                    }
+                    return .complete()
+                }
+                
+                if markedUnread {
+                    pushSignal = pushSignal
+                    |> then(network.request(Api.functions.messages.markDialogUnread(flags: 1 << 0, peer: .inputDialogPeer(peer: inputPeer)))
+                    |> `catch` { _ -> Signal<Api.Bool, NoError> in
+                        return .complete()
+                    }
+                    |> mapToSignal { _ -> Signal<Void, NoError> in
+                        return .complete()
+                    })
+                }
+                
+                return pushSignal
+                |> mapError { _ -> PeerReadStateValidationError in
+                }
+                |> mapToSignal { _ -> Signal<PeerReadState, PeerReadStateValidationError> in
+                    return .complete()
+                }
+                |> then(Signal<PeerReadState, PeerReadStateValidationError>.single(readState))
+            case .indexBased:
+                return .single(readState)
             }
         }
     }
@@ -317,7 +287,7 @@ private func pushPeerReadState(network: Network, postbox: Postbox, stateManager:
     let currentReadState = postbox.transaction { transaction -> (MessageId.Namespace, PeerReadState)? in
         if let readStates = transaction.getPeerReadStates(peerId) {
             for (namespace, readState) in readStates {
-                if namespace == Namespaces.Message.Cloud || namespace == Namespaces.Message.SecretIncoming {
+                if namespace == Namespaces.Message.Cloud {
                     return (namespace, readState)
                 }
             }

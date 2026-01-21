@@ -315,7 +315,7 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
             
             var mediaAndFlags = mediaAndFlags
             if let mediaAndFlagsValue = mediaAndFlags {
-                if mediaAndFlagsValue.0.first is TelegramMediaStory || mediaAndFlagsValue.0.first is WallpaperPreviewMedia || mediaAndFlagsValue.0.first is UniqueGiftPreviewMedia {
+                if mediaAndFlagsValue.0.first is WallpaperPreviewMedia {
                     var flags = mediaAndFlagsValue.1
                     flags.remove(.preferMediaInline)
                     mediaAndFlags = (mediaAndFlagsValue.0, flags)
@@ -381,10 +381,6 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
                     } else if media is TelegramMediaWebFile {
                         contentMediaValue = media
                     } else if media is WallpaperPreviewMedia {
-                        contentMediaValue = media
-                    } else if media is TelegramMediaStory {
-                        contentMediaValue = media
-                    } else if media is UniqueGiftPreviewMedia {
                         contentMediaValue = media
                     }
                 }
@@ -1578,10 +1574,6 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
                 return (contentImageNode?.view.snapshotContentTree(unhide: true), nil)
             })
         } else if let contentImageNode = self.contentMedia, let file = self.media as? TelegramMediaFile, file.isEqual(to: media) {
-            return (contentImageNode, contentImageNode.bounds, { [weak contentImageNode] in
-                return (contentImageNode?.view.snapshotContentTree(unhide: true), nil)
-            })
-        } else if let contentImageNode = self.contentMedia, let story = self.media as? TelegramMediaStory, story.isEqual(to: media) {
             return (contentImageNode, contentImageNode.bounds, { [weak contentImageNode] in
                 return (contentImageNode?.view.snapshotContentTree(unhide: true), nil)
             })

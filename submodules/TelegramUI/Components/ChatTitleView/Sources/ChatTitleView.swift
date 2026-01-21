@@ -230,7 +230,7 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                 let titleTheme = self.hasEmbeddedTitleContent ? defaultDarkPresentationTheme : self.theme
                 
                 var segments: [AnimatedCountLabelNode.Segment] = []
-                var titleLeftIcon: ChatTitleIcon = .none
+                let titleLeftIcon: ChatTitleIcon = .none
                 var titleRightIcon: ChatTitleIcon = .none
                 var titleCredibilityIcon: ChatTitleCredibilityIcon = .none
                 var titleVerifiedIcon: ChatTitleCredibilityIcon = .none
@@ -287,9 +287,6 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                                         titleVerifiedIcon = .emojiStatus(PeerEmojiStatus(content: .emoji(fileId: verificationIconFileId), expirationDate: nil))
                                     }
                                 }
-                            }
-                            if peerView.peerId.namespace == Namespaces.Peer.SecretChat {
-                                titleLeftIcon = .lock
                             }
                             if let isMuted {
                                 if isMuted {
@@ -396,12 +393,7 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                 
                 if titleLeftIcon != self.titleLeftIcon {
                     self.titleLeftIcon = titleLeftIcon
-                    switch titleLeftIcon {
-                        case .lock:
-                            self.titleLeftIconNode.image = PresentationResourcesChat.chatTitleLockIcon(titleTheme)
-                        default:
-                            self.titleLeftIconNode.image = nil
-                    }
+                    self.titleLeftIconNode.image = nil
                     updated = true
                 }
                                 
@@ -487,7 +479,7 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                         break
                     }
                 }
-                if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.SecretChat {
+                if peerId.namespace == Namespaces.Peer.CloudUser {
                     switch mergedActivity {
                         case .typingText:
                             stringValue = strings.Conversation_typing

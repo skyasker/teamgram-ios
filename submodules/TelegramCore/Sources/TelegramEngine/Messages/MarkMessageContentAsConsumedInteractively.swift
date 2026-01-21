@@ -15,31 +15,7 @@ func _internal_markMessageContentAsConsumedInteractively(postbox: Postbox, messa
                         updatedAttributes[i] = ConsumableContentMessageAttribute(consumed: true)
                         updateMessage = true
                         
-                        if message.id.peerId.namespace == Namespaces.Peer.SecretChat {
-                            if let state = transaction.getPeerChatState(message.id.peerId) as? SecretChatState {
-                                var layer: SecretChatLayer?
-                                switch state.embeddedState {
-                                    case .terminated, .handshake:
-                                        break
-                                    case .basicLayer:
-                                        layer = .layer8
-                                    case let .sequenceBasedLayer(sequenceState):
-                                        layer = sequenceState.layerNegotiationState.activeLayer.secretChatLayer
-                                }
-                                if let layer = layer {
-                                    var globallyUniqueIds: [Int64] = []
-                                    if let globallyUniqueId = message.globallyUniqueId {
-                                        globallyUniqueIds.append(globallyUniqueId)
-                                        let updatedState = addSecretChatOutgoingOperation(transaction: transaction, peerId: message.id.peerId, operation: SecretChatOutgoingOperationContents.readMessagesContent(layer: layer, actionGloballyUniqueId: Int64.random(in: Int64.min ... Int64.max), globallyUniqueIds: globallyUniqueIds), state: state)
-                                        if updatedState != state {
-                                            transaction.setPeerChatState(message.id.peerId, state: updatedState)
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            addSynchronizeConsumeMessageContentsOperation(transaction: transaction, messageIds: [message.id])
-                        }
+                        addSynchronizeConsumeMessageContentsOperation(transaction: transaction, messageIds: [message.id])
                     }
                 } else if let attribute = updatedAttributes[i] as? ConsumablePersonalMentionMessageAttribute, !attribute.consumed {
                     transaction.setPendingMessageAction(type: .consumeUnseenPersonalMessage, id: messageId, action: ConsumePersonalMessageAction())
@@ -58,27 +34,6 @@ func _internal_markMessageContentAsConsumedInteractively(postbox: Postbox, messa
                         updatedAttributes[i] = AutoremoveTimeoutMessageAttribute(timeout: timeout, countdownBeginTime: timestamp)
                         updateMessage = true
                         
-                        if messageId.peerId.namespace == Namespaces.Peer.SecretChat {
-                            var layer: SecretChatLayer?
-                            let state = transaction.getPeerChatState(message.id.peerId) as? SecretChatState
-                            if let state = state {
-                                switch state.embeddedState {
-                                    case .terminated, .handshake:
-                                        break
-                                    case .basicLayer:
-                                        layer = .layer8
-                                    case let .sequenceBasedLayer(sequenceState):
-                                        layer = sequenceState.layerNegotiationState.activeLayer.secretChatLayer
-                                }
-                            }
-                            
-                            if let state = state, let layer = layer, let globallyUniqueId = message.globallyUniqueId {
-                                let updatedState = addSecretChatOutgoingOperation(transaction: transaction, peerId: messageId.peerId, operation: .readMessagesContent(layer: layer, actionGloballyUniqueId: Int64.random(in: Int64.min ... Int64.max), globallyUniqueIds: [globallyUniqueId]), state: state)
-                                if updatedState != state {
-                                    transaction.setPeerChatState(messageId.peerId, state: updatedState)
-                                }
-                            }
-                        }
                     }
                 } else if let attribute = updatedAttributes[i] as? AutoclearTimeoutMessageAttribute {
                     if attribute.countdownBeginTime == nil || attribute.countdownBeginTime == 0 {
@@ -89,27 +44,6 @@ func _internal_markMessageContentAsConsumedInteractively(postbox: Postbox, messa
                         updatedAttributes[i] = AutoclearTimeoutMessageAttribute(timeout: timeout, countdownBeginTime: timestamp)
                         updateMessage = true
                         
-                        if messageId.peerId.namespace == Namespaces.Peer.SecretChat {
-                            var layer: SecretChatLayer?
-                            let state = transaction.getPeerChatState(message.id.peerId) as? SecretChatState
-                            if let state = state {
-                                switch state.embeddedState {
-                                    case .terminated, .handshake:
-                                        break
-                                    case .basicLayer:
-                                        layer = .layer8
-                                    case let .sequenceBasedLayer(sequenceState):
-                                        layer = sequenceState.layerNegotiationState.activeLayer.secretChatLayer
-                                }
-                            }
-                            
-                            if let state = state, let layer = layer, let globallyUniqueId = message.globallyUniqueId {
-                                let updatedState = addSecretChatOutgoingOperation(transaction: transaction, peerId: messageId.peerId, operation: .readMessagesContent(layer: layer, actionGloballyUniqueId: Int64.random(in: Int64.min ... Int64.max), globallyUniqueIds: [globallyUniqueId]), state: state)
-                                if updatedState != state {
-                                    transaction.setPeerChatState(messageId.peerId, state: updatedState)
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -138,10 +72,7 @@ func _internal_markReactionsAsSeenInteractively(postbox: Postbox, messageId: Mes
                     updatedAttributes[i] = attribute.withAllSeen()
                     updateMessage = true
                     
-                    if message.id.peerId.namespace == Namespaces.Peer.SecretChat {
-                    } else {
-                        transaction.setPendingMessageAction(type: .readReaction, id: messageId, action: ReadReactionAction())
-                    }
+                    transaction.setPendingMessageAction(type: .readReaction, id: messageId, action: ReadReactionAction())
                 }
             }
             
@@ -192,20 +123,17 @@ func markMessageContentAsConsumedRemotely(transaction: Transaction, messageId: M
                     updatedAttributes[i] = AutoremoveTimeoutMessageAttribute(timeout: attribute.timeout, countdownBeginTime: countdownBeginTime)
                     updateMessage = true
                                  
-                    if message.id.peerId.namespace == Namespaces.Peer.SecretChat {
-                    } else {
-                        if attribute.timeout == viewOnceTimeout || timestamp >= countdownBeginTime + attribute.timeout {
-                            for i in 0 ..< updatedMedia.count {
-                                if let _ = updatedMedia[i] as? TelegramMediaImage {
-                                    updatedMedia[i] = TelegramMediaExpiredContent(data: .image)
-                                } else if let file = updatedMedia[i] as? TelegramMediaFile {
-                                    if file.isInstantVideo {
-                                        updatedMedia[i] = TelegramMediaExpiredContent(data: .videoMessage)
-                                    } else if file.isVoice {
-                                        updatedMedia[i] = TelegramMediaExpiredContent(data: .voiceMessage)
-                                    } else {
-                                        updatedMedia[i] = TelegramMediaExpiredContent(data: .file)
-                                    }
+                    if attribute.timeout == viewOnceTimeout || timestamp >= countdownBeginTime + attribute.timeout {
+                        for i in 0 ..< updatedMedia.count {
+                            if let _ = updatedMedia[i] as? TelegramMediaImage {
+                                updatedMedia[i] = TelegramMediaExpiredContent(data: .image)
+                            } else if let file = updatedMedia[i] as? TelegramMediaFile {
+                                if file.isInstantVideo {
+                                    updatedMedia[i] = TelegramMediaExpiredContent(data: .videoMessage)
+                                } else if file.isVoice {
+                                    updatedMedia[i] = TelegramMediaExpiredContent(data: .voiceMessage)
+                                } else {
+                                    updatedMedia[i] = TelegramMediaExpiredContent(data: .file)
                                 }
                             }
                         }
@@ -216,20 +144,17 @@ func markMessageContentAsConsumedRemotely(transaction: Transaction, messageId: M
                     updatedAttributes[i] = AutoclearTimeoutMessageAttribute(timeout: attribute.timeout, countdownBeginTime: countdownBeginTime)
                     updateMessage = true
                     
-                    if message.id.peerId.namespace == Namespaces.Peer.SecretChat {
-                    } else {
-                        for i in 0 ..< updatedMedia.count {
-                            if attribute.timeout == viewOnceTimeout || timestamp >= countdownBeginTime + attribute.timeout {
-                                if let _ = updatedMedia[i] as? TelegramMediaImage {
-                                    updatedMedia[i] = TelegramMediaExpiredContent(data: .image)
-                                } else if let file = updatedMedia[i] as? TelegramMediaFile {
-                                    if file.isInstantVideo {
-                                        updatedMedia[i] = TelegramMediaExpiredContent(data: .videoMessage)
-                                    } else if file.isVoice {
-                                        updatedMedia[i] = TelegramMediaExpiredContent(data: .voiceMessage)
-                                    } else {
-                                        updatedMedia[i] = TelegramMediaExpiredContent(data: .file)
-                                    }
+                    for i in 0 ..< updatedMedia.count {
+                        if attribute.timeout == viewOnceTimeout || timestamp >= countdownBeginTime + attribute.timeout {
+                            if let _ = updatedMedia[i] as? TelegramMediaImage {
+                                updatedMedia[i] = TelegramMediaExpiredContent(data: .image)
+                            } else if let file = updatedMedia[i] as? TelegramMediaFile {
+                                if file.isInstantVideo {
+                                    updatedMedia[i] = TelegramMediaExpiredContent(data: .videoMessage)
+                                } else if file.isVoice {
+                                    updatedMedia[i] = TelegramMediaExpiredContent(data: .voiceMessage)
+                                } else {
+                                    updatedMedia[i] = TelegramMediaExpiredContent(data: .file)
                                 }
                             }
                         }
@@ -249,4 +174,3 @@ func markMessageContentAsConsumedRemotely(transaction: Transaction, messageId: M
         }
     }
 }
-

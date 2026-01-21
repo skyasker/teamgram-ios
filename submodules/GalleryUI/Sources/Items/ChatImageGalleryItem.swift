@@ -453,7 +453,7 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
         self.translateToLanguage = translateToLanguage
         self.peerIsCopyProtected = peerIsCopyProtected
         self.isSecret = isSecret
-        self.imageNode.captureProtected = message.id.peerId.namespace == Namespaces.Peer.SecretChat || message.isCopyProtected() || peerIsCopyProtected || isSecret || message.paidContent != nil
+        self.imageNode.captureProtected = message.isCopyProtected() || peerIsCopyProtected || isSecret || message.paidContent != nil
         self.footerContentNode.setMessage(message, displayInfo: displayInfo, translateToLanguage: translateToLanguage, peerIsCopyProtected: peerIsCopyProtected)
     }
     
@@ -1163,7 +1163,7 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
 
         var canDelete = false
         if let peer = message.peers[message.id.peerId] {
-            if peer is TelegramUser || peer is TelegramSecretChat {
+            if peer is TelegramUser {
                 canDelete = true
             } else if let _ = peer as? TelegramGroup {
                 canDelete = true

@@ -133,7 +133,7 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public enum OpenPeerSource {
         case `default`
         case reaction
-        case groupParticipant(storyStats: PeerStoryStats?, avatarHeaderNode: ASDisplayNode?)
+        case groupParticipant(avatarHeaderNode: ASDisplayNode?)
     }
     
     public struct OpenUrl {
@@ -275,7 +275,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public let cancelInteractiveKeyboardGestures: () -> Void
     public let dismissTextInput: () -> Void
     public let scrollToMessageId: (MessageIndex) -> Void
-    public let navigateToStory: (Message, StoryId) -> Void
     public let attemptedNavigationToPrivateQuote: (Peer?) -> Void
     public let forceUpdateWarpContents: () -> Void
     public let playShakeAnimation:  () -> Void
@@ -433,7 +432,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         cancelInteractiveKeyboardGestures: @escaping () -> Void,
         dismissTextInput: @escaping () -> Void,
         scrollToMessageId: @escaping (MessageIndex) -> Void,
-        navigateToStory: @escaping (Message, StoryId) -> Void,
         attemptedNavigationToPrivateQuote: @escaping (Peer?) -> Void,
         forceUpdateWarpContents: @escaping () -> Void,
         playShakeAnimation: @escaping () -> Void,
@@ -549,7 +547,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         self.cancelInteractiveKeyboardGestures = cancelInteractiveKeyboardGestures
         self.dismissTextInput = dismissTextInput
         self.scrollToMessageId = scrollToMessageId
-        self.navigateToStory = navigateToStory
         self.attemptedNavigationToPrivateQuote = attemptedNavigationToPrivateQuote
         self.forceUpdateWarpContents = forceUpdateWarpContents
         self.playShakeAnimation = playShakeAnimation

@@ -88,10 +88,10 @@ final class CommandMenuChatInputContextPanelNode: ChatInputContextPanelNode {
         
         self.addSubnode(self.listView)
         
-        self.disposable.set((context.engine.peers.peerCommands(id: peerId)
+        self.disposable.set((Signal<[PeerCommand], NoError>.single([])
         |> deliverOnMainQueue).startStrict(next: { [weak self] results in
             if let strongSelf = self {
-                strongSelf.updateResults(results.commands)
+                strongSelf.updateResults(results)
             }
         }))
     }
@@ -121,7 +121,9 @@ final class CommandMenuChatInputContextPanelNode: ChatInputContextPanelNode {
         let transition = preparedTransition(from: from ?? [], to: to, context: self.context, fontSize: self.fontSize, commandSelected: { [weak self] command, sendImmediately in
             if let strongSelf = self, let interfaceInteraction = strongSelf.interfaceInteraction {
                 if sendImmediately {
-                    interfaceInteraction.sendBotCommand(command.peer, "/" + command.command.text)
+                    if let peer = command.peer {
+                        interfaceInteraction.sendBotCommand(peer._asPeer(), "/" + command.command.text)
+                    }
                 } else {
                     interfaceInteraction.updateShowCommands { _ in return false }
                     interfaceInteraction.updateTextInputStateAndMode { textInputState, inputMode in

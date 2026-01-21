@@ -1250,15 +1250,8 @@ public class GalleryController: ViewController, StandalonePresentableController,
         self.isOpaqueWhenInOverlay = true
         
         switch source {
-        case let .peerMessagesAtId(id, _, _, _):
-            if id.peerId.namespace == Namespaces.Peer.SecretChat {
-                self.screenCaptureEventsDisposable = (screenCaptureEvents()
-                |> deliverOnMainQueue).start(next: { [weak self] _ in
-                    if let strongSelf = self, strongSelf.traceVisibility() {
-                        let _ = strongSelf.context.engine.messages.addSecretChatMessageScreenshot(peerId: id.peerId).start()
-                    }
-                }).strict()
-            }
+        case .peerMessagesAtId:
+            break
         default:
             break
         }

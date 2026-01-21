@@ -18,16 +18,14 @@ public struct ChatMessageEntryAttributes: Equatable {
     public var updatingMedia: ChatUpdatingMessageMedia?
     public var isPlaying: Bool
     public var isCentered: Bool
-    public var authorStoryStats: PeerStoryStats?
     
-    public init(rank: CachedChannelAdminRank?, isContact: Bool, contentTypeHint: ChatMessageEntryContentType, updatingMedia: ChatUpdatingMessageMedia?, isPlaying: Bool, isCentered: Bool, authorStoryStats: PeerStoryStats?) {
+    public init(rank: CachedChannelAdminRank?, isContact: Bool, contentTypeHint: ChatMessageEntryContentType, updatingMedia: ChatUpdatingMessageMedia?, isPlaying: Bool, isCentered: Bool) {
         self.rank = rank
         self.isContact = isContact
         self.contentTypeHint = contentTypeHint
         self.updatingMedia = updatingMedia
         self.isPlaying = isPlaying
         self.isCentered = isCentered
-        self.authorStoryStats = authorStoryStats
     }
     
     public init() {
@@ -37,7 +35,6 @@ public struct ChatMessageEntryAttributes: Equatable {
         self.updatingMedia = nil
         self.isPlaying = false
         self.isCentered = false
-        self.authorStoryStats = nil
     }
 }
 
@@ -168,20 +165,6 @@ public enum ChatHistoryEntry: Identifiable, Comparable {
                                 }
                             }
                         }
-                        if lhsMessage.associatedStories.count != rhsMessage.associatedStories.count {
-                            return false
-                        }
-                        if !lhsMessage.associatedStories.isEmpty {
-                            for (id, story) in lhsMessage.associatedStories {
-                                if let otherStory = rhsMessage.associatedStories[id] {
-                                    if story != otherStory {
-                                        return false
-                                    }
-                                } else {
-                                    return false
-                                }
-                            }
-                        }
                         if lhsSelection != rhsSelection {
                             return false
                         }
@@ -236,20 +219,6 @@ public enum ChatHistoryEntry: Identifiable, Comparable {
                                     if otherMessage.stableVersion != message.stableVersion {
                                         return false
                                     }
-                                }
-                            }
-                        }
-                        if lhsMessage.associatedStories.count != rhsMessage.associatedStories.count {
-                            return false
-                        }
-                        if !lhsMessage.associatedStories.isEmpty {
-                            for (id, story) in lhsMessage.associatedStories {
-                                if let otherStory = rhsMessage.associatedStories[id] {
-                                    if story != otherStory {
-                                        return false
-                                    }
-                                } else {
-                                    return false
                                 }
                             }
                         }

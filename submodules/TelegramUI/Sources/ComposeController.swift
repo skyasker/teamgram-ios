@@ -152,44 +152,6 @@ public class ComposeControllerImpl: ViewController, ComposeController {
             }
         }
         
-        self.contactsNode.openCreateNewSecretChat = { [weak self] in
-            if let strongSelf = self {
-                let controller = ContactSelectionControllerImpl(ContactSelectionControllerParams(context: strongSelf.context, autoDismiss: false, title: { $0.Compose_NewEncryptedChatTitle }))
-                strongSelf.createActionDisposable.set((controller.result
-                    |> take(1)
-                    |> deliverOnMainQueue).startStrict(next: { [weak controller] result in
-                    if let strongSelf = self, let (contactPeers, _, _, _, _, _) = result, case let .peer(peer, _, _) = contactPeers.first {
-                        controller?.dismissSearch()
-                        controller?.displayNavigationActivity = true
-                        strongSelf.createActionDisposable.set((strongSelf.context.engine.peers.createSecretChat(peerId: peer.id) |> deliverOnMainQueue).startStrict(next: { peerId in
-                            if let strongSelf = self, let controller = controller {
-                                controller.displayNavigationActivity = false
-                                (controller.navigationController as? NavigationController)?.replaceAllButRootController(ChatControllerImpl(context: strongSelf.context, chatLocation: .peer(id: peerId)), animated: true)
-                            }
-                        }, error: { error in
-                            if let strongSelf = self, let controller = controller {
-                                let presentationData = strongSelf.context.sharedContext.currentPresentationData.with { $0 }
-                                controller.displayNavigationActivity = false
-                                let text: String
-                                switch error {
-                                    case .limitExceeded:
-                                        text = presentationData.strings.TwoStepAuth_FloodError
-                                    default:
-                                        text = presentationData.strings.Login_UnknownError
-                                }
-                                controller.present(textAlertController(context: strongSelf.context, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), in: .window(.root))
-                            }
-                        }))
-                    }
-                }))
-                (strongSelf.navigationController as? NavigationController)?.pushViewController(controller, completion: { [weak self] in
-                    if let strongSelf = self {
-                        strongSelf.contactsNode.contactListNode.listNode.clearHighlightAnimated(true)
-                    }
-                })
-            }
-        }
-        
         self.contactsNode.openCreateContact = { [weak self] in
             let _ = (DeviceAccess.authorizationStatus(subject: .contacts)
             |> take(1)

@@ -62,18 +62,6 @@ private final class NotificationExceptionState : Equatable {
         return NotificationExceptionState(mode: mode.withUpdatedPeerDisplayPreviews(peer, displayPreviews), isSearchMode: isSearchMode, revealedPeerId: self.revealedPeerId, editing: self.editing)
     }
     
-    func withUpdatedPeerStoriesMuted(_ peer: EnginePeer, _ mute: PeerStoryNotificationSettings.Mute) -> NotificationExceptionState {
-        return NotificationExceptionState(mode: mode.withUpdatedPeerStoriesMuted(peer, mute), isSearchMode: isSearchMode, revealedPeerId: self.revealedPeerId, editing: self.editing)
-    }
-    
-    func withUpdatedPeerStoriesHideSender(_ peer: EnginePeer, _ hideSender: PeerStoryNotificationSettings.HideSender) -> NotificationExceptionState {
-        return NotificationExceptionState(mode: mode.withUpdatedPeerStoriesHideSender(peer, hideSender), isSearchMode: isSearchMode, revealedPeerId: self.revealedPeerId, editing: self.editing)
-    }
-    
-    func withUpdatedPeerStorySound(_ peer: EnginePeer, _ sound: PeerMessageSound) -> NotificationExceptionState {
-        return NotificationExceptionState(mode: mode.withUpdatedPeerStorySound(peer, sound), isSearchMode: isSearchMode, revealedPeerId: self.revealedPeerId, editing: self.editing)
-    }
-    
     static func == (lhs: NotificationExceptionState, rhs: NotificationExceptionState) -> Bool {
         return lhs.mode == rhs.mode && lhs.isSearchMode == rhs.isSearchMode && lhs.revealedPeerId == rhs.revealedPeerId && lhs.editing == rhs.editing
     }
@@ -200,11 +188,6 @@ private func notificationsExceptionEntries(presentationData: PresentationData, n
                     } else {
                         continue
                     }
-                case .stories:
-                    if case .user = peer {
-                    } else {
-                        continue
-                    }
             }
             if existingPeerIds.contains(peer.id) {
                 continue
@@ -324,8 +307,6 @@ private enum NotificationExceptionEntry : ItemListNodeEntry {
                         icon = PresentationResourcesItemList.createGroupIcon(theme)
                     case .channels:
                         icon = PresentationResourcesItemList.addChannelIcon(theme)
-                    case .stories:
-                        icon = PresentationResourcesItemList.addPersonIcon(theme)
                 }
                 return ItemListPeerActionItem(presentationData: presentationData, icon: icon, title: strings.Notification_Exceptions_AddException, alwaysPlain: true, sectionId: self.section, editing: editing, action: {
                     arguments.selectPeer()
@@ -592,20 +573,6 @@ final class NotificationExceptionsControllerNode: ViewControllerTracingNode {
             return context.engine.peers.updatePeerDisplayPreviewsSetting(peerId: peerId, threadId: nil, displayPreviews: displayPreviews) |> deliverOnMainQueue
         }
         
-        let updatePeerStoriesMuted: (PeerId, PeerStoryNotificationSettings.Mute) -> Signal<Void, NoError> = {
-            peerId, mute in
-            return context.engine.peers.updatePeerStoriesMutedSetting(peerId: peerId, mute: mute) |> deliverOnMainQueue
-        }
-        
-        let updatePeerStoriesHideSender: (PeerId, PeerStoryNotificationSettings.HideSender) -> Signal<Void, NoError> = {
-            peerId, hideSender in
-            return context.engine.peers.updatePeerStoriesHideSenderSetting(peerId: peerId, hideSender: hideSender) |> deliverOnMainQueue
-        }
-        
-        let updatePeerStorySound: (PeerId, PeerMessageSound) -> Signal<Void, NoError> = { peerId, sound in
-            return context.engine.peers.updatePeerStorySoundInteractive(peerId: peerId, sound: sound) |> deliverOnMainQueue
-        }
-        
         self.backgroundColor = presentationData.theme.list.blocksBackgroundColor
         self.addSubnode(self.listNode)
         
@@ -633,7 +600,6 @@ final class NotificationExceptionsControllerNode: ViewControllerTracingNode {
                 
                 let canRemove = mode.peerIds.contains(peerId)
                 
-                var isStories = false
                 let defaultSound: PeerMessageSound
                 switch mode {
                 case .channels:
@@ -642,12 +608,9 @@ final class NotificationExceptionsControllerNode: ViewControllerTracingNode {
                     defaultSound = globalSettings.groupChats.sound._asMessageSound()
                 case .users:
                     defaultSound = globalSettings.privateChats.sound._asMessageSound()
-                case .stories:
-                    defaultSound = globalSettings.privateChats.storySettings.sound
-                    isStories = true
                 }
                 
-                presentControllerImpl?(notificationPeerExceptionController(context: context, peer: peer, threadId: nil, isStories: isStories, canRemove: canRemove, defaultSound: defaultSound, defaultStoriesSound: defaultSound, updatePeerSound: { peerId, sound in
+                presentControllerImpl?(notificationPeerExceptionController(context: context, peer: peer, threadId: nil, canRemove: canRemove, defaultSound: defaultSound, updatePeerSound: { peerId, sound in
                     _ = updatePeerSound(peer.id, sound).start(next: { _ in
                         updateNotificationsDisposable.set(nil)
                         _ = combineLatest(updatePeerSound(peer.id, sound), context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)) |> deliverOnMainQueue).start(next: { _, peer in
@@ -675,36 +638,6 @@ final class NotificationExceptionsControllerNode: ViewControllerTracingNode {
                         if let peer = peer {
                             updateState { value in
                                 return value.withUpdatedPeerDisplayPreviews(peer, displayPreviews)
-                            }
-                        }
-                        updateNotificationsView({})
-                    })
-                }, updatePeerStoriesMuted: { peerId, mute in
-                    updateNotificationsDisposable.set(nil)
-                    let _ = combineLatest(updatePeerStoriesMuted(peerId, mute), context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)) |> deliverOnMainQueue).start(next: { _, peer in
-                        if let peer = peer {
-                            updateState { value in
-                                return value.withUpdatedPeerStoriesMuted(peer, mute)
-                            }
-                        }
-                        updateNotificationsView({})
-                    })
-                }, updatePeerStoriesHideSender: { peerId, hideSender in
-                    updateNotificationsDisposable.set(nil)
-                    let _ = combineLatest(updatePeerStoriesHideSender(peerId, hideSender), context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)) |> deliverOnMainQueue).start(next: { _, peer in
-                        if let peer = peer {
-                            updateState { value in
-                                return value.withUpdatedPeerStoriesHideSender(peer, hideSender)
-                            }
-                        }
-                        updateNotificationsView({})
-                    })
-                }, updatePeerStorySound: { peerId, sound in
-                    updateNotificationsDisposable.set(nil)
-                    let _ = combineLatest(updatePeerStorySound(peerId, sound), context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)) |> deliverOnMainQueue).start(next: { _, peer in
-                        if let peer = peer {
-                            updateState { value in
-                                return value.withUpdatedPeerStorySound(peer, sound)
                             }
                         }
                         updateNotificationsView({})
@@ -738,10 +671,9 @@ final class NotificationExceptionsControllerNode: ViewControllerTracingNode {
             switch mode {
                 case .groups:
                     filter.insert(.onlyGroups)
-                case .users, .stories:
+                case .users:
                     filter.insert(.onlyPrivateChats)
                     filter.insert(.excludeSavedMessages)
-                    filter.insert(.excludeSecretChats)
                 case .channels:
                     filter.insert(.onlyChannels)
             }

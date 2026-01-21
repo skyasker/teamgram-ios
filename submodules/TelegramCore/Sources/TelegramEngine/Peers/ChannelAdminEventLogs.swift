@@ -288,18 +288,12 @@ func channelAdminLogEvents(accountPeerId: PeerId, postbox: Postbox, network: Net
                                     action = .changeGeoLocation(previous: PeerGeoLocation(apiLocation: prevValue), updated: PeerGeoLocation(apiLocation: newValue))
                                 case let .channelAdminLogEventActionToggleSlowMode(prevValue, newValue):
                                     action = .updateSlowmode(previous: prevValue == 0 ? nil : prevValue, updated: newValue == 0 ? nil : newValue)
-                                case .channelAdminLogEventActionStartGroupCall:
-                                    action = .startGroupCall
-                                case .channelAdminLogEventActionDiscardGroupCall:
-                                    action = .endGroupCall
-                                case let .channelAdminLogEventActionParticipantMute(participant):
-                                    let parsedParticipant = GroupCallParticipantsContext.Update.StateUpdate.ParticipantUpdate(participant)
-                                    action = .groupCallUpdateParticipantMuteStatus(peerId: parsedParticipant.peerId, isMuted: true)
-                                case let .channelAdminLogEventActionParticipantUnmute(participant):
-                                    let parsedParticipant = GroupCallParticipantsContext.Update.StateUpdate.ParticipantUpdate(participant)
-                                    action = .groupCallUpdateParticipantMuteStatus(peerId: parsedParticipant.peerId, isMuted: false)
-                                case let .channelAdminLogEventActionToggleGroupCallSetting(joinMuted):
-                                    action = .updateGroupCallSettings(joinMuted: joinMuted == .boolTrue)
+                                case .channelAdminLogEventActionStartGroupCall,
+                                    .channelAdminLogEventActionDiscardGroupCall,
+                                    .channelAdminLogEventActionParticipantMute,
+                                    .channelAdminLogEventActionParticipantUnmute,
+                                    .channelAdminLogEventActionToggleGroupCallSetting:
+                                    break
                                 case let .channelAdminLogEventActionExportedInviteDelete(invite):
                                     action = .deleteExportedInvitation(ExportedInvitation(apiExportedInvite: invite))
                                 case let .channelAdminLogEventActionExportedInviteRevoke(invite):
@@ -308,9 +302,8 @@ func channelAdminLogEvents(accountPeerId: PeerId, postbox: Postbox, network: Net
                                     action = .editExportedInvitation(previous: ExportedInvitation(apiExportedInvite: prevInvite), updated: ExportedInvitation(apiExportedInvite: newInvite))
                                 case let .channelAdminLogEventActionParticipantJoinByInvite(flags, invite):
                                     action = .participantJoinedViaInvite(invitation: ExportedInvitation(apiExportedInvite: invite), joinedViaFolderLink: (flags & (1 << 0)) != 0)
-                                case let .channelAdminLogEventActionParticipantVolume(participant):
-                                    let parsedParticipant = GroupCallParticipantsContext.Update.StateUpdate.ParticipantUpdate(participant)
-                                    action = .groupCallUpdateParticipantVolume(peerId: parsedParticipant.peerId, volume: parsedParticipant.volume ?? 10000)
+                                case .channelAdminLogEventActionParticipantVolume:
+                                    break
                                 case let .channelAdminLogEventActionChangeHistoryTTL(prevValue, newValue):
                                     action = .changeHistoryTTL(previousValue: prevValue, updatedValue: newValue)
                                 case let .channelAdminLogEventActionParticipantJoinByRequest(invite, approvedBy):

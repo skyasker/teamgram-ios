@@ -14,7 +14,6 @@ import PeerAvatarGalleryUI
 import GalleryUI
 import MediaResources
 import WebsiteType
-import StoryContainerScreen
 
 public enum ChatMessageGalleryControllerData {
     case url(String)
@@ -25,11 +24,9 @@ public enum ChatMessageGalleryControllerData {
     case audio(TelegramMediaFile)
     case document(TelegramMediaFile, Bool)
     case gallery(Signal<GalleryController, NoError>)
-    case secretGallery(SecretMediaPreviewController)
     case chatAvatars(AvatarGalleryController, Media)
     case theme(TelegramMediaFile)
     case other(Media)
-    case story(Signal<StoryContainerScreen, NoError>)
 }
 
 private func instantPageBlockMedia(pageId: MediaId, block: InstantPageBlock, media: [MediaId: Media], counter: inout Int) -> [InstantPageGalleryEntry] {
@@ -264,9 +261,6 @@ public func chatMessageGalleryControllerData(context: AccountContext, chatLocati
                 }, baseNavigationController: navigationController, actionInteraction: actionInteraction)
                 gallery.temporaryDoNotWaitForReady = autoplayingVideo
                 return .gallery(.single(gallery))
-            } else if message.containsSecretMedia {
-                let gallery = SecretMediaPreviewController(context: context, messageId: message.id)
-                return .secretGallery(gallery)
             } else {
                 let startState: Signal<(timecode: Double?, rate: Double), NoError>
                 if let timecode = timecode {

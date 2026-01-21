@@ -12,7 +12,6 @@ import StickerResources
 import PhotoResources
 import TelegramStringFormatting
 import AnimatedCountLabelNode
-import AnimatedNavigationStripeNode
 import ContextUI
 import RadialStatusNode
 import TextFormat
@@ -201,10 +200,8 @@ final class ChatAdPanelNode: ASDisplayNode {
     private var theme: PresentationTheme?
     
     @objc private func closePressed() {
-        if self.context.isPremium, let adAttribute = self.message?.adAttribute {
+        if let adAttribute = self.message?.adAttribute {
             self.controllerInteraction?.removeAd(adAttribute.opaqueId)
-        } else {
-            self.controllerInteraction?.openNoAdsDemo()
         }
     }
     

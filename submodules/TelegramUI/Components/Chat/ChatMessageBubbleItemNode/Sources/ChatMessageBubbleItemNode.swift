@@ -39,7 +39,6 @@ import ChatMessageReplyInfoNode
 import ChatMessageInteractiveFileNode
 import ChatMessageFileBubbleContentNode
 import ChatMessageWebpageBubbleContentNode
-import ChatMessagePollBubbleContentNode
 import ChatMessageItem
 import ChatMessageItemView
 import ChatMessageSwipeToReplyNode
@@ -57,8 +56,6 @@ import ChatMessageContactBubbleContentNode
 import ChatMessageEventLogPreviousDescriptionContentNode
 import ChatMessageEventLogPreviousLinkContentNode
 import ChatMessageEventLogPreviousMessageContentNode
-import ChatMessageGameBubbleContentNode
-import ChatMessageInvoiceBubbleContentNode
 import ChatMessageMapBubbleContentNode
 import ChatMessageMediaBubbleContentNode
 import ChatMessageProfilePhotoSuggestionContentNode
@@ -69,7 +66,6 @@ import ChatMessageGiveawayBubbleContentNode
 import ChatMessageJoinedChannelBubbleContentNode
 import ChatMessageFactCheckBubbleContentNode
 import ChatMessageUnlockMediaNode
-import ChatMessageStarsMediaInfoNode
 import UIKitRuntimeUtils
 import ChatMessageTransitionNode
 import AnimatedStickerNode
@@ -118,17 +114,12 @@ private func contentNodeMessagesAndClassesForItem(_ item: ChatMessageItem) -> ([
     
     var hasSeparateCommentsButton = false
     
-    var addedPriceInfo = false
-    
     outer: for (message, itemAttributes) in item.content {
         for attribute in message.attributes {
             if let attribute = attribute as? RestrictedContentMessageAttribute, attribute.platformText(platform: "ios", contentSettings: item.context.currentContentSettings.with { $0 }) != nil {
                 result.append((message, ChatMessageRestrictedBubbleContentNode.self, itemAttributes, BubbleItemAttributes(isAttachment: false, neighborType: .text, neighborSpacing: .default)))
                 needReactions = false
                 break outer
-            } else if let _ = attribute as? PaidStarsMessageAttribute, !addedPriceInfo {
-                result.append((message, ChatMessageActionBubbleContentNode.self, itemAttributes, BubbleItemAttributes(isAttachment: false, neighborType: .text, neighborSpacing: .default)))
-                addedPriceInfo = true
             }
         }
         
@@ -150,10 +141,6 @@ private func contentNodeMessagesAndClassesForItem(_ item: ChatMessageItem) -> ([
                 result.append((message, ChatMessageMediaBubbleContentNode.self, itemAttributes, BubbleItemAttributes(isAttachment: false, neighborType: .media, neighborSpacing: .default)))
             } else if let _ = media as? TelegramMediaWebFile {
                 result.append((message, ChatMessageMediaBubbleContentNode.self, itemAttributes, BubbleItemAttributes(isAttachment: false, neighborType: .media, neighborSpacing: .default)))
-            } else if let _ = media as? TelegramMediaStory {
-                isUnsupportedMedia = true
-                needReactions = false
-                break inner
             } else if let file = media as? TelegramMediaFile {
                 let isVideo = file.isVideo || (file.isAnimated && file.dimensions != nil)
                 if isVideo {
@@ -181,7 +168,7 @@ private func contentNodeMessagesAndClassesForItem(_ item: ChatMessageItem) -> ([
                 switch action.action {
                 case .phoneCall, .groupPhoneCall, .inviteToGroupPhoneCall,
                      .paymentSent, .paymentRefunded,
-                     .giftPremium, .giftStars, .giftCode, .prizeStars, .starGift, .starGiftUnique,
+                     .giftPremium, .giftStars, .giftCode, .prizeStars,
                      .giveawayLaunched, .giveawayResults,
                      .webViewData, .botDomainAccessGranted, .botAppAccessGranted, .botSentSecureValues, .attachMenuBotAllowed, .requestedPeer:
                     isUnsupportedMedia = true
@@ -203,16 +190,6 @@ private func contentNodeMessagesAndClassesForItem(_ item: ChatMessageItem) -> ([
                 }
             } else if let _ = media as? TelegramMediaMap {
                 result.append((message, ChatMessageMapBubbleContentNode.self, itemAttributes, BubbleItemAttributes(isAttachment: false, neighborType: .media, neighborSpacing: .default)))
-            } else if let _ = media as? TelegramMediaGame {
-                skipText = true
-                result.append((message, ChatMessageGameBubbleContentNode.self, itemAttributes, BubbleItemAttributes(isAttachment: false, neighborType: .text, neighborSpacing: .default)))
-                needReactions = false
-                break inner
-            } else if let _ = media as? TelegramMediaInvoice {
-                isUnsupportedMedia = true
-                needReactions = false
-                skipText = true
-                break inner
             } else if let _ = media as? TelegramMediaContact {
                 result.append((message, ChatMessageContactBubbleContentNode.self, itemAttributes, BubbleItemAttributes(isAttachment: false, neighborType: .text, neighborSpacing: .default)))
                 needReactions = false
@@ -221,9 +198,6 @@ private func contentNodeMessagesAndClassesForItem(_ item: ChatMessageItem) -> ([
                 result.append((message, ChatMessageActionBubbleContentNode.self, itemAttributes, BubbleItemAttributes(isAttachment: false, neighborType: .text, neighborSpacing: .default)))
                 needReactions = false
                 return (result, false, false)
-            } else if let _ = media as? TelegramMediaPoll {
-                result.append((message, ChatMessagePollBubbleContentNode.self, itemAttributes, BubbleItemAttributes(isAttachment: false, neighborType: .text, neighborSpacing: .default)))
-                needReactions = false
             } else if let _ = media as? TelegramMediaGiveaway {
                 isUnsupportedMedia = true
                 needReactions = false
@@ -277,14 +251,7 @@ private func contentNodeMessagesAndClassesForItem(_ item: ChatMessageItem) -> ([
         
         inner: for media in message.media {
             if let webpage = media as? TelegramMediaWebpage {
-                if case let .Loaded(content) = webpage.content {
-                    if let story = content.story {
-                        if let storyItem = message.associatedStories[story.storyId], !storyItem.data.isEmpty {
-                        } else {
-                            break inner
-                        }
-                    }
-                    
+                if case .Loaded = webpage.content {
                     if let attribute = message.attributes.first(where: { $0 is WebpagePreviewMessageAttribute }) as? WebpagePreviewMessageAttribute, attribute.leadingPreview {
                         result.insert((message, ChatMessageWebpageBubbleContentNode.self, itemAttributes, BubbleItemAttributes(isAttachment: false, neighborType: .text, neighborSpacing: .default)), at: 0)
                     } else {
@@ -366,17 +333,13 @@ private func contentNodeMessagesAndClassesForItem(_ item: ChatMessageItem) -> ([
     if !reactionsAreInline && !hideAllAdditionalInfo, let reactionsAttribute = mergedMessageReactions(attributes: firstMessage.attributes, isTags: firstMessage.areReactionsTags(accountPeerId: item.context.account.peerId)), !reactionsAttribute.reactions.isEmpty {
         if result.last?.1 == ChatMessageTextBubbleContentNode.self {
         } else {
-            if result.last?.1 == ChatMessagePollBubbleContentNode.self ||
-               result.last?.1 == ChatMessageContactBubbleContentNode.self ||
-               result.last?.1 == ChatMessageGameBubbleContentNode.self ||
-               result.last?.1 == ChatMessageInvoiceBubbleContentNode.self ||
+            if result.last?.1 == ChatMessageContactBubbleContentNode.self ||
                result.last?.1 == ChatMessageGiveawayBubbleContentNode.self {
                 result.append((firstMessage, ChatMessageReactionsFooterContentNode.self, ChatMessageEntryAttributes(), BubbleItemAttributes(isAttachment: true, neighborType: .reactions, neighborSpacing: .default)))
                 needReactions = false
             } else if result.last?.1 == ChatMessageCommentFooterContentNode.self {
                 if result.count >= 2 {
-                    if result[result.count - 2].1 == ChatMessagePollBubbleContentNode.self ||
-                        result[result.count - 2].1 == ChatMessageContactBubbleContentNode.self ||
+                    if result[result.count - 2].1 == ChatMessageContactBubbleContentNode.self ||
                         result[result.count - 2].1 == ChatMessageGiveawayBubbleContentNode.self {
                         result.insert((firstMessage, ChatMessageReactionsFooterContentNode.self, ChatMessageEntryAttributes(), BubbleItemAttributes(isAttachment: true, neighborType: .reactions, neighborSpacing: .default)), at: result.count - 1)
                     }
@@ -623,7 +586,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
     private var reactionButtonsNode: ChatMessageReactionButtonsNode?
     
     private var unlockButtonNode: ChatMessageUnlockMediaNode?
-    private var mediaInfoNode: ChatMessageStarsMediaInfoNode?
     
     private var shareButtonNode: ChatMessageShareButton?
     
@@ -1210,7 +1172,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                         break
                     case .ignore:
                         return .fail
-                    case .url, .phone, .peerMention, .textMention, .botCommand, .hashtag, .instantPage, .wallpaper, .theme, .call, .openMessage, .timecode, .bankCard, .tooltip, .openPollResults, .copy, .largeEmoji, .customEmoji, .custom:
+                    case .url, .phone, .peerMention, .textMention, .botCommand, .hashtag, .instantPage, .wallpaper, .theme, .openMessage, .timecode, .bankCard, .tooltip, .openPollResults, .copy, .largeEmoji, .customEmoji, .custom, .call:
                         return .waitForSingleTap
                     }
                 }
@@ -1305,11 +1267,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     if let _ = media as? TelegramMediaExpiredContent {
                         return false
                     }
-                    else if let media = media as? TelegramMediaAction {
-                        if case .phoneCall(_, _, _, _) = media.action {
-                        } else {
-                            return false
-                        }
+                    else if let _ = media as? TelegramMediaAction {
+                        return false
                     }
                 }
                 
@@ -1366,7 +1325,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         let actionButtonsLayout = ChatMessageActionButtonsNode.asyncLayout(self.actionButtonsNode)
         let reactionButtonsLayout = ChatMessageReactionButtonsNode.asyncLayout(self.reactionButtonsNode)
         let unlockButtonLayout = ChatMessageUnlockMediaNode.asyncLayout(self.unlockButtonNode)
-        let mediaInfoLayout = ChatMessageStarsMediaInfoNode.asyncLayout(self.mediaInfoNode)
         
         let mosaicStatusLayout = ChatMessageDateAndStatusNode.asyncLayout(self.mosaicStatusNode)
         
@@ -1393,7 +1351,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 actionButtonsLayout: actionButtonsLayout,
                 reactionButtonsLayout: reactionButtonsLayout,
                 unlockButtonLayout: unlockButtonLayout,
-                mediaInfoLayout: mediaInfoLayout,
                 mosaicStatusLayout: mosaicStatusLayout,
                 layoutConstants: layoutConstants,
                 currentItem: currentItem,
@@ -1421,7 +1378,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         actionButtonsLayout: (AccountContext, ChatPresentationThemeData, PresentationChatBubbleCorners, PresentationStrings, WallpaperBackgroundNode?, ReplyMarkupMessageAttribute, Message, CGFloat) -> (minWidth: CGFloat, layout: (CGFloat) -> (CGSize, (ListViewItemUpdateAnimation) -> ChatMessageActionButtonsNode)),
         reactionButtonsLayout: (ChatMessageReactionButtonsNode.Arguments) -> (minWidth: CGFloat, layout: (CGFloat) -> (size: CGSize, apply: (ListViewItemUpdateAnimation) -> ChatMessageReactionButtonsNode)),
         unlockButtonLayout: (ChatMessageUnlockMediaNode.Arguments) -> (CGSize, (Bool) -> ChatMessageUnlockMediaNode),
-        mediaInfoLayout: (ChatMessageStarsMediaInfoNode.Arguments) -> (CGSize, (Bool) -> ChatMessageStarsMediaInfoNode),
         mosaicStatusLayout: (ChatMessageDateAndStatusNode.Arguments) -> (CGFloat, (CGFloat) -> (CGSize, (ListViewItemUpdateAnimation) -> ChatMessageDateAndStatusNode)),
         layoutConstants: ChatMessageItemLayoutConstants,
         currentItem: ChatMessageItem?,
@@ -1658,7 +1614,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             var mayHaveSeparateCommentsButton = false
             if !needsShareButton {
                 loop: for media in item.message.media {
-                    if media is TelegramMediaGame || media is TelegramMediaInvoice {
+                    if media is TelegramMediaGame {
                         needsShareButton = true
                         break loop
                     } else if let media = media as? TelegramMediaWebpage, case .Loaded = media.content {
@@ -1824,7 +1780,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         var replyMessage: Message?
         var replyForward: QuotedReplyMessageAttribute?
         var replyQuote: (quote: EngineMessageReplyQuote, isQuote: Bool)?
-        var replyStory: StoryId?
         var replyMarkup: ReplyMarkupMessageAttribute?
         var authorNameColor: UIColor?
         
@@ -1843,35 +1798,22 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 replyQuote = attribute.quote.flatMap { ($0, attribute.isQuote) }
             } else if let attribute = attribute as? QuotedReplyMessageAttribute {
                 replyForward = attribute
-            } else if let attribute = attribute as? ReplyStoryAttribute {
-                replyStory = attribute.storyId
             } else if let attribute = attribute as? ReplyMarkupMessageAttribute, attribute.flags.contains(.inline), !attribute.rows.isEmpty && !isPreview {
-                var isExtendedMedia = false
-                for media in firstMessage.media {
-                    if let invoice = media as? TelegramMediaInvoice, let _ = invoice.extendedMedia {
-                        isExtendedMedia = true
-                        break
+                var updatedRows: [ReplyMarkupRow] = []
+                for row in attribute.rows {
+                    let updatedButtons = row.buttons.filter { button in
+                        if case .payment = button.action {
+                            return false
+                        } else {
+                            return true
+                        }
+                    }
+                    if !updatedButtons.isEmpty {
+                        updatedRows.append(ReplyMarkupRow(buttons: updatedButtons))
                     }
                 }
-                if isExtendedMedia {
-                    var updatedRows: [ReplyMarkupRow] = []
-                    for row in attribute.rows {
-                        let updatedButtons = row.buttons.filter { button in
-                            if case .payment = button.action {
-                                return false
-                            } else {
-                                return true
-                            }
-                        }
-                        if !updatedButtons.isEmpty {
-                            updatedRows.append(ReplyMarkupRow(buttons: updatedButtons))
-                        }
-                    }
-                    if !updatedRows.isEmpty {
-                        replyMarkup = ReplyMarkupMessageAttribute(rows: updatedRows, flags: attribute.flags, placeholder: attribute.placeholder)
-                    }
-                } else {
-                    replyMarkup = attribute
+                if !updatedRows.isEmpty {
+                    replyMarkup = ReplyMarkupMessageAttribute(rows: updatedRows, flags: attribute.flags, placeholder: attribute.placeholder)
                 }
             } else if let attribute = attribute as? AuthorSignatureMessageAttribute {
                 if let chatPeer = firstMessage.peers[firstMessage.id.peerId] as? TelegramChannel, case .group = chatPeer.info, firstMessage.author is TelegramChannel, !attribute.signature.isEmpty {
@@ -2077,11 +2019,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             var hasForwardLikeContent = false
             if firstMessage.forwardInfo != nil {
                 hasForwardLikeContent = true
-            } else if firstMessage.media.contains(where: { $0 is TelegramMediaStory }) {
-                hasForwardLikeContent = true
             }
             
-            if inlineBotNameString == nil && (ignoreForward || !hasForwardLikeContent) && replyMessage == nil && replyForward == nil && replyStory == nil {
+            if inlineBotNameString == nil && (ignoreForward || !hasForwardLikeContent) && replyMessage == nil && replyForward == nil {
                 if let first = contentPropertiesAndLayouts.first, first.1.hidesSimpleAuthorHeader && !ignoreNameHiding {
                     if let author = firstMessage.author as? TelegramChannel, case .group = author.info, author.id == firstMessage.id.peerId, !incoming {
                     } else {
@@ -2172,10 +2112,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             if firstMessage.forwardInfo != nil {
                 displayHeader = true
             }
-            if firstMessage.media.contains(where: { $0 is TelegramMediaStory }) {
-                displayHeader = true
-            }
-            if replyMessage != nil || replyForward != nil || replyStory != nil {
+            if replyMessage != nil || replyForward != nil {
                 displayHeader = true
             }
             if !displayHeader, case .peer = item.chatLocation, let channel = item.message.peers[item.message.id.peerId] as? TelegramChannel, channel.flags.contains(.isForum), item.message.associatedThreadInfo != nil {
@@ -2328,7 +2265,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         var forwardAuthorSignature: String?
         
         var unlockButtonSizeApply: (CGSize, (Bool) -> ChatMessageUnlockMediaNode?) = (CGSize(), {  _ in nil })
-        var mediaInfoSizeApply: (CGSize, (Bool) -> ChatMessageStarsMediaInfoNode?) = (CGSize(), {  _ in nil })
         
         if displayHeader {
             let bubbleWidthInsets: CGFloat = mosaicRange == nil ? layoutConstants.text.bubbleInsets.left + layoutConstants.text.bubbleInsets.right : 0.0
@@ -2473,45 +2409,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 forwardInfoOriginY = headerSize.height
                 headerSize.width = max(headerSize.width, forwardInfoSizeApply.0.width + bubbleWidthInsets)
                 headerSize.height += forwardInfoSizeApply.0.height
-            } else if let storyMedia = firstMessage.media.first(where: { $0 is TelegramMediaStory }) as? TelegramMediaStory {
-                let _ = storyMedia
-                if headerSize.height.isZero {
-                    headerSize.height += 5.0
-                }
-                
-                forwardSource = firstMessage.peers[storyMedia.storyId.peerId]
-                
-                var storyType: ChatMessageForwardInfoNode.StoryType = .regular
-                if let storyItem = firstMessage.associatedStories[storyMedia.storyId], storyItem.data.isEmpty {
-                    storyType = .expired
-                }
-                if let peer = firstMessage.peers[storyMedia.storyId.peerId] as? TelegramChannel, peer.username == nil, peer.usernames.isEmpty {
-                    switch peer.participationStatus {
-                    case .member:
-                        break
-                    case .kicked, .left:
-                        storyType = .unavailable
-                    }
-                }
-                
-                let sizeAndApply = forwardInfoLayout(item.context, item.presentationData, item.presentationData.strings, .bubble(incoming: incoming), forwardSource, nil, nil, ChatMessageForwardInfoNode.StoryData(storyType: storyType), CGSize(width: maximumNodeWidth - layoutConstants.text.bubbleInsets.left - layoutConstants.text.bubbleInsets.right, height: CGFloat.greatestFiniteMagnitude))
-                forwardInfoSizeApply = (sizeAndApply.0, { width in sizeAndApply.1(width) })
-                
-                if storyType != .regular {
-                    headerSize.height += 6.0
-                } else {
-                    headerSize.height += 2.0
-                }
-                
-                forwardInfoOriginY = headerSize.height
-                headerSize.width = max(headerSize.width, forwardInfoSizeApply.0.width + bubbleWidthInsets)
-                headerSize.height += forwardInfoSizeApply.0.height
-                
-                if storyType != .regular {
-                    headerSize.height += 16.0
-                } else {
-                    headerSize.height += 2.0
-                }
             }
             
             var hasThreadInfo = false
@@ -2525,7 +2422,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 }
             }
                         
-            var hasReply = replyMessage != nil || replyForward != nil || replyStory != nil
+            var hasReply = replyMessage != nil || replyForward != nil
             if !isInstantVideo, hasThreadInfo {
                 if let threadId = item.message.threadId, let replyMessage = replyMessage, Int64(replyMessage.id.id) == threadId {
                     hasReply = false
@@ -2558,7 +2455,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 }
             }
             
-            if !isInstantVideo, hasReply, (replyMessage != nil || replyForward != nil || replyStory != nil) {
+            if !isInstantVideo, hasReply, (replyMessage != nil || replyForward != nil) {
                 if headerSize.height.isZero {
                     headerSize.height += 11.0
                 } else {
@@ -2572,7 +2469,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     message: replyMessage,
                     replyForward: replyForward,
                     quote: replyQuote,
-                    story: replyStory,
                     parentMessage: item.message,
                     constrainedSize: CGSize(width: maximumNodeWidth - layoutConstants.text.bubbleInsets.left - layoutConstants.text.bubbleInsets.right - 6.0, height: CGFloat.greatestFiniteMagnitude),
                     animationCache: item.controllerInteraction.presentationContext.animationCache,
@@ -2674,13 +2570,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         if !bubbleReactions.reactions.isEmpty && !item.presentationData.isPreview {
             var centerAligned = false
             for media in item.message.media {
-                if let action = media as? TelegramMediaAction {
-                    switch action.action {
-                    case .phoneCall:
-                        break
-                    default:
-                        centerAligned = true
-                    }
+                if let _ = media as? TelegramMediaAction {
+                    centerAligned = true
                 }
                 break
             }
@@ -2883,7 +2774,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         
         var mosaicStatusOrigin: CGPoint?
         var unlockButtonPosition: CGPoint?
-        var mediaInfoOrigin: CGPoint?
         for i in 0 ..< contentNodePropertiesAndFinalize.count {
             let (properties, position, finalize, contentGroupId, itemSelection) = contentNodePropertiesAndFinalize[i]
                 
@@ -2917,7 +2807,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 
                 if i == mosaicRange.upperBound - 1 {
                     unlockButtonPosition = CGPoint(x: size.width / 2.0, y: contentNodesHeight + size.height / 2.0)
-                    mediaInfoOrigin = CGPoint(x: size.width, y: contentNodesHeight)
                     
                     contentNodesHeight += size.height
                     totalContentNodesHeight += size.height
@@ -2974,7 +2863,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 
                 if contentProperties.neighborType == .media && unlockButtonPosition == nil {
                     unlockButtonPosition = containerFrame.center
-                    mediaInfoOrigin = CGPoint(x: containerFrame.width, y: containerFrame.minY)
                 }
                 
                 contentNodesHeight += size.height
@@ -3028,17 +2916,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     animationRenderer: item.controllerInteraction.presentationContext.animationRenderer
                 ))
                 unlockButtonSizeApply = (sizeAndApply.0, { synchronousLoads in sizeAndApply.1(synchronousLoads) })
-            } else {
-                let sizeAndApply = mediaInfoLayout(ChatMessageStarsMediaInfoNode.Arguments(
-                    presentationData: item.presentationData,
-                    context: item.context,
-                    message: item.message,
-                    media: paidContent,
-                    constrainedSize: CGSize(width: maximumNodeWidth - layoutConstants.text.bubbleInsets.left - layoutConstants.text.bubbleInsets.right, height: CGFloat.greatestFiniteMagnitude),
-                    animationCache: item.controllerInteraction.presentationContext.animationCache,
-                    animationRenderer: item.controllerInteraction.presentationContext.animationRenderer
-                ))
-                mediaInfoSizeApply = (sizeAndApply.0, { synchronousLoads in sizeAndApply.1(synchronousLoads) })
             }
         }
         
@@ -3175,8 +3052,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 mosaicStatusSizeAndApply: mosaicStatusSizeAndApply,
                 unlockButtonPosition: unlockButtonPosition,
                 unlockButtonSizeAndApply: unlockButtonSizeApply,
-                mediaInfoOrigin: mediaInfoOrigin,
-                mediaInfoSizeAndApply: mediaInfoSizeApply,
                 needsShareButton: needsShareButton,
                 shareButtonOffset: shareButtonOffset,
                 avatarOffset: avatarOffset,
@@ -3235,8 +3110,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         mosaicStatusSizeAndApply: (CGSize, (ListViewItemUpdateAnimation) -> ChatMessageDateAndStatusNode)?,
         unlockButtonPosition: CGPoint?,
         unlockButtonSizeAndApply: (CGSize, (Bool) -> ChatMessageUnlockMediaNode?),
-        mediaInfoOrigin: CGPoint?,
-        mediaInfoSizeAndApply: (CGSize, (Bool) -> ChatMessageStarsMediaInfoNode?),
         needsShareButton: Bool,
         shareButtonOffset: CGPoint?,
         avatarOffset: CGFloat?,
@@ -4278,31 +4151,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             })
         }
         
-        if let mediaInfoOrigin {
-            let (size, apply) = mediaInfoSizeAndApply
-            var unlockButtonNodeAnimation = animation
-            if strongSelf.unlockButtonNode == nil {
-                unlockButtonNodeAnimation = .None
-            }
-            let mediaInfoNode = apply(strongSelf.mediaInfoNode != nil)
-            if mediaInfoNode !== strongSelf.mediaInfoNode {
-                strongSelf.mediaInfoNode?.removeFromSupernode()
-                strongSelf.mediaInfoNode = mediaInfoNode
-                if let mediaInfoNode {
-                    strongSelf.clippingNode.addSubnode(mediaInfoNode)
-                }
-            }
-            let absoluteOrigin = mediaInfoOrigin.offsetBy(dx: contentOrigin.x, dy: contentOrigin.y)
-            if let mediaInfoNode {
-                unlockButtonNodeAnimation.animator.updateFrame(layer: mediaInfoNode.layer, frame: CGRect(origin: CGPoint(x: absoluteOrigin.x - size.width - 8.0, y: absoluteOrigin.y + 8.0), size: size), completion: nil)
-            }
-        } else if let mediaInfoNode = strongSelf.mediaInfoNode {
-            strongSelf.mediaInfoNode = nil
-            mediaInfoNode.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.25, removeOnCompletion: false, completion: { _ in
-                mediaInfoNode.removeFromSupernode()
-            })
-        }
-
         if needsShareButton {
             if strongSelf.shareButtonNode == nil {
                 let shareButtonNode = ChatMessageShareButton()
@@ -4800,10 +4648,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                                     }
                                     item.controllerInteraction.navigateToMessage(item.message.id, attribute.messageId, NavigateToMessageParams(timestamp: nil, quote: attribute.isQuote ? attribute.quote.flatMap { quote in NavigateToMessageParams.Quote(string: quote.text, offset: quote.offset) } : nil, progress: progress))
                                 }, contextMenuOnLongPress: true))
-                            } else if let attribute = attribute as? ReplyStoryAttribute {
-                                return .action(InternalBubbleTapAction.Action({
-                                    item.controllerInteraction.navigateToStory(item.message, attribute.storyId)
-                                }, contextMenuOnLongPress: true))
                             } else if let attribute = attribute as? QuotedReplyMessageAttribute {
                                 return .action(InternalBubbleTapAction.Action({ [weak self, weak replyInfoNode] in
                                     guard let self, let item = self.item, let replyInfoNode else {
@@ -4865,20 +4709,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                             return .action(InternalBubbleTapAction.Action {})
                         } else {
                             return .optionalAction(performAction)
-                        }
-                    } else if let item = self.item, let story = item.message.media.first(where: { $0 is TelegramMediaStory }) as? TelegramMediaStory {
-                        if let storyItem = item.message.associatedStories[story.storyId] {
-                            if storyItem.data.isEmpty {
-                                return .action(InternalBubbleTapAction.Action {
-                                    item.controllerInteraction.navigateToStory(item.message, story.storyId)
-                                })
-                            } else {
-                                if let peer = item.message.peers[story.storyId.peerId] {
-                                    return .action(InternalBubbleTapAction.Action {
-                                        item.controllerInteraction.openPeer(EnginePeer(peer), peer is TelegramUser ? .info(nil) : .chat(textInputState: nil, subject: nil, peekData: nil), nil, .default)
-                                    })
-                                }
-                            }
                         }
                     }
                 }
@@ -4985,10 +4815,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                                 item.controllerInteraction.openTheme(item.message)
                             })
                         }
-                    case let .call(peerId, isVideo):
-                        return .optionalAction({
-                            self.item?.controllerInteraction.callPeer(peerId, isVideo)
-                        })
+                    case .call:
+                        return nil
                     case .openMessage:
                         if let item = self.item {
                             if let type = self.backgroundNode.type, case .none = type {
@@ -5394,7 +5222,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
     }
     
     override public func updateHiddenMedia() {
-        var hasHiddenMediaInfo = false
         var hasHiddenMosaicStatus = false
         var hasHiddenBackground = false
         if let item = self.item {
@@ -5406,9 +5233,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                         }
                         if let mosaicStatusNode = self.mosaicStatusNode, mosaicStatusNode.frame.intersects(contentNode.frame) {
                             hasHiddenMosaicStatus = true
-                        }
-                        if let mediaInfoNode = self.mediaInfoNode, mediaInfoNode.frame.intersects(contentNode.frame) {
-                            hasHiddenMediaInfo = true
                         }
                     }
                 }
@@ -5422,17 +5246,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 } else {
                     mosaicStatusNode.alpha = 1.0
                     mosaicStatusNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
-                }
-            }
-        }
-        
-        if let mediaInfoNode = self.mediaInfoNode {
-            if mediaInfoNode.alpha.isZero != hasHiddenMediaInfo {
-                if hasHiddenMediaInfo {
-                    mediaInfoNode.alpha = 0.0
-                } else {
-                    mediaInfoNode.alpha = 1.0
-                    mediaInfoNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
                 }
             }
         }
@@ -5469,12 +5282,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         switch item.content {
             case let .message(message, _, _, _, _):
                 for media in message.media {
-                    if let action = media as? TelegramMediaAction {
-                        if case .phoneCall = action.action {
-                        } else {
-                            canHaveSelection = false
-                            break
-                        }
+                    if let _ = media as? TelegramMediaAction {
+                        canHaveSelection = false
+                        break
                     } else if media is TelegramMediaExpiredContent {
                         canHaveSelection = false
                     }
@@ -5756,27 +5566,23 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             } else if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
                 item.controllerInteraction.openPeer(EnginePeer(peer), .chat(textInputState: nil, subject: nil, peekData: nil), messageReference, .default)
             } else {
-                item.controllerInteraction.openPeer(EnginePeer(peer), .info(nil), messageReference, .groupParticipant(storyStats: nil, avatarHeaderNode: nil))
+                item.controllerInteraction.openPeer(EnginePeer(peer), .info(nil), messageReference, .groupParticipant(avatarHeaderNode: nil))
             }
         }
     }
     
     @objc private func credibilityButtonPressed() {
         if let item = self.item, let credibilityIconView = self.credibilityIconView, let iconContent = self.credibilityIconContent, let peer = item.message.author {
-            if case let .starGift(_, _, _, slug, _, _, _, _, _) = peer.emojiStatus?.content {
-                item.controllerInteraction.openUniqueGift(slug)
-            } else {
-                var emojiFileId: Int64?
-                switch iconContent {
-                case let .animation(content, _, _, _, _):
-                    emojiFileId = content.fileId.id
-                case .premium:
-                    break
-                default:
-                    return
-                }
-                item.controllerInteraction.openPremiumStatusInfo(peer.id, credibilityIconView, emojiFileId, peer.nameColor ?? .blue)
+            var emojiFileId: Int64?
+            switch iconContent {
+            case let .animation(content, _, _, _, _):
+                emojiFileId = content.fileId.id
+            case .premium:
+                break
+            default:
+                return
             }
+            item.controllerInteraction.openPremiumStatusInfo(peer.id, credibilityIconView, emojiFileId, peer.nameColor ?? .blue)
         }
     }
     
@@ -6062,27 +5868,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         return nil
     }
     
-    override public func targetForStoryTransition(id: StoryId) -> UIView? {
-        guard let item = self.item else {
-            return nil
-        }
-        for contentNode in self.contentNodes {
-            if let value = contentNode.targetForStoryTransition(id: id) {
-                return value
-            }
-        }
-        for attribute in item.message.attributes {
-            if let attribute = attribute as? ReplyStoryAttribute {
-                if attribute.storyId == id {
-                    if let replyInfoNode = self.replyInfoNode {
-                        return replyInfoNode.mediaTransitionView()
-                    }
-                }
-            }
-        }
-        return nil
-    }
-    
     override public func unreadMessageRangeUpdated() {
         for contentNode in self.contentNodes {
             contentNode.unreadMessageRangeUpdated()
@@ -6306,7 +6091,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         }
         
         for contentNode in self.contentNodes {
-            if contentNode is ChatMessageMediaBubbleContentNode || contentNode is ChatMessageWebpageBubbleContentNode || contentNode is ChatMessageInvoiceBubbleContentNode || contentNode is ChatMessageGameBubbleContentNode || contentNode is ChatMessageInstantVideoBubbleContentNode {
+            if contentNode is ChatMessageMediaBubbleContentNode || contentNode is ChatMessageWebpageBubbleContentNode || contentNode is ChatMessageInstantVideoBubbleContentNode {
                 contentNode.visibility = mapVisibility(effectiveMediaVisibility, boundsSize: self.bounds.size, insets: self.insets, to: contentNode)
             } else {
                 contentNode.visibility = mapVisibility(effectiveVisibility, boundsSize: self.bounds.size, insets: self.insets, to: contentNode)

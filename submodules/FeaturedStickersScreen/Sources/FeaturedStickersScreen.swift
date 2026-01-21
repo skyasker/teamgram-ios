@@ -15,7 +15,6 @@ import PresentationDataUtils
 import SearchBarNode
 import UndoUI
 import ContextUI
-import PremiumUI
 import ChatPresentationInterfaceState
 
 private final class FeaturedInteraction {
@@ -541,14 +540,7 @@ private final class FeaturedStickersScreenNode: ViewControllerTracingNode {
                                                         } else {
                                                             text = strongSelf.presentationData.strings.Premium_MaxFavedStickersText("\(premiumLimit)").string
                                                         }
-                                                        strongSelf.controller?.presentInGlobalOverlay(UndoOverlayController(presentationData: strongSelf.presentationData, content: .sticker(context: strongSelf.context, file: file, loop: true, title: strongSelf.presentationData.strings.Premium_MaxFavedStickersTitle("\(limit)").string, text: text, undoText: nil, customAction: nil), elevatedLayout: false, action: { [weak self] action in
-                                                            if let strongSelf = self {
-                                                                if case .info = action {
-                                                                    let controller = PremiumIntroScreen(context: strongSelf.context, source: .savedStickers)
-                                                                    strongSelf.controller?.push(controller)
-                                                                    return true
-                                                                }
-                                                            }
+                                                        strongSelf.controller?.presentInGlobalOverlay(UndoOverlayController(presentationData: strongSelf.presentationData, content: .sticker(context: strongSelf.context, file: file, loop: true, title: strongSelf.presentationData.strings.Premium_MaxFavedStickersTitle("\(limit)").string, text: text, undoText: nil, customAction: nil), elevatedLayout: false, action: { _ in
                                                             return false
                                                         }), with: nil)
                                                 }
@@ -593,13 +585,7 @@ private final class FeaturedStickersScreenNode: ViewControllerTracingNode {
                                         }
                                     }))
                                 ]
-                                return (itemNode.view, itemNode.bounds, StickerPreviewPeekContent(context: strongSelf.context, theme: strongSelf.presentationData.theme, strings: strongSelf.presentationData.strings, item: item, menu: menuItems, openPremiumIntro: { [weak self] in
-                                    guard let strongSelf = self else {
-                                        return
-                                    }
-                                    let controller = PremiumIntroScreen(context: strongSelf.context, source: .stickers)
-                                    strongSelf.controller?.push(controller)
-                                }))
+                                return (itemNode.view, itemNode.bounds, StickerPreviewPeekContent(context: strongSelf.context, theme: strongSelf.presentationData.theme, strings: strongSelf.presentationData.strings, item: item, menu: menuItems, openPremiumIntro: { }))
                             } else {
                                 return nil
                             }
@@ -640,16 +626,9 @@ private final class FeaturedStickersScreenNode: ViewControllerTracingNode {
                                                 } else {
                                                     text = strongSelf.presentationData.strings.Premium_MaxFavedStickersText("\(premiumLimit)").string
                                                 }
-                                            strongSelf.controller?.presentInGlobalOverlay(UndoOverlayController(presentationData: strongSelf.presentationData, content: .sticker(context: strongSelf.context, file: item.file._parse(), loop: true, title: strongSelf.presentationData.strings.Premium_MaxFavedStickersTitle("\(limit)").string, text: text, undoText: nil, customAction: nil), elevatedLayout: false, action: { [weak self] action in
-                                                    if let strongSelf = self {
-                                                        if case .info = action {
-                                                            let controller = PremiumIntroScreen(context: strongSelf.context, source: .savedStickers)
-                                                            strongSelf.controller?.push(controller)
-                                                            return true
-                                                        }
-                                                    }
-                                                    return false
-                                                }), with: nil)
+                                            strongSelf.controller?.presentInGlobalOverlay(UndoOverlayController(presentationData: strongSelf.presentationData, content: .sticker(context: strongSelf.context, file: item.file._parse(), loop: true, title: strongSelf.presentationData.strings.Premium_MaxFavedStickersTitle("\(limit)").string, text: text, undoText: nil, customAction: nil), elevatedLayout: false, action: { _ in
+                                                return false
+                                            }), with: nil)
                                         }
                                     })
                                 }
@@ -692,13 +671,7 @@ private final class FeaturedStickersScreenNode: ViewControllerTracingNode {
                                 }
                             }))
                         ]
-                        return (itemNode.view, itemNode.bounds, StickerPreviewPeekContent(context: strongSelf.context, theme: strongSelf.presentationData.theme, strings: strongSelf.presentationData.strings, item: .pack(item.file._parse()), menu: menuItems, openPremiumIntro: { [weak self] in
-                            guard let strongSelf = self else {
-                                return
-                            }
-                            let controller = PremiumIntroScreen(context: strongSelf.context, source: .stickers)
-                            strongSelf.controller?.push(controller)
-                        }))
+                        return (itemNode.view, itemNode.bounds, StickerPreviewPeekContent(context: strongSelf.context, theme: strongSelf.presentationData.theme, strings: strongSelf.presentationData.strings, item: .pack(item.file._parse()), menu: menuItems, openPremiumIntro: { }))
                     } else {
                         return nil
                     }

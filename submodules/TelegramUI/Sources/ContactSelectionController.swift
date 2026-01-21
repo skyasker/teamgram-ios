@@ -375,7 +375,7 @@ class ContactSelectionControllerImpl: ViewController, ContactSelectionController
             let presentationData = self.presentationData
             
             var items: [ContextMenuItem] = []
-            items.append(.action(ContextMenuActionItem(text: presentationData.strings.Premium_Gift_ContactSelection_SendMessage, icon: { theme in
+            items.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_ContextMenuSendMessage, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/MessageBubble"), color: theme.contextMenu.primaryColor)
             }, iconPosition: .left, action: { [weak self] _, a in
                 a(.default)
@@ -385,7 +385,7 @@ class ContactSelectionControllerImpl: ViewController, ContactSelectionController
                 }
             })))
             
-            items.append(.action(ContextMenuActionItem(text: presentationData.strings.Premium_Gift_ContactSelection_OpenProfile, icon: { theme in
+            items.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_ContextMenuOpenProfile, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/User"), color: theme.contextMenu.primaryColor)
             }, iconPosition: .left, action: { [weak self] _, a in
                 a(.default)

@@ -891,15 +891,10 @@ public func createGroupControllerImpl(context: AccountContext, peerIds: [PeerId]
     }, changeProfilePhoto: {
         endEditingImpl?()
         
-        let title = stateValue.with { state -> String in
-            return state.editingName.composedTitle
-        }
-        
         let _ = (context.engine.data.get(
-            TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId),
-            TelegramEngine.EngineData.Item.Configuration.SearchBots()
+            TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId)
         )
-        |> deliverOnMainQueue).start(next: { peer, searchBotsConfiguration in
+        |> deliverOnMainQueue).start(next: { _ in
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
             
             let legacyController = LegacyController(presentation: .custom, theme: presentationData.theme)
@@ -1051,16 +1046,9 @@ public func createGroupControllerImpl(context: AccountContext, peerIds: [PeerId]
             let keyboardInputData = Promise<AvatarKeyboardInputData>()
             keyboardInputData.set(AvatarEditorScreen.inputData(context: context, isGroup: true))
             
-            let mixin = TGMediaAvatarMenuMixin(context: legacyController.context, parentController: emptyController, hasSearchButton: true, hasDeleteButton: stateValue.with({ $0.avatar }) != nil, hasViewButton: false, personalPhoto: false, isVideo: false, saveEditedPhotos: false, saveCapturedMedia: false, signup: false, forum: false, title: nil, isSuggesting: false)!
+            let mixin = TGMediaAvatarMenuMixin(context: legacyController.context, parentController: emptyController, hasSearchButton: false, hasDeleteButton: stateValue.with({ $0.avatar }) != nil, hasViewButton: false, personalPhoto: false, isVideo: false, saveEditedPhotos: false, saveCapturedMedia: false, signup: false, forum: false, title: nil, isSuggesting: false)!
             mixin.stickersContext = LegacyPaintStickersContext(context: context)
             let _ = currentAvatarMixin.swap(mixin)
-            mixin.requestSearchController = { assetsController in
-                let controller = WebSearchController(context: context, peer: peer, chatLocation: nil, configuration: searchBotsConfiguration, mode: .avatar(initialQuery: title, completion: { result in
-                    assetsController?.dismiss()
-                    completedGroupPhotoImpl(result)
-                }))
-                presentControllerImpl?(controller, ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
-            }
 //            mixin.requestAvatarEditor = { imageCompletion, videoCompletion in
 //                guard let imageCompletion, let videoCompletion else {
 //                    return
@@ -1279,7 +1267,7 @@ public func createGroupControllerImpl(context: AccountContext, peerIds: [PeerId]
         requestPeer = peerType
     }
     
-    let signal = combineLatest(queue: .mainQueue(),
+    let signal: Signal<(ItemListControllerState, (ItemListNodeState, CreateGroupArguments)), NoError> = combineLatest(queue: .mainQueue(),
         context.sharedContext.presentationData,
         statePromise.get(),
         context.account.postbox.multiplePeersView(peerIds),
@@ -1287,7 +1275,7 @@ public func createGroupControllerImpl(context: AccountContext, peerIds: [PeerId]
         .single(nil) |> then(venuesPromise.get()),
         context.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.GlobalAutoremoveTimeout())
     )
-    |> map { presentationData, state, view, address, venues, globalAutoremoveTimeout -> (ItemListControllerState, (ItemListNodeState, Any)) in
+    |> map { presentationData, state, view, address, venues, globalAutoremoveTimeout -> (ItemListControllerState, (ItemListNodeState, CreateGroupArguments)) in
         let rightNavigationButton: ItemListNavigationButton
         if state.creating {
             rightNavigationButton = ItemListNavigationButton(content: .none, style: .activity, enabled: true, action: {})
@@ -1334,7 +1322,7 @@ public func createGroupControllerImpl(context: AccountContext, peerIds: [PeerId]
     pushImpl = { [weak controller] c in
         controller?.push(c)
     }
-    controller.willDisappear = { _ in
+    controller.willDisappear = { (_: Bool) in
         endEditingImpl?()
     }
     endEditingImpl = {

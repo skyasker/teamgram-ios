@@ -12,7 +12,6 @@ import AccountContext
 import Emoji
 import Accelerate
 import ComponentFlow
-import AvatarStoryIndicatorComponent
 import DirectMediaImageCache
 
 private let deletedIcon = UIImage(bundleImageName: "Avatar/DeletedIcon")?.precomposed()
@@ -476,20 +475,6 @@ public final class AvatarNode: ASDisplayNode {
                 animationNode.play()
             }
             self.imageNode.isHidden = true
-        }
-        
-        public func playRepostAnimation() {
-            let animationNode = AnimationNode(animation: "anim_storyrepost", colors: [:], scale: 0.11)
-            animationNode.isUserInteractionEnabled = false
-            self.addSubnode(animationNode)
-            
-            if var size = animationNode.preferredSize() {
-                size = CGSize(width: ceil(size.width), height: ceil(size.height))
-                animationNode.frame = CGRect(x: floor((self.bounds.width - size.width) / 2.0), y: floor((self.bounds.height - size.height) / 2.0) + 1.0, width: size.width, height: size.height)
-                Queue.mainQueue().after(0.15, {
-                    animationNode.play()
-                })
-            }
         }
         
         public func playCameraAnimation() {
@@ -1171,10 +1156,6 @@ public final class AvatarNode: ASDisplayNode {
         self.contentNode.playArchiveAnimation()
     }
     
-    public func playRepostAnimation() {
-        self.contentNode.playRepostAnimation()
-    }
-    
     public func playCameraAnimation() {
         self.contentNode.playCameraAnimation ()
     }
@@ -1322,77 +1303,16 @@ public final class AvatarNode: ASDisplayNode {
     }
     
     private func updateStoryIndicator(transition: ComponentTransition) {
-        if !self.isNodeLoaded {
+        if !self.isNodeLoaded || self.bounds.isEmpty {
             return
         }
-        if self.bounds.isEmpty {
-            return
-        }
-        guard let storyPresentationParams = self.storyPresentationParams else {
-            return
-        }
-        
-        let size = self.bounds.size
-                
-        if let storyStats = self.storyStats {
-            let activeLineWidth = storyPresentationParams.lineWidth
-            let inactiveLineWidth = storyPresentationParams.inactiveLineWidth
-            let indicatorSize = CGSize(width: size.width - activeLineWidth * 4.0, height: size.height - activeLineWidth * 4.0)
-            let avatarScale = (size.width - activeLineWidth * 4.0) / size.width
-            
-            let storyIndicator: ComponentView<Empty>
-            var indicatorTransition = transition
-            if let current = self.storyIndicator {
-                storyIndicator = current
-            } else {
-                indicatorTransition = transition.withAnimation(.none)
-                storyIndicator = ComponentView()
-                self.storyIndicator = storyIndicator
-            }
-            var mappedProgress: AvatarStoryIndicatorComponent.Progress?
-            if let value = storyStats.progress {
-                mappedProgress = .definite(value)
-            } else if !self.loadingStatuses.isEmpty {
-                mappedProgress = .indefinite
-            }
-            let _ = storyIndicator.update(
-                transition: indicatorTransition,
-                component: AnyComponent(AvatarStoryIndicatorComponent(
-                    hasUnseen: storyStats.unseenCount != 0,
-                    hasUnseenCloseFriendsItems: storyStats.hasUnseenCloseFriendsItems,
-                    colors: AvatarStoryIndicatorComponent.Colors(
-                        unseenColors: storyPresentationParams.colors.unseenColors,
-                        unseenCloseFriendsColors: storyPresentationParams.colors.unseenCloseFriendsColors,
-                        seenColors: storyPresentationParams.colors.seenColors
-                    ),
-                    activeLineWidth: activeLineWidth,
-                    inactiveLineWidth: inactiveLineWidth,
-                    counters: AvatarStoryIndicatorComponent.Counters(
-                        totalCount: storyStats.totalCount,
-                        unseenCount: storyStats.unseenCount
-                    ),
-                    progress: mappedProgress,
-                    isRoundedRect: self.contentNode.clipStyle == .roundedRect || storyPresentationParams.forceRoundedRect
-                )),
-                environment: {},
-                containerSize: indicatorSize
-            )
+        transition.setScale(view: self.contentNode.view, scale: 1.0)
+        if let storyIndicator = self.storyIndicator {
+            self.storyIndicator = nil
             if let storyIndicatorView = storyIndicator.view {
-                if storyIndicatorView.superview == nil {
-                    self.view.insertSubview(storyIndicatorView, aboveSubview: self.contentNode.view)
-                }
-                indicatorTransition.setFrame(view: storyIndicatorView, frame: CGRect(origin: CGPoint(x: (size.width - indicatorSize.width) * 0.5, y: (size.height - indicatorSize.height) * 0.5), size: indicatorSize))
-            }
-            transition.setScale(view: self.contentNode.view, scale: avatarScale)
-        } else {
-            transition.setScale(view: self.contentNode.view, scale: 1.0)
-            if let storyIndicator = self.storyIndicator {
-                self.storyIndicator = nil
-                if let storyIndicatorView = storyIndicator.view {
-                    transition.setAlpha(view: storyIndicatorView, alpha: 0.0, completion: { [weak storyIndicatorView] _ in
-                        storyIndicatorView?.removeFromSuperview()
-                    })
-                }
+                transition.setAlpha(view: storyIndicatorView, alpha: 0.0, completion: { [weak storyIndicatorView] _ in
+                    storyIndicatorView?.removeFromSuperview()
+                })
             }
         }
     }

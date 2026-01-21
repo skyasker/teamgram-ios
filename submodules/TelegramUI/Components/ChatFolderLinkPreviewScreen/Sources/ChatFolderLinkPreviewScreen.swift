@@ -15,7 +15,6 @@ import SolidRoundedButtonComponent
 import PresentationDataUtils
 import Markdown
 import UndoUI
-import PremiumUI
 import ButtonComponent
 import ContextUI
 import QrCodeUI
@@ -1188,54 +1187,24 @@ private final class ChatFolderLinkPreviewScreenComponent: Component {
                                     
                                     controller.dismiss()
                                 }, error: { [weak self] error in
-                                    guard let self, let component = self.component, let controller = self.environment?.controller() else {
+                                    guard let self, let controller = self.environment?.controller() else {
                                         return
                                     }
-                                    
-                                    let navigationController = controller.navigationController as? NavigationController
                                     
                                     switch error {
                                     case .generic:
                                         controller.dismiss()
                                     case let .dialogFilterLimitExceeded(limit, _):
-                                        let limitController = component.context.sharedContext.makePremiumLimitController(context: component.context, subject: .folders, count: limit, forceDark: false, cancel: {}, action: {  [weak navigationController] in
-                                            guard let navigationController else {
-                                                return true
-                                            }
-                                            navigationController.pushViewController(PremiumIntroScreen(context: component.context, source: .folders))
-                                            return true
-                                        })
-                                        controller.push(limitController)
+                                        _ = limit
                                         controller.dismiss()
                                     case let .sharedFolderLimitExceeded(limit, _):
-                                        let limitController = component.context.sharedContext.makePremiumLimitController(context: component.context, subject: .membershipInSharedFolders, count: limit, forceDark: false, cancel: {}, action: {  [weak navigationController] in
-                                            guard let navigationController else {
-                                                return true
-                                            }
-                                            navigationController.pushViewController(PremiumIntroScreen(context: component.context, source: .membershipInSharedFolders))
-                                            return true
-                                        })
-                                        controller.push(limitController)
+                                        _ = limit
                                         controller.dismiss()
                                     case let .tooManyChannels(limit, _):
-                                        let limitController = component.context.sharedContext.makePremiumLimitController(context: component.context, subject: .chatsPerFolder, count: limit, forceDark: false, cancel: {}, action: {  [weak navigationController] in
-                                            guard let navigationController else {
-                                                return true
-                                            }
-                                            navigationController.pushViewController(PremiumIntroScreen(context: component.context, source: .chatsPerFolder))
-                                            return true
-                                        })
-                                        controller.push(limitController)
+                                        _ = limit
                                         controller.dismiss()
                                     case let .tooManyChannelsInAccount(limit, _):
-                                        let limitController = component.context.sharedContext.makePremiumLimitController(context: component.context, subject: .channels, count: limit, forceDark: false, cancel: {}, action: {  [weak navigationController] in
-                                            guard let navigationController else {
-                                                return true
-                                            }
-                                            navigationController.pushViewController(PremiumIntroScreen(context: component.context, source: .groupsAndChannels))
-                                            return true
-                                        })
-                                        controller.push(limitController)
+                                        _ = limit
                                         controller.dismiss()
                                     }
                                 })
@@ -1454,9 +1423,6 @@ private final class ChatFolderLinkPreviewScreenComponent: Component {
                                 return
                             }
                             
-                            let context = component.context
-                            let navigationController = controller.navigationController as? NavigationController
-                            
                             let presentationData = component.context.sharedContext.currentPresentationData.with { $0 }
                             
                             let text: String
@@ -1464,52 +1430,17 @@ private final class ChatFolderLinkPreviewScreenComponent: Component {
                             case .generic:
                                 text = presentationData.strings.ChatListFilter_CreateLinkUnknownError
                             case let .sharedFolderLimitExceeded(limit, _):
-                                let limitController = component.context.sharedContext.makePremiumLimitController(context: component.context, subject: .membershipInSharedFolders, count: limit, forceDark: false, cancel: {}, action: {  [weak navigationController] in
-                                    guard let navigationController else {
-                                        return true
-                                    }
-                                    navigationController.pushViewController(PremiumIntroScreen(context: context, source: .membershipInSharedFolders))
-                                    return true
-                                })
-                                
-                                controller.push(limitController)
-                                
-                                return
+                                _ = limit
+                                text = presentationData.strings.ChatListFilter_CreateLinkUnknownError
                             case let .limitExceeded(limit, _):
-                                let limitController = component.context.sharedContext.makePremiumLimitController(context: component.context, subject: .linksPerSharedFolder, count: limit, forceDark: false, cancel: {}, action: {  [weak navigationController] in
-                                    guard let navigationController else {
-                                        return true
-                                    }
-                                    navigationController.pushViewController(PremiumIntroScreen(context: component.context, source: .linksPerSharedFolder))
-                                    return true
-                                })
-                                controller.push(limitController)
-                                
-                                return
+                                _ = limit
+                                text = presentationData.strings.ChatListFilter_CreateLinkUnknownError
                             case let .tooManyChannels(limit, _):
-                                let limitController = component.context.sharedContext.makePremiumLimitController(context: component.context, subject: .chatsPerFolder, count: limit, forceDark: false, cancel: {}, action: {  [weak navigationController] in
-                                    guard let navigationController else {
-                                        return true
-                                    }
-                                    navigationController.pushViewController(PremiumIntroScreen(context: component.context, source: .chatsPerFolder))
-                                    return true
-                                })
-                                controller.push(limitController)
-                                controller.dismiss()
-                                
-                                return
+                                _ = limit
+                                text = presentationData.strings.ChatListFilter_CreateLinkUnknownError
                             case let .tooManyChannelsInAccount(limit, _):
-                                let limitController = component.context.sharedContext.makePremiumLimitController(context: component.context, subject: .channels, count: limit, forceDark: false, cancel: {}, action: {  [weak navigationController] in
-                                    guard let navigationController else {
-                                        return true
-                                    }
-                                    navigationController.pushViewController(PremiumIntroScreen(context: component.context, source: .groupsAndChannels))
-                                    return true
-                                })
-                                controller.push(limitController)
-                                controller.dismiss()
-                                
-                                return
+                                _ = limit
+                                text = presentationData.strings.ChatListFilter_CreateLinkUnknownError
                             case .someUserTooManyChannels:
                                 text = presentationData.strings.ChatListFilter_CreateLinkErrorSomeoneHasChannelLimit
                             }

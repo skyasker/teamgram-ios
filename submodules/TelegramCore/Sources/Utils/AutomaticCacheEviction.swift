@@ -121,7 +121,7 @@ final class AutomaticCacheEvictionContext {
                             timeout = value.value
                         } else {
                             switch peerId.namespace {
-                            case Namespaces.Peer.CloudUser, Namespaces.Peer.SecretChat:
+                            case Namespaces.Peer.CloudUser:
                                 timeout = settings.categoryStorageTimeout[.privateChats] ?? Int32.max
                             case Namespaces.Peer.CloudGroup:
                                 timeout = settings.categoryStorageTimeout[.groups] ?? Int32.max

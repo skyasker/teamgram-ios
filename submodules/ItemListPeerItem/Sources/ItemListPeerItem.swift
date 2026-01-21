@@ -477,8 +477,6 @@ public final class ItemListPeerItem: ListViewItem, ItemListItem {
     let shimmering: ItemListPeerItemShimmering?
     let displayDecorations: Bool
     let disableInteractiveTransitionIfNecessary: Bool
-    let storyStats: PeerStoryStats?
-    let openStories: ((UIView) -> Void)?
     
     public init(
         presentationData: ItemListPresentationData,
@@ -518,9 +516,7 @@ public final class ItemListPeerItem: ListViewItem, ItemListItem {
         header: ListViewItemHeader? = nil,
         shimmering: ItemListPeerItemShimmering? = nil,
         displayDecorations: Bool = true,
-        disableInteractiveTransitionIfNecessary: Bool = false,
-        storyStats: PeerStoryStats? = nil,
-        openStories: ((UIView) -> Void)? = nil
+        disableInteractiveTransitionIfNecessary: Bool = false
     ) {
         self.presentationData = presentationData
         self.dateTimeFormat = dateTimeFormat
@@ -560,8 +556,6 @@ public final class ItemListPeerItem: ListViewItem, ItemListItem {
         self.shimmering = shimmering
         self.displayDecorations = displayDecorations
         self.disableInteractiveTransitionIfNecessary = disableInteractiveTransitionIfNecessary
-        self.storyStats = storyStats
-        self.openStories = openStories
     }
         
     public init(
@@ -602,9 +596,7 @@ public final class ItemListPeerItem: ListViewItem, ItemListItem {
         header: ListViewItemHeader? = nil,
         shimmering: ItemListPeerItemShimmering? = nil,
         displayDecorations: Bool = true,
-        disableInteractiveTransitionIfNecessary: Bool = false,
-        storyStats: PeerStoryStats? = nil,
-        openStories: ((UIView) -> Void)? = nil
+        disableInteractiveTransitionIfNecessary: Bool = false
     ) {
         self.presentationData = presentationData
         self.dateTimeFormat = dateTimeFormat
@@ -644,8 +636,6 @@ public final class ItemListPeerItem: ListViewItem, ItemListItem {
         self.shimmering = shimmering
         self.displayDecorations = displayDecorations
         self.disableInteractiveTransitionIfNecessary = disableInteractiveTransitionIfNecessary
-        self.storyStats = storyStats
-        self.openStories = openStories
     }
     
     public func nodeConfiguredForParams(async: @escaping (@escaping () -> Void) -> Void, params: ListViewItemLayoutParams, synchronousLoads: Bool, previousItem: ListViewItem?, nextItem: ListViewItem?, completion: @escaping (ListViewItemNode, @escaping () -> (Signal<Void, NoError>?, (ListViewItemApply) -> Void)) -> Void) {
@@ -725,8 +715,6 @@ public class ItemListPeerItemNode: ItemListRevealOptionsItemNode, ItemListItemNo
     private var avatarIconView: ComponentView<Empty>?
     
     private var customAvatarIconView: UIImageView?
-    
-    private var avatarButton: HighlightTrackingButton?
     
     private let titleNode: TextNode
     private let labelNode: TextNodeWithEntities
@@ -1605,22 +1593,6 @@ public class ItemListPeerItemNode: ItemListRevealOptionsItemNode, ItemListItemNo
                     let avatarFrame = CGRect(origin: CGPoint(x: params.leftInset + additionalLeftInset + revealOffset + editingOffset + 15.0, y: floorToScreenPixels((layout.contentSize.height - avatarSize) / 2.0)), size: CGSize(width: avatarSize, height: avatarSize))
                     transition.updateFrame(node: strongSelf.avatarNode, frame: avatarFrame)
                     
-                    if item.storyStats != nil {
-                        let avatarButton: HighlightTrackingButton
-                        if let current = strongSelf.avatarButton {
-                            avatarButton = current
-                        } else {
-                            avatarButton = HighlightTrackingButton()
-                            strongSelf.avatarButton = avatarButton
-                            strongSelf.containerNode.view.addSubview(avatarButton)
-                            avatarButton.addTarget(strongSelf, action: #selector(strongSelf.avatarButtonPressed), for: .touchUpInside)
-                        }
-                        avatarButton.frame = avatarFrame
-                    } else if let avatarButton = strongSelf.avatarButton {
-                        strongSelf.avatarButton = nil
-                        avatarButton.removeFromSuperview()
-                    }
-                    
                     if let switchValue = item.switchValue, case .leftCheck = switchValue.style {
                         let leftCheckNode: CheckNode
                         if let current = strongSelf.leftCheckNode {
@@ -1738,17 +1710,6 @@ public class ItemListPeerItemNode: ItemListRevealOptionsItemNode, ItemListItemNo
                                 synchronousLoad: synchronousLoad
                             )
                             
-                            strongSelf.avatarNode.setStoryStats(storyStats: item.storyStats.flatMap { storyStats in
-                                return AvatarNode.StoryStats(
-                                    totalCount: storyStats.totalCount,
-                                    unseenCount: storyStats.unseenCount,
-                                    hasUnseenCloseFriendsItems: storyStats.hasUnseenCloseFriends
-                                )
-                            }, presentationParams: AvatarNode.StoryPresentationParams(
-                                colors: AvatarNode.Colors(theme: item.presentationData.theme),
-                                lineWidth: 1.33,
-                                inactiveLineWidth: 1.33
-                            ), transition: .immediate)
                         }
                     }
                     
@@ -1880,13 +1841,8 @@ public class ItemListPeerItemNode: ItemListRevealOptionsItemNode, ItemListItemNo
     override public func setHighlighted(_ highlighted: Bool, at point: CGPoint, animated: Bool) {
         super.setHighlighted(highlighted, at: point, animated: animated)
         
-        if let avatarButton = self.avatarButton, avatarButton.bounds.contains(self.view.convert(point, to: avatarButton)) {
-            self.isHighlighted = false
-        } else {
-            self.isHighlighted = highlighted
-            
-            self.updateIsHighlighted(transition: (animated && !highlighted) ? .animated(duration: 0.3, curve: .easeInOut) : .immediate)
-        }
+        self.isHighlighted = highlighted
+        self.updateIsHighlighted(transition: (animated && !highlighted) ? .animated(duration: 0.3, curve: .easeInOut) : .immediate)
     }
     
     override public func animateInsertion(_ currentTimestamp: Double, duration: Double, options: ListViewItemAnimationOptions) {
@@ -1961,9 +1917,6 @@ public class ItemListPeerItemNode: ItemListRevealOptionsItemNode, ItemListItemNo
         
         let avatarFrame = CGRect(origin: CGPoint(x: revealOffset + editingOffset + params.leftInset + 15.0, y: self.avatarNode.frame.minY), size: self.avatarNode.bounds.size)
         transition.updateFrame(node: self.avatarNode, frame: avatarFrame)
-        if let avatarButton = self.avatarButton {
-            avatarButton.frame = avatarFrame
-        }
         
         if let customAvatarIconView = self.customAvatarIconView {
             transition.updateFrame(view: customAvatarIconView, frame: avatarFrame)
@@ -2035,12 +1988,6 @@ public class ItemListPeerItemNode: ItemListRevealOptionsItemNode, ItemListItemNo
         return false
     }
     
-    @objc private func avatarButtonPressed() {
-        guard let item = self.layoutParams?.0 else {
-            return
-        }
-        item.openStories?(self.avatarNode.view)
-    }
 }
 
 public final class ItemListPeerItemHeader: ListViewItemHeader {

@@ -287,7 +287,7 @@ private func saveIncomingMediaControllerEntries(presentationData: PresentationDa
             }
             let peerTypeValue: AutomaticSaveIncomingPeerType
             switch exceptionPeer {
-            case .user, .secretChat:
+            case .user:
                 peerTypeValue = .privateChats
             case .legacyGroup:
                 peerTypeValue = .groups
@@ -491,7 +491,6 @@ func saveIncomingMediaController(context: AccountContext, scope: SaveIncomingMed
                 filter.insert(.onlyGroups)
             case .privateChats:
                 filter.insert(.onlyPrivateChats)
-                filter.insert(.excludeSecretChats)
             case .channels:
                 filter.insert(.onlyChannels)
             }
@@ -743,4 +742,3 @@ func saveIncomingMediaController(context: AccountContext, scope: SaveIncomingMed
     
     return controller
 }
-

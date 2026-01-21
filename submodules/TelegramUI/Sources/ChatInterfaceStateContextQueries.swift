@@ -149,7 +149,7 @@ private func updatedContextQueryResultStateForQuery(context: AccountContext, pee
                 signal = .single({ _ in return .mentions([]) })
             }
             
-            let inlineBots: Signal<[(EnginePeer, Double)], NoError> = types.contains(.contextBots) ? context.engine.peers.recentlyUsedInlineBots() : .single([])
+            let inlineBots: Signal<[(EnginePeer, Double)], NoError> = .single([])
             let strings = context.sharedContext.currentPresentationData.with({ $0 }).strings
         
             let participants: Signal<(ChatPresentationInputQueryResult?) -> ChatPresentationInputQueryResult?, ChatContextQueryError>
@@ -234,7 +234,7 @@ private func updatedContextQueryResultStateForQuery(context: AccountContext, pee
             }
         
             var shortcuts: Signal<[ShortcutMessageList.Item], NoError> = .single([])
-            if let user = peer as? TelegramUser, user.botInfo == nil {
+            if peer is TelegramUser {
                 context.account.viewTracker.keepQuickRepliesApproximatelyUpdated()
                 
                 shortcuts = context.engine.accountData.shortcutMessageList(onlyRemote: true)
@@ -246,21 +246,14 @@ private func updatedContextQueryResultStateForQuery(context: AccountContext, pee
             }
             
             let commands = combineLatest(
-                context.engine.peers.peerCommands(id: peer.id),
                 shortcuts,
                 context.engine.data.subscribe(
                     TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId)
                 )
             )
-            |> map { commands, shortcuts, accountPeer -> (ChatPresentationInputQueryResult?) -> ChatPresentationInputQueryResult? in
-                let filteredCommands = commands.commands.filter { command in
-                    if command.command.text.hasPrefix(normalizedQuery) {
-                        return true
-                    }
-                    return false
-                }
-                var sortedCommands = filteredCommands.map(ChatInputTextCommand.command)
-                if !shortcuts.isEmpty && sortedCommands.isEmpty {
+            |> map { shortcuts, accountPeer -> (ChatPresentationInputQueryResult?) -> ChatPresentationInputQueryResult? in
+                var sortedCommands: [ChatInputTextCommand] = []
+                if !shortcuts.isEmpty {
                     for shortcut in shortcuts {
                         sortedCommands.append(.shortcut(shortcut))
                     }
@@ -275,103 +268,11 @@ private func updatedContextQueryResultStateForQuery(context: AccountContext, pee
             |> castError(ChatContextQueryError.self)
             return signal |> then(commands)
         case let .contextRequest(addressName, query):
-            guard let chatPeerId = chatLocation.peerId else {
-                return .single({ _ in return .contextRequestResult(nil, nil) })
-            }
-        
-            var delayRequest = true
-            var signal: Signal<(ChatPresentationInputQueryResult?) -> ChatPresentationInputQueryResult?, ChatContextQueryError> = .complete()
-            if let previousQuery = previousQuery {
-                switch previousQuery {
-                    case let .contextRequest(currentAddressName, currentContextQuery) where currentAddressName == addressName:
-                        if query.isEmpty && !currentContextQuery.isEmpty {
-                            delayRequest = false
-                        }
-                    default:
-                        delayRequest = false
-                        signal = .single({ _ in return .contextRequestResult(nil, nil) })
-                }
-            } else {
-                signal = .single({ _ in return .contextRequestResult(nil, nil) })
-            }
-            
-            let contextBot = context.engine.peers.resolvePeerByName(name: addressName, referrer: nil)
-            |> mapToSignal { result -> Signal<EnginePeer?, NoError> in
-                guard case let .result(result) = result else {
-                    return .complete()
-                }
-                return .single(result)
-            }
-            |> castError(ChatContextQueryError.self)
-            |> mapToSignal { peer -> Signal<(ChatPresentationInputQueryResult?) -> ChatPresentationInputQueryResult?, ChatContextQueryError> in
-                if case let .user(user) = peer, let botInfo = user.botInfo, let _ = botInfo.inlinePlaceholder {
-                    let contextResults = context.engine.messages.requestChatContextResults(botId: user.id, peerId: chatPeerId, query: query, location: context.sharedContext.locationManager.flatMap { locationManager -> Signal<(Double, Double)?, NoError> in
-                        return `deferred` {
-                            Queue.mainQueue().async {
-                                requestBotLocationStatus(user.id)
-                            }
-                            
-                            return ApplicationSpecificNotice.inlineBotLocationRequestStatus(accountManager: context.sharedContext.accountManager, peerId: user.id)
-                            |> filter { $0 }
-                            |> take(1)
-                            |> mapToSignal { _ -> Signal<(Double, Double)?, NoError> in
-                                return currentLocationManagerCoordinate(manager: locationManager, timeout: 5.0)
-                                |> flatMap { coordinate -> (Double, Double) in
-                                    return (coordinate.latitude, coordinate.longitude)
-                                }
-                            }
-                        }
-                    } ?? .single(nil), offset: "")
-                    |> mapError { error -> ChatContextQueryError in
-                        switch error {
-                            case .generic:
-                                return .generic
-                            case .locationRequired:
-                                return .inlineBotLocationRequest(user.id)
-                        }
-                    }
-                    |> map { results -> (ChatPresentationInputQueryResult?) -> ChatPresentationInputQueryResult? in
-                        return { _ in
-                            return .contextRequestResult(.user(user), results?.results)
-                        }
-                    }
-                    
-                    let botResult: Signal<(ChatPresentationInputQueryResult?) -> ChatPresentationInputQueryResult?, ChatContextQueryError> = .single({ previousResult in
-                        var passthroughPreviousResult: ChatContextResultCollection?
-                        if let previousResult = previousResult {
-                            if case let .contextRequestResult(previousUser, previousResults) = previousResult {
-                                if previousUser?.id == user.id {
-                                    passthroughPreviousResult = previousResults
-                                }
-                            }
-                        }
-                        return .contextRequestResult(.user(user), passthroughPreviousResult)
-                    })
-                    
-                    let maybeDelayedContextResults: Signal<(ChatPresentationInputQueryResult?) -> ChatPresentationInputQueryResult?, ChatContextQueryError>
-                    if delayRequest {
-                        maybeDelayedContextResults = contextResults
-                        |> delay(0.4, queue: Queue.concurrentDefaultQueue())
-                    } else {
-                        maybeDelayedContextResults = contextResults
-                    }
-                    
-                    return botResult |> then(maybeDelayedContextResults)
-                } else {
-                    return .single({ _ in return nil })
-                }
-            }
-            
-            return signal |> then(contextBot)
+            let _ = addressName
+            let _ = query
+            return .single({ _ in return .contextRequestResult(nil, nil) })
         case let .emojiSearch(query, languageCode, range):
-            let hasPremium = context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
-            |> map { peer -> Bool in
-                guard case let .user(user) = peer else {
-                    return false
-                }
-                return user.isPremium
-            }
-            |> distinctUntilChanged
+            let hasPremium = Signal<Bool, NoError>.single(true)
         
             if query.isSingleEmoji {
                 return combineLatest(

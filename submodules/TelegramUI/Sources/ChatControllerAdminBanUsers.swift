@@ -387,8 +387,6 @@ extension ChatControllerImpl {
             var isChannel = false
             if let user = self.presentationInterfaceState.renderedPeer?.peer as? TelegramUser {
                 personalPeerName = EnginePeer(user).compactDisplayTitle
-            } else if let peer = self.presentationInterfaceState.renderedPeer?.peer as? TelegramSecretChat, let associatedPeerId = peer.associatedPeerId, let user = self.presentationInterfaceState.renderedPeer?.peers[associatedPeerId] as? TelegramUser {
-                personalPeerName = EnginePeer(user).compactDisplayTitle
             } else if let channel = self.presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, case .broadcast = channel.info {
                 isChannel = true
             }

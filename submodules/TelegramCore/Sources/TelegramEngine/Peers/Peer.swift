@@ -178,7 +178,6 @@ public enum EnginePeer: Equatable {
     case user(TelegramUser)
     case legacyGroup(TelegramGroup)
     case channel(TelegramChannel)
-    case secretChat(TelegramSecretChat)
 
     public static func ==(lhs: EnginePeer, rhs: EnginePeer) -> Bool {
         switch lhs {
@@ -196,12 +195,6 @@ public enum EnginePeer: Equatable {
             }
         case let .channel(channel):
             if case .channel(channel) = rhs {
-                return true
-            } else {
-                return false
-            }
-        case let .secretChat(secretChat):
-            if case .secretChat(secretChat) = rhs {
                 return true
             } else {
                 return false
@@ -566,8 +559,6 @@ public extension EnginePeer {
             self = .legacyGroup(group)
         case let channel as TelegramChannel:
             self = .channel(channel)
-        case let secretChat as TelegramSecretChat:
-            self = .secretChat(secretChat)
         default:
             preconditionFailure("Unknown peer type")
         }
@@ -581,8 +572,6 @@ public extension EnginePeer {
             return legacyGroup
         case let .channel(channel):
             return channel
-        case let .secretChat(secretChat):
-            return secretChat
         }
     }
 }
@@ -623,11 +612,7 @@ public final class EngineRenderedPeer: Equatable {
 
     public var chatMainPeer: EnginePeer? {
         if let peer = self.peers[self.peerId] {
-            if case let .secretChat(secretChat) = peer {
-                return self.peers[secretChat.regularPeerId]
-            } else {
-                return peer
-            }
+            return peer
         } else {
             return nil
         }

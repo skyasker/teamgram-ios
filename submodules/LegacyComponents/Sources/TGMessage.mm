@@ -151,7 +151,6 @@ typedef enum {
     
     copyMessage->_contentProperties = [[NSDictionary alloc] initWithDictionary:_contentProperties];
     
-    copyMessage->_hideReplyMarkup = _hideReplyMarkup;
     
     copyMessage->_hole = _hole;
     copyMessage->_group = _group;
@@ -224,13 +223,7 @@ typedef enum {
 
 - (NSUInteger)layer
 {
-    if (!TGPeerIdIsSecretChat(self.cid)) {
-        return 70;
-    }
-    NSUInteger value = [TGMessage layerFromFlags:_flags];
-    if (value < 1)
-        value = 1;
-    return value;
+    return 70;
 }
 
 - (void)setContainsMention:(bool)containsMention
@@ -378,10 +371,6 @@ typedef enum {
             
             if ([entity isKindOfClass:[TGMessageEntityBold class]]) {
                 [textCheckingResults addObject:[[TGTextCheckingResult alloc] initWithRange:entity.range type:TGTextCheckingResultTypeBold contents:@""]];
-            } else if ([entity isKindOfClass:[TGMessageEntityBotCommand class]]) {
-                if (entity.range.length > 1) {
-                    [textCheckingResults addObject:[[TGTextCheckingResult alloc] initWithRange:entity.range type:TGTextCheckingResultTypeCommand contents:[text substringWithRange:NSMakeRange(entity.range.location, entity.range.length)]]];
-                }
             } else if ([entity isKindOfClass:[TGMessageEntityCode class]]) {
                 [textCheckingResults addObject:[[TGTextCheckingResult alloc] initWithRange:entity.range type:TGTextCheckingResultTypeCode contents:@""]];
             } else if ([entity isKindOfClass:[TGMessageEntityEmail class]]) {
@@ -847,10 +836,6 @@ typedef enum {
                     
                     if ([entity isKindOfClass:[TGMessageEntityBold class]]) {
                         [textCheckingResults addObject:[[TGTextCheckingResult alloc] initWithRange:entity.range type:TGTextCheckingResultTypeBold contents:@""]];
-                    } else if ([entity isKindOfClass:[TGMessageEntityBotCommand class]]) {
-                        if (entity.range.length > 1) {
-                            [textCheckingResults addObject:[[TGTextCheckingResult alloc] initWithRange:entity.range type:TGTextCheckingResultTypeCommand contents:[_text substringWithRange:NSMakeRange(entity.range.location, entity.range.length)]]];
-                        }
                     } else if ([entity isKindOfClass:[TGMessageEntityCode class]]) {
                         [textCheckingResults addObject:[[TGTextCheckingResult alloc] initWithRange:entity.range type:TGTextCheckingResultTypeCode contents:@""]];
                     } else if ([entity isKindOfClass:[TGMessageEntityEmail class]]) {
@@ -955,38 +940,6 @@ typedef enum {
     }
     
     return _textCheckingResults;
-}
-
-- (void)setReplyMarkup:(TGBotReplyMarkup *)replyMarkup
-{
-    NSMutableArray *array = [[NSMutableArray alloc] initWithArray:_mediaAttachments];
-    NSUInteger index = 0;
-    for (TGMediaAttachment *attachment in array)
-    {
-        if (attachment.type == TGReplyMarkupAttachmentType)
-        {
-            [array removeObjectAtIndex:index];
-            break;
-        }
-        index++;
-    }
-    TGReplyMarkupAttachment *attachment = [[TGReplyMarkupAttachment alloc] init];
-    attachment.replyMarkup = replyMarkup;
-    [array addObject:attachment];
-    _mediaAttachments = array;
-}
-
-- (TGBotReplyMarkup *)replyMarkup
-{
-    for (TGMediaAttachment *attachment in _mediaAttachments)
-    {
-        if (attachment.type == TGReplyMarkupAttachmentType)
-        {
-            return ((TGReplyMarkupAttachment *)attachment).replyMarkup;
-        }
-    }
-    
-    return nil;
 }
 
 - (void)setEntities:(NSArray *)entities
@@ -1220,14 +1173,6 @@ typedef enum {
             }
         }
         
-        for (NSUInteger i = 0; i < _mediaAttachments.count; i++) {
-            if ([_mediaAttachments[i] isKindOfClass:[TGReplyMarkupAttachment class]]) {
-                NSMutableArray *result = [[NSMutableArray alloc] initWithArray:_mediaAttachments];
-                [result removeObjectAtIndex:i];
-                _mediaAttachments = result;
-                break;
-            }
-        }
     }
 }
 

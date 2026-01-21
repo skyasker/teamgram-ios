@@ -768,7 +768,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                 var displayTranscribe = false
                 if Namespaces.Message.allNonRegular.contains(arguments.message.id.namespace) {
                     displayTranscribe = false
-                } else if arguments.message.id.peerId.namespace != Namespaces.Peer.SecretChat && !isViewOnceMessage && !arguments.presentationData.isPreview {
+                } else if !isViewOnceMessage && !arguments.presentationData.isPreview {
                     let premiumConfiguration = PremiumConfiguration.with(appConfiguration: arguments.context.currentAppConfiguration.with { $0 })
                     if arguments.associatedData.isPremium {
                         displayTranscribe = true
@@ -1686,7 +1686,13 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                 (self.waveformView?.componentView as? AudioWaveformComponent.View)?.enableScrubbing = !isViewOnceMessage
                 
                 if isViewOnceMessage && playbackStatus == .playing {
-                    state = .secretTimeout(position: playbackState.position, duration: playbackState.duration, generationTimestamp: playbackState.generationTimestamp, appearance: .init(inset: 1.0 + UIScreenPixel, lineWidth: 2.0 - UIScreenPixel))
+                    let progress: CGFloat?
+                    if playbackState.duration > 0.0 {
+                        progress = CGFloat(playbackState.position / playbackState.duration)
+                    } else {
+                        progress = nil
+                    }
+                    state = .progress(value: progress, cancelEnabled: false, appearance: .init(inset: 1.0 + UIScreenPixel, lineWidth: 2.0 - UIScreenPixel))
                     if incoming {
                         self.consumableContentNode.isHidden = true
                     }
@@ -1783,7 +1789,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
         var showBlobs = false
         if case .pause = state {
             showBlobs = true
-        } else if case .secretTimeout = state {
+        } else if case .progress = state {
             showBlobs = true
         }
         if showBlobs, isVoice, self.playbackAudioLevelNode == nil, effectsEnabled {
@@ -2173,4 +2179,3 @@ public final class FileMessageSelectionNode: ASDisplayNode {
         self.checkNode.frame = CGRect(origin: checkOrigin, size: checkSize)
     }
 }
-

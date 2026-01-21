@@ -339,54 +339,20 @@ private func notificationsPeerCategoryEntries(category: NotificationsPeerCategor
             notificationSettings = globalSettings.groupChats
         case .channel:
             notificationSettings = globalSettings.channels
-        case .stories:
-            notificationSettings = globalSettings.privateChats
     }
-
-    if case .stories = category {
-        entries.append(.enableHeader(presentationData.strings.Notifications_Stories_SettingsHeader))
-        
-        var allEnabled = false
-        var importantEnabled = false
-        
-        switch notificationSettings.storySettings.mute {
-        case .muted:
-            allEnabled = false
-            importantEnabled = false
-        case .unmuted:
-            allEnabled = true
-            importantEnabled = true
-        case .default:
-            allEnabled = false
-            importantEnabled = true
-        }
-        
-        entries.append(.enable(presentationData.theme, presentationData.strings.Notifications_Stories_GlobalSetting, allEnabled))
-        if !allEnabled {
-            entries.append(.enableImportant(presentationData.theme, presentationData.strings.Notifications_Stories_Important, importantEnabled))
-            entries.append(.importantInfo(presentationData.theme, presentationData.strings.NotificationSettings_Stories_ShowImportantFooter))
-        }
-        
-        if notificationSettings.enabled || !notificationExceptions.isEmpty {
-            entries.append(.optionsHeader(presentationData.theme, presentationData.strings.Notifications_Options.uppercased()))
-            
-            entries.append(.previews(presentationData.theme, presentationData.strings.Notifications_Stories_DisplayName, notificationSettings.storySettings.hideSender != .hide))
-            entries.append(.sound(presentationData.theme, presentationData.strings.Notifications_MessageNotificationsSound, localizedPeerNotificationSoundString(strings: presentationData.strings, notificationSoundList: notificationSoundList, sound: filteredGlobalSound(notificationSettings.storySettings.sound)), filteredGlobalSound(notificationSettings.storySettings.sound)))
-        }
-    } else {
-        entries.append(.enable(presentationData.theme, presentationData.strings.Notifications_MessageNotificationsAlert, notificationSettings.enabled))
-        
-        if notificationSettings.enabled || !notificationExceptions.isEmpty {
-            entries.append(.optionsHeader(presentationData.theme, presentationData.strings.Notifications_Options.uppercased()))
-            entries.append(.previews(presentationData.theme, presentationData.strings.Notifications_MessageNotificationsPreview, notificationSettings.displayPreviews))
-            entries.append(.sound(presentationData.theme, presentationData.strings.Notifications_MessageNotificationsSound, localizedPeerNotificationSoundString(strings: presentationData.strings, notificationSoundList: notificationSoundList, sound: filteredGlobalSound(notificationSettings.sound)), filteredGlobalSound(notificationSettings.sound)))
-        }
+    
+    entries.append(.enable(presentationData.theme, presentationData.strings.Notifications_MessageNotificationsAlert, notificationSettings.enabled))
+    
+    if notificationSettings.enabled || !notificationExceptions.isEmpty {
+        entries.append(.optionsHeader(presentationData.theme, presentationData.strings.Notifications_Options.uppercased()))
+        entries.append(.previews(presentationData.theme, presentationData.strings.Notifications_MessageNotificationsPreview, notificationSettings.displayPreviews))
+        entries.append(.sound(presentationData.theme, presentationData.strings.Notifications_MessageNotificationsSound, localizedPeerNotificationSoundString(strings: presentationData.strings, notificationSoundList: notificationSoundList, sound: filteredGlobalSound(notificationSettings.sound)), filteredGlobalSound(notificationSettings.sound)))
     }
     
     entries.append(.exceptionsHeader(presentationData.theme, presentationData.strings.Notifications_MessageNotificationsExceptions.uppercased()))
     entries.append(.addException(presentationData.theme, presentationData.strings.Notification_Exceptions_AddException))
     
-    var sortedExceptions = notificationExceptions.settings.sorted(by: { lhs, rhs in
+    let sortedExceptions = notificationExceptions.settings.sorted(by: { lhs, rhs in
         let lhsName = lhs.value.peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)
         let rhsName = rhs.value.peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)
         
@@ -408,115 +374,64 @@ private func notificationsPeerCategoryEntries(category: NotificationsPeerCategor
         
         return lhsName < rhsName
     })
-    var automaticSet = Set<EnginePeer.Id>()
-    if globalSettings.privateChats.storySettings.mute == .default {
-        for peer in automaticTopPeers {
-            if sortedExceptions.contains(where: { $0.key == peer.id }) {
-                continue
-            }
-            sortedExceptions.append((peer.id, NotificationExceptionWrapper(settings: automaticNotificationSettings[peer.id]?._asNotificationSettings() ?? .defaultSettings, peer: peer, date: nil)))
-            automaticSet.insert(peer.id)
-        }
-    }
-    
     var existingPeerIds = Set<EnginePeer.Id>()
     var index: Int = 0
     
     for (_, value) in sortedExceptions {
         if !value.peer.isDeleted {
-            var canRemove = true
+            let canRemove = true
             var title: String = ""
             
-            if automaticSet.contains(value.peer.id) {
-                title = presentationData.strings.NotificationSettings_Stories_AutomaticValue(presentationData.strings.Notification_Exceptions_AlwaysOn).string
-                canRemove = false
-            } else {
-                if case .stories = category {
-                    var muted = false
-                    if value.settings.storySettings.mute == .muted {
-                        muted = true
-                        title.append(presentationData.strings.Notification_Exceptions_AlwaysOff)
+            var muted = false
+            switch value.settings.muteState {
+            case let .muted(until):
+                if until >= Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970) {
+                    if until < Int32.max - 1 {
+                        let formatter = DateFormatter()
+                        formatter.locale = Locale(identifier: presentationData.strings.baseLanguageCode)
+                        
+                        if Calendar.current.isDateInToday(Date(timeIntervalSince1970: Double(until))) {
+                            formatter.dateFormat = "HH:mm"
+                        } else {
+                            formatter.dateFormat = "E, d MMM HH:mm"
+                        }
+                        
+                        let dateString = formatter.string(from: Date(timeIntervalSince1970: Double(until)))
+                        
+                        title = presentationData.strings.Notification_Exceptions_MutedUntil(dateString).string
                     } else {
-                        title.append(presentationData.strings.Notification_Exceptions_AlwaysOn)
-                    }
-                    
-                    if !muted {
-                        switch value.settings.storySettings.sound {
-                        case .default:
-                            break
-                        default:
-                            if !title.isEmpty {
-                                title.append(", ")
-                            }
-                            title.append(presentationData.strings.Notification_Exceptions_SoundCustom)
-                        }
-                        switch value.settings.storySettings.hideSender {
-                        case .default:
-                            break
-                        default:
-                            if !title.isEmpty {
-                                title += ", "
-                            }
-                            if case .show = value.settings.storySettings.hideSender {
-                                title += presentationData.strings.NotificationSettings_Stories_CompactShowName
-                            } else {
-                                title += presentationData.strings.NotificationSettings_Stories_CompactHideName
-                            }
-                        }
+                        muted = true
+                        title = presentationData.strings.Notification_Exceptions_AlwaysOff
                     }
                 } else {
-                    var muted = false
-                    switch value.settings.muteState {
-                    case let .muted(until):
-                        if until >= Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970) {
-                            if until < Int32.max - 1 {
-                                let formatter = DateFormatter()
-                                formatter.locale = Locale(identifier: presentationData.strings.baseLanguageCode)
-                                
-                                if Calendar.current.isDateInToday(Date(timeIntervalSince1970: Double(until))) {
-                                    formatter.dateFormat = "HH:mm"
-                                } else {
-                                    formatter.dateFormat = "E, d MMM HH:mm"
-                                }
-                                
-                                let dateString = formatter.string(from: Date(timeIntervalSince1970: Double(until)))
-                                
-                                title = presentationData.strings.Notification_Exceptions_MutedUntil(dateString).string
-                            } else {
-                                muted = true
-                                title = presentationData.strings.Notification_Exceptions_AlwaysOff
-                            }
-                        } else {
-                            title = presentationData.strings.Notification_Exceptions_AlwaysOn
-                        }
-                    case .unmuted:
-                        title = presentationData.strings.Notification_Exceptions_AlwaysOn
-                    default:
-                        title = ""
+                    title = presentationData.strings.Notification_Exceptions_AlwaysOn
+                }
+            case .unmuted:
+                title = presentationData.strings.Notification_Exceptions_AlwaysOn
+            default:
+                title = ""
+            }
+            if !muted {
+                switch value.settings.messageSound {
+                case .default:
+                    break
+                default:
+                    if !title.isEmpty {
+                        title.append(", ")
                     }
-                    if !muted {
-                        switch value.settings.messageSound {
-                        case .default:
-                            break
-                        default:
-                            if !title.isEmpty {
-                                title.append(", ")
-                            }
-                            title.append(presentationData.strings.Notification_Exceptions_SoundCustom)
-                        }
-                        switch value.settings.displayPreviews {
-                        case .default:
-                            break
-                        default:
-                            if !title.isEmpty {
-                                title += ", "
-                            }
-                            if case .show = value.settings.displayPreviews {
-                                title += presentationData.strings.Notification_Exceptions_PreviewAlwaysOn
-                            } else {
-                                title += presentationData.strings.Notification_Exceptions_PreviewAlwaysOff
-                            }
-                        }
+                    title.append(presentationData.strings.Notification_Exceptions_SoundCustom)
+                }
+                switch value.settings.displayPreviews {
+                case .default:
+                    break
+                default:
+                    if !title.isEmpty {
+                        title += ", "
+                    }
+                    if case .show = value.settings.displayPreviews {
+                        title += presentationData.strings.Notification_Exceptions_PreviewAlwaysOn
+                    } else {
+                        title += presentationData.strings.Notification_Exceptions_PreviewAlwaysOff
                     }
                 }
             }
@@ -537,7 +452,6 @@ public enum NotificationsPeerCategory {
     case privateChat
     case group
     case channel
-    case stories
 }
 
 private final class NotificationExceptionState : Equatable {
@@ -575,22 +489,6 @@ private final class NotificationExceptionState : Equatable {
         return NotificationExceptionState(mode: mode.withUpdatedPeerDisplayPreviews(peer, displayPreviews), revealedPeerId: self.revealedPeerId, editing: self.editing)
     }
     
-    func withUpdatedPeerStoriesMuted(_ peer: EnginePeer, _ mute: PeerStoryNotificationSettings.Mute) -> NotificationExceptionState {
-        return NotificationExceptionState(mode: mode.withUpdatedPeerStoriesMuted(peer, mute), revealedPeerId: self.revealedPeerId, editing: self.editing)
-    }
-    
-    func withUpdatedPeerStoriesHideSender(_ peer: EnginePeer, _ hideSender: PeerStoryNotificationSettings.HideSender) -> NotificationExceptionState {
-        return NotificationExceptionState(mode: mode.withUpdatedPeerStoriesHideSender(peer, hideSender), revealedPeerId: self.revealedPeerId, editing: self.editing)
-    }
-    
-    func withUpdatedPeerStorySound(_ peer: EnginePeer, _ sound: PeerMessageSound) -> NotificationExceptionState {
-        return NotificationExceptionState(mode: mode.withUpdatedPeerStorySound(peer, sound), revealedPeerId: self.revealedPeerId, editing: self.editing)
-    }
-    
-    func removeStoryPeerIfDefault(id: EnginePeer.Id) -> NotificationExceptionState {
-        return NotificationExceptionState(mode: mode.removeStoryPeerIfDefault(id: id), revealedPeerId: self.revealedPeerId, editing: self.editing)
-    }
-    
     static func == (lhs: NotificationExceptionState, rhs: NotificationExceptionState) -> Bool {
         return lhs.mode == rhs.mode && lhs.revealedPeerId == rhs.revealedPeerId && lhs.editing == rhs.editing
     }
@@ -605,9 +503,9 @@ public func notificationsPeerCategoryController(context: AccountContext, categor
     
     statePromise.set(NotificationExceptionState(mode: mode))
     
-    let notificationExceptions: Promise<(users: NotificationExceptionMode, groups: NotificationExceptionMode, channels: NotificationExceptionMode, stories: NotificationExceptionMode)> = Promise()
+    let notificationExceptions: Promise<(users: NotificationExceptionMode, groups: NotificationExceptionMode, channels: NotificationExceptionMode)> = Promise()
     
-    let updateNotificationExceptions:((users: NotificationExceptionMode, groups: NotificationExceptionMode, channels: NotificationExceptionMode, stories: NotificationExceptionMode)) -> Void = { value in
+    let updateNotificationExceptions:((users: NotificationExceptionMode, groups: NotificationExceptionMode, channels: NotificationExceptionMode)) -> Void = { value in
         notificationExceptions.set(.single(value))
     }
     
@@ -628,20 +526,6 @@ public func notificationsPeerCategoryController(context: AccountContext, categor
     let updatePeerDisplayPreviews:(EnginePeer.Id, PeerNotificationDisplayPreviews) -> Signal<Void, NoError> = {
         peerId, displayPreviews in
         return context.engine.peers.updatePeerDisplayPreviewsSetting(peerId: peerId, threadId: nil, displayPreviews: displayPreviews) |> deliverOnMainQueue
-    }
-    
-    let updatePeerStoriesMuted: (EnginePeer.Id, PeerStoryNotificationSettings.Mute) -> Signal<Void, NoError> = {
-        peerId, mute in
-        return context.engine.peers.updatePeerStoriesMutedSetting(peerId: peerId, mute: mute) |> deliverOnMainQueue
-    }
-    
-    let updatePeerStoriesHideSender: (EnginePeer.Id, PeerStoryNotificationSettings.HideSender) -> Signal<Void, NoError> = {
-        peerId, hideSender in
-        return context.engine.peers.updatePeerStoriesHideSenderSetting(peerId: peerId, hideSender: hideSender) |> deliverOnMainQueue
-    }
-    
-    let updatePeerStorySound: (EnginePeer.Id, PeerMessageSound) -> Signal<Void, NoError> = { peerId, sound in
-        return context.engine.peers.updatePeerStorySoundInteractive(peerId: peerId, sound: sound) |> deliverOnMainQueue
     }
     
     var peerIds: Set<EnginePeer.Id> = Set(mode.peerIds)
@@ -703,7 +587,6 @@ public func notificationsPeerCategoryController(context: AccountContext, categor
             let canRemove = mode.peerIds.contains(peerId)
             
             let defaultSound: PeerMessageSound
-            var isStories = false
             switch mode {
             case .channels:
                 defaultSound = globalSettings.channels.sound._asMessageSound()
@@ -711,12 +594,9 @@ public func notificationsPeerCategoryController(context: AccountContext, categor
                 defaultSound = globalSettings.groupChats.sound._asMessageSound()
             case .users:
                 defaultSound = globalSettings.privateChats.sound._asMessageSound()
-            case .stories:
-                defaultSound = globalSettings.privateChats.storySettings.sound
-                isStories = true
             }
             
-            pushControllerImpl?(notificationPeerExceptionController(context: context, peer: peer, threadId: nil, isStories: isStories, canRemove: canRemove, defaultSound: defaultSound, defaultStoriesSound: defaultSound, updatePeerSound: { peerId, sound in
+            pushControllerImpl?(notificationPeerExceptionController(context: context, peer: peer, threadId: nil, canRemove: canRemove, defaultSound: defaultSound, updatePeerSound: { peerId, sound in
                 _ = updatePeerSound(peer.id, sound).start(next: { _ in
                     updateNotificationsDisposable.set(nil)
                     _ = combineLatest(updatePeerSound(peer.id, sound), context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)) |> deliverOnMainQueue).start(next: { _, peer in
@@ -748,68 +628,20 @@ public func notificationsPeerCategoryController(context: AccountContext, categor
                     }
                     updateNotificationsView({})
                 })
-            }, updatePeerStoriesMuted: { peerId, mute in
-                updateNotificationsDisposable.set(nil)
-                let _ = combineLatest(updatePeerStoriesMuted(peerId, mute), context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)) |> deliverOnMainQueue).start(next: { _, peer in
-                    if let peer = peer {
-                        updateState { value in
-                            return value.withUpdatedPeerStoriesMuted(peer, mute)
-                        }
-                    }
-                    updateNotificationsView({})
-                })
-            }, updatePeerStoriesHideSender: { peerId, hideSender in
-                updateNotificationsDisposable.set(nil)
-                let _ = combineLatest(updatePeerStoriesHideSender(peerId, hideSender), context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)) |> deliverOnMainQueue).start(next: { _, peer in
-                    if let peer = peer {
-                        updateState { value in
-                            return value.withUpdatedPeerStoriesHideSender(peer, hideSender)
-                        }
-                    }
-                    updateNotificationsView({})
-                })
-            }, updatePeerStorySound: { peerId, sound in
-                updateNotificationsDisposable.set(nil)
-                let _ = combineLatest(updatePeerStorySound(peerId, sound), context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)) |> deliverOnMainQueue).start(next: { _, peer in
-                    if let peer = peer {
-                        updateState { value in
-                            return value.withUpdatedPeerStorySound(peer, sound)
-                        }
-                    }
-                    updateNotificationsView({})
-                })
             }, removePeerFromExceptions: {
-                if case .stories = mode.mode {
-                    let _ = (
-                        context.engine.peers.removeCustomStoryNotificationSettings(peerIds: [peerId])
-                        |> map { _ -> EnginePeer? in }
-                        |> then(context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)))
-                    ).start(next: { peer in
-                        guard let peer = peer else {
-                            return
-                        }
-                        updateState { value in
-                            var value = value.withUpdatedPeerStorySound(peer, .default).withUpdatedPeerStoriesMuted(peer, .default).withUpdatedPeerStoriesHideSender(peer, .default)
-                            value = value.removeStoryPeerIfDefault(id: peer.id)
-                            return value
-                        }
-                        updateNotificationsView({})
-                    })
-                } else {
-                    let _ = (
-                        context.engine.peers.removeCustomNotificationSettings(peerIds: [peerId])
-                        |> map { _ -> EnginePeer? in }
-                        |> then(context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)))
-                    ).start(next: { peer in
-                        guard let peer = peer else {
-                            return
-                        }
-                        updateState { value in
-                            return value.withUpdatedPeerDisplayPreviews(peer, .default).withUpdatedPeerSound(peer, .default).withUpdatedPeerMuteInterval(peer, nil)
-                        }
-                        updateNotificationsView({})
-                    })
-                }
+                let _ = (
+                    context.engine.peers.removeCustomNotificationSettings(peerIds: [peerId])
+                    |> map { _ -> EnginePeer? in }
+                    |> then(context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)))
+                ).start(next: { peer in
+                    guard let peer = peer else {
+                        return
+                    }
+                    updateState { value in
+                        return value.withUpdatedPeerDisplayPreviews(peer, .default).withUpdatedPeerSound(peer, .default).withUpdatedPeerMuteInterval(peer, nil)
+                    }
+                    updateNotificationsView({})
+                })
             }, modifiedPeer: {
 
             }))
@@ -826,22 +658,11 @@ public func notificationsPeerCategoryController(context: AccountContext, categor
                 settings.groupChats.enabled = value
             case .channel:
                 settings.channels.enabled = value
-            case .stories:
-                settings.privateChats.storySettings.mute = value ? .unmuted : .default
             }
             return settings
         }).start()
     }, updateEnabledImportant: { value in
-        let _ = updateGlobalNotificationSettingsInteractively(postbox: context.account.postbox, { settings in
-            var settings = settings
-            switch category {
-            case .stories:
-                settings.privateChats.storySettings.mute = value ? .default : .muted
-            default:
-                break
-            }
-            return settings
-        }).start()
+        _ = value
     }, updatePreviews: { value in
         let _ = updateGlobalNotificationSettingsInteractively(postbox: context.account.postbox, { settings in
             var settings = settings
@@ -852,8 +673,6 @@ public func notificationsPeerCategoryController(context: AccountContext, categor
                     settings.groupChats.displayPreviews = value
                 case .channel:
                     settings.channels.displayPreviews = value
-                case .stories:
-                    settings.privateChats.storySettings.hideSender = value ? .show : .hide
             }
             return settings
         }).start()
@@ -868,8 +687,6 @@ public func notificationsPeerCategoryController(context: AccountContext, categor
                         settings.groupChats.sound = value
                     case .channel:
                         settings.channels.sound = value
-                    case .stories:
-                        settings.privateChats.storySettings.sound = value
                 }
                 return settings
             }).start()
@@ -879,10 +696,9 @@ public func notificationsPeerCategoryController(context: AccountContext, categor
         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
         var filter: ChatListNodePeersFilter = [.excludeRecent, .doNotSearchMessages, .removeSearchHeader]
         switch category {
-            case .privateChat, .stories:
+            case .privateChat:
                 filter.insert(.onlyPrivateChats)
                 filter.insert(.excludeSavedMessages)
-                filter.insert(.excludeSecretChats)
             case .group:
                 filter.insert(.onlyGroups)
             case .channel:
@@ -909,40 +725,21 @@ public func notificationsPeerCategoryController(context: AccountContext, categor
                 
                 let values = stateValue.with { $0.mode.settings.values }
                 
-                if case .stories = mode.mode {
-                    let _ = (context.engine.peers.ensurePeersAreLocallyAvailable(peers: values.map { $0.peer })
-                    |> deliverOnMainQueue).start(completed: {
-                        updateNotificationsDisposable.set(nil)
-                        updateState { state in
-                            var state = state
-                            for value in values {
-                                state = state.withUpdatedPeerStorySound(value.peer, .default).withUpdatedPeerStoriesMuted(value.peer, .default).withUpdatedPeerStoriesHideSender(value.peer, .default)
-                                state = state.removeStoryPeerIfDefault(id: value.peer.id)
-                            }
-                            return state
+                let _ = (context.engine.peers.ensurePeersAreLocallyAvailable(peers: values.map { $0.peer })
+                |> deliverOnMainQueue).start(completed: {
+                    updateNotificationsDisposable.set(nil)
+                    updateState { state in
+                        var state = state
+                        for value in values {
+                            state = state.withUpdatedPeerMuteInterval(value.peer, nil).withUpdatedPeerSound(value.peer, .default).withUpdatedPeerDisplayPreviews(value.peer, .default)
                         }
-                        let _ = (context.engine.peers.removeCustomStoryNotificationSettings(peerIds: values.map(\.peer.id))
-                        |> deliverOnMainQueue).start(completed: {
-                            updateNotificationsView({})
-                        })
-                    })
-                } else {
-                    let _ = (context.engine.peers.ensurePeersAreLocallyAvailable(peers: values.map { $0.peer })
+                        return state
+                    }
+                    let _ = (context.engine.peers.removeCustomNotificationSettings(peerIds: values.map(\.peer.id))
                     |> deliverOnMainQueue).start(completed: {
-                        updateNotificationsDisposable.set(nil)
-                        updateState { state in
-                            var state = state
-                            for value in values {
-                                state = state.withUpdatedPeerMuteInterval(value.peer, nil).withUpdatedPeerSound(value.peer, .default).withUpdatedPeerDisplayPreviews(value.peer, .default)
-                            }
-                            return state
-                        }
-                        let _ = (context.engine.peers.removeCustomNotificationSettings(peerIds: values.map(\.peer.id))
-                        |> deliverOnMainQueue).start(completed: {
-                            updateNotificationsView({})
-                        })
+                        updateNotificationsView({})
                     })
-                }
+                })
             })
         ]), ActionSheetItemGroup(items: [
             ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
@@ -955,44 +752,26 @@ public func notificationsPeerCategoryController(context: AccountContext, categor
             return current.withUpdatedRevealedPeerId(peerId)
         }
     }, removePeer: { peer in
-        if case .stories = mode.mode {
-            let _ = (context.engine.peers.ensurePeersAreLocallyAvailable(peers: [peer])
+        let _ = (context.engine.peers.ensurePeersAreLocallyAvailable(peers: [peer])
+        |> deliverOnMainQueue).start(completed: {
+            updateNotificationsDisposable.set(nil)
+            updateState { value in
+                return value.withUpdatedPeerMuteInterval(peer, nil).withUpdatedPeerSound(peer, .default).withUpdatedPeerDisplayPreviews(peer, .default)
+            }
+            let _ = (context.engine.peers.removeCustomNotificationSettings(peerIds: [peer.id])
             |> deliverOnMainQueue).start(completed: {
-                updateNotificationsDisposable.set(nil)
-                updateState { value in
-                    var value = value.withUpdatedPeerStorySound(peer, .default).withUpdatedPeerStoriesMuted(peer, .default).withUpdatedPeerStoriesHideSender(peer, .default)
-                    value = value.removeStoryPeerIfDefault(id: peer.id)
-                    return value
-                }
-                let _ = (context.engine.peers.removeCustomStoryNotificationSettings(peerIds: [peer.id])
-                |> deliverOnMainQueue).start(completed: {
-                    updateNotificationsView({})
-                })
+                updateNotificationsView({})
             })
-        } else {
-            let _ = (context.engine.peers.ensurePeersAreLocallyAvailable(peers: [peer])
-            |> deliverOnMainQueue).start(completed: {
-                updateNotificationsDisposable.set(nil)
-                updateState { value in
-                    return value.withUpdatedPeerMuteInterval(peer, nil).withUpdatedPeerSound(peer, .default).withUpdatedPeerDisplayPreviews(peer, .default)
-                }
-                let _ = (context.engine.peers.removeCustomNotificationSettings(peerIds: [peer.id])
-                |> deliverOnMainQueue).start(completed: {
-                    updateNotificationsView({})
-                })
-            })
-        }
+        })
     }, updatedExceptionMode: { mode in
-        _ = (notificationExceptions.get() |> take(1) |> deliverOnMainQueue).start(next: { (users, groups, channels, stories) in
+        _ = (notificationExceptions.get() |> take(1) |> deliverOnMainQueue).start(next: { (users, groups, channels) in
             switch mode {
                 case .users:
-                    updateNotificationExceptions((mode, groups, channels, stories))
+                    updateNotificationExceptions((mode, groups, channels))
                 case .groups:
-                    updateNotificationExceptions((users, mode, channels, stories))
+                    updateNotificationExceptions((users, mode, channels))
                 case .channels:
-                    updateNotificationExceptions((users, groups, mode, stories))
-                case .stories:
-                    updateNotificationExceptions((users, groups, channels, mode))
+                    updateNotificationExceptions((users, groups, mode))
             }
         })
     })
@@ -1000,32 +779,7 @@ public func notificationsPeerCategoryController(context: AccountContext, categor
     let sharedData = context.sharedContext.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.inAppNotificationSettings])
     let preferences = context.account.postbox.preferencesView(keys: [PreferencesKeys.globalNotifications])
     
-    var automaticData: Signal<([EnginePeer], [EnginePeer.Id: EnginePeer.NotificationSettings]), NoError> = .single(([], [:]))
-    if case .stories = category {
-        automaticData = context.engine.peers.recentPeers()
-        |> mapToSignal { recentPeers -> Signal<([EnginePeer], [EnginePeer.Id: EnginePeer.NotificationSettings]), NoError> in
-            guard case let .peers(peersValue) = recentPeers else {
-                return .single(([], [:]))
-            }
-            let peers = peersValue.prefix(5).map(EnginePeer.init)
-            return context.engine.data.subscribe(
-                EngineDataMap(peers.map { peer in
-                    return TelegramEngine.EngineData.Item.Peer.NotificationSettings(id: peer.id)
-                })
-            )
-            |> map { settings -> ([EnginePeer], [EnginePeer.Id: EnginePeer.NotificationSettings]) in
-                var settingsMap: [EnginePeer.Id: EnginePeer.NotificationSettings] = [:]
-                for peer in peers {
-                    if let value = settings[peer.id] {
-                        settingsMap[peer.id] = value
-                    } else {
-                        settingsMap[peer.id] = EnginePeer.NotificationSettings(TelegramPeerNotificationSettings.defaultSettings)
-                    }
-                }
-                return (peers, settingsMap)
-            }
-        }
-    }
+    let automaticData: Signal<([EnginePeer], [EnginePeer.Id: EnginePeer.NotificationSettings]), NoError> = .single(([], [:]))
     
     let signal = combineLatest(context.sharedContext.presentationData, context.engine.peers.notificationSoundList(), sharedData, preferences, statePromise.get(), automaticData)
     |> map { presentationData, notificationSoundList, sharedData, view, state, automaticData -> (ItemListControllerState, (ItemListNodeState, Any)) in
@@ -1080,8 +834,6 @@ public func notificationsPeerCategoryController(context: AccountContext, categor
                 title = presentationData.strings.Notifications_GroupChatsTitle
             case .channel:
                 title = presentationData.strings.Notifications_ChannelsTitle
-            case .stories:
-                title = presentationData.strings.Notifications_StoriesTitle
         }
         let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(title), leftNavigationButton: leftNavigationButton, rightNavigationButton: rightNavigationButton, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back), animateChanges: true)
         let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, ensureVisibleItemTag: focusOnItemTag, initialScrollToItem: scrollToItem)

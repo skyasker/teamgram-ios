@@ -79,7 +79,6 @@ public struct MediaId: Hashable, Comparable, PostboxCoding, CustomStringConverti
 public protocol Media: AnyObject, PostboxCoding {
     var id: MediaId? { get }
     var peerIds: [PeerId] { get }
-    var storyIds: [StoryId] { get }
     
     var indexableText: String? { get }
     
@@ -89,12 +88,6 @@ public protocol Media: AnyObject, PostboxCoding {
     
     func isEqual(to other: Media) -> Bool
     func isSemanticallyEqual(to other: Media) -> Bool
-}
-
-public extension Media {
-    var storyIds: [StoryId] {
-        return []
-    }
 }
 
 public func areMediaArraysEqual(_ lhs: [Media], _ rhs: [Media]) -> Bool {

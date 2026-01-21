@@ -40,10 +40,6 @@ extension RevenueStats: Stats {
     
 }
 
-extension StarsRevenueStats: Stats {
-    
-}
-
 class StatsOverviewItem: ListViewItem, ItemListItem {
     let context: AccountContext
     let presentationData: ItemListPresentationData
@@ -107,7 +103,6 @@ private final class ValueItemNode: ASDisplayNode {
     enum Mode {
         case generic
         case ton
-        case stars
     }
     
     enum DeltaColor {
@@ -220,9 +215,6 @@ private final class ValueItemNode: ASDisplayNode {
                 iconName = "Ads/TonMedium"
                 iconTinted = true
                 valueOffset = 17.0
-            case .stars:
-                iconName = "Premium/Stars/StarMedium"
-                valueOffset = 21.0
             default:
                 iconName = nil
             }
@@ -764,137 +756,36 @@ class StatsOverviewItemNode: ListViewItemNode {
                     height += topLeftItemLayoutAndApply!.0.height * 4.0 + verticalSpacing * 3.0
                 }
             } else if let stats = item.stats as? RevenueStats {
-                if let additionalStats = item.additionalStats as? StarsRevenueStats, additionalStats.balances.overallRevenue > StarsAmount.zero {
-                    twoColumnLayout = true
-                    useMinLeftColumnWidth = true
-                    
-                    topLeftItemLayoutAndApply = makeTopLeftItemLayout(
-                        item.context,
-                        params.width,
-                        item.presentationData,
-                        formatTonAmountText(stats.balances.availableBalance, dateTimeFormat: item.presentationData.dateTimeFormat),
-                        item.presentationData.strings.Monetization_StarsProceeds_Available,
-                        (stats.balances.availableBalance == 0 ? "" : "≈\(formatTonUsdValue(stats.balances.availableBalance, rate: stats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
-                        .ton
-                    )
-                    
-                    middle1LeftItemLayoutAndApply = makeMiddle1LeftItemLayout(
-                        item.context,
-                        params.width,
-                        item.presentationData,
-                        formatTonAmountText(stats.balances.currentBalance, dateTimeFormat: item.presentationData.dateTimeFormat),
-                        item.presentationData.strings.Monetization_StarsProceeds_Current,
-                        (stats.balances.currentBalance == 0 ? "" : "≈\(formatTonUsdValue(stats.balances.currentBalance, rate: stats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
-                        .ton
-                    )
-                    
-                    middle2LeftItemLayoutAndApply = makeMiddle2LeftItemLayout(
-                        item.context,
-                        params.width,
-                        item.presentationData,
-                        formatTonAmountText(stats.balances.overallRevenue, dateTimeFormat: item.presentationData.dateTimeFormat),
-                        item.presentationData.strings.Monetization_StarsProceeds_Total,
-                        (stats.balances.overallRevenue == 0 ? "" : "≈\(formatTonUsdValue(stats.balances.overallRevenue, rate: stats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
-                        .ton
-                    )
-                    
-                    topRightItemLayoutAndApply = makeTopRightItemLayout(
-                        item.context,
-                        params.width,
-                        item.presentationData,
-                        formatStarsAmountText(additionalStats.balances.availableBalance, dateTimeFormat: item.presentationData.dateTimeFormat),
-                        " ",
-                        (additionalStats.balances.availableBalance == StarsAmount.zero ? "" : "≈\(formatTonUsdValue(additionalStats.balances.availableBalance.value, divide: false, rate: additionalStats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
-                        .stars
-                    )
-                    
-                    middle1RightItemLayoutAndApply = makeMiddle1RightItemLayout(
-                        item.context,
-                        params.width,
-                        item.presentationData,
-                        formatStarsAmountText(additionalStats.balances.currentBalance, dateTimeFormat: item.presentationData.dateTimeFormat),
-                        " ",
-                        (additionalStats.balances.currentBalance == StarsAmount.zero ? "" : "≈\(formatTonUsdValue(additionalStats.balances.currentBalance.value, divide: false, rate: additionalStats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
-                        .stars
-                    )
-                    
-                    middle2RightItemLayoutAndApply = makeMiddle2RightItemLayout(
-                        item.context,
-                        params.width,
-                        item.presentationData,
-                        formatStarsAmountText(additionalStats.balances.overallRevenue, dateTimeFormat: item.presentationData.dateTimeFormat),
-                        " ",
-                        (additionalStats.balances.overallRevenue == StarsAmount.zero ? "" : "≈\(formatTonUsdValue(additionalStats.balances.overallRevenue.value, divide: false, rate: additionalStats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
-                        .stars
-                    )
-                    
-                    height += topLeftItemLayoutAndApply!.0.height * 3.0 + verticalSpacing * 2.0
-                } else {
-                    twoColumnLayout = false
-                    
-                    topLeftItemLayoutAndApply = makeTopLeftItemLayout(
-                        item.context,
-                        params.width,
-                        item.presentationData,
-                        formatTonAmountText(stats.balances.availableBalance, dateTimeFormat: item.presentationData.dateTimeFormat),
-                        item.presentationData.strings.Monetization_Overview_Available,
-                        (stats.balances.availableBalance == 0 ? "" : "≈\(formatTonUsdValue(stats.balances.availableBalance, rate: stats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
-                        .ton
-                    )
-                    
-                    topRightItemLayoutAndApply = makeTopRightItemLayout(
-                        item.context,
-                        params.width,
-                        item.presentationData,
-                        formatTonAmountText(stats.balances.currentBalance, dateTimeFormat: item.presentationData.dateTimeFormat),
-                        item.presentationData.strings.Monetization_Overview_Current,
-                        (stats.balances.currentBalance == 0 ? "" : "≈\(formatTonUsdValue(stats.balances.currentBalance, rate: stats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
-                        .ton
-                    )
-                    
-                    middle1LeftItemLayoutAndApply = makeMiddle1LeftItemLayout(
-                        item.context,
-                        params.width,
-                        item.presentationData,
-                        formatTonAmountText(stats.balances.overallRevenue, dateTimeFormat: item.presentationData.dateTimeFormat),
-                        item.presentationData.strings.Monetization_Overview_Total,
-                        (stats.balances.overallRevenue == 0 ? "" : "≈\(formatTonUsdValue(stats.balances.overallRevenue, rate: stats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
-                        .ton
-                    )
-                    
-                    height += topLeftItemLayoutAndApply!.0.height * 3.0 + verticalSpacing * 2.0
-                }
-            } else if let stats = item.stats as? StarsRevenueStats {
                 twoColumnLayout = false
                 
                 topLeftItemLayoutAndApply = makeTopLeftItemLayout(
                     item.context,
                     params.width,
                     item.presentationData,
-                    formatStarsAmountText(stats.balances.availableBalance, dateTimeFormat: item.presentationData.dateTimeFormat),
-                    item.presentationData.strings.Monetization_StarsProceeds_Available,
-                    (stats.balances.availableBalance == StarsAmount.zero ? "" : "≈\(formatTonUsdValue(stats.balances.availableBalance.value, divide: false, rate: stats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
-                    .stars
+                    formatTonAmountText(stats.balances.availableBalance, dateTimeFormat: item.presentationData.dateTimeFormat),
+                    item.presentationData.strings.Monetization_Overview_Available,
+                    (stats.balances.availableBalance == 0 ? "" : "≈\(formatTonUsdValue(stats.balances.availableBalance, rate: stats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
+                    .ton
                 )
                 
                 topRightItemLayoutAndApply = makeTopRightItemLayout(
                     item.context,
                     params.width,
                     item.presentationData,
-                    formatStarsAmountText(stats.balances.currentBalance, dateTimeFormat: item.presentationData.dateTimeFormat),
-                    item.presentationData.strings.Monetization_StarsProceeds_Current,
-                    (stats.balances.currentBalance == StarsAmount.zero ? "" : "≈\(formatTonUsdValue(stats.balances.currentBalance.value, divide: false, rate: stats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
-                    .stars
+                    formatTonAmountText(stats.balances.currentBalance, dateTimeFormat: item.presentationData.dateTimeFormat),
+                    item.presentationData.strings.Monetization_Overview_Current,
+                    (stats.balances.currentBalance == 0 ? "" : "≈\(formatTonUsdValue(stats.balances.currentBalance, rate: stats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
+                    .ton
                 )
                 
                 middle1LeftItemLayoutAndApply = makeMiddle1LeftItemLayout(
                     item.context,
                     params.width,
                     item.presentationData,
-                    formatStarsAmountText(stats.balances.overallRevenue, dateTimeFormat: item.presentationData.dateTimeFormat),
-                    item.presentationData.strings.Monetization_StarsProceeds_Total,
-                    (stats.balances.overallRevenue == StarsAmount.zero ? "" : "≈\(formatTonUsdValue(stats.balances.overallRevenue.value, divide: false, rate: stats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
-                    .stars
+                    formatTonAmountText(stats.balances.overallRevenue, dateTimeFormat: item.presentationData.dateTimeFormat),
+                    item.presentationData.strings.Monetization_Overview_Total,
+                    (stats.balances.overallRevenue == 0 ? "" : "≈\(formatTonUsdValue(stats.balances.overallRevenue, rate: stats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
+                    .ton
                 )
                 
                 height += topLeftItemLayoutAndApply!.0.height * 3.0 + verticalSpacing * 2.0
@@ -1059,4 +950,3 @@ class StatsOverviewItemNode: ListViewItemNode {
         self.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.15, removeOnCompletion: false)
     }
 }
-

@@ -1418,7 +1418,6 @@ public final class CalendarMessageScreen: ViewController {
 
             enum ClearType {
                 case savedMessages
-                case secretChat
                 case group
                 case channel
                 case user
@@ -1431,7 +1430,7 @@ public final class CalendarMessageScreen: ViewController {
             }
 
             let peerId = self.peerId
-            if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.SecretChat {
+            if peerId.namespace == Namespaces.Peer.CloudUser {
             } else {
                 return
             }
@@ -1447,9 +1446,6 @@ public final class CalendarMessageScreen: ViewController {
 
                 if peerId == self.context.account.peerId {
                     canClearForMyself = .savedMessages
-                    canClearForEveryone = nil
-                } else if case .secretChat = chatPeer {
-                    canClearForMyself = .secretChat
                     canClearForEveryone = nil
                 } else if case let .legacyGroup(group) = chatPeer {
                     switch group.role {
@@ -1528,7 +1524,7 @@ public final class CalendarMessageScreen: ViewController {
                     if let canClearForMyself = info.canClearForMyself {
                         let text: String
                         switch canClearForMyself {
-                        case .savedMessages, .secretChat:
+                        case .savedMessages:
                             text = strongSelf.presentationData.strings.Conversation_DeleteManyMessages
                         default:
                             text = strongSelf.presentationData.strings.ChatList_DeleteForCurrentUser
@@ -1870,7 +1866,7 @@ public final class CalendarMessageScreen: ViewController {
         self.navigationItem.setTitle(self.presentationData.strings.MessageCalendar_Title, animated: false)
 
         if self.enableMessageRangeDeletion {
-            if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.SecretChat {
+            if peerId.namespace == Namespaces.Peer.CloudUser {
                 self.navigationItem.setRightBarButton(UIBarButtonItem(title: self.presentationData.strings.Common_Select, style: .plain, target: self, action: #selector(self.toggleSelectPressed)), animated: false)
             }
         }

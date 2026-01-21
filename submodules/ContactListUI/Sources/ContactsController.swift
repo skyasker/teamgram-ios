@@ -19,7 +19,6 @@ import AppBundle
 import StickerResources
 import ContextUI
 import QrCodeUI
-import StoryContainerScreen
 import ChatListHeaderComponent
 import TelegramIntents
 import UndoUI
@@ -270,13 +269,8 @@ public class ContactsController: ViewController {
         self.displayNode = ContactsControllerNode(context: self.context, sortOrder: sortOrderSignal |> distinctUntilChanged, present: { [weak self] c, a in
             self?.present(c, in: .window(.root), with: a)
         }, controller: self)
-        self._ready.set(combineLatest(queue: .mainQueue(),
-            self.contactsNode.contactListNode.ready,
-            self.contactsNode.storiesReady.get()
-        )
-        |> filter { a, b in
-            return a && b
-        }
+        self._ready.set(self.contactsNode.contactListNode.ready
+        |> filter { $0 }
         |> take(1)
         |> map { _ -> Bool in true })
         
@@ -565,16 +559,6 @@ public class ContactsController: ViewController {
         self.validLayout = layout
         
         self.contactsNode.containerLayoutUpdated(layout, navigationBarHeight: self.cleanNavigationHeight, actualNavigationBarHeight: self.navigationLayout(layout: layout).navigationFrame.maxY, transition: transition)
-        
-        self.contactsNode.openStories = { [weak self] peer, sourceNode in
-            guard let self else {
-                return
-            }
-            
-            if let itemNode = sourceNode as? ContactsPeerItemNode {
-                StoryContainerScreen.openPeerStories(context: self.context, peerId: peer.id, parentController: self, avatarNode: itemNode.avatarNode)
-            }
-        }
     }
 //    
 //    @objc private func sortPressed() {

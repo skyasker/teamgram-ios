@@ -170,8 +170,6 @@ private struct CommandChatInputContextPanelEntry: Comparable, Identifiable {
                     },
                     hideChatFolderUpdates: {
                     },
-                    openStories: { _, _ in
-                    },
                     openStarsTopup: { _ in
                     },
                     dismissNotice: { _ in
@@ -228,7 +226,6 @@ private struct CommandChatInputContextPanelEntry: Comparable, Identifiable {
                         forumTopicData: nil,
                         topForumTopicItems: [],
                         autoremoveTimeout: nil,
-                        storyState: nil,
                         requiresPremiumForMessaging: false,
                         displayAsTopicList: false,
                         tags: [],
@@ -368,7 +365,9 @@ final class CommandChatInputContextPanelNode: ChatInputContextPanelNode {
             switch command {
             case let .command(command):
                 if sendImmediately {
-                    interfaceInteraction.sendBotCommand(command.peer, "/" + command.command.text)
+                    if let peer = command.peer {
+                        interfaceInteraction.sendBotCommand(peer._asPeer(), "/" + command.command.text)
+                    }
                 } else {
                     interfaceInteraction.updateTextInputStateAndMode { textInputState, inputMode in
                         var commandQueryRange: NSRange?

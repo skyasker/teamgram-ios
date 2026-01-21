@@ -10,7 +10,6 @@ import ContextUI
 import TelegramCore
 import ChatListUI
 import Postbox
-import StoryContainerScreen
 import AvatarNode
 
 final class PeerInfoScreenPersonalChannelItem: PeerInfoScreenItem {
@@ -182,7 +181,7 @@ public final class LoadingOverlayNode: ASDisplayNode {
             let interaction = ChatListNodeInteraction(context: context, animationCache: context.animationCache, animationRenderer: context.animationRenderer, activateSearch: {}, peerSelected: { _, _, _, _, _ in }, disabledPeerSelected: { _, _, _ in }, togglePeerSelected: { _, _ in }, togglePeersSelection: { _, _ in }, additionalCategorySelected: { _ in
             }, messageSelected: { _, _, _, _ in}, groupSelected: { _ in }, addContact: { _ in }, setPeerIdWithRevealedOptions: { _, _ in }, setItemPinned: { _, _ in }, setPeerMuted: { _, _ in }, setPeerThreadMuted: { _, _, _ in }, deletePeer: { _, _ in }, deletePeerThread: { _, _ in }, setPeerThreadStopped: { _, _, _ in }, setPeerThreadPinned: { _, _, _ in }, setPeerThreadHidden: { _, _, _ in }, updatePeerGrouping: { _, _ in }, togglePeerMarkedUnread: { _, _ in}, toggleArchivedFolderHiddenByDefault: {}, toggleThreadsSelection: { _, _ in }, hidePsa: { _ in }, activateChatPreview: { _, _, _, gesture, _ in
                 gesture?.cancel()
-            }, present: { _ in }, openForumThread: { _, _ in }, openStorageManagement: {}, openPasswordSetup: {}, openPremiumIntro: {}, openPremiumGift: { _, _ in }, openPremiumManagement: {}, openActiveSessions: {}, openBirthdaySetup: {}, performActiveSessionAction: { _, _ in }, openChatFolderUpdates: {}, hideChatFolderUpdates: {}, openStories: { _, _ in }, openStarsTopup: { _ in
+            }, present: { _ in }, openForumThread: { _, _ in }, openStorageManagement: {}, openPasswordSetup: {}, openPremiumIntro: {}, openPremiumGift: { _, _ in }, openPremiumManagement: {}, openActiveSessions: {}, openBirthdaySetup: {}, performActiveSessionAction: { _, _ in }, openChatFolderUpdates: {}, hideChatFolderUpdates: {}, openStarsTopup: { _ in
             }, dismissNotice: { _ in
             }, editPeer: { _ in
             }, openWebApp: { _ in
@@ -214,8 +213,7 @@ public final class LoadingOverlayNode: ASDisplayNode {
                     associatedMessages: [:],
                     associatedMessageIds: [],
                     associatedMedia: [:],
-                    associatedThreadInfo: nil,
-                    associatedStories: [:]
+                    associatedThreadInfo: nil
                 )
                 let readState = EnginePeerReadCounters()
 
@@ -238,7 +236,6 @@ public final class LoadingOverlayNode: ASDisplayNode {
                     forumTopicData: nil,
                     topForumTopicItems: [],
                     autoremoveTimeout: nil,
-                    storyState: nil,
                     requiresPremiumForMessaging: false,
                     displayAsTopicList: false,
                     tags: []
@@ -524,19 +521,6 @@ private final class PeerInfoScreenPersonalChannelItemNode: PeerInfoScreenItemNod
             },
             hideChatFolderUpdates: {
             },
-            openStories: { [weak self] _, sourceNode in
-                guard let self, let item = self.item else {
-                    return
-                }
-                guard let itemNode = self.itemNode as? ChatListItemNode else {
-                    return
-                }
-                guard let controller = item.controller() else {
-                    return
-                }
-                
-                StoryContainerScreen.openPeerStories(context: item.context, peerId: item.data.peer.id, parentController: controller, avatarNode: itemNode.avatarNode)
-            },
             openStarsTopup: { _ in
             },
             dismissNotice: { _ in
@@ -588,12 +572,6 @@ private final class PeerInfoScreenPersonalChannelItemNode: PeerInfoScreenItemNod
                 forumTopicData: nil,
                 topForumTopicItems: [],
                 autoremoveTimeout: nil,
-                storyState: item.data.storyStats.flatMap { storyStats in
-                    return ChatListItemContent.StoryState(
-                        stats: storyStats,
-                        hasUnseenCloseFriends: false
-                    )
-                },
                 requiresPremiumForMessaging: false,
                 displayAsTopicList: false,
                 tags: [],
@@ -732,8 +710,6 @@ private final class PeerInfoScreenPersonalChannelItemNode: PeerInfoScreenItemNod
         var isHighlighted = false
         if let point, let itemNode = self.itemNode as? ChatListItemNode {
             if !itemNode.avatarNode.view.convert(itemNode.avatarNode.view.bounds, to: self.view).contains(point) {
-                isHighlighted = true
-            } else if let item = self.item, item.data.storyStats == nil {
                 isHighlighted = true
             }
         }

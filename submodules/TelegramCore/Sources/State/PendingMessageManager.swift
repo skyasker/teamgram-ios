@@ -63,8 +63,6 @@ private final class PendingMessageContext {
     var error: PendingMessageFailureReason?
     var statusSubscribers = Bag<(PendingMessageStatus?, PendingMessageFailureReason?) -> Void>()
     var forcedReuploadOnce: Bool = false
-    let postponeDisposable = MetaDisposable()
-    var postponeSending = false
 }
 
 public enum PendingMessageFailureReason {
@@ -236,7 +234,6 @@ public final class PendingMessageManager {
             
             let addedMessageIds = messageIds.subtracting(self.pendingMessageIds)
             let removedMessageIds = self.pendingMessageIds.subtracting(messageIds)
-            let removedSecretMessageIds = Set(removedMessageIds.filter({ $0.peerId.namespace == Namespaces.Peer.SecretChat }))
             
             if !removedMessageIds.isEmpty {
                 Logger.shared.log("PendingMessageManager", "removed messages: \(removedMessageIds)")
@@ -254,7 +251,6 @@ public final class PendingMessageManager {
                     context.sendDisposable.dispose()
                     context.uploadDisposable.dispose()
                     context.activityDisposable.dispose()
-                    context.postponeDisposable.dispose()
                     
                     if context.status != nil {
                         context.status = nil
@@ -282,39 +278,6 @@ public final class PendingMessageManager {
             
             for groupId in updateUploadingGroupIds {
                 self.beginSendingGroupIfPossible(groupId: groupId)
-            }
-            
-            if !removedSecretMessageIds.isEmpty {
-                let _ = (self.postbox.transaction { transaction -> [PeerId: [PeerPendingMessageDelivered]] in
-                    var peerIdsWithDeliveredMessages: [PeerId: [PeerPendingMessageDelivered]] = [:]
-                    for id in removedSecretMessageIds {
-                        if let message = transaction.getMessage(id) {
-                            if message.isSentOrAcknowledged {
-                                var silent = false
-                                if message.muted {
-                                    silent = true
-                                }
-                                if peerIdsWithDeliveredMessages[id.peerId] == nil {
-                                    peerIdsWithDeliveredMessages[id.peerId] = []
-                                }
-                                peerIdsWithDeliveredMessages[id.peerId]?.append(PeerPendingMessageDelivered(id: MessageId(peerId: id.peerId, namespace: Namespaces.Message.Cloud, id: id.id), isSilent: silent, isPendingProcessing: false))
-                            }
-                        }
-                    }
-                    return peerIdsWithDeliveredMessages
-                }
-                |> deliverOn(self.queue)).start(next: { [weak self] peerIdsWithDeliveredMessages in
-                    guard let strongSelf = self else {
-                        return
-                    }
-                    for (peerId, deliveredMessages) in peerIdsWithDeliveredMessages {
-                        if let context = strongSelf.peerSummaryContexts[peerId] {
-                            for subscriber in context.messageDeliveredSubscribers.copyItems() {
-                                subscriber(deliveredMessages)
-                            }
-                        }
-                    }
-                })
             }
             
             var peersWithPendingMessages = Set<PeerId>()
@@ -489,10 +452,7 @@ public final class PendingMessageManager {
 
                 
                 for (messageContext, message, type, contentUploadSignal) in messagesToUpload {
-                    if let paidStarsAttribute = message.paidStarsAttribute, paidStarsAttribute.postponeSending {
-                        strongSelf.beginWaitingForPostponedMessageCommit(messageContext: messageContext, id: message.id)
-                    }
-                    if strongSelf.canBeginUploadingMessage(id: message.id, type: type), !messageContext.postponeSending {
+                    if strongSelf.canBeginUploadingMessage(id: message.id, type: type) {
                         strongSelf.beginUploadingMessage(messageContext: messageContext, id: message.id, threadId: message.threadId, groupId: message.groupingKey, uploadSignal: contentUploadSignal)
                     } else {
                         messageContext.state = .waitingForUploadToStart(groupId: message.groupingKey, upload: contentUploadSignal)
@@ -669,33 +629,6 @@ public final class PendingMessageManager {
         messageContext.state = .collectingInfo(message: message)
     }
     
-    private func beginWaitingForPostponedMessageCommit(messageContext: PendingMessageContext, id: MessageId) {
-        messageContext.postponeSending = true
-        
-        let signal: Signal<Void, NoError> = self.postbox.transaction { transaction -> Void in
-            transaction.setPendingMessageAction(type: .sendPostponedPaidMessage, id: id, action: PostponeSendPaidMessageAction(randomId: Int64.random(in: Int64.min ... Int64.max)))
-        }
-        |> mapToSignal { _ in
-            return self.stateManager.commitSendPendingPaidMessage
-            |> filter {
-                $0 == id
-            }
-            |> take(1)
-            |> map { _ in
-                Void()
-            }
-        }
-        |> deliverOn(self.queue)
-        
-        messageContext.postponeDisposable.set(signal.start(next: { [weak self] _ in
-            guard let self else {
-                return
-            }
-            messageContext.postponeSending = false
-            self.updateWaitingUploads(peerId: id.peerId)
-        }))
-    }
-    
     private func beginUploadingMessage(messageContext: PendingMessageContext, id: MessageId, threadId: Int64?, groupId: Int64?, uploadSignal: Signal<PendingMessageUploadedContentResult, PendingMessageUploadError>) {
         messageContext.state = .uploading(groupId: groupId)
         
@@ -773,7 +706,7 @@ public final class PendingMessageManager {
         loop: for contextId in messageIdsForPeer {
             let context = self.messageContexts[contextId]!
             if case let .waitingForUploadToStart(groupId, uploadSignal) = context.state {
-                if self.canBeginUploadingMessage(id: contextId, type: context.contentType ?? .media), !context.postponeSending {
+                if self.canBeginUploadingMessage(id: contextId, type: context.contentType ?? .media) {
                     context.state = .uploading(groupId: groupId)
                     let status = PendingMessageStatus(isRunning: true, progress: PendingMessageStatus.Progress(progress: 0.0))
                     context.status = status
@@ -840,27 +773,18 @@ public final class PendingMessageManager {
             
             messages.sort { $0.0.index < $1.0.index }
             
-            if peerId.namespace == Namespaces.Peer.SecretChat {
-                for (message, content) in messages {
-                    PendingMessageManager.sendSecretMessageContent(transaction: transaction, message: message, content: content)
-                }
-                
-                return .complete()
-            } else if let peer = transaction.getPeer(peerId), let inputPeer = apiInputPeer(peer) {
+            if let peer = transaction.getPeer(peerId), let inputPeer = apiInputPeer(peer) {
                 var isForward = false
                 var hideSendersNames = false
                 var hideCaptions = false
                 var replyMessageId: Int32?
                 var replyPeerId: PeerId?
                 var replyQuote: EngineMessageReplyQuote?
-                var replyToStoryId: StoryId?
                 var scheduleTime: Int32?
                 var videoTimestamp: Int32?
                 var sendAsPeerId: PeerId?
                 var quickReply: OutgoingQuickReplyMessageAttribute?
                 var messageEffect: EffectMessageAttribute?
-                var allowPaidStars: Int64?
-                
                 var flags: Int32 = 0
                 
                 for attribute in messages[0].0.attributes {
@@ -872,8 +796,6 @@ public final class PendingMessageManager {
                         if replyAttribute.isQuote {
                             replyQuote = replyAttribute.quote
                         }
-                    } else if let attribute = attribute as? ReplyStoryAttribute {
-                        replyToStoryId = attribute.storyId
                     } else if let _ = attribute as? ForwardSourceInfoAttribute {
                         isForward = true
                     } else if let attribute = attribute as? NotificationInfoMessageAttribute {
@@ -896,8 +818,6 @@ public final class PendingMessageManager {
                         flags |= Int32(1 << 16)
                     } else if let attribute = attribute as? ForwardVideoTimestampAttribute {
                         videoTimestamp = attribute.timestamp
-                    } else if let attribute = attribute as? PaidStarsMessageAttribute {
-                        allowPaidStars = attribute.stars.value * Int64(messages.count)
                     }
                 }
                                 
@@ -961,10 +881,6 @@ public final class PendingMessageManager {
                         flags |= 1 << 17
                     }
                     
-                    if let _ = allowPaidStars {
-                        flags |= 1 << 21
-                    }
-                    
                     let forwardPeerIds = Set(forwardIds.map { $0.0.peerId })
                     if forwardPeerIds.count != 1 {
                         assertionFailure()
@@ -972,7 +888,7 @@ public final class PendingMessageManager {
                     } else if let inputSourcePeerId = forwardPeerIds.first, let inputSourcePeer = transaction.getPeer(inputSourcePeerId).flatMap(apiInputPeer) {
                         let dependencyTag = PendingMessageRequestDependencyTag(messageId: messages[0].0.id)
 
-                        sendMessageRequest = network.request(Api.functions.messages.forwardMessages(flags: flags, fromPeer: inputSourcePeer, id: forwardIds.map { $0.0.id }, randomId: forwardIds.map { $0.1 }, toPeer: inputPeer, topMsgId: topMsgId, scheduleDate: scheduleTime, sendAs: sendAsInputPeer, quickReplyShortcut: quickReplyShortcut, videoTimestamp: videoTimestamp, allowPaidStars: allowPaidStars), tag: dependencyTag)
+                        sendMessageRequest = network.request(Api.functions.messages.forwardMessages(flags: flags, fromPeer: inputSourcePeer, id: forwardIds.map { $0.0.id }, randomId: forwardIds.map { $0.1 }, toPeer: inputPeer, topMsgId: topMsgId, scheduleDate: scheduleTime, sendAs: sendAsInputPeer, quickReplyShortcut: quickReplyShortcut, videoTimestamp: videoTimestamp, allowPaidStars: nil), tag: dependencyTag)
                     } else {
                         assertionFailure()
                         sendMessageRequest = .fail(MTRpcError(errorCode: 400, errorDescription: "Invalid forward source"))
@@ -1080,11 +996,6 @@ public final class PendingMessageManager {
                         }
                         
                         replyTo = .inputReplyToMessage(flags: replyFlags, replyToMsgId: replyMessageId, topMsgId: topMsgId, replyToPeerId: replyToPeerId, quoteText: quoteText, quoteEntities: quoteEntities, quoteOffset: quoteOffset)
-                    } else if let replyToStoryId = replyToStoryId {
-                        if let inputPeer = transaction.getPeer(replyToStoryId.peerId).flatMap(apiInputPeer) {
-                            flags |= 1 << 0
-                            replyTo = .inputReplyToStory(peer: inputPeer, storyId: replyToStoryId.id)
-                        }
                     }
                     
                     var quickReplyShortcut: Api.InputQuickReplyShortcut?
@@ -1103,11 +1014,7 @@ public final class PendingMessageManager {
                         messageEffectId = messageEffect.id
                     }
                     
-                    if let _ = allowPaidStars {
-                        flags |= 1 << 21
-                    }
-                    
-                    sendMessageRequest = network.request(Api.functions.messages.sendMultiMedia(flags: flags, peer: inputPeer, replyTo: replyTo, multiMedia: singleMedias, scheduleDate: scheduleTime, sendAs: sendAsInputPeer, quickReplyShortcut: quickReplyShortcut, effect: messageEffectId, allowPaidStars: allowPaidStars))
+                    sendMessageRequest = network.request(Api.functions.messages.sendMultiMedia(flags: flags, peer: inputPeer, replyTo: replyTo, multiMedia: singleMedias, scheduleDate: scheduleTime, sendAs: sendAsInputPeer, quickReplyShortcut: quickReplyShortcut, effect: messageEffectId, allowPaidStars: nil))
                 }
                 
                 return sendMessageRequest
@@ -1214,91 +1121,6 @@ public final class PendingMessageManager {
         |> switchToLatest
     }
     
-    static func sendSecretMessageContent(transaction: Transaction, message: Message, content: PendingMessageUploadedContentAndReuploadInfo) {
-        var secretFile: SecretChatOutgoingFile?
-        switch content.content {
-            case let .secretMedia(file, size, key):
-                if let fileReference = SecretChatOutgoingFileReference(file) {
-                    secretFile = SecretChatOutgoingFile(reference: fileReference, size: size, key: key)
-                }
-            default:
-                break
-        }
-        
-        var layer: SecretChatLayer?
-        let state = transaction.getPeerChatState(message.id.peerId) as? SecretChatState
-        if let state = state {
-            switch state.embeddedState {
-                case .terminated, .handshake:
-                    break
-                case .basicLayer:
-                    layer = .layer8
-                case let .sequenceBasedLayer(sequenceState):
-                    layer = sequenceState.layerNegotiationState.activeLayer.secretChatLayer
-            }
-        }
-        
-        if let state = state, let layer = layer {
-            var sentAsAction = false
-            for media in message.media {
-                if let media = media as? TelegramMediaAction {
-                    if case let .messageAutoremoveTimeoutUpdated(value, _) = media.action {
-                        sentAsAction = true
-                        let updatedState = addSecretChatOutgoingOperation(transaction: transaction, peerId: message.id.peerId, operation: .setMessageAutoremoveTimeout(layer: layer, actionGloballyUniqueId: message.globallyUniqueId!, timeout: value, messageId: message.id), state: state)
-                        if updatedState != state {
-                            transaction.setPeerChatState(message.id.peerId, state: updatedState)
-                        }
-                    } else if case .historyScreenshot = media.action {
-                        sentAsAction = true
-                        let updatedState = addSecretChatOutgoingOperation(transaction: transaction, peerId: message.id.peerId, operation: .screenshotMessages(layer: layer, actionGloballyUniqueId: message.globallyUniqueId!, globallyUniqueIds: [], messageId: message.id), state: state)
-                        if updatedState != state {
-                            transaction.setPeerChatState(message.id.peerId, state: updatedState)
-                        }
-                    }
-                    break
-                }
-            }
-            
-            if sentAsAction {
-                transaction.updateMessage(message.id, update: { currentMessage in
-                    var flags = StoreMessageFlags(message.flags)
-                    if !flags.contains(.Failed) {
-                        flags.insert(.Sending)
-                    }
-                    var storeForwardInfo: StoreMessageForwardInfo?
-                    if let forwardInfo = currentMessage.forwardInfo {
-                        storeForwardInfo = StoreMessageForwardInfo(authorId: forwardInfo.author?.id, sourceId: forwardInfo.source?.id, sourceMessageId: forwardInfo.sourceMessageId, date: forwardInfo.date, authorSignature: forwardInfo.authorSignature, psaType: forwardInfo.psaType, flags: forwardInfo.flags)
-                    }
-                    return .update(StoreMessage(id: currentMessage.id, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: flags, tags: currentMessage.tags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: currentMessage.text, attributes: currentMessage.attributes, media: currentMessage.media))
-                })
-            } else {
-                let updatedState = addSecretChatOutgoingOperation(transaction: transaction, peerId: message.id.peerId, operation: .sendMessage(layer: layer, id: message.id, file: secretFile), state: state)
-                if updatedState != state {
-                    transaction.setPeerChatState(message.id.peerId, state: updatedState)
-                }
-                transaction.updateMessage(message.id, update: { currentMessage in
-                    var flags = StoreMessageFlags(message.flags)
-                    if !flags.contains(.Failed) {
-                        flags.insert(.Sending)
-                    }
-                    var storeForwardInfo: StoreMessageForwardInfo?
-                    if let forwardInfo = currentMessage.forwardInfo {
-                        storeForwardInfo = StoreMessageForwardInfo(authorId: forwardInfo.author?.id, sourceId: forwardInfo.source?.id, sourceMessageId: forwardInfo.sourceMessageId, date: forwardInfo.date, authorSignature: forwardInfo.authorSignature, psaType: forwardInfo.psaType, flags: forwardInfo.flags)
-                    }
-                    return .update(StoreMessage(id: currentMessage.id, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: flags, tags: currentMessage.tags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: currentMessage.text, attributes: currentMessage.attributes, media: currentMessage.media))
-                })
-            }
-        } else {
-            transaction.updateMessage(message.id, update: { currentMessage in
-                var storeForwardInfo: StoreMessageForwardInfo?
-                if let forwardInfo = currentMessage.forwardInfo {
-                    storeForwardInfo = StoreMessageForwardInfo(authorId: forwardInfo.author?.id, sourceId: forwardInfo.source?.id, sourceMessageId: forwardInfo.sourceMessageId, date: forwardInfo.date, authorSignature: forwardInfo.authorSignature, psaType: forwardInfo.psaType, flags: forwardInfo.flags)
-                }
-                return .update(StoreMessage(id: message.id, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: [.Failed], tags: currentMessage.tags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: currentMessage.text, attributes: currentMessage.attributes, media: currentMessage.media))
-            })
-        }
-    }
-    
     private func sendMessageContent(network: Network, postbox: Postbox, stateManager: AccountStateManager, accountPeerId: PeerId, messageId: MessageId, content: PendingMessageUploadedContentAndReuploadInfo) -> Signal<Void, NoError> {
         let queue = self.queue
         return postbox.transaction { [weak self] transaction -> Signal<Void, NoError> in
@@ -1306,25 +1128,19 @@ public final class PendingMessageManager {
                 return .complete()
             }
             
-            if messageId.peerId.namespace == Namespaces.Peer.SecretChat {
-                PendingMessageManager.sendSecretMessageContent(transaction: transaction, message: message, content: content)
-                return .complete()
-            } else if let peer = transaction.getPeer(messageId.peerId), let inputPeer = apiInputPeer(peer) {
+            if let peer = transaction.getPeer(messageId.peerId), let inputPeer = apiInputPeer(peer) {
                 var uniqueId: Int64 = 0
                 var forwardSourceInfoAttribute: ForwardSourceInfoAttribute?
                 var messageEntities: [Api.MessageEntity]?
                 var replyMessageId: Int32?
                 var replyPeerId: PeerId?
                 var replyQuote: EngineMessageReplyQuote?
-                var replyToStoryId: StoryId?
                 var scheduleTime: Int32?
                 var videoTimestamp: Int32?
                 var sendAsPeerId: PeerId?
                 var bubbleUpEmojiOrStickersets = false
                 var quickReply: OutgoingQuickReplyMessageAttribute?
                 var messageEffect: EffectMessageAttribute?
-                var allowPaidStars: Int64?
-                
                 var flags: Int32 = 0
         
                 for attribute in message.attributes {
@@ -1336,8 +1152,6 @@ public final class PendingMessageManager {
                         if replyAttribute.isQuote {
                             replyQuote = replyAttribute.quote
                         }
-                    } else if let attribute = attribute as? ReplyStoryAttribute {
-                        replyToStoryId = attribute.storyId
                     } else if let outgoingInfo = attribute as? OutgoingMessageInfoAttribute {
                         uniqueId = outgoingInfo.uniqueId
                         bubbleUpEmojiOrStickersets = !outgoingInfo.bubbleUpEmojiOrStickersets.isEmpty
@@ -1364,8 +1178,6 @@ public final class PendingMessageManager {
                         messageEffect = attribute
                     } else if let attribute = attribute as? ForwardVideoTimestampAttribute {
                         videoTimestamp = attribute.timestamp
-                    } else if let attribute = attribute as? PaidStarsMessageAttribute {
-                        allowPaidStars = attribute.stars.value
                     }
                 }
                 
@@ -1442,11 +1254,6 @@ public final class PendingMessageManager {
                             }
                             
                             replyTo = .inputReplyToMessage(flags: replyFlags, replyToMsgId: replyMessageId, topMsgId: message.threadId.flatMap(Int32.init(clamping:)), replyToPeerId: replyToPeerId, quoteText: quoteText, quoteEntities: quoteEntities, quoteOffset: quoteOffset)
-                        } else if let replyToStoryId = replyToStoryId {
-                            if let inputPeer = transaction.getPeer(replyToStoryId.peerId).flatMap(apiInputPeer) {
-                                flags |= 1 << 0
-                                replyTo = .inputReplyToStory(peer: inputPeer, storyId: replyToStoryId.id)
-                            }
                         }
                         if let attribute = message.webpagePreviewAttribute {
                             if attribute.leadingPreview {
@@ -1473,11 +1280,7 @@ public final class PendingMessageManager {
                             messageEffectId = messageEffect.id
                         }
                     
-                        if let _ = allowPaidStars {
-                            flags |= 1 << 21
-                        }
-                    
-                        sendMessageRequest = network.requestWithAdditionalInfo(Api.functions.messages.sendMessage(flags: flags, peer: inputPeer, replyTo: replyTo, message: message.text, randomId: uniqueId, replyMarkup: nil, entities: messageEntities, scheduleDate: scheduleTime, sendAs: sendAsInputPeer, quickReplyShortcut: quickReplyShortcut, effect: messageEffectId, allowPaidStars: allowPaidStars), info: .acknowledgement, tag: dependencyTag)
+                        sendMessageRequest = network.requestWithAdditionalInfo(Api.functions.messages.sendMessage(flags: flags, peer: inputPeer, replyTo: replyTo, message: message.text, randomId: uniqueId, replyMarkup: nil, entities: messageEntities, scheduleDate: scheduleTime, sendAs: sendAsInputPeer, quickReplyShortcut: quickReplyShortcut, effect: messageEffectId, allowPaidStars: nil), info: .acknowledgement, tag: dependencyTag)
                     case let .media(inputMedia, text):
                         if bubbleUpEmojiOrStickersets {
                             flags |= Int32(1 << 15)
@@ -1529,11 +1332,6 @@ public final class PendingMessageManager {
                             }
                             
                             replyTo = .inputReplyToMessage(flags: replyFlags, replyToMsgId: replyMessageId, topMsgId: message.threadId.flatMap(Int32.init(clamping:)), replyToPeerId: replyToPeerId, quoteText: quoteText, quoteEntities: quoteEntities, quoteOffset: quoteOffset)
-                        } else if let replyToStoryId = replyToStoryId {
-                            if let inputPeer = transaction.getPeer(replyToStoryId.peerId).flatMap(apiInputPeer) {
-                                flags |= 1 << 0
-                                replyTo = .inputReplyToStory(peer: inputPeer, storyId: replyToStoryId.id)
-                            }
                         }
                     
                         if let attribute = message.webpagePreviewAttribute {
@@ -1561,11 +1359,7 @@ public final class PendingMessageManager {
                             messageEffectId = messageEffect.id
                         }
                         
-                        if let _ = allowPaidStars {
-                            flags |= 1 << 21
-                        }
-                    
-                        sendMessageRequest = network.request(Api.functions.messages.sendMedia(flags: flags, peer: inputPeer, replyTo: replyTo, media: inputMedia, message: text, randomId: uniqueId, replyMarkup: nil, entities: messageEntities, scheduleDate: scheduleTime, sendAs: sendAsInputPeer, quickReplyShortcut: quickReplyShortcut, effect: messageEffectId, allowPaidStars: allowPaidStars), tag: dependencyTag)
+                        sendMessageRequest = network.request(Api.functions.messages.sendMedia(flags: flags, peer: inputPeer, replyTo: replyTo, media: inputMedia, message: text, randomId: uniqueId, replyMarkup: nil, entities: messageEntities, scheduleDate: scheduleTime, sendAs: sendAsInputPeer, quickReplyShortcut: quickReplyShortcut, effect: messageEffectId, allowPaidStars: nil), tag: dependencyTag)
                         |> map(NetworkRequestResult.result)
                     case let .forward(sourceInfo):
                         var topMsgId: Int32?
@@ -1588,12 +1382,8 @@ public final class PendingMessageManager {
                             flags |= 1 << 20
                         }
                     
-                        if let _ = allowPaidStars {
-                            flags |= 1 << 21
-                        }
-                    
                         if let forwardSourceInfoAttribute = forwardSourceInfoAttribute, let sourcePeer = transaction.getPeer(forwardSourceInfoAttribute.messageId.peerId), let sourceInputPeer = apiInputPeer(sourcePeer) {
-                            sendMessageRequest = network.request(Api.functions.messages.forwardMessages(flags: flags, fromPeer: sourceInputPeer, id: [sourceInfo.messageId.id], randomId: [uniqueId], toPeer: inputPeer, topMsgId: topMsgId, scheduleDate: scheduleTime, sendAs: sendAsInputPeer, quickReplyShortcut: quickReplyShortcut, videoTimestamp: videoTimestamp, allowPaidStars: allowPaidStars), tag: dependencyTag)
+                            sendMessageRequest = network.request(Api.functions.messages.forwardMessages(flags: flags, fromPeer: sourceInputPeer, id: [sourceInfo.messageId.id], randomId: [uniqueId], toPeer: inputPeer, topMsgId: topMsgId, scheduleDate: scheduleTime, sendAs: sendAsInputPeer, quickReplyShortcut: quickReplyShortcut, videoTimestamp: videoTimestamp, allowPaidStars: nil), tag: dependencyTag)
                             |> map(NetworkRequestResult.result)
                         } else {
                             sendMessageRequest = .fail(MTRpcError(errorCode: 400, errorDescription: "internal"))
@@ -1649,11 +1439,6 @@ public final class PendingMessageManager {
                             }
                             
                             replyTo = .inputReplyToMessage(flags: replyFlags, replyToMsgId: replyMessageId, topMsgId: message.threadId.flatMap(Int32.init(clamping:)), replyToPeerId: replyToPeerId, quoteText: quoteText, quoteEntities: quoteEntities, quoteOffset: quoteOffset)
-                        } else if let replyToStoryId = replyToStoryId {
-                            if let inputPeer = transaction.getPeer(replyToStoryId.peerId).flatMap(apiInputPeer) {
-                                flags |= 1 << 0
-                                replyTo = .inputReplyToStory(peer: inputPeer, storyId: replyToStoryId.id)
-                            }
                         }
                     
                         var quickReplyShortcut: Api.InputQuickReplyShortcut?
@@ -1666,11 +1451,7 @@ public final class PendingMessageManager {
                             flags |= 1 << 17
                         }
                     
-                        if let _ = allowPaidStars {
-                            flags |= 1 << 21
-                        }
-                    
-                        sendMessageRequest = network.request(Api.functions.messages.sendInlineBotResult(flags: flags, peer: inputPeer, replyTo: replyTo, randomId: uniqueId, queryId: chatContextResult.queryId, id: chatContextResult.id, scheduleDate: scheduleTime, sendAs: sendAsInputPeer, quickReplyShortcut: quickReplyShortcut, allowPaidStars: allowPaidStars))
+                        sendMessageRequest = network.request(Api.functions.messages.sendInlineBotResult(flags: flags, peer: inputPeer, replyTo: replyTo, randomId: uniqueId, queryId: chatContextResult.queryId, id: chatContextResult.id, scheduleDate: scheduleTime, sendAs: sendAsInputPeer, quickReplyShortcut: quickReplyShortcut, allowPaidStars: nil))
                         |> map(NetworkRequestResult.result)
                     case .messageScreenshot:
                         let replyTo: Api.InputReplyTo
@@ -1678,14 +1459,6 @@ public final class PendingMessageManager {
                         if let replyMessageId = replyMessageId {
                             let replyFlags: Int32 = 0
                             replyTo = .inputReplyToMessage(flags: replyFlags, replyToMsgId: replyMessageId, topMsgId: nil, replyToPeerId: nil, quoteText: nil, quoteEntities: nil, quoteOffset: nil)
-                        } else if let replyToStoryId = replyToStoryId {
-                            if let inputPeer = transaction.getPeer(replyToStoryId.peerId).flatMap(apiInputPeer) {
-                                flags |= 1 << 0
-                                replyTo = .inputReplyToStory(peer: inputPeer, storyId: replyToStoryId.id)
-                            } else {
-                                let replyFlags: Int32 = 0
-                                replyTo = .inputReplyToMessage(flags: replyFlags, replyToMsgId: 0, topMsgId: nil, replyToPeerId: nil, quoteText: nil, quoteEntities: nil, quoteOffset: nil)
-                            }
                         } else {
                             let replyFlags: Int32 = 0
                             replyTo = .inputReplyToMessage(flags: replyFlags, replyToMsgId: 0, topMsgId: nil, replyToPeerId: nil, quoteText: nil, quoteEntities: nil, quoteOffset: nil)
@@ -1693,9 +1466,6 @@ public final class PendingMessageManager {
                     
                         sendMessageRequest = network.request(Api.functions.messages.sendScreenshotNotification(peer: inputPeer, replyTo: replyTo, randomId: uniqueId))
                         |> map(NetworkRequestResult.result)
-                    case .secretMedia:
-                        assertionFailure()
-                        sendMessageRequest = .fail(MTRpcError(errorCode: 400, errorDescription: "internal"))
                 }
                 
                 return sendMessageRequest

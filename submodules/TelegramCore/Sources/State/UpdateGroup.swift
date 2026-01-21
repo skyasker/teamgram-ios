@@ -89,9 +89,7 @@ func apiUpdatePtsRange(_ update: Api.Update) -> (Int32, Int32)? {
 
 func apiUpdateQtsRange(_ update: Api.Update) -> (Int32, Int32)? {
     switch update {
-        case let .updateNewEncryptedMessage(_, qts):
-            return (qts, 1)
-        case _:
+        default:
             return nil
     }
 }
@@ -199,6 +197,12 @@ func groupUpdates(_ updates: [Api.Update], users: [Api.User], chats: [Api.Chat],
     var otherUpdates: [Api.Update] = []
     
     for update in updates {
+        switch update {
+        case .updateNewEncryptedMessage, .updateEncryptedChatTyping, .updateEncryption:
+            continue
+        default:
+            break
+        }
         if let _ = apiUpdatePtsRange(update) {
             updatesWithPts.append(update)
         } else if let _ = apiUpdateQtsRange(update) {

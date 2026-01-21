@@ -21,19 +21,16 @@ import DeviceLocationManager
 import ShareController
 import UrlEscaping
 import ContextUI
-import ComposePollUI
 import AlertUI
 import PresentationDataUtils
 import UndoUI
 import TelegramNotices
-import GameUI
 import ScreenCaptureDetection
 import GalleryUI
 import OpenInExternalAppUI
 import LegacyUI
 import InstantPageUI
 import LocationUI
-import BotPaymentsUI
 import DeleteChatPeerActionSheetItem
 import HashtagSearchUI
 import LegacyMediaPickerUI
@@ -72,8 +69,6 @@ import ChatPresentationInterfaceState
 import Pasteboard
 import ChatSendMessageActionUI
 import ChatTextLinkEditUI
-import WebUI
-import PremiumUI
 import ImageTransparency
 import StickerPackPreviewUI
 import TextNodeWithEntities
@@ -90,7 +85,6 @@ import StorageUsageScreen
 import AvatarEditorScreen
 import ChatScheduleTimeController
 import ICloudResources
-import StoryContainerScreen
 import MoreHeaderButton
 import VolumeButtons
 import ChatAvatarNavigationNode
@@ -101,7 +95,6 @@ import SaveToCameraRoll
 import ChatMessageDateAndStatusNode
 import ReplyAccessoryPanelNode
 import TextSelectionNode
-import ChatMessagePollBubbleContentNode
 import ChatMessageItem
 import ChatMessageItemImpl
 import ChatMessageItemView
@@ -161,7 +154,6 @@ extension ChatControllerImpl {
                     
                     enum ClearType {
                         case savedMessages
-                        case secretChat
                         case group
                         case channel
                         case user
@@ -174,10 +166,6 @@ extension ChatControllerImpl {
                     if peerId == strongSelf.context.account.peerId {
                         canClearCache = false
                         canClearForMyself = .savedMessages
-                        canClearForEveryone = nil
-                    } else if chatPeer is TelegramSecretChat {
-                        canClearCache = false
-                        canClearForMyself = .secretChat
                         canClearForEveryone = nil
                     } else if let group = chatPeer as? TelegramGroup {
                         canClearCache = false
@@ -257,12 +245,7 @@ extension ChatControllerImpl {
                     } else {
                         canClearCache = false
                         canClearForMyself = .user
-                        
-                        if let user = chatPeer as? TelegramUser, user.botInfo != nil {
-                            canClearForEveryone = nil
-                        } else {
-                            canClearForEveryone = .user
-                        }
+                        canClearForEveryone = .user
                     }
                     
                     let actionSheet = ActionSheetController(presentationData: strongSelf.presentationData)
@@ -315,14 +298,14 @@ extension ChatControllerImpl {
                                     ], parseMarkdown: true), in: .window(.root))
                                 }))
                             }
-                            if let canClearForMyself = canClearForMyself {
-                                let text: String
-                                switch canClearForMyself {
-                                case .savedMessages, .secretChat:
-                                    text = strongSelf.presentationData.strings.Conversation_ClearAll
-                                default:
-                                    text = strongSelf.presentationData.strings.ChatList_DeleteForCurrentUser
-                                }
+                                if let canClearForMyself = canClearForMyself {
+                                    let text: String
+                                    switch canClearForMyself {
+                                    case .savedMessages:
+                                        text = strongSelf.presentationData.strings.Conversation_ClearAll
+                                    default:
+                                        text = strongSelf.presentationData.strings.ChatList_DeleteForCurrentUser
+                                    }
                                 items.append(ActionSheetButtonItem(title: text, color: .destructive, action: { [weak self, weak actionSheet] in
                                     actionSheet?.dismissAnimated()
                                     if mainPeer.id == context.account.peerId, let strongSelf = self {

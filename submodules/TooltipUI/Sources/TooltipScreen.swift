@@ -13,7 +13,6 @@ import UrlEscaping
 import AccountContext
 import AvatarNode
 import ComponentFlow
-import AvatarStoryIndicatorComponent
 import AccountContext
 import Markdown
 import BalancedTextComponent
@@ -146,7 +145,6 @@ private final class TooltipScreenNode: ViewControllerTracingNode {
     private let animatedStickerNode: DefaultAnimatedStickerNodeImpl
     private var downArrowsNode: DownArrowsIconNode?
     private var avatarNode: AvatarNode?
-    private var avatarStoryIndicator: ComponentView<Empty>?
     private let textView = ComponentView<Empty>()
     private var closeButtonNode: HighlightableButtonNode?
     private var actionButtonNode: HighlightableButtonNode?
@@ -799,53 +797,7 @@ private final class TooltipScreenNode: ViewControllerTracingNode {
         }
         
         if let avatarNode = self.avatarNode {
-            var avatarFrame = animationFrame
-            
-            if let icon, case let .peer(_, isStory) = icon, isStory {
-                let indicatorTransition: ComponentTransition = .immediate
-                let avatarStoryIndicator: ComponentView<Empty>
-                if let current = self.avatarStoryIndicator {
-                    avatarStoryIndicator = current
-                } else {
-                    avatarStoryIndicator = ComponentView()
-                    self.avatarStoryIndicator = avatarStoryIndicator
-                }
-                
-                let storyIndicatorScale: CGFloat = 1.0
-                var indicatorFrame = CGRect(origin: CGPoint(x: avatarFrame.minX + 4.0, y: avatarFrame.minY + 4.0), size: CGSize(width: avatarFrame.width - 4.0 - 4.0, height: avatarFrame.height - 4.0 - 4.0))
-                indicatorFrame.origin.x -= (avatarFrame.width - avatarFrame.width * storyIndicatorScale) * 0.5
-                
-                let _ = avatarStoryIndicator.update(
-                    transition: indicatorTransition,
-                    component: AnyComponent(AvatarStoryIndicatorComponent(
-                        hasUnseen: true,
-                        hasUnseenCloseFriendsItems: false,
-                        colors: AvatarStoryIndicatorComponent.Colors(theme: defaultDarkPresentationTheme),
-                        activeLineWidth: 1.0 + UIScreenPixel,
-                        inactiveLineWidth: 1.0 + UIScreenPixel,
-                        counters: nil
-                    )),
-                    environment: {},
-                    containerSize: indicatorFrame.size
-                )
-                if let avatarStoryIndicatorView = avatarStoryIndicator.view {
-                    if avatarStoryIndicatorView.superview == nil {
-                        avatarStoryIndicatorView.isUserInteractionEnabled = false
-                        self.containerNode.view.addSubview(avatarStoryIndicatorView)
-                    }
-                    
-                    indicatorTransition.setPosition(view: avatarStoryIndicatorView, position: indicatorFrame.center)
-                    indicatorTransition.setBounds(view: avatarStoryIndicatorView, bounds: CGRect(origin: CGPoint(), size: indicatorFrame.size))
-                    indicatorTransition.setScale(view: avatarStoryIndicatorView, scale: storyIndicatorScale)
-                }
-                
-                avatarFrame = avatarFrame.insetBy(dx: 4.0, dy: 4.0)
-            } else {
-                if let avatarStoryIndicator = self.avatarStoryIndicator {
-                    self.avatarStoryIndicator = nil
-                    avatarStoryIndicator.view?.removeFromSuperview()
-                }
-            }
+            let avatarFrame = animationFrame
             
             transition.updateFrame(node: avatarNode, frame: avatarFrame)
             avatarNode.updateSize(size: avatarFrame.size)

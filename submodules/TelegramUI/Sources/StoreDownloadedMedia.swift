@@ -85,8 +85,6 @@ private final class DownloadedMediaStoreContext {
                     switch peer {
                     case .user:
                         peerTypeValue = .users
-                    case .secretChat:
-                        return false
                     case .legacyGroup:
                         peerTypeValue = .groups
                     case let .channel(channel):
@@ -99,6 +97,8 @@ private final class DownloadedMediaStoreContext {
                         } else {
                             peerTypeValue = .groups
                         }
+                    @unknown default:
+                        return false
                     }
                     configuration = storeSettings.configurations[peerTypeValue] ?? .default
                 }

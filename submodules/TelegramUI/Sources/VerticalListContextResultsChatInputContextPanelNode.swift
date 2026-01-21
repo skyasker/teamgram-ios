@@ -182,16 +182,6 @@ final class VerticalListContextResultsChatInputContextPanelNode: ChatInputContex
         var entries: [VerticalListContextResultsChatInputContextPanelEntry] = []
         var index = 0
         var resultIds = Set<VerticalChatContextResultsEntryStableId>()
-        if let switchPeer = results.switchPeer {
-            let entry: VerticalListContextResultsChatInputContextPanelEntry = .action(self.theme, switchPeer.text)
-            entries.append(entry)
-            resultIds.insert(entry.stableId)
-        }
-        if let webView = results.webView {
-            let entry: VerticalListContextResultsChatInputContextPanelEntry = .action(self.theme, webView.text)
-            entries.append(entry)
-            resultIds.insert(entry.stableId)
-        }
         for result in results.results {
             let entry: VerticalListContextResultsChatInputContextPanelEntry = .result(index, self.theme, result)
             if resultIds.contains(entry.stableId) {
@@ -209,17 +199,8 @@ final class VerticalListContextResultsChatInputContextPanelNode: ChatInputContex
     private func prepareTransition(from: [VerticalListContextResultsChatInputContextPanelEntry]?, to: [VerticalListContextResultsChatInputContextPanelEntry], results: ChatContextResultCollection) {
         let firstTime = self.currentEntries == nil
         let transition = preparedTransition(from: from ?? [], to: to, account: self.context.account, actionSelected: { [weak self] in
-            if let strongSelf = self, let interfaceInteraction = strongSelf.interfaceInteraction {
-                if let switchPeer = results.switchPeer {
-                    interfaceInteraction.botSwitchChatWithPayload(results.botId, switchPeer.startParam)
-                } else if let webView = results.webView {
-                    let _ = (strongSelf.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: results.botId))
-                    |> deliverOnMainQueue).startStandalone(next: { bot in
-                        if let bot {
-                            interfaceInteraction.openWebView(webView.text, webView.url, true, .inline(bot: bot))
-                        }
-                    })
-                }
+            if let interfaceInteraction = self?.interfaceInteraction {
+                let _ = interfaceInteraction
             }
         }, resultSelected: { [weak self] result, node, rect in
             if let strongSelf = self, let interfaceInteraction = strongSelf.interfaceInteraction {
@@ -255,7 +236,7 @@ final class VerticalListContextResultsChatInputContextPanelNode: ChatInputContex
             }
             
             var insets = UIEdgeInsets()
-            insets.top = topInsetForLayout(size: validLayout.0, hasSwitchPeer: self.currentExternalResults?.switchPeer != nil || self.currentExternalResults?.webView != nil)
+            insets.top = topInsetForLayout(size: validLayout.0, hasSwitchPeer: false)
             insets.left = validLayout.1
             insets.right = validLayout.2
             
@@ -298,7 +279,7 @@ final class VerticalListContextResultsChatInputContextPanelNode: ChatInputContex
         self.validLayout = (size, leftInset, rightInset, bottomInset)
         
         var insets = UIEdgeInsets()
-        insets.top = self.topInsetForLayout(size: size, hasSwitchPeer: self.currentExternalResults?.switchPeer != nil || self.currentExternalResults?.webView != nil)
+        insets.top = self.topInsetForLayout(size: size, hasSwitchPeer: false)
         insets.left = leftInset
         insets.right = rightInset
         

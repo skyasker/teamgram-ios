@@ -253,9 +253,6 @@ func presentLegacyMediaPickerGallery(context: AccountContext, peer: EnginePeer?,
                 
                 let sendWhenOnlineAvailable: Signal<Bool, NoError>
                 if let peer {
-                    if case .secretChat = peer {
-                        effectiveHasSchedule = false
-                    }
                     sendWhenOnlineAvailable = context.account.viewTracker.peerView(peer.id)
                     |> take(1)
                     |> map { peerView -> Bool in

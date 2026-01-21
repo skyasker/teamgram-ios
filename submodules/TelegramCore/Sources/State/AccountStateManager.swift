@@ -40,20 +40,8 @@ private final class UpdatedWebpageSubscriberContext {
     let subscribers = Bag<(TelegramMediaWebpage) -> Void>()
 }
 
-private final class UpdatedPeersNearbySubscriberContext {
-    let subscribers = Bag<([PeerNearby]) -> Void>()
-}
-
 private final class UpdatedRevenueBalancesSubscriberContext {
     let subscribers = Bag<([PeerId: RevenueStats.Balances]) -> Void>()
-}
-
-private final class UpdatedStarsBalanceSubscriberContext {
-    let subscribers = Bag<([PeerId: StarsAmount]) -> Void>()
-}
-
-private final class UpdatedStarsRevenueStatusSubscriberContext {
-    let subscribers = Bag<([PeerId: StarsRevenueStats.Balances]) -> Void>()
 }
 
 public enum DeletedMessageId: Hashable {
@@ -128,31 +116,6 @@ final class MessagesRemovedContext {
 }
 
 public final class AccountStateManager {
-    public final class IncomingCallUpdate {
-        public let callId: Int64
-        public let callAccessHash: Int64
-        public let timestamp: Int32
-        public let peer: EnginePeer
-        public let isVideo: Bool
-        public let isConference: Bool
-        
-        init(
-            callId: Int64,
-            callAccessHash: Int64,
-            timestamp: Int32,
-            peer: EnginePeer,
-            isVideo: Bool,
-            isConference: Bool
-        ) {
-            self.callId = callId
-            self.callAccessHash = callAccessHash
-            self.timestamp = timestamp
-            self.peer = peer
-            self.isVideo = isVideo
-            self.isConference = isConference
-        }
-    }
-    
     private final class Impl {
         private final class ChannelOperationData {
             let pts: Int32?
@@ -193,7 +156,6 @@ public final class AccountStateManager {
         private let accountManager: AccountManager<TelegramAccountManagerTypes>
         public let postbox: Postbox
         public let network: Network
-        private let callSessionManager: CallSessionManager?
         private let addIsContactUpdates: ([(PeerId, Bool)]) -> Void
         private let shouldKeepOnlinePresence: Signal<Bool, NoError>
         
@@ -304,11 +266,6 @@ public final class AccountStateManager {
             return self.threadReadStateUpdatesPipe.signal()
         }
         
-        private let groupCallParticipantUpdatesPipe = ValuePipe<[(Int64, GroupCallParticipantsContext.Update)]>()
-        public var groupCallParticipantUpdates: Signal<[(Int64, GroupCallParticipantsContext.Update)], NoError> {
-            return self.groupCallParticipantUpdatesPipe.signal()
-        }
-        
         private let deletedMessagesPipe = ValuePipe<[DeletedMessageId]>()
         public var deletedMessages: Signal<[DeletedMessageId], NoError> {
             return self.deletedMessagesPipe.signal()
@@ -316,46 +273,13 @@ public final class AccountStateManager {
         
         let messagesRemovedContext: MessagesRemovedContext
         
-        fileprivate let storyUpdatesPipe = ValuePipe<[InternalStoryUpdate]>()
-        public var storyUpdates: Signal<[InternalStoryUpdate], NoError> {
-            return self.storyUpdatesPipe.signal()
-        }
-        
-        fileprivate let botPreviewUpdatesPipe = ValuePipe<[InternalBotPreviewUpdate]>()
-        public var botPreviewUpdates: Signal<[InternalBotPreviewUpdate], NoError> {
-            return self.botPreviewUpdatesPipe.signal()
-        }
-        
-        fileprivate let forceSendPendingStarsReactionPipe = ValuePipe<MessageId>()
-        public var forceSendPendingStarsReaction: Signal<MessageId, NoError> {
-            return self.forceSendPendingStarsReactionPipe.signal()
-        }
-        
-        fileprivate let forceSendPendingPaidMessagePipe = ValuePipe<PeerId>()
-        public var forceSendPendingPaidMessage: Signal<PeerId, NoError> {
-            return self.forceSendPendingPaidMessagePipe.signal()
-        }
-        
-        fileprivate let commitSendPendingPaidMessagePipe = ValuePipe<MessageId>()
-        public var commitSendPendingPaidMessage: Signal<MessageId, NoError> {
-            return self.commitSendPendingPaidMessagePipe.signal()
-        }
-        
         fileprivate let sentScheduledMessageIdsPipe = ValuePipe<Set<MessageId>>()
         public var sentScheduledMessageIds: Signal<Set<MessageId>, NoError> {
             return self.sentScheduledMessageIdsPipe.signal()
         }
         
-        fileprivate let starRefBotConnectionEventsPipe = ValuePipe<StarRefBotConnectionEvent>()
-        public var starRefBotConnectionEvents: Signal<StarRefBotConnectionEvent, NoError> {
-            return self.starRefBotConnectionEventsPipe.signal()
-        }
-        
         private var updatedWebpageContexts: [MediaId: UpdatedWebpageSubscriberContext] = [:]
-        private var updatedPeersNearbyContext = UpdatedPeersNearbySubscriberContext()
         private var updatedRevenueBalancesContext = UpdatedRevenueBalancesSubscriberContext()
-        private var updatedStarsBalanceContext = UpdatedStarsBalanceSubscriberContext()
-        private var updatedStarsRevenueStatusContext = UpdatedStarsRevenueStatusSubscriberContext()
         
         private let delayNotificatonsUntil = Atomic<Int32?>(value: nil)
         private let appliedMaxMessageIdPromise = Promise<Int32?>(nil)
@@ -373,7 +297,6 @@ public final class AccountStateManager {
             accountManager: AccountManager<TelegramAccountManagerTypes>,
             postbox: Postbox,
             network: Network,
-            callSessionManager: CallSessionManager?,
             addIsContactUpdates: @escaping ([(PeerId, Bool)]) -> Void,
             shouldKeepOnlinePresence: Signal<Bool, NoError>,
             peerInputActivityManager: PeerInputActivityManager?,
@@ -387,7 +310,6 @@ public final class AccountStateManager {
             self.accountManager = accountManager
             self.postbox = postbox
             self.network = network
-            self.callSessionManager = callSessionManager
             self.addIsContactUpdates = addIsContactUpdates
             self.shouldKeepOnlinePresence = shouldKeepOnlinePresence
             self.peerInputActivityManager = peerInputActivityManager
@@ -656,8 +578,7 @@ public final class AccountStateManager {
                             referencedReplyMessageIds: ReferencedReplyMessageIds(),
                             referencedGeneralMessageIds: Set(),
                             peerIdsRequiringLocalChatState: Set(),
-                            locallyGeneratedMessageTimestamps: [:],
-                            storedStories: [:]
+                            locallyGeneratedMessageTimestamps: [:]
                         )
                     }
                     |> mapToSignal { state -> Signal<AccountMutableState, NoError> in
@@ -1108,33 +1029,8 @@ public final class AccountStateManager {
                             if !events.updatedWebpages.isEmpty {
                                 strongSelf.notifyUpdatedWebpages(events.updatedWebpages)
                             }
-                            if let updatedPeersNearby = events.updatedPeersNearby {
-                                strongSelf.notifyUpdatedPeersNearby(updatedPeersNearby)
-                            }
                             if !events.updatedRevenueBalances.isEmpty {
                                 strongSelf.notifyUpdatedRevenueBalances(events.updatedRevenueBalances)
-                            }
-                            if !events.updatedStarsBalance.isEmpty {
-                                strongSelf.notifyUpdatedStarsBalance(events.updatedStarsBalance)
-                            }
-                            if !events.updatedStarsRevenueStatus.isEmpty {
-                                strongSelf.notifyUpdatedStarsRevenueStatus(events.updatedStarsRevenueStatus)
-                            }
-                            if !events.updatedCalls.isEmpty {
-                                for call in events.updatedCalls {
-                                    strongSelf.callSessionManager?.updateSession(call, completion: { _ in })
-                                }
-                            }
-                            if !events.addedCallSignalingData.isEmpty {
-                                for (id, data) in events.addedCallSignalingData {
-                                    strongSelf.callSessionManager?.addCallSignalingData(id: id, data: data)
-                                }
-                            }
-                            if !events.updatedGroupCallParticipants.isEmpty {
-                                strongSelf.groupCallParticipantUpdatesPipe.putNext(events.updatedGroupCallParticipants)
-                            }
-                            if !events.storyUpdates.isEmpty {
-                                strongSelf.storyUpdatesPipe.putNext(events.storyUpdates)
                             }
                             if !events.updatedIncomingThreadReadStates.isEmpty || !events.updatedOutgoingThreadReadStates.isEmpty {
                                 strongSelf.threadReadStateUpdatesPipe.putNext((events.updatedIncomingThreadReadStates, events.updatedOutgoingThreadReadStates))
@@ -1674,33 +1570,6 @@ public final class AccountStateManager {
             }
         }
         
-        public func updatedPeersNearby() -> Signal<[PeerNearby], NoError> {
-            let queue = self.queue
-            return Signal { [weak self] subscriber in
-                let disposable = MetaDisposable()
-                queue.async {
-                    if let strongSelf = self {
-                        let index = strongSelf.updatedPeersNearbyContext.subscribers.add({ peersNearby in
-                            subscriber.putNext(peersNearby)
-                        })
-                        
-                        disposable.set(ActionDisposable {
-                            if let strongSelf = self {
-                                strongSelf.updatedPeersNearbyContext.subscribers.remove(index)
-                            }
-                        })
-                    }
-                }
-                return disposable
-            }
-        }
-        
-        private func notifyUpdatedPeersNearby(_ updatedPeersNearby: [PeerNearby]) {
-            for subscriber in self.updatedPeersNearbyContext.subscribers.copyItems() {
-                subscriber(updatedPeersNearby)
-            }
-        }
-        
         public func updatedRevenueBalances() -> Signal<[PeerId: RevenueStats.Balances], NoError> {
             let queue = self.queue
             return Signal { [weak self] subscriber in
@@ -1728,108 +1597,14 @@ public final class AccountStateManager {
             }
         }
         
-        public func updatedStarsBalance() -> Signal<[PeerId: StarsAmount], NoError> {
-            let queue = self.queue
-            return Signal { [weak self] subscriber in
-                let disposable = MetaDisposable()
-                queue.async {
-                    if let strongSelf = self {
-                        let index = strongSelf.updatedStarsBalanceContext.subscribers.add({ starsBalance in
-                            subscriber.putNext(starsBalance)
-                        })
-                        
-                        disposable.set(ActionDisposable {
-                            if let strongSelf = self {
-                                strongSelf.updatedStarsBalanceContext.subscribers.remove(index)
-                            }
-                        })
-                    }
-                }
-                return disposable
-            }
-        }
-        
-        private func notifyUpdatedStarsBalance(_ updatedStarsBalance: [PeerId: StarsAmount]) {
-            for subscriber in self.updatedStarsBalanceContext.subscribers.copyItems() {
-                subscriber(updatedStarsBalance)
-            }
-        }
-        
-        public func updatedStarsRevenueStatus() -> Signal<[PeerId: StarsRevenueStats.Balances], NoError> {
-            let queue = self.queue
-            return Signal { [weak self] subscriber in
-                let disposable = MetaDisposable()
-                queue.async {
-                    if let strongSelf = self {
-                        let index = strongSelf.updatedStarsRevenueStatusContext.subscribers.add({ revenueBalances in
-                            subscriber.putNext(revenueBalances)
-                        })
-                        
-                        disposable.set(ActionDisposable {
-                            if let strongSelf = self {
-                                strongSelf.updatedStarsRevenueStatusContext.subscribers.remove(index)
-                            }
-                        })
-                    }
-                }
-                return disposable
-            }
-        }
-        
-        private func notifyUpdatedStarsRevenueStatus(_ updatedStarsRevenueStatus: [PeerId: StarsRevenueStats.Balances]) {
-            for subscriber in self.updatedStarsRevenueStatusContext.subscribers.copyItems() {
-                subscriber(updatedStarsRevenueStatus)
-            }
-        }
-                
         func notifyDeletedMessages(messageIds: [MessageId]) {
             self.deletedMessagesPipe.putNext(messageIds.map { .messageId($0) })
-        }
-        
-        public func processIncomingCallUpdate(data: Data, completion: @escaping ((CallSessionRingingState, CallSession)?) -> Void) {
-            var rawData = data
-            let reader = BufferReader(Buffer(data: data))
-            if let signature = reader.readInt32(), signature == 0x3072cfa1 {
-                if let compressedData = parseBytes(reader) {
-                    if let decompressedData = MTGzip.decompress(compressedData.makeData()) {
-                        rawData = decompressedData
-                    }
-                }
-            }
-            
-            if let updates = Api.parse(Buffer(data: rawData)) as? Api.Updates {
-                switch updates {
-                case let .updates(updates, _, _, _, _):
-                    for update in updates {
-                        switch update {
-                        case let .updatePhoneCall(phoneCall):
-                            if let callSessionManager = self.callSessionManager {
-                                callSessionManager.updateSession(phoneCall, completion: { result in
-                                    completion(result)
-                                })
-                            } else {
-                                completion(nil)
-                            }
-                            return
-                        default:
-                            break
-                        }
-                    }
-                default:
-                    break
-                }
-            }
-            completion(nil)
         }
         
         func removePossiblyDeliveredMessages(uniqueIds: [Int64: PeerId]) {
             self.queue.async {
                 self.removePossiblyDeliveredMessagesUniqueIds.merge(uniqueIds, uniquingKeysWith: { _, rhs in rhs })
             }
-        }
-        
-        func addStarRefBotConnectionEvent(event: StarRefBotConnectionEvent) {
-            self.starRefBotConnectionEventsPipe.putNext(event)
         }
     }
     
@@ -1919,57 +1694,9 @@ public final class AccountStateManager {
         }
     }
     
-    public var groupCallParticipantUpdates: Signal<[(Int64, GroupCallParticipantsContext.Update)], NoError> {
-        return self.impl.signalWith { impl, subscriber in
-            return impl.groupCallParticipantUpdates.start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
-        }
-    }
-    
     public var deletedMessages: Signal<[DeletedMessageId], NoError> {
         return self.impl.signalWith { impl, subscriber in
             return impl.deletedMessages.start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
-        }
-    }
-    
-    var storyUpdates: Signal<[InternalStoryUpdate], NoError> {
-        return self.impl.signalWith { impl, subscriber in
-            return impl.storyUpdates.start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
-        }
-    }
-    
-    func injectStoryUpdates(updates: [InternalStoryUpdate]) {
-        self.impl.with { impl in
-            impl.storyUpdatesPipe.putNext(updates)
-        }
-    }
-    
-    var botPreviewUpdates: Signal<[InternalBotPreviewUpdate], NoError> {
-        return self.impl.signalWith { impl, subscriber in
-            return impl.botPreviewUpdates.start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
-        }
-    }
-    
-    func injectBotPreviewUpdates(updates: [InternalBotPreviewUpdate]) {
-        self.impl.with { impl in
-            impl.botPreviewUpdatesPipe.putNext(updates)
-        }
-    }
-    
-    var forceSendPendingStarsReaction: Signal<MessageId, NoError> {
-        return self.impl.signalWith { impl, subscriber in
-            return impl.forceSendPendingStarsReaction.start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
-        }
-    }
-    
-    var forceSendPendingPaidMessage: Signal<PeerId, NoError> {
-        return self.impl.signalWith { impl, subscriber in
-            return impl.forceSendPendingPaidMessage.start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
-        }
-    }
-    
-    var commitSendPendingPaidMessage: Signal<MessageId, NoError> {
-        return self.impl.signalWith { impl, subscriber in
-            return impl.commitSendPendingPaidMessage.start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
         }
     }
     
@@ -1979,38 +1706,16 @@ public final class AccountStateManager {
         }
     }
     
-    func forceSendPendingStarsReaction(messageId: MessageId) {
-        self.impl.with { impl in
-            impl.forceSendPendingStarsReactionPipe.putNext(messageId)
-        }
-    }
-    
-    
-    func forceSendPendingPaidMessage(peerId: PeerId) {
-        self.impl.with { impl in
-            impl.forceSendPendingPaidMessagePipe.putNext(peerId)
-        }
-    }
-    
-    func commitSendPendingPaidMessage(messageId: MessageId) {
-        self.impl.with { impl in
-            impl.commitSendPendingPaidMessagePipe.putNext(messageId)
-        }
-    }
-    
     var updateConfigRequested: (() -> Void)?
     var isPremiumUpdated: (() -> Void)?
     
     let messagesRemovedContext = MessagesRemovedContext()
-    
-    public weak var starsContext: StarsContext?
     
     init(
         accountPeerId: PeerId,
         accountManager: AccountManager<TelegramAccountManagerTypes>,
         postbox: Postbox,
         network: Network,
-        callSessionManager: CallSessionManager?,
         addIsContactUpdates: @escaping ([(PeerId, Bool)]) -> Void,
         shouldKeepOnlinePresence: Signal<Bool, NoError>,
         peerInputActivityManager: PeerInputActivityManager?,
@@ -2035,7 +1740,6 @@ public final class AccountStateManager {
                 accountManager: accountManager,
                 postbox: postbox,
                 network: network,
-                callSessionManager: callSessionManager,
                 addIsContactUpdates: addIsContactUpdates,
                 shouldKeepOnlinePresence: shouldKeepOnlinePresence,
                 peerInputActivityManager: peerInputActivityManager,
@@ -2124,30 +1828,12 @@ public final class AccountStateManager {
         }
     }
     
-    public func updatedPeersNearby() -> Signal<[PeerNearby], NoError> {
-        return self.impl.signalWith { impl, subscriber in
-            return impl.updatedPeersNearby().start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
-        }
-    }
-    
     public func updatedRevenueBalances() -> Signal<[PeerId: RevenueStats.Balances], NoError> {
         return self.impl.signalWith { impl, subscriber in
             return impl.updatedRevenueBalances().start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
         }
     }
 
-    public func updatedStarsBalance() -> Signal<[PeerId: StarsAmount], NoError> {
-        return self.impl.signalWith { impl, subscriber in
-            return impl.updatedStarsBalance().start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
-        }
-    }
-    
-    public func updatedStarsRevenueStatus() -> Signal<[PeerId: StarsRevenueStats.Balances], NoError> {
-        return self.impl.signalWith { impl, subscriber in
-            return impl.updatedStarsRevenueStatus().start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
-        }
-    }
-    
     func addCustomOperation<T, E>(_ f: Signal<T, E>) -> Signal<T, E> {
         return self.impl.signalWith { impl, subscriber in
             return impl.addCustomOperation(f).start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
@@ -2166,66 +1852,9 @@ public final class AccountStateManager {
         }
     }
     
-    public func processIncomingCallUpdate(data: Data, completion: @escaping ((CallSessionRingingState, CallSession)?) -> Void) {
-        self.impl.with { impl in
-            impl.processIncomingCallUpdate(data: data, completion: completion)
-        }
-    }
-    
     public func standalonePollDifference() -> Signal<Bool, NoError> {
         return self.impl.signalWith { impl, subscriber in
             return impl.standalonePollDifference().start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
-        }
-    }
-    
-    public static func extractIncomingCallUpdate(data: Data) -> IncomingCallUpdate? {
-        var rawData = data
-        let reader = BufferReader(Buffer(data: data))
-        if let signature = reader.readInt32(), signature == 0x3072cfa1 {
-            if let compressedData = parseBytes(reader) {
-                if let decompressedData = MTGzip.decompress(compressedData.makeData()) {
-                    rawData = decompressedData
-                }
-            }
-        }
-        
-        guard let updates = Api.parse(Buffer(data: rawData)) as? Api.Updates else {
-            return nil
-        }
-        switch updates {
-        case let .updates(updates, users, _, _, _):
-            var peers: [Peer] = []
-            for user in users {
-                peers.append(TelegramUser(user: user))
-            }
-            
-            for update in updates {
-                switch update {
-                case let .updatePhoneCall(phoneCall):
-                    switch phoneCall {
-                    case let .phoneCallRequested(flags, id, accessHash, date, adminId, _, _, _, conferenceCall):
-                        guard let peer = peers.first(where: { $0.id == PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(adminId)) }) else {
-                            return nil
-                        }
-                        return IncomingCallUpdate(
-                            callId: id,
-                            callAccessHash: accessHash,
-                            timestamp: date,
-                            peer: EnginePeer(peer),
-                            isVideo: (flags & (1 << 6)) != 0,
-                            isConference: conferenceCall != nil
-                        )
-                    default:
-                        break
-                    }
-                default:
-                    break
-                }
-            }
-            
-            return nil
-        default:
-            return nil
         }
     }
     
@@ -2237,17 +1866,6 @@ public final class AccountStateManager {
         return self.messagesRemovedContext.synchronouslyIsMessageDeletedRemotely(ids: ids)
     }
     
-    func starRefBotConnectionEvents() -> Signal<StarRefBotConnectionEvent, NoError> {
-        return self.impl.signalWith { impl, subscriber in
-            return impl.starRefBotConnectionEventsPipe.signal().start(next: subscriber.putNext)
-        }
-    }
-    
-    func addStarRefBotConnectionEvent(event: StarRefBotConnectionEvent) {
-        self.impl.with { impl in
-            impl.addStarRefBotConnectionEvent(event: event)
-        }
-    }
 }
 
 func resolveNotificationSettings(list: [TelegramPeerNotificationSettings], defaultSettings: MessageNotificationSettings) -> (sound: PeerMessageSound, notify: Bool, displayContents: Bool) {
@@ -2355,9 +1973,6 @@ public func messagesForNotification(transaction: Transaction, id: MessageId, alw
     let defaultNotificationSettings: MessageNotificationSettings
     if id.peerId.namespace == Namespaces.Peer.CloudUser {
         defaultNotificationSettings = globalNotificationSettings.effective.privateChats
-    } else if id.peerId.namespace == Namespaces.Peer.SecretChat {
-        defaultNotificationSettings = globalNotificationSettings.effective.privateChats
-        displayContents = false
     } else if id.peerId.namespace == Namespaces.Peer.CloudChannel, let peer = peer as? TelegramChannel, case .broadcast = peer.info {
         defaultNotificationSettings = globalNotificationSettings.effective.channels
     } else {

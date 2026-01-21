@@ -88,12 +88,7 @@ final class ChatUnblockInputPanelNode: ChatInputPanelNode {
             self.presentationInterfaceState = interfaceState
             
             
-            let string: NSAttributedString
-            if let user = interfaceState.renderedPeer?.peer as? TelegramUser, user.botInfo != nil {
-                string = NSAttributedString(string: strings.Bot_Unblock, font: Font.regular(17.0), textColor: theme.chat.inputPanel.panelControlAccentColor)
-            } else {
-                string = NSAttributedString(string: strings.Conversation_Unblock, font: Font.regular(17.0), textColor: theme.chat.inputPanel.panelControlAccentColor)
-            }
+            let string = NSAttributedString(string: strings.Conversation_Unblock, font: Font.regular(17.0), textColor: theme.chat.inputPanel.panelControlAccentColor)
             let updated: Bool
             if let current = self.button.attributedTitle(for: []) {
                 updated = !current.isEqual(to: string)

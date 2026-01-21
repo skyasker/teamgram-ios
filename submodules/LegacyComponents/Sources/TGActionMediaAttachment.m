@@ -109,25 +109,6 @@
             [photo serialize:data];
         }
     }
-    else if (actionType == TGMessageActionEncryptedChatRequest)
-    {
-    }
-    else if (actionType == TGMessageActionEncryptedChatAccept)
-    {
-        
-    }
-    else if (actionType == TGMessageActionEncryptedChatDecline)
-    {
-        
-    }
-    else if (actionType == TGMessageActionEncryptedChatMessageLifetime)
-    {
-        int32_t messageLifetime = [_actionData[@"messageLifetime"] intValue];
-        [data appendBytes:&messageLifetime length:4];
-    }
-    else if (actionType == TGMessageActionEncryptedChatScreenshot)
-    {   
-    }
     else if (actionType == TGMessageActionChannelCreated)
     {
         NSString *title = [_actionData objectForKey:@"title"];
@@ -322,24 +303,6 @@
         TGImageMediaAttachment *photo = (TGImageMediaAttachment *)[[[TGImageMediaAttachment alloc] init] parseMediaAttachment:is];
         if (photo != nil)
             actionAttachment.actionData = [[NSDictionary alloc] initWithObjectsAndKeys:photo, @"photo", nil];
-    }
-    else if (actionType == TGMessageActionEncryptedChatRequest)
-    {
-    }
-    else if (actionType == TGMessageActionEncryptedChatAccept)
-    {
-    }
-    else if (actionType == TGMessageActionEncryptedChatDecline)
-    {   
-    }
-    else if (actionType == TGMessageActionEncryptedChatMessageLifetime)
-    {
-        int32_t messageLifetime = 0;
-        [is read:(uint8_t *)&messageLifetime maxLength:4];
-        actionAttachment.actionData = [[NSDictionary alloc] initWithObjectsAndKeys:[[NSNumber alloc] initWithInt:messageLifetime], @"messageLifetime", nil];
-    }
-    else if (actionType == TGMessageActionEncryptedChatScreenshot)
-    {
     }
     else if (actionType == TGMessageActionChannelCreated)
     {

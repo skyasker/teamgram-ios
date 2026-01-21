@@ -31,7 +31,6 @@ import ChatTitleView
 import AppBundle
 import AvatarVideoNode
 import PeerInfoVisualMediaPaneNode
-import AvatarStoryIndicatorComponent
 import ComponentDisplayAdapters
 import ChatAvatarNavigationNode
 import MultiScaleTextNode
@@ -105,7 +104,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     
     let backgroundBannerView: UIView
     let backgroundCover = ComponentView<Empty>()
-    let giftsCover = ComponentView<Empty>()
     var didSetupBackgroundCover = false
     let buttonsContainerNode: SparseNode
     let buttonsBackgroundNode: NavigationBackgroundNode
@@ -172,7 +170,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     var displayPremiumIntro: ((UIView, PeerEmojiStatus?, Signal<(TelegramMediaFile, LoadedStickerPack)?, NoError>, Bool) -> Void)?
     var displayStatusPremiumIntro: (() -> Void)?
     var displayUniqueGiftInfo: ((UIView, String) -> Void)?
-    var openUniqueGift: ((UIView, String) -> Void)?
     
     var navigateToForum: (() -> Void)?
     
@@ -418,13 +415,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         self.displayPremiumIntro?(self.isAvatarExpanded ? self.titleExpandedCredibilityIconView : self.titleCredibilityIconView, nil, .never(), self.isAvatarExpanded)
     }
     
-    func invokeDisplayGiftInfo() {
-        guard case let .emojiStatus(status) = self.currentStatusIcon, case let .starGift(_, _, title, _, _, _, _, _, _) = status.content else {
-            return
-        }
-        self.displayUniqueGiftInfo?(self.isAvatarExpanded ? self.titleExpandedStatusIconView : self.titleStatusIconView, title)
-    }
-    
     func initiateAvatarExpansion(gallery: Bool, first: Bool) {
         if let peer = self.peer, peer.profileImageRepresentations.isEmpty && gallery {
             self.requestOpenAvatarForEditing?(false)
@@ -437,8 +427,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             }
         } else if let entry = self.avatarListNode.listContainerNode.galleryEntries.first {
             self.requestAvatarExpansion?(false, self.avatarListNode.listContainerNode.galleryEntries, nil, self.avatarTransitionArguments(entry: entry))
-        } else if let storyParams = self.avatarListNode.listContainerNode.storyParams, storyParams.count != 0 {
-            self.requestAvatarExpansion?(false, self.avatarListNode.listContainerNode.galleryEntries, nil, nil)
         } else {
             self.cancelUpload?()
         }
@@ -496,7 +484,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     private var currentStatusIcon: CredibilityIcon?
     
     private var currentPanelStatusData: PeerInfoStatusData?
-    func update(width: CGFloat, containerHeight: CGFloat, containerInset: CGFloat, statusBarHeight: CGFloat, navigationHeight: CGFloat, isModalOverlay: Bool, isMediaOnly: Bool, contentOffset: CGFloat, paneContainerY: CGFloat, presentationData: PresentationData, peer: Peer?, cachedData: CachedPeerData?, threadData: MessageHistoryThreadData?, peerNotificationSettings: TelegramPeerNotificationSettings?, threadNotificationSettings: TelegramPeerNotificationSettings?, globalNotificationSettings: EngineGlobalNotificationSettings?, statusData: PeerInfoStatusData?, panelStatusData: (PeerInfoStatusData?, PeerInfoStatusData?, CGFloat?), isSecretChat: Bool, isContact: Bool, isSettings: Bool, state: PeerInfoState, profileGiftsContext: ProfileGiftsContext?, metrics: LayoutMetrics, deviceMetrics: DeviceMetrics, transition: ContainedViewLayoutTransition, additive: Bool, animateHeader: Bool) -> CGFloat {
+    func update(width: CGFloat, containerHeight: CGFloat, containerInset: CGFloat, statusBarHeight: CGFloat, navigationHeight: CGFloat, isModalOverlay: Bool, isMediaOnly: Bool, contentOffset: CGFloat, paneContainerY: CGFloat, presentationData: PresentationData, peer: Peer?, cachedData: CachedPeerData?, threadData: MessageHistoryThreadData?, peerNotificationSettings: TelegramPeerNotificationSettings?, threadNotificationSettings: TelegramPeerNotificationSettings?, globalNotificationSettings: EngineGlobalNotificationSettings?, statusData: PeerInfoStatusData?, panelStatusData: (PeerInfoStatusData?, PeerInfoStatusData?, CGFloat?), isContact: Bool, isSettings: Bool, state: PeerInfoState, metrics: LayoutMetrics, deviceMetrics: DeviceMetrics, transition: ContainedViewLayoutTransition, additive: Bool, animateHeader: Bool) -> CGFloat {
         if self.appliedCustomNavigationContentNode !== self.customNavigationContentNode {
             if let previous = self.appliedCustomNavigationContentNode {
                 transition.updateAlpha(node: previous, alpha: 0.0, completion: { [weak previous] _ in
@@ -627,22 +615,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         
         var hasCoverColor = false
         let regularNavigationContentsSecondaryColor: UIColor
-        if let emojiStatus = peer?.emojiStatus, case let .starGift(_, _, _, _, _, innerColor, outerColor, _, _) = emojiStatus.content {
-            let mainColor = UIColor(rgb: UInt32(bitPattern: innerColor))
-            let secondaryColor = UIColor(rgb: UInt32(bitPattern: outerColor))
-            regularNavigationContentsSecondaryColor = UIColor(white: 1.0, alpha: 0.6).blitOver(mainColor.withMultiplied(hue: 1.0, saturation: 2.2, brightness: 1.5), alpha: 1.0)
-            
-            let baseButtonBackgroundColor: UIColor
-            if presentationData.theme.overallDarkAppearance {
-                baseButtonBackgroundColor = UIColor(white: 0.0, alpha: 0.25)
-            } else {
-                baseButtonBackgroundColor = UIColor(white: 1.0, alpha: 0.25)
-            }
-            regularContentButtonBackgroundColor = baseButtonBackgroundColor.blendOver(background: secondaryColor.mixedWith(mainColor, alpha: 0.1))
-            regularHeaderButtonBackgroundColor = baseButtonBackgroundColor.blendOver(background: secondaryColor.mixedWith(mainColor, alpha: 0.1))
-            
-            hasCoverColor = true
-        } else if let profileColor = peer?.profileColor {
+        if let profileColor = peer?.profileColor {
             let backgroundColors = self.context.peerNameColors.getProfile(profileColor, dark: presentationData.theme.overallDarkAppearance)
             regularNavigationContentsSecondaryColor = UIColor(white: 1.0, alpha: 0.6).blitOver(backgroundColors.main.withMultiplied(hue: 1.0, saturation: 2.2, brightness: 1.5), alpha: 1.0)
             
@@ -744,8 +717,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 self.avatarListNode.animateAvatarCollapse(transition: transition)
             }
             self.avatarClippingNode.clipsToBounds = false
-//            @xsun 增加了一行
-//            self.avatarClippingNode.backgroundColor = .blue
         } else {
             let backgroundTransitionStepDistance: CGFloat = 50.0
             var backgroundTransitionDistance: CGFloat = navigationHeight + panelWithAvatarHeight - backgroundTransitionStepDistance
@@ -776,8 +747,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             effectiveSeparatorAlpha = innerBackgroundTransitionFraction
             
             self.avatarClippingNode.clipsToBounds = true
-//            @xsun 增加了一行
-//            self.avatarClippingNode.backgroundColor = .blue
         }
         
         if state.isEditing {
@@ -902,8 +871,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             self.currentStatusIcon = statusIcon
             
             var currentEmojiStatus: PeerEmojiStatus?
-            var particleColor: UIColor?
-            var uniqueGiftSlug: String?
+            let particleColor: UIColor? = nil
             
             let emojiRegularStatusContent: EmojiStatusComponent.Content
             let emojiExpandedStatusContent: EmojiStatusComponent.Content
@@ -912,10 +880,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 currentEmojiStatus = emojiStatus
                 emojiRegularStatusContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 80.0, height: 80.0), placeholderColor: presentationData.theme.list.mediaPlaceholderColor, themeColor: navigationContentsAccentColor, loopMode: .forever)
                 emojiExpandedStatusContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 80.0, height: 80.0), placeholderColor: navigationContentsAccentColor, themeColor: navigationContentsAccentColor, loopMode: .forever)
-                if case let .starGift(_, _, _, slug, _, _, _, _, _) = emojiStatus.content {
-                    particleColor = UIColor.white
-                    uniqueGiftSlug = slug
-                }
             default:
                 emojiRegularStatusContent = .none
                 emojiExpandedStatusContent = .none
@@ -935,11 +899,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                         guard let self else {
                             return
                         }
-                        if let uniqueGiftSlug, !self.isSettings {
-                            self.openUniqueGift?(self.titleStatusIconView, uniqueGiftSlug)
-                        } else {
-                            self.displayPremiumIntro?(self.titleStatusIconView, currentEmojiStatus, self.emojiStatusFileAndPackTitle.get(), false)
-                        }
+                        self.displayPremiumIntro?(self.titleStatusIconView, currentEmojiStatus, self.emojiStatusFileAndPackTitle.get(), false)
                     },
                     emojiFileUpdated: { [weak self] emojiFile in
                         guard let strongSelf = self else {
@@ -996,11 +956,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                         guard let self else {
                             return
                         }
-                        if let uniqueGiftSlug, !self.isSettings {
-                            self.openUniqueGift?(self.titleExpandedStatusIconView, uniqueGiftSlug)
-                        } else {
-                            self.displayPremiumIntro?(self.titleExpandedStatusIconView, currentEmojiStatus, self.emojiStatusFileAndPackTitle.get(), true)
-                        }
+                        self.displayPremiumIntro?(self.titleExpandedStatusIconView, currentEmojiStatus, self.emojiStatusFileAndPackTitle.get(), true)
                     }
                 )),
                 environment: {},
@@ -1119,8 +1075,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         
         let expandedAvatarListSize = CGSize(width: width, height: expandedAvatarListHeight)
         
-        let actionButtonKeys: [PeerInfoHeaderButtonKey] = (self.isSettings || self.isMyProfile) ? [] : peerInfoHeaderActionButtons(peer: peer, isSecretChat: isSecretChat, isContact: isContact)
-        let buttonKeys: [PeerInfoHeaderButtonKey] = (self.isSettings || self.isMyProfile) ? [] : peerInfoHeaderButtons(peer: peer, cachedData: cachedData, isOpenedFromChat: self.isOpenedFromChat, isExpanded: true, videoCallsEnabled: width > 320.0 && self.videoCallsEnabled, isSecretChat: isSecretChat, isContact: isContact, threadInfo: threadData?.info)
+        let actionButtonKeys: [PeerInfoHeaderButtonKey] = (self.isSettings || self.isMyProfile) ? [] : peerInfoHeaderActionButtons(peer: peer, isContact: isContact)
+        let buttonKeys: [PeerInfoHeaderButtonKey] = (self.isSettings || self.isMyProfile) ? [] : peerInfoHeaderButtons(peer: peer, cachedData: cachedData, isOpenedFromChat: self.isOpenedFromChat, isExpanded: true, videoCallsEnabled: width > 320.0 && self.videoCallsEnabled, isContact: isContact, threadInfo: threadData?.info)
         
         var isPremium = false
         var isVerified = false
@@ -1664,12 +1620,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         let avatarOffset: CGFloat
         if self.navigationTransition != nil {
             if let transitionSourceAvatarFrame = transitionSourceAvatarFrame {
-                var trueAvatarSize = transitionSourceAvatarFrame.size
-                if let storyStats = self.avatarListNode.avatarContainerNode.avatarNode.storyStats, storyStats.unseenCount != 0 {
-                    trueAvatarSize.width -= 1.33 * 4.0
-                    trueAvatarSize.height -= 1.33 * 4.0
-                }
-                
+                let trueAvatarSize = transitionSourceAvatarFrame.size
                 avatarScale = ((1.0 - transitionFraction) * avatarFrame.width + transitionFraction * trueAvatarSize.width) / avatarFrame.width
             } else {
                 avatarScale = 1.0
@@ -1707,12 +1658,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         if self.isAvatarExpanded {
             self.avatarListNode.listContainerNode.isHidden = false
             if let transitionSourceAvatarFrame = transitionSourceAvatarFrame {
-                var trueAvatarSize = transitionSourceAvatarFrame.size
-                if let storyStats = self.avatarListNode.avatarContainerNode.avatarNode.storyStats, storyStats.unseenCount != 0 {
-                    trueAvatarSize.width -= 1.33 * 4.0
-                    trueAvatarSize.height -= 1.33 * 4.0
-                }
-                
+                let trueAvatarSize = transitionSourceAvatarFrame.size
                 transition.updateCornerRadius(node: self.avatarListNode.listContainerNode, cornerRadius: transitionFraction * trueAvatarSize.width / 2.0)
                 transition.updateCornerRadius(node: self.avatarListNode.listContainerNode.controlsClippingNode, cornerRadius: transitionFraction * trueAvatarSize.width / 2.0)
             } else {
@@ -1761,24 +1707,14 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             apparentAvatarListFrame = CGRect(origin: CGPoint(x: expandedAvatarListCenter.x * (1.0 - transitionFraction) + transitionFraction * avatarCenter.x, y: expandedAvatarListCenter.y * (1.0 - transitionFraction) + transitionFraction * avatarCenter.y), size: CGSize())
             
             if let transitionSourceAvatarFrame = transitionSourceAvatarFrame {
-                var trueAvatarSize = transitionSourceAvatarFrame.size
-                if let storyStats = self.avatarListNode.avatarContainerNode.avatarNode.storyStats, storyStats.unseenCount != 0 {
-                    trueAvatarSize.width -= 1.33 * 4.0
-                    trueAvatarSize.height -= 1.33 * 4.0
-                }
-                let trueAvatarFrame = trueAvatarSize.centered(around: transitionSourceAvatarFrame.center)
-                
+                let trueAvatarFrame = transitionSourceAvatarFrame
                 let expandedFrame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: expandedAvatarListSize)
                 controlsClippingFrame = CGRect(origin: CGPoint(x: transitionFraction * trueAvatarFrame.minX + (1.0 - transitionFraction) * expandedFrame.minX, y: transitionFraction * trueAvatarFrame.minY + (1.0 - transitionFraction) * expandedFrame.minY), size: CGSize(width: transitionFraction * trueAvatarFrame.width + (1.0 - transitionFraction) * expandedFrame.width, height: transitionFraction * trueAvatarFrame.height + (1.0 - transitionFraction) * expandedFrame.height))
             } else {
                 controlsClippingFrame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: expandedAvatarListSize)
             }
         } else {
-            var trueAvatarSize = avatarFrame.size
-            if let storyStats = self.avatarListNode.avatarContainerNode.avatarNode.storyStats, storyStats.totalCount != 0 {
-                trueAvatarSize.width -= 3.0 * 4.0
-                trueAvatarSize.height -= 3.0 * 4.0
-            }
+            let trueAvatarSize = avatarFrame.size
             apparentAvatarFrame = CGRect(origin: CGPoint(x: avatarCenter.x - trueAvatarSize.width / 2.0, y: -contentOffset + avatarOffset + avatarCenter.y - trueAvatarSize.height / 2.0), size: trueAvatarSize)
             apparentAvatarListFrame = apparentAvatarFrame
             controlsClippingFrame = apparentAvatarFrame
@@ -1800,12 +1736,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         if self.isAvatarExpanded {
             if let transitionSourceAvatarFrame = transitionSourceAvatarFrame {
                 let neutralAvatarListContainerSize = expandedAvatarListSize
-                var avatarListContainerSize = CGSize(width: neutralAvatarListContainerSize.width * (1.0 - transitionFraction) + transitionSourceAvatarFrame.width * transitionFraction, height: neutralAvatarListContainerSize.height * (1.0 - transitionFraction) + transitionSourceAvatarFrame.height * transitionFraction)
-                
-                if let storyStats = self.avatarListNode.avatarContainerNode.avatarNode.storyStats, storyStats.unseenCount != 0 {
-                    avatarListContainerSize.width -= 1.33 * 5.0
-                    avatarListContainerSize.height -= 1.33 * 5.0
-                }
+                let avatarListContainerSize = CGSize(width: neutralAvatarListContainerSize.width * (1.0 - transitionFraction) + transitionSourceAvatarFrame.width * transitionFraction, height: neutralAvatarListContainerSize.height * (1.0 - transitionFraction) + transitionSourceAvatarFrame.height * transitionFraction)
                 
                 avatarListContainerFrame = CGRect(origin: CGPoint(x: -avatarListContainerSize.width / 2.0, y: -avatarListContainerSize.width / 2.0), size: avatarListContainerSize)
             } else {
@@ -2283,26 +2214,10 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         }
         
         let backgroundCoverSubject: PeerInfoCoverComponent.Subject?
-        var backgroundCoverAnimateIn = false
-        var backgroundDefaultHeight: CGFloat = 254.0
-        var hasBackground = false
-        if let status = peer?.emojiStatus, case .starGift = status.content {
-            backgroundCoverSubject = .status(status)
-            if !self.didSetupBackgroundCover {
-                if !self.isSettings {
-                    backgroundCoverAnimateIn = true
-                }
-                self.didSetupBackgroundCover = true
-            }
-            if !buttonKeys.isEmpty {
-                backgroundDefaultHeight = 327.0
-            }
-            hasBackground = true
-        } else if let peer {
+        let backgroundCoverAnimateIn = false
+        let backgroundDefaultHeight: CGFloat = 254.0
+        if let peer {
             backgroundCoverSubject = .peer(EnginePeer(peer))
-            if peer.profileColor != nil {
-                hasBackground = true
-            }
         } else {
             backgroundCoverSubject = nil
         }
@@ -2339,53 +2254,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                     Queue.mainQueue().after(0.2) {
                         backgroundCoverView.animateIn()
                     }
-                    Queue.mainQueue().after(0.5) {
-                        self.invokeDisplayGiftInfo()
-                    }
                 } else {
-                    Queue.mainQueue().after(0.5) {
-                        self.invokeDisplayGiftInfo()
-                    }
                 }
-            }
-        }
-        
-        if let profileGiftsContext, let peer {
-            let giftsCoverSize = self.giftsCover.update(
-                transition: ComponentTransition(transition),
-                component: AnyComponent(PeerInfoGiftsCoverComponent(
-                    context: self.context,
-                    peerId: peer.id,
-                    giftsContext: profileGiftsContext,
-                    hasBackground: hasBackground,
-                    avatarCenter: apparentAvatarFrame.center,
-                    defaultHeight: backgroundDefaultHeight,
-                    avatarTransitionFraction: max(0.0, min(1.0, titleCollapseFraction + transitionFraction * 2.0)),
-                    statusBarHeight: statusBarHeight,
-                    topLeftButtonsSize: CGSize(width: (self.isSettings ? 57.0 : 47.0), height: 46.0),
-                    topRightButtonsSize: CGSize(width: 76.0 + (self.isMyProfile ? 38.0 : 0.0), height: 46.0),
-                    titleWidth: max(140.0, titleFrame.width) + 42.0,
-                    bottomHeight: !buttonKeys.isEmpty ? 81.0 : 30.0,
-                    action: { [weak self] gift in
-                        guard let self, case let .unique(gift) = gift.gift else {
-                            return
-                        }
-                        self.openUniqueGift?(self.view, gift.slug)
-                    }
-                )),
-                environment: {},
-                containerSize: CGSize(width: width, height: apparentBackgroundHeight)
-            )
-            if let giftsCoverView = self.giftsCover.view as? PeerInfoGiftsCoverComponent.View {
-                if giftsCoverView.superview == nil {
-                    self.view.insertSubview(giftsCoverView, aboveSubview: self.backgroundBannerView)
-                }
-                if additive {
-                    transition.updateFrameAdditive(view: giftsCoverView, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: giftsCoverSize))
-                } else {
-                    transition.updateFrame(view: giftsCoverView, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: giftsCoverSize))
-                }
-                navigationTransition.updateAlpha(layer: giftsCoverView.layer, alpha: backgroundBannerAlpha)
             }
         }
         
@@ -2507,10 +2377,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             return result
         }
         
-        if let giftsCoverView = self.giftsCover.view, giftsCoverView.alpha > 0.0, giftsCoverView.point(inside: self.view.convert(point, to: giftsCoverView), with: event) {
-            return giftsCoverView
-        }
-        
         if result == self.view || result == self.regularContentNode.view || result == self.editingContentNode.view {
             return nil
         }
@@ -2545,4 +2411,3 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         transition.updateAnchorPoint(layer: self.avatarListNode.maskNode.layer, anchorPoint: maskAnchorPoint)
     }
 }
-

@@ -69,23 +69,17 @@ func inputContextQueriesForChatPresentationIntefaceState(_ chatPresentationInter
     let inputState = chatPresentationInterfaceState.interfaceState.effectiveInputState
     let inputString: NSString = inputState.inputText.string as NSString
     var result: [ChatPresentationInputQuery] = []
-    for (possibleQueryRange, possibleTypes, additionalStringRange) in textInputStateContextQueryRangeAndType(inputState) {
+    for (possibleQueryRange, possibleTypes, _) in textInputStateContextQueryRangeAndType(inputState) {
         let query = inputString.substring(with: possibleQueryRange)
         if possibleTypes == [.emoji] {
             result.append(.emoji(query.basicEmoji.0))
         } else if possibleTypes == [.hashtag] {
             result.append(.hashtag(query))
         } else if possibleTypes == [.mention] {
-            var types: ChatInputQueryMentionTypes = [.members]
-            if possibleQueryRange.lowerBound == 1 {
-                types.insert(.contextBots)
-            }
+            let types: ChatInputQueryMentionTypes = [.members]
             result.append(.mention(query: query, types: types))
         } else if possibleTypes == [.command] {
             result.append(.command(query))
-        } else if possibleTypes == [.contextRequest], let additionalStringRange = additionalStringRange {
-            let additionalString = inputString.substring(with: additionalStringRange)
-            result.append(.contextRequest(addressName: query, query: additionalString))
         } else if possibleTypes == [.emojiSearch], !query.isEmpty, let inputLanguage = chatPresentationInterfaceState.interfaceState.inputLanguage {
             result.append(.emojiSearch(query: query, languageCode: inputLanguage, range: possibleQueryRange))
         }
@@ -94,54 +88,23 @@ func inputContextQueriesForChatPresentationIntefaceState(_ chatPresentationInter
 }
 
 func inputTextPanelStateForChatPresentationInterfaceState(_ chatPresentationInterfaceState: ChatPresentationInterfaceState, context: AccountContext) -> ChatTextInputPanelState {
-    var contextPlaceholder: NSAttributedString?
-    loop: for (_, result) in chatPresentationInterfaceState.inputQueryResults {
-        if case let .contextRequestResult(peer, _) = result, case let .user(botUser) = peer, let botInfo = botUser.botInfo, let inlinePlaceholder = botInfo.inlinePlaceholder {
-            let inputQueries = inputContextQueriesForChatPresentationIntefaceState(chatPresentationInterfaceState)
-            for inputQuery in inputQueries {
-                if case let .contextRequest(addressName, query) = inputQuery, query.isEmpty {
-                    let baseFontSize: CGFloat = max(chatTextInputMinFontSize, chatPresentationInterfaceState.fontSize.baseDisplaySize)
-                    
-                    let string = NSMutableAttributedString()
-                    string.append(NSAttributedString(string: "@" + addressName, font: Font.regular(baseFontSize), textColor: UIColor.clear))
-                    string.append(NSAttributedString(string: " " + inlinePlaceholder, font: Font.regular(baseFontSize), textColor: chatPresentationInterfaceState.theme.chat.inputPanel.inputPlaceholderColor))
-                    contextPlaceholder = string
-                }
-            }
-            
-            break loop
-        }
-    }
+    let contextPlaceholder: NSAttributedString? = nil
     
-    var currentAutoremoveTimeout: Int32? = chatPresentationInterfaceState.autoremoveTimeout
+    let currentAutoremoveTimeout: Int32? = chatPresentationInterfaceState.autoremoveTimeout
     var canSetupAutoremoveTimeout = false
     
     var canSendTextMessages = true
     
     var accessoryItems: [ChatTextInputAccessoryItem] = []
     
-    if let peer = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramSecretChat {
-        var extendedSearchLayout = false
-        loop: for (_, result) in chatPresentationInterfaceState.inputQueryResults {
-            if case let .contextRequestResult(peer, _) = result, peer != nil {
-                extendedSearchLayout = true
-                break loop
-            }
-        }
-        
-        if !extendedSearchLayout {
-            currentAutoremoveTimeout = peer.messageAutoremoveTimeout
-            canSetupAutoremoveTimeout = true
-        }
-    } else if let group = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramGroup {
+    if let group = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramGroup {
         if !group.hasBannedPermission(.banChangeInfo) {
             canSetupAutoremoveTimeout = true
         }
         canSendTextMessages = !group.hasBannedPermission(.banSendText)
     } else if let user = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramUser {
-        if user.botInfo == nil {
-            canSetupAutoremoveTimeout = true
-        }
+        let _ = user
+        canSetupAutoremoveTimeout = true
     } else if let channel = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramChannel {
         if channel.hasPermission(.changeInfo) {
             canSetupAutoremoveTimeout = true
@@ -152,7 +115,7 @@ func inputTextPanelStateForChatPresentationInterfaceState(_ chatPresentationInte
     if canSetupAutoremoveTimeout {
         if case .scheduledMessages = chatPresentationInterfaceState.subject {
         } else if chatPresentationInterfaceState.renderedPeer?.peerId != context.account.peerId {
-            if currentAutoremoveTimeout != nil || chatPresentationInterfaceState.renderedPeer?.peer is TelegramSecretChat {
+            if currentAutoremoveTimeout != nil {
                 accessoryItems.append(.messageAutoremoveTimeout(currentAutoremoveTimeout))
             }
         }
@@ -163,7 +126,7 @@ func inputTextPanelStateForChatPresentationInterfaceState(_ chatPresentationInte
             accessoryItems.append(.input(isEnabled: true, inputMode: .keyboard))
             return ChatTextInputPanelState(accessoryItems: accessoryItems, contextPlaceholder: contextPlaceholder, mediaRecordingState: chatPresentationInterfaceState.inputTextPanelState.mediaRecordingState)
         case .inputButtons:
-            return ChatTextInputPanelState(accessoryItems: [.botInput(isEnabled: true, inputMode: .keyboard)], contextPlaceholder: contextPlaceholder, mediaRecordingState: chatPresentationInterfaceState.inputTextPanelState.mediaRecordingState)
+            return ChatTextInputPanelState(accessoryItems: [.input(isEnabled: true, inputMode: .keyboard)], contextPlaceholder: contextPlaceholder, mediaRecordingState: chatPresentationInterfaceState.inputTextPanelState.mediaRecordingState)
         case .none, .text:
             if let _ = chatPresentationInterfaceState.interfaceState.editMessage {
                 accessoryItems.append(.input(isEnabled: true, inputMode: .emoji))
@@ -173,38 +136,11 @@ func inputTextPanelStateForChatPresentationInterfaceState(_ chatPresentationInte
                 var accessoryItems: [ChatTextInputAccessoryItem] = []
                 let isTextEmpty = chatPresentationInterfaceState.interfaceState.composeInputState.inputText.length == 0
                 let hasForward = chatPresentationInterfaceState.interfaceState.forwardMessageIds != nil
-                
+
                 if case .scheduledMessages = chatPresentationInterfaceState.subject {
-                } else {
-                    let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-                    var showPremiumGift = false
-                    if !premiumConfiguration.isPremiumDisabled {
-                        if chatPresentationInterfaceState.hasBirthdayToday {
-                            showPremiumGift = true
-                        } else if premiumConfiguration.showPremiumGiftInAttachMenu && premiumConfiguration.showPremiumGiftInTextField {
-                            showPremiumGift = true
-                        }
-                    }
-                    if isTextEmpty, showPremiumGift, let peer = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramUser, !peer.isDeleted && peer.botInfo == nil && !peer.flags.contains(.isSupport) && chatPresentationInterfaceState.suggestPremiumGift {
-                        accessoryItems.append(.gift)
-                    }
-                }
-                
-                var extendedSearchLayout = false
-                loop: for (_, result) in chatPresentationInterfaceState.inputQueryResults {
-                    if case let .contextRequestResult(peer, _) = result, peer != nil {
-                        extendedSearchLayout = true
-                        break loop
-                    }
-                }
-                if !extendedSearchLayout {
-                    if case .scheduledMessages = chatPresentationInterfaceState.subject {
-                    } else if chatPresentationInterfaceState.renderedPeer?.peerId != context.account.peerId {
-                        if let peer = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramSecretChat, chatPresentationInterfaceState.interfaceState.composeInputState.inputText.length == 0 {
-                            accessoryItems.append(.messageAutoremoveTimeout(peer.messageAutoremoveTimeout))
-                        } else if currentAutoremoveTimeout != nil && chatPresentationInterfaceState.interfaceState.composeInputState.inputText.length == 0 {
-                            accessoryItems.append(.messageAutoremoveTimeout(currentAutoremoveTimeout))
-                        }
+                } else if chatPresentationInterfaceState.renderedPeer?.peerId != context.account.peerId {
+                    if currentAutoremoveTimeout != nil && chatPresentationInterfaceState.interfaceState.composeInputState.inputText.length == 0 {
+                        accessoryItems.append(.messageAutoremoveTimeout(currentAutoremoveTimeout))
                     }
                 }
                    
@@ -242,10 +178,6 @@ func inputTextPanelStateForChatPresentationInterfaceState(_ chatPresentationInte
                     }
                 }
                 
-                if isTextEmpty && chatPresentationInterfaceState.hasBots && chatPresentationInterfaceState.hasBotCommands && !hasForward {
-                    accessoryItems.append(.commands)
-                }
-                
                 if !canSendTextMessages {
                     if stickersEnabled && !stickersAreEmoji && !hasForward {
                         accessoryItems.append(.input(isEnabled: true, inputMode: .stickers))
@@ -257,10 +189,6 @@ func inputTextPanelStateForChatPresentationInterfaceState(_ chatPresentationInte
                     } else {
                         accessoryItems.append(.input(isEnabled: true, inputMode: .emoji))
                     }
-                }
-                
-                if isTextEmpty, let message = chatPresentationInterfaceState.keyboardButtonsMessage, let _ = message.visibleButtonKeyboardMarkup, chatPresentationInterfaceState.interfaceState.messageActionsState.dismissedButtonKeyboardMessageId != message.id {
-                    accessoryItems.append(.botInput(isEnabled: true, inputMode: .bot))
                 }
                 
                 return ChatTextInputPanelState(accessoryItems: accessoryItems, contextPlaceholder: contextPlaceholder, mediaRecordingState: chatPresentationInterfaceState.inputTextPanelState.mediaRecordingState)

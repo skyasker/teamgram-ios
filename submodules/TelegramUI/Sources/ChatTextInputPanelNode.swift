@@ -31,7 +31,6 @@ import EmojiSuggestionsComponent
 import AudioToolbox
 import ChatControllerInteraction
 import UndoUI
-import PremiumUI
 import StickerPeekUI
 import LottieComponent
 import SolidRoundedButtonNode
@@ -77,7 +76,7 @@ private final class AccessoryItemIconButtonNode: HighlightTrackingButtonNode {
         self.addSubnode(self.iconImageNode)
         
         switch item {
-        case .input, .botInput, .silentPost:
+        case .input, .silentPost:
             self.iconImageNode.isHidden = true
             self.animationView = ComponentView<Empty>()
         default:
@@ -138,17 +137,13 @@ private final class AccessoryItemIconButtonNode: HighlightTrackingButtonNode {
     
     private static func imageAndInsets(item: ChatTextInputAccessoryItem, theme: PresentationTheme, strings: PresentationStrings) -> (UIImage?, String?, String, CGFloat, UIEdgeInsets) {
         switch item {
-            case let .input(isEnabled, inputMode), let .botInput(isEnabled, inputMode):
+            case let .input(isEnabled, inputMode):
                 switch inputMode {
                     case .keyboard:
                         return (PresentationResourcesChat.chatInputTextFieldKeyboardImage(theme), nil, strings.VoiceOver_Keyboard, 1.0, UIEdgeInsets())
                     case .stickers, .emoji:
                         return (PresentationResourcesChat.chatInputTextFieldStickersImage(theme), nil, strings.VoiceOver_Stickers, isEnabled ? 1.0 : 0.4, UIEdgeInsets())
-                    case .bot:
-                        return (PresentationResourcesChat.chatInputTextFieldInputButtonsImage(theme), nil, strings.VoiceOver_BotKeyboard, 1.0, UIEdgeInsets())
                 }
-            case .commands:
-                return (PresentationResourcesChat.chatInputTextFieldCommandsImage(theme), nil, strings.VoiceOver_BotCommands, 1.0, UIEdgeInsets())
             case let .silentPost(value):
                 if value {
                     return (PresentationResourcesChat.chatInputTextFieldSilentPostOnImage(theme), nil, strings.VoiceOver_SilentPostOn, 1.0, UIEdgeInsets())
@@ -170,7 +165,7 @@ private final class AccessoryItemIconButtonNode: HighlightTrackingButtonNode {
     
     private static func calculateWidth(item: ChatTextInputAccessoryItem, image: UIImage?, text: String?, strings: PresentationStrings) -> CGFloat {
         switch item {
-        case .input, .botInput, .silentPost, .commands, .scheduledMessages, .gift:
+        case .input, .silentPost, .scheduledMessages, .gift:
             return 32.0
         case let .messageAutoremoveTimeout(timeout):
             var imageWidth = (image?.size.width ?? 0.0) + CGFloat(8.0)
@@ -223,16 +218,16 @@ private final class AccessoryItemIconButtonNode: HighlightTrackingButtonNode {
                     var inputMode: ChatTextInputAccessoryItem.InputMode?
                     
                     switch previousItem {
-                        case let .input(_, itemInputMode), let .botInput(_, itemInputMode):
-                            previousInputMode = itemInputMode
-                        default:
-                            break
+                    case let .input(_, itemInputMode):
+                        previousInputMode = itemInputMode
+                    default:
+                        break
                     }
                     switch item {
-                        case let .input(_, itemInputMode), let .botInput(_, itemInputMode):
-                            inputMode = itemInputMode
-                        default:
-                            break
+                    case let .input(_, itemInputMode):
+                        inputMode = itemInputMode
+                    default:
+                        break
                     }
                     
                     if let inputMode = inputMode {
@@ -244,9 +239,6 @@ private final class AccessoryItemIconButtonNode: HighlightTrackingButtonNode {
                                         animationMode = .animating(loop: false)
                                     } else if case .emoji = previousInputMode {
                                         animationName = "input_anim_smileToKey"
-                                        animationMode = .animating(loop: false)
-                                    } else if case .bot = previousInputMode {
-                                        animationName = "input_anim_botToKey"
                                         animationMode = .animating(loop: false)
                                     } else {
                                         animationName = "input_anim_stickerToKey"
@@ -281,17 +273,6 @@ private final class AccessoryItemIconButtonNode: HighlightTrackingButtonNode {
                                     }
                                 } else {
                                     animationName = "input_anim_keyToSmile"
-                                }
-                            case .bot:
-                                if let previousInputMode = previousInputMode {
-                                    if case .keyboard = previousInputMode {
-                                        animationName = "input_anim_keyToBot"
-                                        animationMode = .animating(loop: false)
-                                    } else {
-                                        animationName = "input_anim_keyToBot"
-                                    }
-                                } else {
-                                    animationName = "input_anim_keyToBot"
                                 }
                         }
                     } else {
@@ -799,13 +780,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         
         self.textInputViewInternalInsets = UIEdgeInsets(top: 1.0, left: 13.0, bottom: 1.0, right: 13.0)
 
-        var hasSpoilers = true
-        var hasQuotes = true
-        if presentationInterfaceState.chatLocation.peerId?.namespace == Namespaces.Peer.SecretChat {
-            hasSpoilers = false
-            hasQuotes = false
-        }
-        self.inputMenu = TextInputMenu(hasSpoilers: hasSpoilers, hasQuotes: hasQuotes)
+        self.inputMenu = TextInputMenu(hasSpoilers: true, hasQuotes: true)
         
         self.clippingNode = ASDisplayNode()
         self.clippingNode.clipsToBounds = true
@@ -972,7 +947,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         self.actionButtons.micButton.recordingDisabled = { [weak self] in
             if let strongSelf = self {
                 if strongSelf.presentationInterfaceState?.voiceMessagesAvailable == false {
-                    self?.interfaceInteraction?.displayRestrictedInfo(.premiumVoiceMessages, .tooltip)
+                    self?.interfaceInteraction?.displayRestrictedInfo(.mediaRecording, .tooltip)
                 } else {
                     self?.interfaceInteraction?.displayRestrictedInfo(.mediaRecording, .tooltip)
                 }
@@ -1085,12 +1060,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                         return
                     }
                     
-                    if let boostsToUnrestrict = strongSelf.presentationInterfaceState?.boostsToUnrestrict, boostsToUnrestrict > 0 {
-                        strongSelf.interfaceInteraction?.openBoostToUnrestrict()
-                        return
-                    }
-                    
-                    controller.controllerInteraction?.displayUndo(.universal(animation: "premium_unlock", scale: 1.0, colors: ["__allcolors__": UIColor(white: 1.0, alpha: 1.0)], title: nil, text: controller.restrictedSendingContentsText(), customUndoText: nil, timeout: nil))
+                    controller.controllerInteraction?.displayUndo(.info(title: nil, text: controller.restrictedSendingContentsText(), timeout: nil, customUndoText: nil))
                 } else {
                     strongSelf.ensureFocused()
                 }
@@ -1609,18 +1579,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         
         self.textInputNode?.isUserInteractionEnabled = !sendingTextDisabled
         
-        var displayBotStartButton = false
-        if case .scheduledMessages = interfaceState.subject {
-            
-        } else {
-            if let user = interfaceState.renderedPeer?.peer as? TelegramUser, user.botInfo != nil {
-                if let chatHistoryState = interfaceState.chatHistoryState, case .loaded(true, _) = chatHistoryState {
-                    displayBotStartButton = true
-                } else if interfaceState.peerIsBlocked {
-                    displayBotStartButton = true
-                }
-            }
-        }
+        let displayBotStartButton = false
         
         var inputHasText = false
         if let textInputNode = self.textInputNode, let attributedText = textInputNode.attributedText, attributedText.length != 0 {
@@ -1630,13 +1589,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         var hasMenuButton = false
         var menuButtonExpanded = false
         var isSendAsButton = false
-        
-        var shouldDisplayMenuButton = false
-        if interfaceState.hasBotCommands {
-            shouldDisplayMenuButton = true
-        } else if case .webView = interfaceState.botMenuButton {
-            shouldDisplayMenuButton = true
-        }
         
         let mediaRecordingState = interfaceState.inputTextPanelState.mediaRecordingState
         if let sendAsPeers = interfaceState.sendAsPeers, !sendAsPeers.isEmpty && interfaceState.editMessageState == nil {
@@ -1652,18 +1604,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             if let context = self.context, let peer = currentPeer {
                 self.sendAsAvatarNode.setPeer(context: context, theme: interfaceState.theme, peer: EnginePeer(peer), emptyColor: interfaceState.theme.list.mediaPlaceholderColor)
             }
-        } else if let peer = interfaceState.renderedPeer?.peer as? TelegramUser, let _ = peer.botInfo, shouldDisplayMenuButton && interfaceState.editMessageState == nil {
-            hasMenuButton = true
-            
-            if !inputHasText {
-                switch interfaceState.inputMode {
-                case .none, .inputButtons:
-                    menuButtonExpanded = true
-                default:
-                    break
-                }
-            }
-            self.sendAsAvatarNode.isHidden = true
         } else {
             self.sendAsAvatarNode.isHidden = true
         }
@@ -1739,8 +1679,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         }
         
         var updatedPlaceholder: String?
-        var placeholderHasStar = false
-        
         let themeUpdated = self.presentationInterfaceState?.theme !== interfaceState.theme
         
         var buttonTitleUpdated = false
@@ -1749,9 +1687,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             let previousState = self.presentationInterfaceState
             self.presentationInterfaceState = interfaceState
             
-            if case .webView = interfaceState.botMenuButton, self.menuButtonIconNode.iconState == .menu {
-                self.menuButtonIconNode.enqueueState(.app, animated: false)
-            } else if case .commands = interfaceState.botMenuButton, self.menuButtonIconNode.iconState == .app {
+            if case .commands = interfaceState.botMenuButton, self.menuButtonIconNode.iconState == .app {
                 self.menuButtonIconNode.enqueueState(.menu, animated: false)
             }
             if themeUpdated {
@@ -1760,12 +1696,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             }
             if let sendAsPeers = interfaceState.sendAsPeers, !sendAsPeers.isEmpty {
                 self.menuButtonIconNode.enqueueState(.close, animated: false)
-            } else if case .webView = interfaceState.botMenuButton, let previousShowWebView = previousState?.showWebView, previousShowWebView != interfaceState.showWebView {
-                if interfaceState.showWebView {
-//                    self.menuButtonIconNode.enqueueState(.close, animated: true)
-                } else {
-                    self.menuButtonIconNode.enqueueState(.app, animated: true)
-                }
             } else if let previousShowCommands = previousState?.showCommands, previousShowCommands != interfaceState.showCommands {
                 if interfaceState.showCommands {
                     self.menuButtonIconNode.enqueueState(.close, animated: true)
@@ -1774,12 +1704,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                 }
             }
             
-            let buttonTitle: String
-            if case let .webView(title, _) = interfaceState.botMenuButton {
-                buttonTitle = title
-            } else {
-                buttonTitle = interfaceState.strings.Conversation_InputMenu
-            }
+            let buttonTitle = interfaceState.strings.Conversation_InputMenu
             
             buttonTitleUpdated = self.menuButtonTextNode.attributedText != nil && self.menuButtonTextNode.attributedText?.string != buttonTitle
             
@@ -1904,7 +1829,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                 peerUpdated = true
             }
             
-            if peerUpdated || previousState?.interfaceState.silentPosting != interfaceState.interfaceState.silentPosting || themeUpdated || !self.initializedPlaceholder || previousState?.keyboardButtonsMessage?.id != interfaceState.keyboardButtonsMessage?.id || previousState?.keyboardButtonsMessage?.visibleReplyMarkupPlaceholder != interfaceState.keyboardButtonsMessage?.visibleReplyMarkupPlaceholder || dismissedButtonMessageUpdated || replyMessageUpdated || (previousState?.interfaceState.editMessage == nil) != (interfaceState.interfaceState.editMessage == nil) || previousState?.forumTopicData != interfaceState.forumTopicData || previousState?.replyMessage?.id != interfaceState.replyMessage?.id || previousState?.sendPaidMessageStars != interfaceState.sendPaidMessageStars {
+            if peerUpdated || previousState?.interfaceState.silentPosting != interfaceState.interfaceState.silentPosting || themeUpdated || !self.initializedPlaceholder || previousState?.keyboardButtonsMessage?.id != interfaceState.keyboardButtonsMessage?.id || previousState?.keyboardButtonsMessage?.visibleReplyMarkupPlaceholder != interfaceState.keyboardButtonsMessage?.visibleReplyMarkupPlaceholder || dismissedButtonMessageUpdated || replyMessageUpdated || (previousState?.interfaceState.editMessage == nil) != (interfaceState.interfaceState.editMessage == nil) || previousState?.forumTopicData != interfaceState.forumTopicData || previousState?.replyMessage?.id != interfaceState.replyMessage?.id {
                 self.initializedPlaceholder = true
                 
                 var placeholder: String = ""
@@ -1924,12 +1849,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                                 placeholder = interfaceState.strings.Conversation_InputTextAnonymousPlaceholder
                             } else if case let .replyThread(replyThreadMessage) = interfaceState.chatLocation, !replyThreadMessage.isForumPost, replyThreadMessage.peerId != self.context?.account.peerId {
                                 if replyThreadMessage.isChannelPost {
-                                    if let sendPaidMessageStars = interfaceState.sendPaidMessageStars, interfaceState.interfaceState.editMessage == nil {
-                                        placeholder = interfaceState.strings.Chat_InputTextPaidCommentPlaceholder(" # \(presentationStringsFormattedNumber(Int32(sendPaidMessageStars.value), interfaceState.dateTimeFormat.groupingSeparator))").string
-                                        placeholderHasStar = true
-                                    } else {
-                                        placeholder = interfaceState.strings.Conversation_InputTextPlaceholderComment
-                                    }
+                                    placeholder = interfaceState.strings.Conversation_InputTextPlaceholderComment
                                 } else {
                                     placeholder = interfaceState.strings.Conversation_InputTextPlaceholderReply
                                 }
@@ -1940,12 +1860,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                                     placeholder = interfaceState.strings.Chat_InputPlaceholderMessageInTopic(forumTopicData.title).string
                                 }
                             } else {
-                                if let sendPaidMessageStars = interfaceState.sendPaidMessageStars, interfaceState.interfaceState.editMessage == nil {
-                                    placeholder = interfaceState.strings.Chat_InputTextPaidMessagePlaceholder(" # \(presentationStringsFormattedNumber(Int32(sendPaidMessageStars.value), interfaceState.dateTimeFormat.groupingSeparator))").string
-                                    placeholderHasStar = true
-                                } else {
-                                    placeholder = interfaceState.strings.Conversation_InputTextPlaceholder
-                                }
+                                placeholder = interfaceState.strings.Conversation_InputTextPlaceholder
                             }
                         }
                     }
@@ -2513,11 +2428,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         
         var actionButtonsSize = CGSize(width: 44.0, height: minimalHeight)
         if let presentationInterfaceState = self.presentationInterfaceState {
-            var showTitle = false
-            if let _ = presentationInterfaceState.sendPaidMessageStars, !self.actionButtons.sendContainerNode.alpha.isZero {
-                showTitle = true
-            }
-            actionButtonsSize = self.actionButtons.updateLayout(size: CGSize(width: 44.0, height: minimalHeight), isMediaInputExpanded: isMediaInputExpanded, showTitle: showTitle, currentMessageEffectId: presentationInterfaceState.interfaceState.sendMessageEffect, transition: transition, interfaceState: presentationInterfaceState)
+            actionButtonsSize = self.actionButtons.updateLayout(size: CGSize(width: 44.0, height: minimalHeight), isMediaInputExpanded: isMediaInputExpanded, showTitle: false, currentMessageEffectId: presentationInterfaceState.interfaceState.sendMessageEffect, transition: transition, interfaceState: presentationInterfaceState)
         }
         
         let actionButtonsFrame = CGRect(origin: CGPoint(x: hideOffset.x + width - rightInset - actionButtonsSize.width + 1 - UIScreenPixel + composeButtonsOffset, y: hideOffset.y + panelHeight - minimalHeight), size: actionButtonsSize)
@@ -2697,11 +2608,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             let baseFontSize = max(minInputFontSize, interfaceState.fontSize.baseDisplaySize)
             
             let attributedPlaceholder = NSMutableAttributedString(string: currentPlaceholder, font:Font.regular(baseFontSize), textColor: interfaceState.theme.chat.inputPanel.inputPlaceholderColor)
-            if placeholderHasStar, let range = attributedPlaceholder.string.range(of: "#") {
-                attributedPlaceholder.addAttribute(.attachment, value: PresentationResourcesChat.chatPlaceholderStarIcon(interfaceState.theme)!, range: NSRange(range, in: attributedPlaceholder.string))
-                attributedPlaceholder.addAttribute(.foregroundColor, value: interfaceState.theme.chat.inputPanel.inputPlaceholderColor, range: NSRange(range, in: attributedPlaceholder.string))
-                attributedPlaceholder.addAttribute(.baselineOffset, value: 1.0, range: NSRange(range, in: attributedPlaceholder.string))
-            }
             
             self.textPlaceholderNode.attributedText = attributedPlaceholder
             self.textInputNode?.textView.accessibilityHint = currentPlaceholder
@@ -2764,8 +2670,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                 
         let mediaInputDisabled: Bool
         if !interfaceState.voiceMessagesAvailable {
-            mediaInputDisabled = true
-        } else if interfaceState.hasActiveGroupCall {
             mediaInputDisabled = true
         } else if let channel = interfaceState.renderedPeer?.peer as? TelegramChannel, channel.hasBannedPermission(.banSendVoice, ignoreDefault: canBypassRestrictions) != nil, channel.hasBannedPermission(.banSendInstantVideos, ignoreDefault: canBypassRestrictions) != nil {
             mediaInputDisabled = true
@@ -2925,7 +2829,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         }
         transition.updateAlpha(node: self.viewOnceButton, alpha: viewOnceIsVisible ? 1.0 : 0.0)
         transition.updateTransformScale(node: self.viewOnceButton, scale: viewOnceIsVisible ? 1.0 : 0.01)
-        if let user = interfaceState.renderedPeer?.peer as? TelegramUser, user.id != interfaceState.accountPeerId && user.botInfo == nil && interfaceState.sendPaidMessageStars == nil {
+        if let user = interfaceState.renderedPeer?.peer as? TelegramUser, user.id != interfaceState.accountPeerId {
             self.viewOnceButton.isHidden = false
         } else {
             self.viewOnceButton.isHidden = true
@@ -3548,20 +3452,10 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             bubbleUpEmojiOrStickersets.append(collectionId)
         }
         
-        let accountPeerId = context.account.peerId
-        
         let _ = bubbleUpEmojiOrStickersets
         let _ = context
-        let _ = accountPeerId
         
-        return context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: accountPeerId))
-        |> map { peer -> Bool in
-            var hasPremium = false
-            if case let .user(user) = peer, user.isPremium {
-                hasPremium = true
-            }
-            return hasPremium
-        }
+        return Signal<Bool, NoError>.single(true)
         |> deliverOnMainQueue
         |> map { [weak self, weak itemLayer] hasPremium -> (UIView, CGRect, PeekControllerContent)? in
             guard let strongSelf = self, let itemLayer = itemLayer else {
@@ -3577,13 +3471,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
             let _ = presentationData
             
-            var isLocked = false
-            if !hasPremium {
-                isLocked = file.isPremiumEmoji
-                if isLocked && chatPeerId == context.account.peerId {
-                    isLocked = false
-                }
-            }
+            let isLocked = false
             
             if let interaction = strongSelf.interfaceInteraction {
                 let _ = interaction
@@ -3684,23 +3572,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                 }, action: { _, f in
                     f(.default)
                     
-                    guard let strongSelf = self else {
-                        return
-                    }
-                    
-                    if hasPremium {
-                        setStatus(file)
-                    } else {
-                        var replaceImpl: ((ViewController) -> Void)?
-                        let controller = PremiumDemoScreen(context: context, subject: .animatedEmoji, action: {
-                            let controller = PremiumIntroScreen(context: context, source: .animatedEmoji)
-                            replaceImpl?(controller)
-                        })
-                        replaceImpl = { [weak controller] c in
-                            controller?.replace(with: c)
-                        }
-                        strongSelf.interfaceInteraction?.getNavigationController()?.pushViewController(controller)
-                    }
+                    setStatus(file)
                 })))
                 
                 menuItems.append(.action(ContextMenuActionItem(text: presentationData.strings.EmojiPreview_CopyEmoji, icon: { theme in
@@ -3715,22 +3587,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                 return nil
             }
             
-            let content = StickerPreviewPeekContent(context: context, theme: presentationData.theme, strings: presentationData.strings, item: .pack(file), isLocked: isLocked, menu: menuItems, openPremiumIntro: { [weak self] in
-                guard let self else {
-                    return
-                }
-                guard let interfaceInteraction = self.interfaceInteraction else {
-                    return
-                }
-                
-                let _ = self
-                let _ = interfaceInteraction
-                
-                let controller = PremiumIntroScreen(context: context, source: .stickers)
-                //let _ = controller
-                
-                interfaceInteraction.getNavigationController()?.pushViewController(controller)
-            })
+            let content = StickerPreviewPeekContent(context: context, theme: presentationData.theme, strings: presentationData.strings, item: .pack(file), isLocked: isLocked, menu: menuItems, openPremiumIntro: {})
             let _ = content
             //return nil
             
@@ -4092,21 +3949,15 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         self.dismissedEmojiSuggestionPosition = nil
         
         if let presentationInterfaceState = self.presentationInterfaceState, !self.skipPresentationInterfaceStateUpdate {
-            if let peer = presentationInterfaceState.renderedPeer?.peer as? TelegramUser, peer.botInfo != nil, let keyboardButtonsMessage = presentationInterfaceState.keyboardButtonsMessage, let keyboardMarkup = keyboardButtonsMessage.visibleButtonKeyboardMarkup, keyboardMarkup.flags.contains(.persistent) {
+            switch presentationInterfaceState.inputMode {
+            case .text:
                 self.interfaceInteraction?.updateInputModeAndDismissedButtonKeyboardMessageId { _ in
-                    return (.inputButtons(persistent: true), nil)
+                    return (.none, nil)
                 }
-            } else {
-                switch presentationInterfaceState.inputMode {
-                case .text:
-                    self.interfaceInteraction?.updateInputModeAndDismissedButtonKeyboardMessageId { _ in
-                        return (.none, nil)
-                    }
-                case .media:
-                    break
-                default:
-                    break
-                }
+            case .media:
+                break
+            default:
+                break
             }
         }
     }
@@ -4220,26 +4071,17 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         } else {
             var children: [UIAction] = []
             
-            var hasSpoilers = true
-            if self.presentationInterfaceState?.chatLocation.peerId?.namespace == Namespaces.Peer.SecretChat {
-                hasSpoilers = false
-            }
+            children.append(UIAction(title: self.strings?.TextFormat_Quote ?? "Quote", image: nil) { [weak self] (action) in
+                if let strongSelf = self {
+                    strongSelf.formatAttributesQuote(strongSelf)
+                }
+            })
             
-            if hasSpoilers {
-                children.append(UIAction(title: self.strings?.TextFormat_Quote ?? "Quote", image: nil) { [weak self] (action) in
-                    if let strongSelf = self {
-                        strongSelf.formatAttributesQuote(strongSelf)
-                    }
-                })
-            }
-            
-            if hasSpoilers {
-                children.append(UIAction(title: self.strings?.TextFormat_Spoiler ?? "Spoiler", image: nil) { [weak self] (action) in
-                    if let strongSelf = self {
-                        strongSelf.formatAttributesSpoiler(strongSelf)
-                    }
-                })
-            }
+            children.append(UIAction(title: self.strings?.TextFormat_Spoiler ?? "Spoiler", image: nil) { [weak self] (action) in
+                if let strongSelf = self {
+                    strongSelf.formatAttributesSpoiler(strongSelf)
+                }
+            })
             
             children.append(contentsOf: [
                 UIAction(title: self.strings?.TextFormat_Bold ?? "Bold", image: nil) { [weak self] (action) in
@@ -4574,15 +4416,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             self.interfaceInteraction?.updateShowSendAsPeers { value in
                 return !value
             }
-        } else if case let .webView(title, url) = presentationInterfaceState.botMenuButton {
-            let willShow = !(self.presentationInterfaceState?.showWebView ?? false)
-            if willShow || "".isEmpty {
-                self.interfaceInteraction?.openWebView(title, url, false, .menu)
-            } else {
-                self.interfaceInteraction?.updateShowWebView { _ in
-                    return false
-                }
-            }
         } else {
             self.interfaceInteraction?.updateShowCommands { value in
                 return !value
@@ -4689,7 +4522,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         for (item, currentButton) in self.accessoryItemButtons {
             if currentButton === button {
                 switch item {
-                case let .input(isEnabled, inputMode), let .botInput(isEnabled, inputMode):
+                case let .input(isEnabled, inputMode):
                     switch inputMode {
                         case .keyboard:
                             self.interfaceInteraction?.updateInputModeAndDismissedButtonKeyboardMessageId({ state in
@@ -4701,14 +4534,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                             } else {
                                 self.interfaceInteraction?.displayRestrictedInfo(.stickers, .tooltip)
                             }
-                        case .bot:
-                            self.interfaceInteraction?.updateInputModeAndDismissedButtonKeyboardMessageId({ state in
-                                return (.inputButtons(persistent: state.keyboardButtonsMessage?.visibleButtonKeyboardMarkup?.flags.contains(.persistent) ?? false), nil)
-                            })
-                    }
-                case .commands:
-                    self.interfaceInteraction?.updateTextInputStateAndMode { _, inputMode in
-                        return (ChatTextInputState(inputText: NSAttributedString(string: "/")), .text)
                     }
                 case .silentPost:
                     self.interfaceInteraction?.toggleSilentPost()
@@ -4717,7 +4542,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                 case .scheduledMessages:
                     self.interfaceInteraction?.openScheduledMessages()
                 case .gift:
-                    self.interfaceInteraction?.openPremiumGift()
+                    break
                 }
                 break
             }

@@ -6,7 +6,6 @@ import TelegramPresentationData
 import AccountContext
 import ChatListTitleView
 import AppBundle
-import StoryPeerListComponent
 import TelegramCore
 import MoreHeaderButton
 
@@ -133,11 +132,6 @@ public final class ChatListHeaderComponent: Component {
     public let secondaryContent: Content?
     public let secondaryTransition: CGFloat
     public let networkStatus: HeaderNetworkStatusComponent.Content?
-    public let storySubscriptions: EngineStorySubscriptions?
-    public let storiesIncludeHidden: Bool
-    public let storiesFraction: CGFloat
-    public let storiesUnlocked: Bool
-    public let uploadProgress: [EnginePeer.Id: Float]
     public let context: AccountContext
     public let theme: PresentationTheme
     public let strings: PresentationStrings
@@ -151,11 +145,6 @@ public final class ChatListHeaderComponent: Component {
         secondaryContent: Content?,
         secondaryTransition: CGFloat,
         networkStatus: HeaderNetworkStatusComponent.Content?,
-        storySubscriptions: EngineStorySubscriptions?,
-        storiesIncludeHidden: Bool,
-        storiesFraction: CGFloat,
-        storiesUnlocked: Bool,
-        uploadProgress: [EnginePeer.Id: Float],
         context: AccountContext,
         theme: PresentationTheme,
         strings: PresentationStrings,
@@ -168,11 +157,6 @@ public final class ChatListHeaderComponent: Component {
         self.secondaryTransition = secondaryTransition
         self.context = context
         self.networkStatus = networkStatus
-        self.storySubscriptions = storySubscriptions
-        self.storiesIncludeHidden = storiesIncludeHidden
-        self.storiesFraction = storiesFraction
-        self.storiesUnlocked = storiesUnlocked
-        self.uploadProgress = uploadProgress
         self.theme = theme
         self.strings = strings
         self.openStatusSetup = openStatusSetup
@@ -193,21 +177,6 @@ public final class ChatListHeaderComponent: Component {
             return false
         }
         if lhs.networkStatus != rhs.networkStatus {
-            return false
-        }
-        if lhs.storySubscriptions != rhs.storySubscriptions {
-            return false
-        }
-        if lhs.storiesIncludeHidden != rhs.storiesIncludeHidden {
-            return false
-        }
-        if lhs.storiesFraction != rhs.storiesFraction {
-            return false
-        }
-        if lhs.storiesUnlocked != rhs.storiesUnlocked {
-            return false
-        }
-        if lhs.uploadProgress != rhs.uploadProgress {
             return false
         }
         if lhs.context !== rhs.context {
@@ -417,7 +386,7 @@ public final class ChatListHeaderComponent: Component {
             }
         }
         
-        func updateNavigationTransitionAsNext(previousView: ContentView, storyPeerListView: StoryPeerListComponent.View?, fraction: CGFloat, transition: ComponentTransition, completion: @escaping () -> Void) {
+        func updateNavigationTransitionAsNext(previousView: ContentView, fraction: CGFloat, transition: ComponentTransition, completion: @escaping () -> Void) {
             transition.setBounds(view: self.titleOffsetContainer, bounds: CGRect(origin: CGPoint(x: -(1.0 - fraction) * self.bounds.width, y: 0.0), size: self.titleOffsetContainer.bounds.size), completion: { _ in
                 completion()
             })
@@ -427,15 +396,7 @@ public final class ChatListHeaderComponent: Component {
                 transition.setScale(view: backButtonView.arrowView, scale: pow(max(0.001, fraction), 2.0))
                 transition.setAlpha(view: backButtonView.arrowView, alpha: pow(fraction, 2.0))
                 
-                if let storyPeerListView {
-                    let previousTitleFrame = storyPeerListView.titleFrame()
-                    let backButtonTitleFrame = backButtonView.convert(backButtonView.titleView.frame, to: self)
-                    
-                    let totalOffset = previousTitleFrame.minX - backButtonTitleFrame.minX
-                    
-                    transition.setBounds(view: backButtonView.titleOffsetContainer, bounds: CGRect(origin: CGPoint(x: -totalOffset * (1.0 - fraction), y: 0.0), size: backButtonView.titleOffsetContainer.bounds.size))
-                    transition.setAlpha(view: backButtonView.titleOffsetContainer, alpha: pow(fraction, 2.0))
-                } else if let previousChatListTitleView = previousView.chatListTitleView {
+                if let previousChatListTitleView = previousView.chatListTitleView {
                     let previousTitleFrame = previousChatListTitleView.titleNode.view.convert(previousChatListTitleView.titleNode.bounds, to: previousView.titleOffsetContainer)
                     let backButtonTitleFrame = backButtonView.convert(backButtonView.titleView.frame, to: self)
                     
@@ -740,12 +701,7 @@ public final class ChatListHeaderComponent: Component {
         
         private var primaryContentView: ContentView?
         private var secondaryContentView: ContentView?
-        private var storyOffsetFraction: CGFloat = 0.0
         
-        private let storyPeerListExternalState = StoryPeerListComponent.ExternalState()
-        private var storyPeerList: ComponentView<Empty>?
-        public var storyPeerAction: ((EnginePeer?) -> Void)?
-        public var storyContextPeerAction: ((ContextExtractedContentContainingNode, ContextGesture, EnginePeer) -> Void)?
         
         private var effectiveContentView: ContentView? {
             return self.secondaryContentView ?? self.primaryContentView
@@ -754,7 +710,6 @@ public final class ChatListHeaderComponent: Component {
         override init(frame: CGRect) {
             super.init(frame: frame)
             
-            self.storyOffsetFraction = 1.0
         }
         
         required public init?(coder: NSCoder) {
@@ -806,22 +761,9 @@ public final class ChatListHeaderComponent: Component {
             }
         }
         
-        public func storyPeerListView() -> StoryPeerListComponent.View? {
-            return self.storyPeerList?.view as? StoryPeerListComponent.View
-        }
-        
         override public func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-            if let storyPeerListView = self.storyPeerList?.view {
-                if let result = storyPeerListView.hitTest(self.convert(point, to: storyPeerListView), with: event) {
-                    return result
-                }
-            }
-            
             for subview in self.subviews.reversed() {
                 if !subview.isUserInteractionEnabled || subview.alpha < 0.01 || subview.isHidden {
-                    continue
-                }
-                if subview === self.storyPeerList?.view {
                     continue
                 }
                 if let result = subview.hitTest(self.convert(point, to: subview), with: event) {
@@ -847,7 +789,7 @@ public final class ChatListHeaderComponent: Component {
             let previousComponent = self.component
             self.component = component
             
-            if var primaryContent = component.primaryContent {
+            if let primaryContent = component.primaryContent {
                 var primaryContentTransition = transition
                 let primaryContentView: ContentView
                 if let current = self.primaryContentView {
@@ -880,109 +822,15 @@ public final class ChatListHeaderComponent: Component {
                 
                 let sideContentWidth: CGFloat = 0.0
                 
-                if component.storySubscriptions != nil {
-                    primaryContent = Content(
-                        title: "",
-                        navigationBackTitle: primaryContent.navigationBackTitle,
-                        titleComponent: nil,
-                        chatListTitle: nil,
-                        leftButton: primaryContent.leftButton,
-                        rightButtons: primaryContent.rightButtons,
-                        backTitle: primaryContent.backTitle,
-                        backPressed: primaryContent.backPressed
-                    )
-                }
-                
-                primaryContentView.update(context: component.context, theme: component.theme, strings: component.strings, content: primaryContent, backTitle: primaryContent.backTitle, sideInset: component.sideInset, sideContentWidth: sideContentWidth, sideContentFraction: (1.0 - component.storiesFraction), size: availableSize, transition: primaryContentTransition)
+                primaryContentView.update(context: component.context, theme: component.theme, strings: component.strings, content: primaryContent, backTitle: primaryContent.backTitle, sideInset: component.sideInset, sideContentWidth: sideContentWidth, sideContentFraction: 1.0, size: availableSize, transition: primaryContentTransition)
                 primaryContentTransition.setFrame(view: primaryContentView, frame: CGRect(origin: CGPoint(), size: availableSize))
                 
-                primaryContentView.updateContentOffsetFraction(contentOffsetFraction: 1.0 - self.storyOffsetFraction, transition: primaryContentTransition)
+                primaryContentView.updateContentOffsetFraction(contentOffsetFraction: 1.0, transition: primaryContentTransition)
             } else if let primaryContentView = self.primaryContentView {
                 self.primaryContentView = nil
                 primaryContentView.removeFromSuperview()
             }
             
-            var storyListTransition = transition
-            if let storySubscriptions = component.storySubscriptions {
-                let storyPeerList: ComponentView<Empty>
-                if let current = self.storyPeerList {
-                    storyPeerList = current
-                } else {
-                    storyListTransition = .immediate
-                    storyPeerList = ComponentView()
-                    self.storyPeerList = storyPeerList
-                }
-                
-                var primaryTitle = ""
-                var primaryTitleHasLock = false
-                var primaryTitleHasActivity = false
-                var primaryTitlePeerStatus: StoryPeerListComponent.PeerStatus?
-                if let primaryContent = component.primaryContent {
-                    if let chatListTitle = primaryContent.chatListTitle {
-                        primaryTitle = chatListTitle.text
-                        primaryTitleHasLock = chatListTitle.isPasscodeSet
-                        primaryTitleHasActivity = chatListTitle.activity
-                        if let peerStatus = chatListTitle.peerStatus {
-                            switch peerStatus {
-                            case .premium:
-                                primaryTitlePeerStatus = .premium
-                            case let .emoji(status):
-                                primaryTitlePeerStatus = .emoji(status)
-                            }
-                        }
-                    } else {
-                        primaryTitle = primaryContent.title
-                    }
-                }
-                
-                let _ = storyPeerList.update(
-                    transition: storyListTransition,
-                    component: AnyComponent(StoryPeerListComponent(
-                        externalState: self.storyPeerListExternalState,
-                        context: component.context,
-                        theme: component.theme,
-                        strings: component.strings,
-                        sideInset: component.sideInset,
-                        title: primaryTitle,
-                        titleHasLock: primaryTitleHasLock,
-                        titleHasActivity: primaryTitleHasActivity,
-                        titlePeerStatus: primaryTitlePeerStatus,
-                        minTitleX: self.primaryContentView?.centerContentLeftInset ?? 0.0,
-                        maxTitleX: availableSize.width - (self.primaryContentView?.centerContentRightInset ?? 0.0),
-                        useHiddenList: component.storiesIncludeHidden,
-                        storySubscriptions: storySubscriptions,
-                        collapseFraction: 1.0 - component.storiesFraction,
-                        unlocked: component.storiesUnlocked,
-                        uploadProgress: component.uploadProgress,
-                        peerAction: { [weak self] peer in
-                            guard let self else {
-                                return
-                            }
-                            self.storyPeerAction?(peer)
-                        },
-                        contextPeerAction: { [weak self] sourceNode, gesture, peer in
-                            guard let self else {
-                                return
-                            }
-                            self.storyContextPeerAction?(sourceNode, gesture, peer)
-                        },
-                        openStatusSetup: { [weak self] sourceView in
-                            guard let self else {
-                                return
-                            }
-                            self.component?.openStatusSetup(sourceView)
-                        },
-                        lockAction: { [weak self] in
-                            guard let self else {
-                                return
-                            }
-                            self.component?.toggleIsLocked()
-                        }
-                    )),
-                    environment: {},
-                    containerSize: CGSize(width: availableSize.width, height: ChatListNavigationBar.storiesScrollHeight)
-                )
-            }
             
             if let secondaryContent = component.secondaryContent {
                 var secondaryContentTransition = transition
@@ -1017,71 +865,28 @@ public final class ChatListHeaderComponent: Component {
                 secondaryContentView.update(context: component.context, theme: component.theme, strings: component.strings, content: secondaryContent, backTitle: component.primaryContent?.navigationBackTitle ?? component.primaryContent?.title, sideInset: component.sideInset, sideContentWidth: 0.0, sideContentFraction: 0.0, size: availableSize, transition: secondaryContentTransition)
                 secondaryContentTransition.setFrame(view: secondaryContentView, frame: CGRect(origin: CGPoint(), size: availableSize))
                 
-                secondaryContentView.updateContentOffsetFraction(contentOffsetFraction: 1.0 - self.storyOffsetFraction, transition: secondaryContentTransition)
+                secondaryContentView.updateContentOffsetFraction(contentOffsetFraction: 1.0, transition: secondaryContentTransition)
                 
                 if let primaryContentView = self.primaryContentView {
                     if let previousComponent = previousComponent, previousComponent.secondaryContent == nil {
-                        if self.storyOffsetFraction < 0.8 {
-                            primaryContentView.updateNavigationTransitionAsPreviousInplace(nextView: secondaryContentView, fraction: 0.0, transition: .immediate, completion: {})
-                            secondaryContentView.updateNavigationTransitionAsNextInplace(previousView: primaryContentView, fraction: 0.0, transition: .immediate, completion: {})
-                        } else {
-                            primaryContentView.updateNavigationTransitionAsPrevious(nextView: secondaryContentView, fraction: 0.0, transition: .immediate, completion: {})
-                            secondaryContentView.updateNavigationTransitionAsNext(previousView: primaryContentView, storyPeerListView: self.storyPeerListView(), fraction: 0.0, transition: .immediate, completion: {})
-                        }
+                        primaryContentView.updateNavigationTransitionAsPreviousInplace(nextView: secondaryContentView, fraction: 0.0, transition: .immediate, completion: {})
+                        secondaryContentView.updateNavigationTransitionAsNextInplace(previousView: primaryContentView, fraction: 0.0, transition: .immediate, completion: {})
                     }
                     
-                    if self.storyOffsetFraction < 0.8 {
-                        primaryContentView.updateNavigationTransitionAsPreviousInplace(nextView: secondaryContentView, fraction: component.secondaryTransition, transition: transition, completion: {})
-                        secondaryContentView.updateNavigationTransitionAsNextInplace(previousView: primaryContentView, fraction: component.secondaryTransition, transition: transition, completion: {})
-                    } else {
-                        primaryContentView.updateNavigationTransitionAsPrevious(nextView: secondaryContentView, fraction: component.secondaryTransition, transition: transition, completion: {})
-                        secondaryContentView.updateNavigationTransitionAsNext(previousView: primaryContentView, storyPeerListView: self.storyPeerListView(), fraction: component.secondaryTransition, transition: transition, completion: {})
-                    }
+                    primaryContentView.updateNavigationTransitionAsPreviousInplace(nextView: secondaryContentView, fraction: component.secondaryTransition, transition: transition, completion: {})
+                    secondaryContentView.updateNavigationTransitionAsNextInplace(previousView: primaryContentView, fraction: component.secondaryTransition, transition: transition, completion: {})
                 }
             } else if let secondaryContentView = self.secondaryContentView {
                 self.secondaryContentView = nil
                 
                 if let primaryContentView = self.primaryContentView {
-                    if self.storyOffsetFraction < 0.8 {
-                        primaryContentView.updateNavigationTransitionAsPreviousInplace(nextView: secondaryContentView, fraction: 0.0, transition: transition, completion: {})
-                        secondaryContentView.updateNavigationTransitionAsNextInplace(previousView: primaryContentView, fraction: 0.0, transition: transition, completion: { [weak secondaryContentView] in
-                            secondaryContentView?.removeFromSuperview()
-                        })
-                    } else {
-                        primaryContentView.updateNavigationTransitionAsPrevious(nextView: secondaryContentView, fraction: 0.0, transition: transition, completion: {})
-                        secondaryContentView.updateNavigationTransitionAsNext(previousView: primaryContentView, storyPeerListView: self.storyPeerListView(), fraction: 0.0, transition: transition, completion: { [weak secondaryContentView] in
-                            secondaryContentView?.removeFromSuperview()
-                        })
-                    }
+                    primaryContentView.updateNavigationTransitionAsPreviousInplace(nextView: secondaryContentView, fraction: 0.0, transition: transition, completion: {})
+                    secondaryContentView.updateNavigationTransitionAsNextInplace(previousView: primaryContentView, fraction: 0.0, transition: transition, completion: { [weak secondaryContentView] in
+                        secondaryContentView?.removeFromSuperview()
+                    })
                 } else {
                     secondaryContentView.removeFromSuperview()
                 }
-            }
-            
-            if let storyPeerList = self.storyPeerList, let storyPeerListComponentView = storyPeerList.view as? StoryPeerListComponent.View {
-                if storyPeerListComponentView.superview == nil {
-                    self.addSubview(storyPeerListComponentView)
-                }
-                
-                //let storyPeerListMinOffset: CGFloat = -7.0
-                let storyPeerListMaxOffset: CGFloat = availableSize.height + 2.0
-                
-                //let storyPeerListPosition: CGFloat = storyPeerListMinOffset * (1.0 - component.storiesFraction) + storyPeerListMaxOffset * component.storiesFraction
-                
-                var storiesX: CGFloat = 0.0
-                if let nextBackButtonView = self.secondaryContentView?.backButtonView {
-                    let backButtonTitleFrame = nextBackButtonView.convert(nextBackButtonView.titleView.frame, to: self)
-                    let storyListTitleFrame = storyPeerListComponentView.titleFrame()
-                    
-                    storiesX += (backButtonTitleFrame.minX - storyListTitleFrame.minX) * component.secondaryTransition
-                }
-                
-                storyListTransition.setFrame(view: storyPeerListComponentView, frame: CGRect(origin: CGPoint(x: storiesX, y: storyPeerListMaxOffset), size: CGSize(width: availableSize.width, height: 79.0)))
-                
-                let storyListNormalAlpha: CGFloat = 1.0
-                
-                let storyListAlpha: CGFloat = (1.0 - component.secondaryTransition) * storyListNormalAlpha
-                storyListTransition.setAlpha(view: storyPeerListComponentView, alpha: storyListAlpha)
             }
             
             return availableSize
@@ -1095,7 +900,7 @@ public final class ChatListHeaderComponent: Component {
             guard let component = self.component else {
                 return nil
             }
-            if let _ = component.storySubscriptions, let primaryContent = component.primaryContent, let chatListTitle = primaryContent.chatListTitle, let peerStatus = chatListTitle.peerStatus, case let .emoji(emojiStatus) = peerStatus {
+            if let primaryContent = component.primaryContent, let chatListTitle = primaryContent.chatListTitle, let peerStatus = chatListTitle.peerStatus, case let .emoji(emojiStatus) = peerStatus {
                 return emojiStatus
             } else if let peerStatus = self.findTitleView()?.title.peerStatus, case let .emoji(emojiStatus) = peerStatus {
                 return emojiStatus

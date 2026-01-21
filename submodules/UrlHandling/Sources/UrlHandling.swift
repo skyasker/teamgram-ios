@@ -63,7 +63,6 @@ extension ResolvedBotAdminRights {
 public enum ParsedInternalPeerUrlParameter {
     case botStart(String)
     case groupBotStart(String, ResolvedBotAdminRights?)
-    case attachBotStart(String, String?)
     case gameStart(String)
     case channelMessage(Int32, Double?)
     case replyThread(Int32, Int32)
@@ -259,14 +258,7 @@ public func parseInternalUrl(sharedContext: SharedAccountContext, context: Accou
                                 if queryItem.name == "text" {
                                     return .peer(.name(peerName), .text(value))
                                 } else if queryItem.name == "attach" {
-                                    var startAttach: String?
-                                    for queryItem in queryItems {
-                                        if queryItem.name == "startattach", let value = queryItem.value {
-                                            startAttach = value
-                                            break
-                                        }
-                                    }
-                                    return .peer(.name(peerName), .attachBotStart(value, startAttach))
+                                    return .peer(.name(peerName), nil)
                                 } else if queryItem.name == "start" {
                                     var linkRefPrefix = "_tgr_"
                                     if let context {
@@ -645,30 +637,6 @@ public func parseInternalUrl(sharedContext: SharedAccountContext, context: Accou
                     } else {
                         return .peer(.name(peerName), .channelMessage(value, timecode))
                     }
-                } else if pathComponents.count == 2 {
-                    let appName = pathComponents[1]
-                    var startApp: String?
-                    var mode: ResolvedStartAppMode = .generic
-                    if let queryItems = components.queryItems {
-                        for queryItem in queryItems {
-                            if let value = queryItem.value {
-                                if queryItem.name == "startapp" {
-                                    startApp = value
-                                }
-                                if queryItem.name == "mode" {
-                                    switch value {
-                                    case "compact":
-                                        mode = .compact
-                                    case "fullscreen":
-                                        mode = .fullscreen
-                                    default:
-                                        break
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    return .peer(.name(peerName), .appStart(appName, startApp, mode))
                 } else {
                     return nil
                 }
@@ -687,7 +655,7 @@ private enum ResolveInternalUrlResult {
 
 private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl) -> Signal<ResolveInternalUrlResult, NoError> {
     switch url {
-        case let .phone(phone, attach, startAttach, text):
+        case let .phone(phone, attach, _, text):
             return context.engine.peers.resolvePeerByPhone(phone: phone)
             |> mapToSignal { peer -> Signal<ResolveInternalUrlResult, NoError> in
                 if let peer = peer?._asPeer() {
@@ -695,20 +663,8 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
                     if let text, !text.isEmpty {
                         textInputState = ChatTextInputState(inputText: NSAttributedString(string: text))
                     }
-                    if let attach = attach {
-                        return context.engine.peers.resolvePeerByName(name: attach, referrer: nil)
-                        |> map { result -> ResolveInternalUrlResult in
-                            switch result {
-                            case .progress:
-                                return .progress
-                            case let .result(botPeer):
-                                if let botPeer = botPeer?._asPeer() {
-                                    return .result(.peer(peer, .withAttachBot(ChatControllerInitialAttachBotStart(botId: botPeer.id, payload: startAttach, justInstalled: false))))
-                                } else {
-                                    return .result(.peer(peer, .chat(textInputState: textInputState, subject: nil, peekData: nil)))
-                                }
-                            }
-                        }
+                    if let _ = attach {
+                        return .single(.result(.peer(peer, .chat(textInputState: textInputState, subject: nil, peekData: nil))))
                     } else {
                         return .single(.result(.peer(peer, .chat(textInputState: textInputState, subject: nil, peekData: nil))))
                     }
@@ -776,41 +732,8 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
                                 return .single(.result(.groupBotStart(peerId: peer.id, payload: payload, adminRights: adminRights)))
                             case let .gameStart(game):
                                 return .single(.result(.gameStart(peerId: peer.id, game: game)))
-                            case let .attachBotStart(name, payload):
-                                return context.engine.peers.resolvePeerByName(name: name, referrer: nil)
-                                |> mapToSignal { botPeerResult -> Signal<ResolveInternalUrlResult, NoError> in
-                                    switch botPeerResult {
-                                    case .progress:
-                                        return .single(.progress)
-                                    case let .result(botPeer):
-                                        if let botPeer = botPeer {
-                                            return .single(.result(.peer(peer._asPeer(), .withAttachBot(ChatControllerInitialAttachBotStart(botId: botPeer.id, payload: payload, justInstalled: false)))))
-                                        } else {
-                                            return .single(.result(.peer(peer._asPeer(), .chat(textInputState: nil, subject: nil, peekData: nil))))
-                                        }
-                                    }
-                                }
-                            case let .appStart(name, payload, mode):
-                                if name.isEmpty {
-                                    if case let .user(user) = peer, let botInfo = user.botInfo, botInfo.flags.contains(.hasWebApp) {
-                                        return .single(.result(.peer(peer._asPeer(), .withBotApp(ChatControllerInitialBotAppStart(botApp: nil, payload: payload, justInstalled: false, mode: mode)))))
-                                    } else {
-                                        return .single(.result(.peer(peer._asPeer(), .chat(textInputState: nil, subject: nil, peekData: nil))))
-                                    }
-                                } else {
-                                    return .single(.progress) |> then(context.engine.messages.getBotApp(botId: peer.id, shortName: name, cached: false)
-                                    |> map(Optional.init)
-                                    |> `catch` { _ -> Signal<BotApp?, NoError> in
-                                        return .single(nil)
-                                    }
-                                    |> mapToSignal { botApp -> Signal<ResolveInternalUrlResult, NoError> in
-                                        if let botApp {
-                                            return .single(.result(.peer(peer._asPeer(), .withBotApp(ChatControllerInitialBotAppStart(botApp: botApp, payload: payload, justInstalled: false, mode: mode)))))
-                                        } else {
-                                            return .single(.result(.peer(peer._asPeer(), .chat(textInputState: nil, subject: nil, peekData: nil))))
-                                        }
-                                    })
-                                }
+                            case .appStart:
+                                return .single(.result(.peer(peer._asPeer(), .chat(textInputState: nil, subject: nil, peekData: nil))))
                             case let .channelMessage(id, timecode):
                                 if case let .channel(channel) = peer, channel.flags.contains(.isForum) {
                                     let messageId = MessageId(peerId: channel.id, namespace: Namespaces.Message.Cloud, id: id)
@@ -878,10 +801,8 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
                             case let .voiceChat(invite):
                                 return .single(.result(.joinVoiceChat(peer.id, invite)))
                             case let .story(id):
-                                return .single(.progress) |> then(context.engine.messages.refreshStories(peerId: peer.id, ids: [id])
-                                |> map { _ -> ResolveInternalUrlResult in
-                                }
-                                |> then(.single(.result(.story(peerId: peer.id, id: id)))))
+                                let _ = id
+                                return .single(.result(.peer(peer._asPeer(), .chat(textInputState: nil, subject: nil, peekData: nil))))
                             case .boost:
                                 return .single(.progress) 
                                 |> then(
@@ -1020,17 +941,7 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
         case let .chatFolder(slug):
             return .single(.result(.chatFolder(slug: slug)))
         case let .invoice(slug):
-            return .single(.progress) |> then(context.engine.payments.fetchBotPaymentInvoice(source: .slug(slug))
-            |> map(Optional.init)
-            |> `catch` { _ -> Signal<TelegramMediaInvoice?, NoError> in
-                return .single(nil)
-            }
-            |> map { invoice -> ResolveInternalUrlResult in
-                guard let invoice = invoice else {
-                    return .result(.invoice(slug: slug, invoice: nil))
-                }
-                return .result(.invoice(slug: slug, invoice: invoice))
-            })
+            return .single(.result(.invoice(slug: slug, invoice: nil)))
         case let .join(link):
             return .single(.result(.join(link)))
         case let .localization(identifier):
@@ -1064,9 +975,6 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
                 if components.contains("users") {
                     choose.insert(.users)
                 }
-                if components.contains("bots") {
-                    choose.insert(.bots)
-                }
                 if components.contains("groups") {
                     choose.insert(.groups)
                 }
@@ -1089,32 +997,10 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
             }
         case let .premiumGiftCode(slug):
             return .single(.result(.premiumGiftCode(slug: slug)))
-        case let .collectible(slug):
-            return .single(.progress) |> then(context.engine.payments.getUniqueStarGift(slug: slug)
-            |> map { gift -> ResolveInternalUrlResult in
-                return .result(.collectible(gift: gift))
-            })
-        case let .messageLink(slug):
-            return .single(.progress)
-            |> then(context.engine.peers.resolveMessageLink(slug: slug)
-            |> mapToSignal { result -> Signal<ResolveInternalUrlResult, NoError> in
-                guard let result else {
-                    return .single(.result(.messageLink(link: nil)))
-                }
-                var customEmojiIds: [Int64] = []
-                for entity in result.entities {
-                    if case let .CustomEmoji(_, fileId) = entity.type {
-                        if !customEmojiIds.contains(fileId) {
-                            customEmojiIds.append(fileId)
-                        }
-                    }
-                }
-                
-                return context.engine.stickers.resolveInlineStickers(fileIds: customEmojiIds)
-                |> mapToSignal { _ -> Signal<ResolveInternalUrlResult, NoError> in
-                    return .single(.result(.messageLink(link: result)))
-                }
-            })
+        case .collectible:
+            return .single(.result(.inaccessiblePeer))
+        case .messageLink:
+            return .single(.result(.messageLink(link: nil)))
         case let .externalUrl(url):
             return .single(.result(.externalUrl(url)))
     }
@@ -1272,86 +1158,77 @@ private struct UrlHandlingConfiguration {
 public func resolveUrlImpl(context: AccountContext, peerId: PeerId?, url: String, skipUrlAuth: Bool) -> Signal<ResolveUrlResult, NoError> {
     let schemes = ["http://", "https://", ""]
     
-    return ApplicationSpecificNotice.getSecretChatLinkPreviews(accountManager: context.sharedContext.accountManager)
-    |> mapToSignal { linkPreviews -> Signal<ResolveUrlResult, NoError> in
-        return context.engine.data.get(TelegramEngine.EngineData.Item.Configuration.App(), TelegramEngine.EngineData.Item.Configuration.Links())
-        |> mapToSignal { appConfiguration, linksConfiguration -> Signal<ResolveUrlResult, NoError> in
-            let urlHandlingConfiguration = UrlHandlingConfiguration.with(appConfiguration: appConfiguration)
-            
-            var skipUrlAuth = skipUrlAuth
-            if let peerId = peerId, peerId.namespace == Namespaces.Peer.SecretChat {
-                if let linkPreviews = linkPreviews, linkPreviews {
+    return context.engine.data.get(TelegramEngine.EngineData.Item.Configuration.App(), TelegramEngine.EngineData.Item.Configuration.Links())
+    |> mapToSignal { appConfiguration, linksConfiguration -> Signal<ResolveUrlResult, NoError> in
+        let urlHandlingConfiguration = UrlHandlingConfiguration.with(appConfiguration: appConfiguration)
+        
+        let skipUrlAuth = skipUrlAuth
+        
+        var url = url
+        if !url.contains("://") && !url.hasPrefix("tel:") && !url.hasPrefix("mailto:") && !url.hasPrefix("calshow:") {
+            if !(url.hasPrefix("http") || url.hasPrefix("https")) {
+                if let mappedURL = URL(string: "https://\(url)"), let host = mappedURL.host, host.lowercased().hasSuffix(".ton") {
+                    url = "tonsite://\(url)"
                 } else {
-                    skipUrlAuth = true
+                    url = "http://\(url)"
                 }
             }
-            
-            var url = url
-            if !url.contains("://") && !url.hasPrefix("tel:") && !url.hasPrefix("mailto:") && !url.hasPrefix("calshow:") {
-                if !(url.hasPrefix("http") || url.hasPrefix("https")) {
-                    if let mappedURL = URL(string: "https://\(url)"), let host = mappedURL.host, host.lowercased().hasSuffix(".ton") {
-                        url = "tonsite://\(url)"
+        }
+        
+        if let urlValue = URL(string: url), let host = urlValue.host?.lowercased() {
+            if urlHandlingConfiguration.domains.contains(host), var components = URLComponents(string: url) {
+                components.scheme = "https"
+                var queryItems = components.queryItems ?? []
+                queryItems.append(URLQueryItem(name: "autologin_token", value: linksConfiguration.autologinToken))
+                components.queryItems = queryItems
+                url = components.url?.absoluteString ?? url
+            } else if !skipUrlAuth && urlHandlingConfiguration.urlAuthDomains.contains(host) {
+                return .single(.result(.urlAuth(url)))
+            }
+        }
+        
+        for basePath in baseTelegramMePaths {
+            for scheme in schemes {
+                let basePrefix = scheme + basePath + "/"
+                var url = url
+                let lowercasedUrl = url.lowercased()
+                if (lowercasedUrl.hasPrefix(scheme) && (lowercasedUrl.hasSuffix(".\(basePath)") || lowercasedUrl.contains(".\(basePath)/") || lowercasedUrl.contains(".\(basePath)?"))) {
+                    let restUrl = String(url[scheme.endIndex...])
+                    if let slashRange = restUrl.range(of: "/"), let baseRange = restUrl.range(of: basePath), slashRange.lowerBound < baseRange.lowerBound {
                     } else {
-                        url = "http://\(url)"
+                        url = basePrefix + restUrl.replacingOccurrences(of: ".\(basePath)/", with: "/").replacingOccurrences(of: ".\(basePath)", with: "")
                     }
                 }
-            }
-            
-            if let urlValue = URL(string: url), let host = urlValue.host?.lowercased() {
-                if urlHandlingConfiguration.domains.contains(host), var components = URLComponents(string: url) {
-                    components.scheme = "https"
-                    var queryItems = components.queryItems ?? []
-                    queryItems.append(URLQueryItem(name: "autologin_token", value: linksConfiguration.autologinToken))
-                    components.queryItems = queryItems
-                    url = components.url?.absoluteString ?? url
-                } else if !skipUrlAuth && urlHandlingConfiguration.urlAuthDomains.contains(host) {
-                    return .single(.result(.urlAuth(url)))
-                }
-            }
-            
-            for basePath in baseTelegramMePaths {
-                for scheme in schemes {
-                    let basePrefix = scheme + basePath + "/"
-                    var url = url
-                    let lowercasedUrl = url.lowercased()
-                    if (lowercasedUrl.hasPrefix(scheme) && (lowercasedUrl.hasSuffix(".\(basePath)") || lowercasedUrl.contains(".\(basePath)/") || lowercasedUrl.contains(".\(basePath)?"))) {
-                        let restUrl = String(url[scheme.endIndex...])
-                        if let slashRange = restUrl.range(of: "/"), let baseRange = restUrl.range(of: basePath), slashRange.lowerBound < baseRange.lowerBound {
-                        } else {
-                            url = basePrefix + restUrl.replacingOccurrences(of: ".\(basePath)/", with: "/").replacingOccurrences(of: ".\(basePath)", with: "")
-                        }
-                    }
-                    if url.lowercased().hasPrefix(basePrefix) {
-                        if let internalUrl = parseInternalUrl(sharedContext: context.sharedContext, context: context, query: String(url[basePrefix.endIndex...])) {
-                            return resolveInternalUrl(context: context, url: internalUrl)
-                            |> map { result -> ResolveUrlResult in
-                                switch result {
-                                case .progress:
-                                    return .progress
-                                case let .result(resolved):
-                                    if let resolved = resolved {
-                                        return .result(resolved)
-                                    } else {
-                                        return .result(.externalUrl(url))
-                                    }
+                if url.lowercased().hasPrefix(basePrefix) {
+                    if let internalUrl = parseInternalUrl(sharedContext: context.sharedContext, context: context, query: String(url[basePrefix.endIndex...])) {
+                        return resolveInternalUrl(context: context, url: internalUrl)
+                        |> map { result -> ResolveUrlResult in
+                            switch result {
+                            case .progress:
+                                return .progress
+                            case let .result(resolved):
+                                if let resolved = resolved {
+                                    return .result(resolved)
+                                } else {
+                                    return .result(.externalUrl(url))
                                 }
                             }
-                        } else {
-                            return .single(.result(.externalUrl(url)))
                         }
+                    } else {
+                        return .single(.result(.externalUrl(url)))
                     }
                 }
             }
-            for basePath in baseTelegraPhPaths {
-                for scheme in schemes {
-                    let basePrefix = scheme + basePath
-                    if url.lowercased().hasPrefix(basePrefix) {
-                        return resolveInstantViewUrl(account: context.account, url: url)
-                    }
-                }
-            }
-            return .single(.result(.externalUrl(url)))
         }
+        for basePath in baseTelegraPhPaths {
+            for scheme in schemes {
+                let basePrefix = scheme + basePath
+                if url.lowercased().hasPrefix(basePrefix) {
+                    return resolveInstantViewUrl(account: context.account, url: url)
+                }
+            }
+        }
+        return .single(.result(.externalUrl(url)))
     }
 }
 

@@ -15,7 +15,6 @@ import ComponentDisplayAdapters
 import TextFormat
 import PagerComponent
 import AppBundle
-import PremiumUI
 import AudioToolbox
 import UndoUI
 import ContextUI
@@ -480,9 +479,6 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
         
         super.init()
         
-//        @xsun 新增下面一行，粉色
-        self.view.backgroundColor = UIColor.systemPink
-        
         self.currentInputData = self.processInputData(inputData: self.currentInputData)
         
         self.topBackgroundExtension = 34.0
@@ -721,16 +717,6 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
                                             })
                                         )
                                     })
-                                } else {
-                                    var replaceImpl: ((ViewController) -> Void)?
-                                    let controller = PremiumDemoScreen(context: context, subject: .animatedEmoji, action: {
-                                        let controller = PremiumIntroScreen(context: context, source: .animatedEmoji)
-                                        replaceImpl?(controller)
-                                    })
-                                    replaceImpl = { [weak controller] c in
-                                        controller?.replace(with: c)
-                                    }
-                                    interaction.getNavigationController()?.pushViewController(controller)
                                 }
                             }), elevatedLayout: false, animateInAsReplacement: animateInAsReplacement, action: { _ in return false })
                             strongSelf.currentUndoOverlayController = controller
@@ -759,22 +745,12 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
             },
             openSearch: {
             },
-            addGroupAction: { [weak self, weak interaction] groupId, isPremiumLocked, scrollToGroup in
-                guard let interaction, let collectionId = groupId.base as? ItemCollectionId else {
+            addGroupAction: { [weak self] groupId, isPremiumLocked, scrollToGroup in
+                guard let collectionId = groupId.base as? ItemCollectionId else {
                     return
                 }
                 
                 if isPremiumLocked {
-                    var replaceImpl: ((ViewController) -> Void)?
-                    let controller = PremiumDemoScreen(context: context, subject: .animatedEmoji, action: {
-                        let controller = PremiumIntroScreen(context: context, source: .animatedEmoji)
-                        replaceImpl?(controller)
-                    })
-                    replaceImpl = { [weak controller] c in
-                        controller?.replace(with: c)
-                    }
-                    interaction.getNavigationController()?.pushViewController(controller)
-                    
                     return
                 }
                 
@@ -1218,9 +1194,6 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
                         })
                     } else {
                         if file.isPremiumSticker && !hasPremium {
-                            let controller = PremiumIntroScreen(context: context, source: .stickers)
-                            interaction.getNavigationController()?.pushViewController(controller)
-                            
                             return
                         }
                         var bubbleUpEmojiOrStickersets: [ItemCollectionId] = []
@@ -1275,15 +1248,12 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
                     pagerView.openSearch()
                 }
             },
-            addGroupAction: { [weak interaction] groupId, isPremiumLocked, _ in
-                guard let interaction, let collectionId = groupId.base as? ItemCollectionId else {
+            addGroupAction: { groupId, isPremiumLocked, _ in
+                guard let collectionId = groupId.base as? ItemCollectionId else {
                     return
                 }
                 
                 if isPremiumLocked {
-                    let controller = PremiumIntroScreen(context: context, source: .stickers)
-                    interaction.getNavigationController()?.pushViewController(controller)
-                    
                     return
                 }
                 
@@ -2114,7 +2084,7 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
             }
             let presentationData = strongSelf.context.sharedContext.currentPresentationData.with { $0 }
             
-            let message = Message(stableId: 0, stableVersion: 0, id: MessageId(peerId: PeerId(0), namespace: Namespaces.Message.Local, id: 0), globallyUniqueId: nil, groupingKey: nil, groupInfo: nil, threadId: nil, timestamp: 0, flags: [], tags: [], globalTags: [], localTags: [], customTags: [], forwardInfo: nil, author: nil, text: "", attributes: [], media: [file.media], peers: SimpleDictionary(), associatedMessages: SimpleDictionary(), associatedMessageIds: [], associatedMedia: [:], associatedThreadInfo: nil, associatedStories: [:])
+            let message = Message(stableId: 0, stableVersion: 0, id: MessageId(peerId: PeerId(0), namespace: Namespaces.Message.Local, id: 0), globallyUniqueId: nil, groupingKey: nil, groupInfo: nil, threadId: nil, timestamp: 0, flags: [], tags: [], globalTags: [], localTags: [], customTags: [], forwardInfo: nil, author: nil, text: "", attributes: [], media: [file.media], peers: SimpleDictionary(), associatedMessages: SimpleDictionary(), associatedMessageIds: [], associatedMedia: [:], associatedThreadInfo: nil)
             
             let gallery = strongSelf.context.sharedContext.makeGalleryController(context: strongSelf.context, source: .standaloneMessage(message, nil), streamSingleVideo: true, isPreview: true)
             
@@ -2141,7 +2111,7 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
                 }
                 if !isScheduledMessages {
                     if case let .peer(peerId) = interfaceState.chatLocation {
-                        if peerId != self?.context.account.peerId && peerId.namespace != Namespaces.Peer.SecretChat  {
+                        if peerId != self?.context.account.peerId {
                             items.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_SendMessage_SendSilently, icon: { theme in
                                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Menu/SilentIcon"), color: theme.actionSheet.primaryTextColor)
                             }, action: { [weak self] _, f in
@@ -2156,7 +2126,7 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
                             })))
                         }
                     
-                        if isSaved && interfaceState.sendPaidMessageStars == nil {
+                        if isSaved {
                             items.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_SendMessage_ScheduleMessage, icon: { theme in
                                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Menu/ScheduleIcon"), color: theme.actionSheet.primaryTextColor)
                             }, action: { [weak self] _, f in
@@ -2208,16 +2178,7 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
                                 } else {
                                     text = presentationData.strings.Premium_MaxSavedGifsText("\(premiumLimit)").string
                                 }
-                                strongSelf.interaction?.presentController(UndoOverlayController(presentationData: presentationData, content: .universal(animation: "anim_gif", scale: 0.075, colors: [:], title: presentationData.strings.Premium_MaxSavedGifsTitle("\(limit)").string, text: text, customUndoText: nil, timeout: nil), elevatedLayout: false, animateInAsReplacement: false, action: { action in
-                                    guard let strongSelf = self else {
-                                        return false
-                                    }
-                                    
-                                    if case .info = action {
-                                        let controller = PremiumIntroScreen(context: context, source: .savedGifs)
-                                        strongSelf.interaction?.getNavigationController()?.pushViewController(controller)
-                                        return true
-                                    }
+                                strongSelf.interaction?.presentController(UndoOverlayController(presentationData: presentationData, content: .universal(animation: "anim_gif", scale: 0.075, colors: [:], title: presentationData.strings.Premium_MaxSavedGifsTitle("\(limit)").string, text: text, customUndoText: nil, timeout: nil), elevatedLayout: false, animateInAsReplacement: false, action: { _ in
                                     return false
                                 }), nil)
                         }
@@ -2341,32 +2302,7 @@ public final class EntityInputView: UIInputView, AttachmentTextInputPanelInputVi
                             
                             if file.isPremiumEmoji && !hasPremium {
                                 let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                                strongSelf.presentController?(UndoOverlayController(presentationData: presentationData, content: .sticker(context: context, file: file, loop: true, title: nil, text: presentationData.strings.EmojiInput_PremiumEmojiToast_Text, undoText: presentationData.strings.EmojiInput_PremiumEmojiToast_Action, customAction: {
-                                    guard let strongSelf = self else {
-                                        return
-                                    }
-                                    
-                                    var replaceImpl: ((ViewController) -> Void)?
-                                    let controller = PremiumDemoScreen(context: strongSelf.context, subject: .animatedEmoji, action: {
-                                        let controller = PremiumIntroScreen(context: strongSelf.context, source: .animatedEmoji)
-                                        replaceImpl?(controller)
-                                    })
-                                    replaceImpl = { [weak controller] c in
-                                        guard let controller else {
-                                            return
-                                        }
-                                        if controller.navigationController != nil {
-                                            controller.replace(with: c)
-                                        } else {
-                                            controller.dismiss()
-                                            
-                                            if let self {
-                                                self.presentController?(c)
-                                            }
-                                        }
-                                    }
-                                    strongSelf.presentController?(controller)
-                                }), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }))
+                                strongSelf.presentController?(UndoOverlayController(presentationData: presentationData, content: .sticker(context: context, file: file, loop: true, title: nil, text: presentationData.strings.EmojiInput_PremiumEmojiToast_Text, undoText: presentationData.strings.EmojiInput_PremiumEmojiToast_Action, customAction: { }), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }))
                                 return
                             }
                             
@@ -2722,23 +2658,8 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Smile"), color: theme.actionSheet.primaryTextColor)
                                 }, action: { _, f in
                                     f(.default)
-                                    
-                                    guard let strongSelf = self else {
-                                        return
-                                    }
-                                    
                                     if hasPremium {
                                         setStatus(file)
-                                    } else {
-                                        var replaceImpl: ((ViewController) -> Void)?
-                                        let controller = PremiumDemoScreen(context: context, subject: .animatedEmoji, action: {
-                                            let controller = PremiumIntroScreen(context: context, source: .animatedEmoji)
-                                            replaceImpl?(controller)
-                                        })
-                                        replaceImpl = { [weak controller] c in
-                                            controller?.replace(with: c)
-                                        }
-                                        strongSelf.interaction?.navigationController()?.pushViewController(controller)
                                     }
                                 })))
                                 
@@ -2758,22 +2679,9 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                             return nil
                         }
                         
-                        return (view, itemLayer.convert(itemLayer.bounds, to: view.layer), StickerPreviewPeekContent(context: context, theme: presentationData.theme, strings: presentationData.strings, item: .pack(file), isLocked: isLocked, menu: menuItems, openPremiumIntro: {
-                            guard let strongSelf = self, let interaction = strongSelf.interaction else {
-                                return
-                            }
-                            let controller = PremiumIntroScreen(context: context, source: .stickers)
-                            interaction.navigationController()?.pushViewController(controller)
-                        }))
+                        return (view, itemLayer.convert(itemLayer.bounds, to: view.layer), StickerPreviewPeekContent(context: context, theme: presentationData.theme, strings: presentationData.strings, item: .pack(file), isLocked: isLocked, menu: menuItems, openPremiumIntro: { }))
                     }
                 } else {
-                    let sendPaidMessageStars: Signal<StarsAmount?, NoError>
-                    if let chatPeerId = strongSelf.chatPeerId {
-                        sendPaidMessageStars = context.engine.data.get(TelegramEngine.EngineData.Item.Peer.SendPaidMessageStars(id: chatPeerId))
-                    } else {
-                        sendPaidMessageStars = .single(nil)
-                    }
-                    
                     return combineLatest(
                         context.engine.stickers.isStickerSaved(id: file.fileId),
                         context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: accountPeerId)) |> map { peer -> Bool in
@@ -2782,11 +2690,10 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                                 hasPremium = true
                             }
                             return hasPremium
-                        },
-                        sendPaidMessageStars
+                        }
                     )
                     |> deliverOnMainQueue
-                    |> map { [weak itemLayer] isStarred, hasPremium, sendPaidMessageStars -> (UIView, CGRect, PeekControllerContent)? in
+                    |> map { [weak itemLayer] isStarred, hasPremium -> (UIView, CGRect, PeekControllerContent)? in
                         guard let strongSelf = self, let itemLayer = itemLayer else {
                             return nil
                         }
@@ -2801,7 +2708,7 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                             }
                             
                             if let chatPeerId = strongSelf.chatPeerId, !isLocked {
-                                if chatPeerId != strongSelf.context.account.peerId && chatPeerId.namespace != Namespaces.Peer.SecretChat  {
+                                if chatPeerId != strongSelf.context.account.peerId {
                                     menuItems.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_SendMessage_SendSilently, icon: { theme in
                                         return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Menu/SilentIcon"), color: theme.actionSheet.primaryTextColor)
                                     }, action: { _, f in
@@ -2816,20 +2723,18 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                                     })))
                                 }
                                 
-                                if sendPaidMessageStars == nil {
-                                    menuItems.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_SendMessage_ScheduleMessage, icon: { theme in
-                                        return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Menu/ScheduleIcon"), color: theme.actionSheet.primaryTextColor)
-                                    }, action: { _, f in
-                                        if let strongSelf = self, let peekController = strongSelf.peekController {
-                                            if let animationNode = (peekController.contentNode as? StickerPreviewPeekContentNode)?.animationNode {
-                                                let _ = sendSticker(.standalone(media: file), false, true, nil, false, animationNode.view, animationNode.bounds, nil)
-                                            } else if let imageNode = (peekController.contentNode as? StickerPreviewPeekContentNode)?.imageNode {
-                                                let _ = sendSticker(.standalone(media: file), false, true, nil, false, imageNode.view, imageNode.bounds, nil)
-                                            }
+                                menuItems.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_SendMessage_ScheduleMessage, icon: { theme in
+                                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Menu/ScheduleIcon"), color: theme.actionSheet.primaryTextColor)
+                                }, action: { _, f in
+                                    if let strongSelf = self, let peekController = strongSelf.peekController {
+                                        if let animationNode = (peekController.contentNode as? StickerPreviewPeekContentNode)?.animationNode {
+                                            let _ = sendSticker(.standalone(media: file), false, true, nil, false, animationNode.view, animationNode.bounds, nil)
+                                        } else if let imageNode = (peekController.contentNode as? StickerPreviewPeekContentNode)?.imageNode {
+                                            let _ = sendSticker(.standalone(media: file), false, true, nil, false, imageNode.view, imageNode.bounds, nil)
                                         }
-                                        f(.default)
-                                    })))
-                                }
+                                    }
+                                    f(.default)
+                                })))
                             }
                             
                             menuItems.append(
@@ -2850,12 +2755,7 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                                             } else {
                                                 text = presentationData.strings.Premium_MaxFavedStickersText("\(premiumLimit)").string
                                             }
-                                            interaction.presentGlobalOverlayController(UndoOverlayController(presentationData: presentationData, content: .sticker(context: context, file: file, loop: true, title: presentationData.strings.Premium_MaxFavedStickersTitle("\(limit)").string, text: text, undoText: nil, customAction: nil), elevatedLayout: false, action: { action in
-                                                if case .info = action {
-                                                    let controller = PremiumIntroScreen(context: context, source: .savedStickers)
-                                                    interaction.navigationController()?.pushViewController(controller)
-                                                    return true
-                                                }
+                                            interaction.presentGlobalOverlayController(UndoOverlayController(presentationData: presentationData, content: .sticker(context: context, file: file, loop: true, title: presentationData.strings.Premium_MaxFavedStickersTitle("\(limit)").string, text: text, undoText: nil, customAction: nil), elevatedLayout: false, action: { _ in
                                                 return false
                                             }), nil)
                                         }
@@ -2917,13 +2817,7 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                             return nil
                         }
                         
-                        return (view, itemLayer.convert(itemLayer.bounds, to: view.layer), StickerPreviewPeekContent(context: context, theme: presentationData.theme, strings: presentationData.strings, item: .pack(file), isLocked: isLocked && !isStarred, menu: menuItems, openPremiumIntro: {
-                            guard let strongSelf = self, let interaction = strongSelf.interaction else {
-                                return
-                            }
-                            let controller = PremiumIntroScreen(context: context, source: .stickers)
-                            interaction.navigationController()?.pushViewController(controller)
-                        }))
+                        return (view, itemLayer.convert(itemLayer.bounds, to: view.layer), StickerPreviewPeekContent(context: context, theme: presentationData.theme, strings: presentationData.strings, item: .pack(file), isLocked: isLocked && !isStarred, menu: menuItems, openPremiumIntro: { }))
                     }
                 }
             }, present: { [weak self] content, sourceView, sourceRect in

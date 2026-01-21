@@ -205,7 +205,7 @@ final class ChatTagSearchInputPanelNode: ChatInputPanelNode {
         var resultsTextString: [AnimatedTextComponent.Item] = []
         if let externalSearchResultsCount = self.externalSearchResultsCount {
             let value = presentationStringsFormattedNumber(externalSearchResultsCount, params.interfaceState.dateTimeFormat.groupingSeparator)
-            let suffix = params.interfaceState.strings.Chat_BottomSearchPanel_StoryCount(externalSearchResultsCount)
+            let suffix = params.interfaceState.strings.Chat_BottomSearchPanel_MessageCount(Int32(externalSearchResultsCount))
             resultsTextString = [AnimatedTextComponent.Item(
                 id: "stories",
                 isUnbreakable: true,

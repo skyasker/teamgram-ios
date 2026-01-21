@@ -79,8 +79,8 @@ func openResolvedUrlImpl(
     switch resolvedUrl {
         case let .externalUrl(url):
             context.sharedContext.openExternalUrl(context: context, urlContext: urlContext, url: url, forceExternal: forceExternal, presentationData: context.sharedContext.currentPresentationData.with { $0 }, navigationController: navigationController, dismissInput: dismissInput)
-        case let .urlAuth(url):
-            requestMessageActionUrlAuth?(.url(url))
+        case .urlAuth:
+            requestMessageActionUrlAuth?(MessageActionUrlSubject())
             dismissInput()
             break
         case let .peer(peer, navigation):
@@ -186,13 +186,10 @@ func openResolvedUrlImpl(
                     case let .peek(peer, deadline):
                         openPeer(peer, .chat(textInputState: nil, subject: nil, peekData: ChatPeekTimeout(deadline: deadline, linkData: link)))
                     case let .invite(invite):
-                        if invite.subscriptionPricing != nil {
-                            showUnsupported()
-                        } else {
-                            present(JoinLinkPreviewController(context: context, link: link, navigateToPeer: { peer, peekData in
-                                openPeer(peer, .chat(textInputState: nil, subject: nil, peekData: peekData))
-                            }, parentNavigationController: navigationController, resolvedState: resolvedState), nil)
-                        }
+                        let _ = invite
+                        present(JoinLinkPreviewController(context: context, link: link, navigateToPeer: { peer, peekData in
+                            openPeer(peer, .chat(textInputState: nil, subject: nil, peekData: peekData))
+                        }, parentNavigationController: navigationController, resolvedState: resolvedState), nil)
                     default:
                         present(JoinLinkPreviewController(context: context, link: link, navigateToPeer: { peer, peekData in
                             openPeer(peer, .chat(textInputState: nil, subject: nil, peekData: peekData))
@@ -220,8 +217,6 @@ func openResolvedUrlImpl(
         case let .confirmationCode(code):
             if let topController = navigationController?.topViewController as? AuthorizationSequenceCodeEntryController {
                 topController.applyConfirmationCode(code)
-            } else if let topController = navigationController?.topViewController as? ChangePhoneNumberCodeController {
-                topController.applyCode(code)
             } else {
                 var found = false
                 navigationController?.currentWindow?.forEachController({ controller in
@@ -234,13 +229,14 @@ func openResolvedUrlImpl(
                     present(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.AuthCode_Alert(formattedConfirmationCode(code)).string, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
                 }
             }
-        case let .cancelAccountReset(phone, hash):
+        case let .cancelAccountReset(_, hash):
             let controller = OverlayStatusController(theme: presentationData.theme, type: .loading(cancelled: nil))
             present(controller, nil)
             let _ = (context.engine.auth.requestCancelAccountResetData(hash: hash)
             |> deliverOnMainQueue).startStandalone(next: { [weak controller] data in
                 controller?.dismiss()
-                present(confirmPhoneNumberCodeController(context: context, phoneNumber: phone, codeData: data), ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
+                let _ = data
+                present(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
             }, error: { [weak controller] error in
                 controller?.dismiss()
                 
@@ -521,8 +517,8 @@ func openResolvedUrlImpl(
                     
                     let _ = (activeSessions
                     |> take(1)
-                    |> deliverOnMainQueue).start(next: { activeSessionsContext, count, webSessionsContext in
-                        let controller = recentSessionsController(context: context, activeSessionsContext: activeSessionsContext, webSessionsContext: webSessionsContext, websitesOnly: false)
+                    |> deliverOnMainQueue).start(next: { activeSessionsContext, _, _ in
+                        let controller = context.sharedContext.makeRecentSessionsController(context: context, activeSessionsContext: activeSessionsContext)
                         controller.navigationPresentation = .modal
                         
                         var controllers = navigationController.viewControllers
@@ -535,8 +531,9 @@ func openResolvedUrlImpl(
             case .autoremoveMessages:
                 let _ = (context.engine.privacy.requestAccountPrivacySettings()
                 |> take(1)
-                |> deliverOnMainQueue).start(next: { settings in
-                    navigationController?.pushViewController(globalAutoremoveScreen(context: context, initialValue: settings.messageAutoremoveTimeout ?? 0, updated: { _ in }), animated: true)
+                |> deliverOnMainQueue).start(next: { _ in
+                    let controller = textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})])
+                    navigationController?.pushViewController(controller, animated: true)
                 })
             case .twoStepAuth:
                 break
@@ -559,7 +556,7 @@ func openResolvedUrlImpl(
                 |> deliverOnMainQueue).start(next: { info in
                     let current: SelectivePrivacySettings = info.phoneNumber
                     if let navigationController = navigationController {
-                        let controller = selectivePrivacySettingsController(context: context, kind: .phoneNumber, current: current, phoneDiscoveryEnabled: info.phoneDiscoveryEnabled, updated: { _, _, _, _ in
+                        let controller = selectivePrivacySettingsController(context: context, kind: .phoneNumber, current: current, phoneDiscoveryEnabled: info.phoneDiscoveryEnabled, updated: { _, _, _ in
                         })
                         controller.navigationPresentation = .modal
                         navigationController.pushViewController(controller)
@@ -570,9 +567,6 @@ func openResolvedUrlImpl(
             dismissInput()
             showUnsupported()
         case .premiumMultiGift:
-            dismissInput()
-            showUnsupported()
-        case .starsTopup:
             dismissInput()
             showUnsupported()
         case .joinVoiceChat:
@@ -642,16 +636,10 @@ func openResolvedUrlImpl(
                 }))
                 dismissInput()
             }
-        case .story:
-            dismissInput()
-            showUnsupported()
         case .boost:
             dismissInput()
             showUnsupported()
         case .premiumGiftCode:
-            dismissInput()
-            showUnsupported()
-        case .collectible:
             dismissInput()
             showUnsupported()
         case let .messageLink(link):

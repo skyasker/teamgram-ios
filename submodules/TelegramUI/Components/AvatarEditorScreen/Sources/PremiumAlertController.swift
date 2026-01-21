@@ -10,7 +10,6 @@ import TelegramPresentationData
 import TelegramUIPreferences
 import AccountContext
 import AppBundle
-import PremiumStarComponent
 
 private final class PremiumAlertContentNode: AlertContentNode {
     private let strings: PresentationStrings
@@ -20,8 +19,6 @@ private final class PremiumAlertContentNode: AlertContentNode {
     
     private let titleNode: ASTextNode
     private let textNode: ASTextNode
-    private let icon = ComponentView<Empty>()
-    
     private let actionNodesSeparator: ASDisplayNode
     private let actionNodes: [TextAlertContentActionNode]
     private let actionVerticalSeparators: [ASDisplayNode]
@@ -112,33 +109,6 @@ private final class PremiumAlertContentNode: AlertContentNode {
         
         var origin: CGPoint = CGPoint(x: 0.0, y: 20.0)
         
-        let starHeight: CGFloat = 105.0
-        let starSize = self.icon.update(
-            transition: .immediate,
-            component: AnyComponent(
-                PremiumStarComponent(
-                    theme: self.presentationTheme,
-                    isIntro: false,
-                    isVisible: true,
-                    hasIdleAnimations: true,
-                    colors: [
-                        UIColor(rgb: 0x6a94ff),
-                        UIColor(rgb: 0x9472fd),
-                        UIColor(rgb: 0xe26bd3)
-                    ]
-                )
-            ),
-            environment: {},
-            containerSize: CGSize(width: size.width, height: 200.0)
-        )
-        if let view = self.icon.view {
-            if view.superview == nil {
-                self.view.addSubview(view)
-            }
-            view.frame = CGRect(origin: CGPoint(x: 0.0, y: -36.0), size: starSize)
-            origin.y += starHeight
-        }
-        
         let titleSize = self.titleNode.measure(size)
         transition.updateFrame(node: self.titleNode, frame: CGRect(origin: CGPoint(x: floorToScreenPixels((size.width - titleSize.width) / 2.0), y: origin.y), size: titleSize))
         origin.y += titleSize.height + 5.0
@@ -179,7 +149,7 @@ private final class PremiumAlertContentNode: AlertContentNode {
         }
         
         let resultWidth = contentWidth + insets.left + insets.right
-        let resultSize = CGSize(width: resultWidth, height: titleSize.height + starHeight + textSize.height + actionsHeight + 7.0 + insets.top + insets.bottom)
+        let resultSize = CGSize(width: resultWidth, height: titleSize.height + textSize.height + actionsHeight + 7.0 + insets.top + insets.bottom)
         
         transition.updateFrame(node: self.actionNodesSeparator, frame: CGRect(origin: CGPoint(x: 0.0, y: resultSize.height - actionsHeight - UIScreenPixel), size: CGSize(width: resultSize.width, height: UIScreenPixel)))
         
@@ -230,18 +200,13 @@ private final class PremiumAlertContentNode: AlertContentNode {
     }
 }
 
-func premiumAlertController(context: AccountContext, parentController: ViewController, title: String? = nil, text: String) -> AlertController {
+func premiumAlertController(context: AccountContext, parentController _: ViewController, title: String? = nil, text: String) -> AlertController {
     let presentationData = context.sharedContext.currentPresentationData.with { $0 }
     let strings = presentationData.strings
     
     var dismissImpl: ((Bool) -> Void)?
-    var proceedImpl: (() -> Void)?
     var contentNode: PremiumAlertContentNode?
-    let actions: [TextAlertAction] = [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {
-        dismissImpl?(true)
-    }), TextAlertAction(type: .defaultAction, title: presentationData.strings.PremiumNeeded_Subscribe, action: {
-        proceedImpl?()
-        
+    let actions: [TextAlertAction] = [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {
         dismissImpl?(true)
     })]
         
@@ -261,11 +226,6 @@ func premiumAlertController(context: AccountContext, parentController: ViewContr
         } else {
             controller?.dismiss()
         }
-    }
-    
-    proceedImpl = { [weak parentController] in
-        let controller = context.sharedContext.makePremiumIntroController(context: context, source: .nameColor, forceDark: false, dismissed: nil)
-        parentController?.push(controller)
     }
     
     return controller

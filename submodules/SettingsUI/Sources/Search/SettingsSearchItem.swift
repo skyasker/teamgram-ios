@@ -14,6 +14,18 @@ import SearchBarNode
 import SearchUI
 import ChatListSearchItemHeader
 
+extension NavigationBarSearchContentNode: @retroactive ItemListControllerSearchNavigationContentNode {
+    public func activate() {
+        self.placeholderNode.activate?()
+    }
+    
+    public func deactivate() {
+    }
+    
+    public func setQueryUpdated(_ f: @escaping (String) -> Void) {
+    }
+}
+
 extension SettingsSearchableItemIcon {
     func image() -> UIImage? {
         switch self {
@@ -23,8 +35,6 @@ extension SettingsSearchableItemIcon {
                 return PresentationResourcesSettings.proxy
             case .savedMessages:
                 return PresentationResourcesSettings.savedMessages
-            case .calls:
-                return PresentationResourcesSettings.recentCalls
             case .stickers:
                 return PresentationResourcesSettings.stickers
             case .notifications:
@@ -37,8 +47,6 @@ extension SettingsSearchableItemIcon {
                 return PresentationResourcesSettings.appearance
             case .language:
                 return PresentationResourcesSettings.language
-            case .watch:
-                return PresentationResourcesSettings.watch
             case .passport:
                 return PresentationResourcesSettings.passport
             case .support:
@@ -51,10 +59,6 @@ extension SettingsSearchableItemIcon {
                 return PresentationResourcesSettings.deleteAccount
             case .devices:
                 return PresentationResourcesSettings.devices
-            case .premium:
-                return PresentationResourcesSettings.premium
-            case .stories:
-                return PresentationResourcesSettings.stories
         }
     }
 }
@@ -763,4 +767,3 @@ private final class SettingsSearchItemNode: ItemListControllerSearchNode {
         return super.hitTest(point, with: event)
     }
 }
-

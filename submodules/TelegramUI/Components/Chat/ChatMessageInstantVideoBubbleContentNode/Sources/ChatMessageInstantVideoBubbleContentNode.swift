@@ -465,10 +465,6 @@ public class ChatMessageInstantVideoBubbleContentNode: ChatMessageBubbleContentN
         return nil
     }
     
-    override public func targetForStoryTransition(id: StoryId) -> UIView? {
-        return self.interactiveVideoNode.targetForStoryTransition(id: id)
-    }
-    
     override public var disablesClipping: Bool {
         return true
     }

@@ -8,7 +8,6 @@ import ComponentDisplayAdapters
 import SearchUI
 import AccountContext
 import TelegramCore
-import StoryPeerListComponent
 
 public final class ChatListNavigationBar: Component {
     public final class AnimationHint {
@@ -31,9 +30,6 @@ public final class ChatListNavigationBar: Component {
     public let primaryContent: ChatListHeaderComponent.Content?
     public let secondaryContent: ChatListHeaderComponent.Content?
     public let secondaryTransition: CGFloat
-    public let storySubscriptions: EngineStorySubscriptions?
-    public let storiesIncludeHidden: Bool
-    public let uploadProgress: [EnginePeer.Id: Float]
     public let tabsNode: ASDisplayNode?
     public let tabsNodeIsSearch: Bool
     public let accessoryPanelContainer: ASDisplayNode?
@@ -53,9 +49,6 @@ public final class ChatListNavigationBar: Component {
         primaryContent: ChatListHeaderComponent.Content?,
         secondaryContent: ChatListHeaderComponent.Content?,
         secondaryTransition: CGFloat,
-        storySubscriptions: EngineStorySubscriptions?,
-        storiesIncludeHidden: Bool,
-        uploadProgress: [EnginePeer.Id: Float],
         tabsNode: ASDisplayNode?,
         tabsNodeIsSearch: Bool,
         accessoryPanelContainer: ASDisplayNode?,
@@ -74,9 +67,6 @@ public final class ChatListNavigationBar: Component {
         self.primaryContent = primaryContent
         self.secondaryContent = secondaryContent
         self.secondaryTransition = secondaryTransition
-        self.storySubscriptions = storySubscriptions
-        self.storiesIncludeHidden = storiesIncludeHidden
-        self.uploadProgress = uploadProgress
         self.tabsNode = tabsNode
         self.tabsNodeIsSearch = tabsNodeIsSearch
         self.accessoryPanelContainer = accessoryPanelContainer
@@ -117,15 +107,6 @@ public final class ChatListNavigationBar: Component {
         if lhs.secondaryTransition != rhs.secondaryTransition {
             return false
         }
-        if lhs.storySubscriptions != rhs.storySubscriptions {
-            return false
-        }
-        if lhs.storiesIncludeHidden != rhs.storiesIncludeHidden {
-            return false
-        }
-        if lhs.uploadProgress != rhs.uploadProgress {
-            return false
-        }
         if lhs.tabsNode !== rhs.tabsNode {
             return false
         }
@@ -150,9 +131,6 @@ public final class ChatListNavigationBar: Component {
     }
     
     public static let searchScrollHeight: CGFloat = 52.0
-    public static let storiesScrollHeight: CGFloat = {
-        return 83.0
-    }()
 
     public final class View: UIView {
         private let backgroundView: BlurredBackgroundView
@@ -176,7 +154,6 @@ public final class ChatListNavigationBar: Component {
         public var deferScrollApplication: Bool = false
         private var hasDeferredScrollOffset: Bool = false
         
-        public private(set) var storiesUnlocked: Bool = false
         
         private var tabsNode: ASDisplayNode?
         private var tabsNodeIsSearch: Bool = false
@@ -327,47 +304,12 @@ public final class ChatListNavigationBar: Component {
             
             let headerTransition = transition
             
-            let storiesOffsetFraction: CGFloat
-            let storiesUnlocked: Bool
-            if allowAvatarsExpansion {
-                storiesOffsetFraction = max(0.0, min(4.0, -offset / ChatListNavigationBar.storiesScrollHeight))
-                if offset <= -65.0 {
-                    storiesUnlocked = true
-                } else if offset >= -61.0 {
-                    storiesUnlocked = false
-                } else {
-                    storiesUnlocked = self.storiesUnlocked
-                }
-            } else {
-                storiesOffsetFraction = 0.0
-                storiesUnlocked = false
-            }
-            
-            if allowAvatarsExpansion, transition.animation.isImmediate, let storySubscriptions = component.storySubscriptions, !storySubscriptions.items.isEmpty {
-                if self.storiesUnlocked != storiesUnlocked {
-                    if storiesUnlocked {
-                        HapticFeedback().tap()
-                    } else {
-                        HapticFeedback().impact(.veryLight)
-                    }
-                }
-            }
-            if self.storiesUnlocked != storiesUnlocked, !storiesUnlocked {
-                component.allowAutomaticOrder()
-            }
-            self.storiesUnlocked = storiesUnlocked
-            
             let headerComponent = ChatListHeaderComponent(
                 sideInset: component.sideInset + 16.0,
                 primaryContent: component.primaryContent,
                 secondaryContent: component.secondaryContent,
                 secondaryTransition: component.secondaryTransition,
                 networkStatus: nil,
-                storySubscriptions: component.storySubscriptions,
-                storiesIncludeHidden: component.storiesIncludeHidden,
-                storiesFraction: storiesOffsetFraction,
-                storiesUnlocked: storiesUnlocked,
-                uploadProgress: component.uploadProgress,
                 context: component.context,
                 theme: component.theme,
                 strings: component.strings,
@@ -385,21 +327,9 @@ public final class ChatListNavigationBar: Component {
                 }
             )
             
-            let animationHint = transition.userData(AnimationHint.self)
-            
-            var animationDuration: Double?
-            if case let .curve(duration, _) = transition.animation {
-                animationDuration = duration
-            }
-            
             self.currentHeaderComponent = headerComponent
             let headerContentSize = self.headerContent.update(
-                transition: headerTransition.withUserData(StoryPeerListComponent.AnimationHint(
-                    duration: animationDuration,
-                    allowAvatarsExpansionUpdated: allowAvatarsExpansionUpdated && allowAvatarsExpansion,
-                    bounce: transition.animation.isImmediate,
-                    disableAnimations: animationHint?.disableStoriesAnimations ?? false
-                )),
+                transition: headerTransition,
                 component: AnyComponent(headerComponent),
                 environment: {},
                 containerSize: CGSize(width: currentLayout.size.width, height: 44.0)
@@ -517,76 +447,8 @@ public final class ChatListNavigationBar: Component {
             }
         }
         
-        public func updateStoryUploadProgress(storyUploadProgress: [EnginePeer.Id: Float]) {
-            guard let component = self.component else {
-                return
-            }
-            if component.uploadProgress != storyUploadProgress {
-                self.component = ChatListNavigationBar(
-                    context: component.context,
-                    theme: component.theme,
-                    strings: component.strings,
-                    statusBarHeight: component.statusBarHeight,
-                    sideInset: component.sideInset,
-                    isSearchActive: component.isSearchActive,
-                    isSearchEnabled: component.isSearchEnabled,
-                    primaryContent: component.primaryContent,
-                    secondaryContent: component.secondaryContent,
-                    secondaryTransition: component.secondaryTransition,
-                    storySubscriptions: component.storySubscriptions,
-                    storiesIncludeHidden: component.storiesIncludeHidden,
-                    uploadProgress: storyUploadProgress,
-                    tabsNode: component.tabsNode,
-                    tabsNodeIsSearch: component.tabsNodeIsSearch,
-                    accessoryPanelContainer: component.accessoryPanelContainer,
-                    accessoryPanelContainerHeight: component.accessoryPanelContainerHeight,
-                    activateSearch: component.activateSearch,
-                    openStatusSetup: component.openStatusSetup,
-                    allowAutomaticOrder: component.allowAutomaticOrder
-                )
-                if let currentLayout = self.currentLayout, let headerComponent = self.currentHeaderComponent {
-                    let headerComponent = ChatListHeaderComponent(
-                        sideInset: headerComponent.sideInset,
-                        primaryContent: headerComponent.primaryContent,
-                        secondaryContent: headerComponent.secondaryContent,
-                        secondaryTransition: headerComponent.secondaryTransition,
-                        networkStatus: headerComponent.networkStatus,
-                        storySubscriptions: headerComponent.storySubscriptions,
-                        storiesIncludeHidden: headerComponent.storiesIncludeHidden,
-                        storiesFraction: headerComponent.storiesFraction,
-                        storiesUnlocked: headerComponent.storiesUnlocked,
-                        uploadProgress: storyUploadProgress,
-                        context: headerComponent.context,
-                        theme: headerComponent.theme,
-                        strings: headerComponent.strings,
-                        openStatusSetup: headerComponent.openStatusSetup,
-                        toggleIsLocked: headerComponent.toggleIsLocked
-                    )
-                    self.currentHeaderComponent = headerComponent
-                    
-                    let _ = self.headerContent.update(
-                        transition: .immediate,
-                        component: AnyComponent(headerComponent),
-                        environment: {},
-                        containerSize: CGSize(width: currentLayout.size.width, height: 44.0)
-                    )
-                }
-            }
-        }
-        
         func update(component: ChatListNavigationBar, availableSize: CGSize, state: EmptyComponentState, environment: Environment<Empty>, transition: ComponentTransition) -> CGSize {
             let themeUpdated = self.component?.theme !== component.theme
-            
-            var uploadProgressUpdated = false
-            var storySubscriptionsUpdated = false
-            if let previousComponent = self.component {
-                if previousComponent.uploadProgress != component.uploadProgress {
-                    uploadProgressUpdated = true
-                }
-                if previousComponent.storySubscriptions != component.storySubscriptions {
-                    storySubscriptionsUpdated = true
-                }
-            }
             
             self.component = component
             self.state = state
@@ -623,12 +485,6 @@ public final class ChatListNavigationBar: Component {
             self.currentLayout = CurrentLayout(size: size)
             
             self.hasDeferredScrollOffset = true
-            
-            if uploadProgressUpdated || storySubscriptionsUpdated {
-                if let rawScrollOffset = self.rawScrollOffset {
-                    self.applyScroll(offset: rawScrollOffset, allowAvatarsExpansion: self.currentAllowAvatarsExpansion, forceUpdate: true, transition: transition)
-                }
-            }
             
             return size
         }

@@ -23,7 +23,6 @@ private class ButtonIcon: Equatable {
         case attach
         case forward
         case like
-        case repost
     }
     
     let icon: IconType
@@ -41,11 +40,9 @@ private class ButtonIcon: Equatable {
         case .forward:
             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Text/IconForwardSend"), color: .white)
         case .like:
-            return generateTintedImage(image: UIImage(bundleImageName: "Stories/InputLikeOff"), color: .white)
+            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Message/MenuReactionIcon"), color: .white)
         case .removeVideoInput:
             return generateTintedImage(image: UIImage(bundleImageName: "Media Editor/RemoveRecordedVideo"), color: .white)
-        case .repost:
-            return generateTintedImage(image: UIImage(bundleImageName: "Stories/InputRepost"), color: .white)
         case .apply:
             return generateImage(CGSize(width: 33.0, height: 33.0), contextGenerator: { size, context in
                 context.clear(CGRect(origin: CGPoint(), size: size))
@@ -105,8 +102,6 @@ private extension MessageInputActionButtonComponent.Mode {
             return ButtonIcon(icon: .like)
         case .removeVideoInput:
             return ButtonIcon(icon: .removeVideoInput)
-        case .repost:
-            return ButtonIcon(icon: .repost)
         case .apply:
             return ButtonIcon(icon: .apply)
         case .send:
@@ -134,7 +129,6 @@ public final class MessageInputActionButtonComponent: Component {
         case forward
         case more
         case like(reaction: MessageReaction.Reaction?, file: TelegramMediaFile?, animationFileId: Int64?)
-        case repost
         case captionUp
         case captionDown
     }
@@ -145,7 +139,6 @@ public final class MessageInputActionButtonComponent: Component {
     }
 
     public let mode: Mode
-    public let storyId: Int32?
     public let action: (Mode, Action, Bool) -> Void
     public let longPressAction: ((UIView, ContextGesture?) -> Void)?
     public let switchMediaInputMode: () -> Void
@@ -163,7 +156,6 @@ public final class MessageInputActionButtonComponent: Component {
     
     public init(
         mode: Mode,
-        storyId: Int32?,
         action: @escaping (Mode, Action, Bool) -> Void,
         longPressAction: ((UIView, ContextGesture?) -> Void)?,
         switchMediaInputMode: @escaping () -> Void,
@@ -180,7 +172,6 @@ public final class MessageInputActionButtonComponent: Component {
         hasShadow: Bool = false
     ) {
         self.mode = mode
-        self.storyId = storyId
         self.action = action
         self.longPressAction = longPressAction
         self.switchMediaInputMode = switchMediaInputMode
@@ -199,9 +190,6 @@ public final class MessageInputActionButtonComponent: Component {
     
     public static func ==(lhs: MessageInputActionButtonComponent, rhs: MessageInputActionButtonComponent) -> Bool {
         if lhs.mode != rhs.mode {
-            return false
-        }
-        if lhs.storyId != rhs.storyId {
             return false
         }
         if lhs.context !== rhs.context {
@@ -322,12 +310,11 @@ public final class MessageInputActionButtonComponent: Component {
             self.component = component
             self.componentState = state
             
-            let isFirstTimeForStory = previousComponent?.storyId != component.storyId
-            
             let themeUpdated = previousComponent?.theme !== component.theme
+            let shouldAnimateReactionTransition = previousComponent != nil
             
             var transition = transition
-            if transition.animation.isImmediate, let previousComponent, case .like = previousComponent.mode, case .like = component.mode, previousComponent.mode != component.mode, !isFirstTimeForStory {
+            if transition.animation.isImmediate, let previousComponent, case .like = previousComponent.mode, case .like = component.mode, previousComponent.mode != component.mode {
                 transition = ComponentTransition(animation: .curve(duration: 0.25, curve: .easeInOut))
             }
             
@@ -475,7 +462,7 @@ public final class MessageInputActionButtonComponent: Component {
                 break
             case .captionUp, .captionDown:
                 sendAlpha = 0.0
-            case .send, .apply, .attach, .delete, .forward, .removeVideoInput, .repost, .stars:
+            case .send, .apply, .attach, .delete, .forward, .removeVideoInput, .stars:
                 sendAlpha = 1.0
             case let .like(reaction, _, _):
                 if reaction != nil {
@@ -532,7 +519,7 @@ public final class MessageInputActionButtonComponent: Component {
                     if let reactionIconView = self.reactionIconView {
                         self.reactionIconView = nil
                         
-                        if !isFirstTimeForStory {
+                        if shouldAnimateReactionTransition {
                             reactionIconView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.25, removeOnCompletion: false, completion: { [weak reactionIconView] _ in
                                 reactionIconView?.removeFromSuperview()
                             })
@@ -552,7 +539,7 @@ public final class MessageInputActionButtonComponent: Component {
                     self.reactionIconView = reactionIconView
                     self.addSubview(reactionIconView)
                     
-                    if !isFirstTimeForStory {
+                    if shouldAnimateReactionTransition {
                         reactionIconView.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.25)
                         reactionIconView.layer.animateScale(from: 0.01, to: 1.0, duration: 0.25)
                     }
@@ -574,7 +561,7 @@ public final class MessageInputActionButtonComponent: Component {
             } else if let reactionIconView = self.reactionIconView {
                 self.reactionIconView = nil
                 
-                if !isFirstTimeForStory {
+                if shouldAnimateReactionTransition {
                     reactionIconView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.25, removeOnCompletion: false, completion: { [weak reactionIconView] _ in
                         reactionIconView?.removeFromSuperview()
                     })
@@ -595,7 +582,7 @@ public final class MessageInputActionButtonComponent: Component {
                     reactionHeartTransition = reactionHeartTransition.withAnimation(.none)
                     reactionHeartView = UIImageView()
                     self.reactionHeartView = reactionHeartView
-                    reactionHeartView.image = PresentationResourcesChat.storyViewListLikeIcon(component.theme)
+                    reactionHeartView.image = generateTintedImage(image: UIImage(bundleImageName: "Chat/Message/MenuReactionIcon"), color: .white)
                     self.addSubview(reactionHeartView)
                 }
                 
@@ -605,7 +592,7 @@ public final class MessageInputActionButtonComponent: Component {
                     reactionHeartTransition.setBounds(view: reactionHeartView, bounds: CGRect(origin: CGPoint(), size: iconFrame.size))
                 }
                 
-                if !isFirstTimeForStory {
+                if shouldAnimateReactionTransition {
                     reactionHeartView.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.25)
                     reactionHeartView.layer.animateScale(from: 0.01, to: 1.0, duration: 0.25)
                 }
@@ -614,7 +601,7 @@ public final class MessageInputActionButtonComponent: Component {
                 
                 if let reactionHeartView = self.reactionHeartView {
                     self.reactionHeartView = nil
-                    if !isFirstTimeForStory {
+                    if shouldAnimateReactionTransition {
                         reactionHeartView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.25, removeOnCompletion: false, completion: { [weak reactionHeartView] _ in
                             reactionHeartView?.removeFromSuperview()
                         })
@@ -674,7 +661,7 @@ public final class MessageInputActionButtonComponent: Component {
                 
                 if previousComponent?.mode != component.mode {
                     switch component.mode {
-                    case .none, .send, .apply, .voiceInput, .attach, .delete, .forward, .unavailableVoiceInput, .more, .like, .repost, .captionUp, .captionDown, .stars:
+                    case .none, .send, .apply, .voiceInput, .attach, .delete, .forward, .unavailableVoiceInput, .more, .like, .captionUp, .captionDown, .stars:
                         micButton.updateMode(mode: .audio, animated: !transition.animation.isImmediate)
                     case .videoInput, .removeVideoInput:
                         micButton.updateMode(mode: .video, animated: !transition.animation.isImmediate)

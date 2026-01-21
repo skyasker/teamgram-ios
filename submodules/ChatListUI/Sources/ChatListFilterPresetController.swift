@@ -20,7 +20,6 @@ import AsyncDisplayKit
 import UndoUI
 import PeerNameColorItem
 import EntityKeyboard
-import ComposePollUI
 import ChatEntityKeyboardInputNode
 import ComponentFlow
 import ChatPresentationInterfaceState
@@ -145,7 +144,6 @@ private enum ChatListFilterIncludeCategory: Int32, CaseIterable {
     case nonContacts
     case groups
     case channels
-    case bots
     
     var category: ChatListFilterPeerCategories {
         switch self {
@@ -157,8 +155,6 @@ private enum ChatListFilterIncludeCategory: Int32, CaseIterable {
             return .groups
         case .channels:
             return .channels
-        case .bots:
-            return .bots
         }
     }
     
@@ -172,8 +168,6 @@ private enum ChatListFilterIncludeCategory: Int32, CaseIterable {
             return strings.ChatListFolder_CategoryGroups
         case .channels:
             return strings.ChatListFolder_CategoryChannels
-        case .bots:
-            return strings.ChatListFolder_CategoryBots
         }
     }
 }
@@ -206,8 +200,6 @@ private extension ChatListFilterCategoryIcon {
             self = .groups
         case .channels:
             self = .channels
-        case .bots:
-            self = .bots
         }
     }
     
@@ -717,7 +709,6 @@ private enum AdditionalCategoryId: Int {
     case nonContacts
     case groups
     case channels
-    case bots
 }
 
 private enum AdditionalExcludeCategoryId: Int {
@@ -742,8 +733,7 @@ private func internalChatListFilterAddChatsController(context: AccountContext, f
         .contacts: .contacts,
         .nonContacts: .nonContacts,
         .groups: .groups,
-        .channels: .channels,
-        .bots: .bots
+        .channels: .channels
     ]
     
     if let data = filter.data, data.isShared {
@@ -772,12 +762,6 @@ private func internalChatListFilterAddChatsController(context: AccountContext, f
                 icon: generateAvatarImage(size: CGSize(width: 40.0, height: 40.0), icon: generateTintedImage(image: UIImage(bundleImageName: "Chat List/Filters/Channel"), color: .white), cornerRadius: 12.0, color: .red),
                 smallIcon: generateAvatarImage(size: CGSize(width: 22.0, height: 22.0), icon: generateTintedImage(image: UIImage(bundleImageName: "Chat List/Filters/Channel"), color: .white), iconScale: 0.6, cornerRadius: 6.0, circleCorners: true, color: .red),
                 title: presentationData.strings.ChatListFolder_CategoryChannels
-            ),
-            ChatListNodeAdditionalCategory(
-                id: AdditionalCategoryId.bots.rawValue,
-                icon: generateAvatarImage(size: CGSize(width: 40.0, height: 40.0), icon: generateTintedImage(image: UIImage(bundleImageName: "Chat List/Filters/Bot"), color: .white), cornerRadius: 12.0, color: .violet),
-                smallIcon: generateAvatarImage(size: CGSize(width: 22.0, height: 22.0), icon: generateTintedImage(image: UIImage(bundleImageName: "Chat List/Filters/Bot"), color: .white), iconScale: 0.6, cornerRadius: 6.0, circleCorners: true, color: .violet),
-                title: presentationData.strings.ChatListFolder_CategoryBots
             )
         ]
         
@@ -1004,7 +988,6 @@ enum ChatListFilterType {
     case unread
     case channels
     case groups
-    case bots
     case contacts
     case nonContacts
 }
@@ -1025,8 +1008,6 @@ func chatListFilterType(_ data: ChatListFilterData) -> ChatListFilterType {
             filterType = .channels
         } else if data.categories == .groups {
             filterType = .groups
-        } else if data.categories == .bots {
-            filterType = .bots
         } else if data.categories == .contacts {
             filterType = .contacts
         } else if data.categories == .nonContacts {
@@ -1435,8 +1416,6 @@ func chatListFilterPresetController(context: AccountContext, currentPreset initi
                         state.name = ChatFolderTitle(text: presentationData.strings.ChatListFolder_NameChannels, entities: [], enableAnimations: true)
                     case .groups:
                         state.name = ChatFolderTitle(text: presentationData.strings.ChatListFolder_NameGroups, entities: [], enableAnimations: true)
-                    case .bots:
-                        state.name = ChatFolderTitle(text: presentationData.strings.ChatListFolder_NameBots, entities: [], enableAnimations: true)
                     case .contacts:
                         state.name = ChatFolderTitle(text: presentationData.strings.ChatListFolder_NameContacts, entities: [], enableAnimations: true)
                     case .nonContacts:

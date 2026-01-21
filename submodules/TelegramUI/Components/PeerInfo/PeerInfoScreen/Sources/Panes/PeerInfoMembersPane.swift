@@ -28,7 +28,6 @@ enum PeerMembersListAction {
     case promote
     case restrict
     case remove
-    case openStories(sourceView: UIView)
 }
 
 private enum PeerMembersListEntryStableId: Hashable {
@@ -165,17 +164,7 @@ private enum PeerMembersListEntry: Comparable, Identifiable {
                         contextAction?(member, node, gesture)
                     },
                     animationCache: context.animationCache,
-                    animationRenderer: context.animationRenderer,
-                    storyStats: member.storyStats.flatMap { storyStats in
-                        return (
-                            total: storyStats.totalCount,
-                            unseen: storyStats.unseenCount,
-                            hasUnseenCloseFriends: storyStats.hasUnseenCloseFriends
-                        )
-                    },
-                    openStories: { _, sourceNode in
-                        action(member, .openStories(sourceView: sourceNode.view))
-                    }
+                    animationRenderer: context.animationRenderer
                 )
                 
                 /*return ItemListPeerItem(
@@ -206,11 +195,7 @@ private enum PeerMembersListEntry: Comparable, Identifiable {
                     hasTopStripe: false,
                     noInsets: true,
                     noCorners: true,
-                    disableInteractiveTransitionIfNecessary: true,
-                    storyStats: member.storyStats,
-                    openStories: { sourceView in
-                        action(member, .openStories(sourceView: sourceView))
-                    }
+                    disableInteractiveTransitionIfNecessary: true
                 )*/
         }
     }

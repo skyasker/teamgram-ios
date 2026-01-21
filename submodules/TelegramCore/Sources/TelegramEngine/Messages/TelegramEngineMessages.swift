@@ -10,33 +10,6 @@ public enum EngineOutgoingMessageContent {
     case preparedInlineMessage(PreparedInlineMessage)
 }
 
-public final class StoryPreloadInfo {
-    public enum Priority: Comparable {
-        case top(position: Int)
-        case next(position: Int)
-    }
-    
-    public let peer: PeerReference
-    public let storyId: Int32
-    public let media: EngineMedia
-    public let reactions: [MessageReaction.Reaction]
-    public let priority: Priority
-    
-    public init(
-        peer: PeerReference,
-        storyId: Int32,
-        media: EngineMedia,
-        reactions: [MessageReaction.Reaction],
-        priority: Priority
-    ) {
-        self.peer = peer
-        self.storyId = storyId
-        self.media = media
-        self.reactions = reactions
-        self.priority = priority
-    }
-}
-
 public extension TelegramEngine {
     final class Messages {
         private let account: Account
@@ -57,21 +30,6 @@ public extension TelegramEngine {
             return _internal_sendScheduledMessageNowInteractively(postbox: self.account.postbox, messageId: messageId)
         }
 
-        public func requestMessageActionCallbackPasswordCheck(messageId: MessageId, isGame: Bool, data: MemoryBuffer?) -> Signal<Never, MessageActionCallbackError> {
-            return _internal_requestMessageActionCallbackPasswordCheck(account: self.account, messageId: messageId, isGame: isGame, data: data)
-        }
-
-        public func requestMessageActionCallback(messageId: MessageId, isGame: Bool, password: String?, data: MemoryBuffer?) -> Signal<MessageActionCallbackResult, MessageActionCallbackError> {
-            return _internal_requestMessageActionCallback(account: self.account, messageId: messageId, isGame: isGame, password: password, data: data)
-        }
-
-        public func requestMessageActionUrlAuth(subject: MessageActionUrlSubject) -> Signal<MessageActionUrlAuthResult, NoError> {
-            _internal_requestMessageActionUrlAuth(account: self.account, subject: subject)
-        }
-
-        public func acceptMessageActionUrlAuth(subject: MessageActionUrlSubject, allowWriteAccess: Bool) -> Signal<MessageActionUrlAuthResult, NoError> {
-            return _internal_acceptMessageActionUrlAuth(account: self.account, subject: subject, allowWriteAccess: allowWriteAccess)
-        }
 
         public func searchMessages(location: SearchMessagesLocation, query: String, state: SearchMessagesState?, centerId: MessageId? = nil, limit: Int32 = 100) -> Signal<(SearchMessagesResult, SearchMessagesState), NoError> {
             return _internal_searchMessages(account: self.account, location: location, query: query, state: state, centerId: centerId, limit: limit)
@@ -111,9 +69,6 @@ public extension TelegramEngine {
             |> ignoreValues
         }
 
-        public func clearCallHistory(forEveryone: Bool) -> Signal<Never, ClearCallHistoryError> {
-            return _internal_clearCallHistory(account: self.account, forEveryone: forEveryone)
-        }
 
         public func deleteMessagesInteractively(messageIds: [MessageId], type: InteractiveMessagesDeletionType, deleteAllInGroup: Bool = false) -> Signal<Void, NoError> {
             self.account.stateManager.messagesRemovedContext.addIsMessagesDeletedInteractively(ids: messageIds.map { id -> DeletedMessageId in
@@ -143,11 +98,6 @@ public extension TelegramEngine {
             return _internal_requestEditLiveLocation(postbox: self.account.postbox, network: self.account.network, stateManager: self.account.stateManager, messageId: messageId, stop: stop, coordinate: coordinate, heading: heading, proximityNotificationRadius: proximityNotificationRadius, extendPeriod: extendPeriod)
         }
 
-        public func addSecretChatMessageScreenshot(peerId: PeerId) -> Signal<Never, NoError> {
-            return _internal_addSecretChatMessageScreenshot(account: self.account, peerId: peerId)
-            |> ignoreValues
-        }
-
         public func forwardGameWithScore(messageId: MessageId, to peerId: PeerId, threadId: Int64?, as senderPeerId: PeerId?) -> Signal<Void, NoError> {
             return _internal_forwardGameWithScore(account: self.account, messageId: messageId, to: peerId, threadId: threadId, as: senderPeerId)
         }
@@ -164,13 +114,6 @@ public extension TelegramEngine {
             return _internal_fetchChannelReplyThreadMessage(account: self.account, messageId: messageId, atMessageId: atMessageId)
         }
 
-        public func requestStartBot(botPeerId: PeerId, payload: String?) -> Signal<Void, NoError> {
-            return _internal_requestStartBot(account: self.account, botPeerId: botPeerId, payload: payload)
-        }
-
-        public func requestStartBotInGroup(botPeerId: PeerId, groupPeerId: PeerId, payload: String?) -> Signal<StartBotInGroupResult, RequestStartBotInGroupError> {
-            return _internal_requestStartBotInGroup(account: self.account, botPeerId: botPeerId, groupPeerId: groupPeerId, payload: payload)
-        }
 
         public func markAllChatsAsRead() -> Signal<Void, NoError> {
             return _internal_markAllChatsAsRead(postbox: self.account.postbox, network: self.account.network, stateManager: self.account.stateManager)
@@ -244,17 +187,15 @@ public extension TelegramEngine {
             to peerId: EnginePeer.Id,
             replyTo replyToMessageId: EngineMessageReplySubject?,
             threadId: Int64? = nil,
-            storyId: StoryId? = nil,
             content: EngineOutgoingMessageContent,
             silentPosting: Bool = false,
-            scheduleTime: Int32? = nil,
-            sendPaidMessageStars: StarsAmount? = nil
+            scheduleTime: Int32? = nil
         ) -> Signal<[MessageId?], NoError> {
             var message: EnqueueMessage?
             if case let .preparedInlineMessage(preparedInlineMessage) = content {
-                message = self.outgoingMessageWithChatContextResult(to: peerId, threadId: nil, botId: preparedInlineMessage.botId, result: preparedInlineMessage.result, replyToMessageId: replyToMessageId, replyToStoryId: storyId, hideVia: true, silentPosting: silentPosting, scheduleTime: scheduleTime, sendPaidMessageStars: sendPaidMessageStars, postpone: false, correlationId: nil)
+                message = self.outgoingMessageWithChatContextResult(to: peerId, threadId: nil, botId: preparedInlineMessage.botId, result: preparedInlineMessage.result, replyToMessageId: replyToMessageId, hideVia: true, silentPosting: silentPosting, scheduleTime: scheduleTime, postpone: false, correlationId: nil)
             } else if case let .contextResult(results, result) = content {
-                message = self.outgoingMessageWithChatContextResult(to: peerId, threadId: nil, botId: results.botId, result: result, replyToMessageId: replyToMessageId, replyToStoryId: storyId, hideVia: true, silentPosting: silentPosting, scheduleTime: scheduleTime, sendPaidMessageStars: sendPaidMessageStars, postpone: false, correlationId: nil)
+                message = self.outgoingMessageWithChatContextResult(to: peerId, threadId: nil, botId: results.botId, result: result, replyToMessageId: replyToMessageId, hideVia: true, silentPosting: silentPosting, scheduleTime: scheduleTime, postpone: false, correlationId: nil)
             } else {
                 var attributes: [MessageAttribute] = []
                 if silentPosting {
@@ -262,9 +203,6 @@ public extension TelegramEngine {
                 }
                 if let scheduleTime = scheduleTime {
                      attributes.append(OutgoingScheduleInfoMessageAttribute(scheduleTime: scheduleTime))
-                }
-                if let sendPaidMessageStars {
-                    attributes.append(PaidStarsMessageAttribute(stars: sendPaidMessageStars, postponeSending: false))
                 }
                 
                 var text: String = ""
@@ -287,7 +225,6 @@ public extension TelegramEngine {
                     mediaReference: mediaReference,
                     threadId: threadId,
                     replyToMessageId: replyToMessageId,
-                    replyToStoryId: storyId,
                     localGroupingKey: nil,
                     correlationId: nil,
                     bubbleUpEmojiOrStickersets: []
@@ -305,12 +242,12 @@ public extension TelegramEngine {
             )
         }
 
-        public func enqueueOutgoingMessageWithChatContextResult(to peerId: PeerId, threadId: Int64?, botId: PeerId, result: ChatContextResult, replyToMessageId: EngineMessageReplySubject? = nil, replyToStoryId: StoryId? = nil, hideVia: Bool = false, silentPosting: Bool = false, scheduleTime: Int32? = nil, sendPaidMessageStars: StarsAmount?, postpone: Bool = false, correlationId: Int64? = nil) -> Bool {
-            return _internal_enqueueOutgoingMessageWithChatContextResult(account: self.account, to: peerId, threadId: threadId, botId: botId, result: result, replyToMessageId: replyToMessageId, replyToStoryId: replyToStoryId, hideVia: hideVia, silentPosting: silentPosting, scheduleTime: scheduleTime, sendPaidMessageStars: sendPaidMessageStars, postpone: postpone, correlationId: correlationId)
+        public func enqueueOutgoingMessageWithChatContextResult(to peerId: PeerId, threadId: Int64?, botId: PeerId, result: ChatContextResult, replyToMessageId: EngineMessageReplySubject? = nil, hideVia: Bool = false, silentPosting: Bool = false, scheduleTime: Int32? = nil, postpone: Bool = false, correlationId: Int64? = nil) -> Bool {
+            return _internal_enqueueOutgoingMessageWithChatContextResult(account: self.account, to: peerId, threadId: threadId, botId: botId, result: result, replyToMessageId: replyToMessageId, hideVia: hideVia, silentPosting: silentPosting, scheduleTime: scheduleTime, postpone: postpone, correlationId: correlationId)
         }
         
-        public func outgoingMessageWithChatContextResult(to peerId: PeerId, threadId: Int64?, botId: PeerId, result: ChatContextResult, replyToMessageId: EngineMessageReplySubject?, replyToStoryId: StoryId?, hideVia: Bool, silentPosting: Bool, scheduleTime: Int32?, sendPaidMessageStars: StarsAmount?, postpone: Bool, correlationId: Int64?) -> EnqueueMessage? {
-            return _internal_outgoingMessageWithChatContextResult(to: peerId, threadId: threadId, botId: botId, result: result, replyToMessageId: replyToMessageId, replyToStoryId: replyToStoryId, hideVia: hideVia, silentPosting: silentPosting, scheduleTime: scheduleTime, sendPaidMessageStars: sendPaidMessageStars, postpone: postpone, correlationId: correlationId)
+        public func outgoingMessageWithChatContextResult(to peerId: PeerId, threadId: Int64?, botId: PeerId, result: ChatContextResult, replyToMessageId: EngineMessageReplySubject?, hideVia: Bool, silentPosting: Bool, scheduleTime: Int32?, postpone: Bool, correlationId: Int64?) -> EnqueueMessage? {
+            return _internal_outgoingMessageWithChatContextResult(to: peerId, threadId: threadId, botId: botId, result: result, replyToMessageId: replyToMessageId, hideVia: hideVia, silentPosting: silentPosting, scheduleTime: scheduleTime, postpone: postpone, correlationId: correlationId)
         }
         
         public func setMessageReactions(
@@ -341,26 +278,6 @@ public extension TelegramEngine {
             ).startStandalone()
         }
         
-        public func sendStarsReaction(id: EngineMessage.Id, count: Int, privacy: TelegramPaidReactionPrivacy?) -> Signal<TelegramPaidReactionPrivacy, NoError> {
-            return _internal_sendStarsReactionsInteractively(account: self.account, messageId: id, count: count, privacy: privacy)
-        }
-        
-        public func cancelPendingSendStarsReaction(id: EngineMessage.Id) {
-            let _ = cancelPendingSendStarsReactionInteractively(account: self.account, messageId: id).startStandalone()
-        }
-        
-        public func forceSendPendingSendStarsReaction(id: EngineMessage.Id) {
-            let _ = _internal_forceSendPendingSendStarsReaction(account: self.account, messageId: id).startStandalone()
-        }
-        
-        public func forceSendPostponedPaidMessage(peerId: EnginePeer.Id) {
-            let _ = _internal_forceSendPostponedPaidMessage(account: self.account, peerId: peerId).startStandalone()
-        }
-        
-        public func updateStarsReactionPrivacy(id: EngineMessage.Id, privacy: TelegramPaidReactionPrivacy) -> Signal<Never, NoError> {
-            return _internal_updateStarsReactionPrivacy(account: self.account, messageId: id, privacy: privacy)
-        }
-
         public func requestChatContextResults(botId: PeerId, peerId: PeerId, query: String, location: Signal<(Double, Double)?, NoError> = .single(nil), offset: String, incompleteResults: Bool = false, staleCachedResults: Bool = false) -> Signal<RequestChatContextResultsResult?, RequestChatContextResultsError> {
             return _internal_requestChatContextResults(account: self.account, botId: botId, peerId: peerId, query: query, location: location, offset: offset, incompleteResults: incompleteResults, staleCachedResults: staleCachedResults)
         }
@@ -382,28 +299,6 @@ public extension TelegramEngine {
             return self.account.postbox.tailChatListView(groupId: group._asGroup(), count: count, summaryComponents: ChatListEntrySummaryComponents())
             |> map { view -> EngineChatList in
                 return EngineChatList(view.0, accountPeerId: accountPeerId)
-            }
-        }
-
-        public func callList(scope: EngineCallList.Scope, index: EngineMessage.Index, itemCount: Int) -> Signal<EngineCallList, NoError> {
-            return self.account.viewTracker.callListView(
-                type: scope == .all ? .all : .missed,
-                index: index,
-                count: itemCount
-            )
-            |> map { view -> EngineCallList in
-                return EngineCallList(
-                    items: view.entries.map { entry -> EngineCallList.Item in
-                        switch entry {
-                        case let .message(message, group):
-                            return .message(message: EngineMessage(message), group: group.map(EngineMessage.init))
-                        case let .hole(index):
-                            return .hole(index)
-                        }
-                    },
-                    hasEarlier: view.earlier != nil,
-                    hasLater: view.later != nil
-                )
             }
         }
 
@@ -623,66 +518,6 @@ public extension TelegramEngine {
             return _internal_rateAudioTranscription(postbox: self.account.postbox, network: self.account.network, messageId: messageId, id: id, isGood: isGood)
         }
         
-        public func requestWebView(peerId: PeerId, botId: PeerId, url: String?, payload: String?, themeParams: [String: Any]?, fromMenu: Bool, replyToMessageId: MessageId?, threadId: Int64?) -> Signal<RequestWebViewResult, RequestWebViewError> {
-            return _internal_requestWebView(postbox: self.account.postbox, network: self.account.network, stateManager: self.account.stateManager, peerId: peerId, botId: botId, url: url, payload: payload, themeParams: themeParams, fromMenu: fromMenu, replyToMessageId: replyToMessageId, threadId: threadId)
-        }
-        
-        public func requestSimpleWebView(botId: PeerId, url: String?, source: RequestSimpleWebViewSource, themeParams: [String: Any]?) -> Signal<RequestWebViewResult, RequestWebViewError> {
-            return _internal_requestSimpleWebView(postbox: self.account.postbox, network: self.account.network, botId: botId, url: url, source: source, themeParams: themeParams)
-        }
-        
-        public func requestMainWebView(peerId: PeerId, botId: PeerId, source: RequestSimpleWebViewSource, themeParams: [String: Any]?) -> Signal<RequestWebViewResult, RequestWebViewError> {
-            return _internal_requestMainWebView(postbox: self.account.postbox, network: self.account.network, peerId: peerId, botId: botId, source: source, themeParams: themeParams)
-        }
-        
-        public func requestAppWebView(peerId: PeerId, appReference: BotAppReference, payload: String?, themeParams: [String: Any]?, compact: Bool, fullscreen: Bool, allowWrite: Bool) -> Signal<RequestWebViewResult, RequestWebViewError> {
-            return _internal_requestAppWebView(postbox: self.account.postbox, network: self.account.network, stateManager: self.account.stateManager, peerId: peerId, appReference: appReference, payload: payload, themeParams: themeParams, compact: compact, fullscreen: fullscreen, allowWrite: allowWrite)
-        }
-                
-        public func sendWebViewData(botId: PeerId, buttonText: String, data: String) -> Signal<Never, SendWebViewDataError> {
-            return _internal_sendWebViewData(postbox: self.account.postbox, network: self.account.network, stateManager: self.account.stateManager, botId: botId, buttonText: buttonText, data: data)
-        }
-        
-        public func canBotSendMessages(botId: PeerId) -> Signal<Bool, NoError> {
-            return _internal_canBotSendMessages(postbox: self.account.postbox, network: self.account.network, botId: botId)
-        }
-
-        public func allowBotSendMessages(botId: PeerId) -> Signal<Never, NoError> {
-            return _internal_allowBotSendMessages(postbox: self.account.postbox, network: self.account.network, stateManager: self.account.stateManager, botId: botId)
-        }
-
-        public func invokeBotCustomMethod(botId: PeerId, method: String, params: String) -> Signal<String, InvokeBotCustomMethodError> {
-            return _internal_invokeBotCustomMethod(postbox: self.account.postbox, network: self.account.network, botId: botId, method: method, params: params)
-        }
-        
-        public func refreshAttachMenuBots() {
-            let _ = managedSynchronizeAttachMenuBots(accountPeerId: self.account.peerId, postbox: self.account.postbox, network: self.account.network, force: true).startStandalone()
-        }
-                
-        public func addBotToAttachMenu(botId: PeerId, allowWrite: Bool) -> Signal<Bool, AddBotToAttachMenuError> {
-            return _internal_addBotToAttachMenu(accountPeerId: self.account.peerId, postbox: self.account.postbox, network: self.account.network, botId: botId, allowWrite: allowWrite)
-        }
-        
-        public func removeBotFromAttachMenu(botId: PeerId) -> Signal<Bool, NoError> {
-            return _internal_removeBotFromAttachMenu(accountPeerId: self.account.peerId, postbox: self.account.postbox, network: self.account.network, botId: botId)
-        }
-        
-        public func acceptAttachMenuBotDisclaimer(botId: PeerId) -> Signal<Never, NoError> {
-            return _internal_acceptAttachMenuBotDisclaimer(postbox: self.account.postbox, botId: botId)
-        }
-        
-        public func getAttachMenuBot(botId: PeerId, cached: Bool = false) -> Signal<AttachMenuBot, GetAttachMenuBotError> {
-            return _internal_getAttachMenuBot(accountPeerId: self.account.peerId, postbox: self.account.postbox, network: self.account.network, botId: botId, cached: cached)
-        }
-        
-        public func attachMenuBots() -> Signal<[AttachMenuBot], NoError> {
-            return _internal_attachMenuBots(postbox: self.account.postbox)
-        }
-        
-        public func getBotApp(botId: PeerId, shortName: String, cached: Bool = false) -> Signal<BotApp, GetBotAppError> {
-            return _internal_getBotApp(account: self.account, reference: .shortName(peerId: botId, shortName: shortName))
-        }
-        
         public func ensureMessagesAreLocallyAvailable(messages: [EngineMessage]) {
             let _ = self.account.postbox.transaction({ transaction in
                 for message in messages {
@@ -810,632 +645,6 @@ public extension TelegramEngine {
             let _ = (self.account.postbox.transaction { transaction -> Void in
                 _internal_removeSyncrhonizeAutosaveItemOperations(transaction: transaction, indices: indices)
             }).start()
-        }
-        
-        public func peerStoriesAreReady(id: EnginePeer.Id, minId: Int32) -> Signal<Bool, NoError> {
-            return self.account.postbox.combinedView(keys: [
-                PostboxViewKey.storyItems(peerId: id)
-            ])
-            |> map { views -> Bool in
-                guard let view = views.views[PostboxViewKey.storyItems(peerId: id)] as? StoryItemsView else {
-                    return false
-                }
-                return view.items.contains(where: { item in
-                    return item.id >= minId
-                })
-            }
-        }
-        
-        public func storySubscriptions(isHidden: Bool, tempKeepNewlyArchived: Bool = false) -> Signal<EngineStorySubscriptions, NoError> {
-            return `deferred` { () -> Signal<EngineStorySubscriptions, NoError> in
-                let debugTimerSignal: Signal<Bool, NoError>
-#if DEBUG && false
-                debugTimerSignal = Signal<Bool, NoError>.single(true)
-                |> then(
-                    Signal<Bool, NoError>.single(true)
-                    |> delay(1.0, queue: .mainQueue())
-                    |> then(
-                        Signal<Bool, NoError>.single(false)
-                        |> delay(1.0, queue: .mainQueue())
-                    )
-                    |> restart
-                )
-#else
-                debugTimerSignal = .single(true)
-#endif
-                
-                let previousIdList = Atomic<Set<PeerId>>(value: Set())
-                
-                let subscriptionsKey: PostboxStorySubscriptionsKey = isHidden ? .hidden : .filtered
-                
-                let basicPeerKey = PostboxViewKey.basicPeer(self.account.peerId)
-                let storySubscriptionsKey = PostboxViewKey.storySubscriptions(key: subscriptionsKey)
-                return combineLatest(debugTimerSignal |> distinctUntilChanged,
-                self.account.postbox.combinedView(keys: [
-                    basicPeerKey,
-                    storySubscriptionsKey,
-                    PostboxViewKey.storiesState(
-                        key: .subscriptions(subscriptionsKey)
-                    ),
-                    PostboxViewKey.storiesState(
-                        key: .local
-                    )
-                ]))
-                |> mapToSignal { debugTimer, views -> Signal<EngineStorySubscriptions, NoError> in
-                    guard let basicPeerView = views.views[basicPeerKey] as? BasicPeerView, let accountPeer = basicPeerView.peer else {
-                        return .single(EngineStorySubscriptions(accountItem: nil, items: [], hasMoreToken: nil))
-                    }
-                    guard let storySubscriptionsView = views.views[storySubscriptionsKey] as? StorySubscriptionsView else {
-                        return .single(EngineStorySubscriptions(accountItem: nil, items: [], hasMoreToken: nil))
-                    }
-                    guard let storiesStateView = views.views[PostboxViewKey.storiesState(key: .subscriptions(subscriptionsKey))] as? StoryStatesView else {
-                        return .single(EngineStorySubscriptions(accountItem: nil, items: [], hasMoreToken: nil))
-                    }
-                    
-                    var additionalDataKeys: [PostboxViewKey] = []
-                    
-                    additionalDataKeys.append(PostboxViewKey.storyItems(peerId: self.account.peerId))
-                    additionalDataKeys.append(PostboxViewKey.storiesState(key: .peer(self.account.peerId)))
-                    additionalDataKeys.append(PostboxViewKey.storiesState(key: .local))
-                    
-                    var subscriptionPeerIds = storySubscriptionsView.peerIds.filter { $0 != self.account.peerId }
-                    if !debugTimer {
-                        subscriptionPeerIds.removeAll()
-                    }
-                    
-                    if tempKeepNewlyArchived {
-                        let updatedList = previousIdList.modify { list in
-                            var list = list
-                            list.formUnion(subscriptionPeerIds)
-                            return list
-                        }
-                        for id in updatedList {
-                            if !subscriptionPeerIds.contains(id) {
-                                subscriptionPeerIds.append(id)
-                            }
-                        }
-                    }
-                    
-                    additionalDataKeys.append(contentsOf: subscriptionPeerIds.map { peerId -> PostboxViewKey in
-                        return PostboxViewKey.storyItems(peerId: peerId)
-                    })
-                    additionalDataKeys.append(contentsOf: subscriptionPeerIds.map { peerId -> PostboxViewKey in
-                        return PostboxViewKey.storiesState(key: .peer(peerId))
-                    })
-                    
-                    var additionalPeerIds = subscriptionPeerIds
-                    if let view = views.views[PostboxViewKey.storiesState(key: .local)] as? StoryStatesView, let localState = view.value?.get(Stories.LocalState.self) {
-                        for item in localState.items {
-                            if case let .peer(id) = item.target {
-                                if !additionalPeerIds.contains(id) {
-                                    additionalPeerIds.append(id)
-                                }
-                            }
-                        }
-                    }
-                    
-                    additionalDataKeys.append(contentsOf: additionalPeerIds.map { peerId -> PostboxViewKey in
-                        return PostboxViewKey.basicPeer(peerId)
-                    })
-                    
-                    return self.account.postbox.combinedView(keys: additionalDataKeys)
-                    |> map { views -> EngineStorySubscriptions in
-                        let _ = accountPeer
-                        
-                        var hasMoreToken: String?
-                        if let subscriptionsState = storiesStateView.value?.get(Stories.SubscriptionsState.self) {
-                            if subscriptionsState.hasMore {
-                                hasMoreToken = subscriptionsState.opaqueState + "_\(subscriptionsState.refreshId)"
-                            } else {
-                                hasMoreToken = nil
-                            }
-                        } else {
-                            hasMoreToken = ""
-                        }
-                        
-                        var localState: Stories.LocalState?
-                        if let view = views.views[PostboxViewKey.storiesState(key: .local)] as? StoryStatesView {
-                            localState = view.value?.get(Stories.LocalState.self)
-                        }
-                        
-                        var accountPendingItemCount = 0
-                        if let localState = localState {
-                            for item in localState.items {
-                                if case .myStories = item.target {
-                                    accountPendingItemCount += 1
-                                }
-                            }
-                        }
-                        
-                        var accountItem: EngineStorySubscriptions.Item = EngineStorySubscriptions.Item(
-                            peer: EnginePeer(accountPeer),
-                            hasUnseen: false,
-                            hasUnseenCloseFriends: false,
-                            hasPending: accountPendingItemCount != 0,
-                            storyCount: accountPendingItemCount,
-                            unseenCount: 0,
-                            lastTimestamp: 0
-                        )
-                        
-                        var items: [EngineStorySubscriptions.Item] = []
-                        
-                        do {
-                            let peerId = self.account.peerId
-                            
-                            if let itemsView = views.views[PostboxViewKey.storyItems(peerId: peerId)] as? StoryItemsView, let stateView = views.views[PostboxViewKey.storiesState(key: .peer(peerId))] as? StoryStatesView {
-                                if let lastEntry = itemsView.items.last?.value.get(Stories.StoredItem.self) {
-                                    let peerState: Stories.PeerState? = stateView.value?.get(Stories.PeerState.self)
-                                    var hasUnseen = false
-                                    var hasUnseenCloseFriends = false
-                                    var unseenCount = 0
-                                    if let peerState = peerState {
-                                        hasUnseen = peerState.maxReadId < lastEntry.id
-                                        
-                                        for item in itemsView.items {
-                                            if item.id > peerState.maxReadId {
-                                                unseenCount += 1
-                                            }
-                                            
-                                            if case let .item(item) = item.value.get(Stories.StoredItem.self) {
-                                                if item.id > peerState.maxReadId {
-                                                    if item.isCloseFriends {
-                                                        hasUnseenCloseFriends = true
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    
-                                    let item = EngineStorySubscriptions.Item(
-                                        peer: EnginePeer(accountPeer),
-                                        hasUnseen: hasUnseen,
-                                        hasUnseenCloseFriends: hasUnseenCloseFriends,
-                                        hasPending: accountPendingItemCount != 0,
-                                        storyCount: itemsView.items.count + accountPendingItemCount,
-                                        unseenCount: unseenCount,
-                                        lastTimestamp: lastEntry.timestamp
-                                    )
-                                    accountItem = item
-                                }
-                            }
-                        }
-                        
-                        for peerId in subscriptionPeerIds {
-                            guard let peerView = views.views[PostboxViewKey.basicPeer(peerId)] as? BasicPeerView else {
-                                continue
-                            }
-                            guard let peer = peerView.peer else {
-                                continue
-                            }
-                            
-                            var isPeerHidden = false
-                            if let user = peer as? TelegramUser {
-                                isPeerHidden = user.storiesHidden ?? false
-                            } else if let channel = peer as? TelegramChannel {
-                                isPeerHidden = channel.storiesHidden ?? false
-                            }
-                            if isPeerHidden != isHidden {
-                                continue
-                            }
-                            
-                            guard let itemsView = views.views[PostboxViewKey.storyItems(peerId: peerId)] as? StoryItemsView else {
-                                continue
-                            }
-                            guard let stateView = views.views[PostboxViewKey.storiesState(key: .peer(peerId))] as? StoryStatesView else {
-                                continue
-                            }
-                            guard let lastEntry = itemsView.items.last?.value.get(Stories.StoredItem.self) else {
-                                continue
-                            }
-                            
-                            let peerState: Stories.PeerState? = stateView.value?.get(Stories.PeerState.self)
-                            var hasUnseen = false
-                            var hasUnseenCloseFriends = false
-                            var unseenCount = 0
-                            if let peerState = peerState {
-                                hasUnseen = peerState.maxReadId < lastEntry.id
-                                
-                                for item in itemsView.items {
-                                    if item.id > peerState.maxReadId {
-                                        unseenCount += 1
-                                        
-                                        if case let .item(item) = item.value.get(Stories.StoredItem.self) {
-                                            if item.isCloseFriends {
-                                                hasUnseenCloseFriends = true
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            var maxPendingTimestamp: Int32?
-                            if let localState = localState {
-                                for item in localState.items {
-                                    if case .peer(peerId) = item.target {
-                                        if let maxPendingTimestampValue = maxPendingTimestamp {
-                                            maxPendingTimestamp = max(maxPendingTimestampValue, item.timestamp)
-                                        } else {
-                                            maxPendingTimestamp = item.timestamp
-                                        }
-                                    }
-                                }
-                            }
-                            
-                            var lastItemTimestamp = lastEntry.timestamp
-                            if let maxPendingTimestamp = maxPendingTimestamp, maxPendingTimestamp > lastItemTimestamp {
-                                lastItemTimestamp = maxPendingTimestamp
-                            }
-                            let item = EngineStorySubscriptions.Item(
-                                peer: EnginePeer(peer),
-                                hasUnseen: hasUnseen,
-                                hasUnseenCloseFriends: hasUnseenCloseFriends,
-                                hasPending: maxPendingTimestamp != nil,
-                                storyCount: itemsView.items.count,
-                                unseenCount: unseenCount,
-                                lastTimestamp: lastItemTimestamp
-                            )
-                            
-                            if peerId == accountPeer.id {
-                                accountItem = item
-                            } else {
-                                items.append(item)
-                            }
-                        }
-                        
-                        if let localState = localState {
-                            for item in localState.items {
-                                if case let .peer(peerId) = item.target, !items.contains(where: { $0.peer.id == peerId }) {
-                                    guard let peerView = views.views[PostboxViewKey.basicPeer(peerId)] as? BasicPeerView else {
-                                        continue
-                                    }
-                                    guard let peer = peerView.peer else {
-                                        continue
-                                    }
-                                    
-                                    var isPeerHidden = false
-                                    if let user = peer as? TelegramUser {
-                                        isPeerHidden = user.storiesHidden ?? false
-                                    } else if let channel = peer as? TelegramChannel {
-                                        isPeerHidden = channel.storiesHidden ?? false
-                                    }
-                                    if isPeerHidden != isHidden {
-                                        continue
-                                    }
-                                    
-                                    let item = EngineStorySubscriptions.Item(
-                                        peer: EnginePeer(peer),
-                                        hasUnseen: false,
-                                        hasUnseenCloseFriends: false,
-                                        hasPending: true,
-                                        storyCount: 0,
-                                        unseenCount: 0,
-                                        lastTimestamp: 0
-                                    )
-                                    items.append(item)
-                                }
-                            }
-                        }
-                        
-                        items.sort(by: { lhs, rhs in
-                            let lhsUnseenOrPending = lhs.hasUnseen || lhs.hasPending
-                            let rhsUnseenOrPending = rhs.hasUnseen || rhs.hasPending
-                            
-                            if lhsUnseenOrPending != rhsUnseenOrPending {
-                                if lhsUnseenOrPending {
-                                    return true
-                                } else {
-                                    return false
-                                }
-                            }
-                            if lhs.peer.isService != rhs.peer.isService {
-                                if lhs.peer.isService {
-                                    return true
-                                } else {
-                                    return false
-                                }
-                            }
-                            if lhs.peer.isPremium != rhs.peer.isPremium {
-                                if lhs.peer.isPremium {
-                                    return true
-                                } else {
-                                    return false
-                                }
-                            }
-                            if lhs.lastTimestamp != rhs.lastTimestamp {
-                                return lhs.lastTimestamp > rhs.lastTimestamp
-                            }
-                            return lhs.peer.id < rhs.peer.id
-                        })
-                        
-                        if !isHidden {
-                            assert(true)
-                        }
-                        
-                        return EngineStorySubscriptions(accountItem: accountItem, items: items, hasMoreToken: hasMoreToken)
-                    }
-                }
-            }
-        }
-        
-        public func preloadStorySubscriptions(isHidden: Bool, preferHighQuality: Signal<Bool, NoError>) -> Signal<[EngineMedia.Id: StoryPreloadInfo], NoError> {
-            let basicPeerKey = PostboxViewKey.basicPeer(self.account.peerId)
-            let subscriptionsKey: PostboxStorySubscriptionsKey = isHidden ? .hidden : .filtered
-            let storySubscriptionsKey = PostboxViewKey.storySubscriptions(key: subscriptionsKey)
-            return combineLatest(
-                self.account.postbox.combinedView(keys: [
-                    basicPeerKey,
-                    storySubscriptionsKey,
-                    PostboxViewKey.storiesState(key: .subscriptions(subscriptionsKey))
-                ]),
-                preferHighQuality
-            )
-            |> mapToSignal { views, preferHighQuality -> Signal<[EngineMedia.Id: StoryPreloadInfo], NoError> in
-                guard let basicPeerView = views.views[basicPeerKey] as? BasicPeerView, let accountPeer = basicPeerView.peer else {
-                    return .single([:])
-                }
-                guard let storySubscriptionsView = views.views[storySubscriptionsKey] as? StorySubscriptionsView else {
-                    return .single([:])
-                }
-                guard let storiesStateView = views.views[PostboxViewKey.storiesState(key: .subscriptions(subscriptionsKey))] as? StoryStatesView else {
-                    return .single([:])
-                }
-                
-                var additionalDataKeys: [PostboxViewKey] = []
-                additionalDataKeys.append(contentsOf: storySubscriptionsView.peerIds.map { peerId -> PostboxViewKey in
-                    return PostboxViewKey.storyItems(peerId: peerId)
-                })
-                additionalDataKeys.append(contentsOf: storySubscriptionsView.peerIds.map { peerId -> PostboxViewKey in
-                    return PostboxViewKey.storiesState(key: .peer(peerId))
-                })
-                additionalDataKeys.append(contentsOf: storySubscriptionsView.peerIds.map { peerId -> PostboxViewKey in
-                    return PostboxViewKey.basicPeer(peerId)
-                })
-                
-                return self.account.postbox.combinedView(keys: additionalDataKeys)
-                |> map { views -> [EngineMedia.Id: StoryPreloadInfo] in
-                    let _ = accountPeer
-                    let _ = storiesStateView
-                    
-                    var sortedItems: [(peer: Peer, item: Stories.Item, hasUnseen: Bool, lastTimestamp: Int32)] = []
-                    
-                    for peerId in storySubscriptionsView.peerIds {
-                        guard let peerView = views.views[PostboxViewKey.basicPeer(peerId)] as? BasicPeerView else {
-                            continue
-                        }
-                        guard let peer = peerView.peer else {
-                            continue
-                        }
-                        guard let itemsView = views.views[PostboxViewKey.storyItems(peerId: peerId)] as? StoryItemsView else {
-                            continue
-                        }
-                        guard let stateView = views.views[PostboxViewKey.storiesState(key: .peer(peerId))] as? StoryStatesView else {
-                            continue
-                        }
-                        
-                        var nextItem: Stories.StoredItem? = itemsView.items.first?.value.get(Stories.StoredItem.self)
-                        let lastTimestamp = itemsView.items.last?.value.get(Stories.StoredItem.self)?.timestamp
-                        
-                        let peerState: Stories.PeerState? = stateView.value?.get(Stories.PeerState.self)
-                        var hasUnseen = false
-                        if let peerState = peerState {
-                            if let item = itemsView.items.first(where: { $0.id > peerState.maxReadId }) {
-                                hasUnseen = true
-                                nextItem = item.value.get(Stories.StoredItem.self)
-                            }
-                        }
-                        
-                        if let nextItem = nextItem, case let .item(item) = nextItem, let lastTimestamp = lastTimestamp {
-                            sortedItems.append((peer, item, hasUnseen, lastTimestamp))
-                        }
-                    }
-                    
-                    sortedItems.sort(by: { lhs, rhs in
-                        if lhs.hasUnseen != rhs.hasUnseen {
-                            if lhs.hasUnseen {
-                                return true
-                            } else {
-                                return false
-                            }
-                        }
-                        if EnginePeer(lhs.peer).isService != EnginePeer(rhs.peer).isService {
-                            if EnginePeer(lhs.peer).isService {
-                                return true
-                            } else {
-                                return false
-                            }
-                        }
-                        if lhs.peer.isPremium != rhs.peer.isPremium {
-                            if lhs.peer.isPremium {
-                                return true
-                            } else {
-                                return false
-                            }
-                        }
-                        if lhs.lastTimestamp != rhs.lastTimestamp {
-                            return lhs.lastTimestamp > rhs.lastTimestamp
-                        }
-                        return lhs.peer.id < rhs.peer.id
-                    })
-                    
-                    var nextPriority: Int = 0
-                    var resultResources: [EngineMedia.Id: StoryPreloadInfo] = [:]
-                    
-                    for itemAndPeer in sortedItems.prefix(10) {
-                        guard let peerReference = PeerReference(itemAndPeer.peer) else {
-                            continue
-                        }
-                        guard let media = itemAndPeer.item.media, let mediaId = media.id else {
-                            continue
-                        }
-                        var reactions: [MessageReaction.Reaction] = []
-                        for mediaArea in itemAndPeer.item.mediaAreas {
-                            if case let .reaction(_, reaction, _) = mediaArea {
-                                if !reactions.contains(reaction) {
-                                    reactions.append(reaction)
-                                }
-                            }
-                        }
-                        
-                        var selectedMedia: EngineMedia
-                        if let alternativeMediaValue = itemAndPeer.item.alternativeMediaList.first.flatMap(EngineMedia.init), (!preferHighQuality && !itemAndPeer.item.isMy) {
-                            selectedMedia = alternativeMediaValue
-                        } else {
-                            selectedMedia = EngineMedia(media)
-                        }
-                        
-                        resultResources[mediaId] = StoryPreloadInfo(
-                            peer: peerReference,
-                            storyId: itemAndPeer.item.id,
-                            media: selectedMedia,
-                            reactions: reactions,
-                            priority: .top(position: nextPriority)
-                        )
-                        nextPriority += 1
-                    }
-                    
-                    return resultResources
-                }
-            }
-        }
-        
-        public func refreshStories(peerId: EnginePeer.Id, ids: [Int32]) -> Signal<Never, NoError> {
-            return _internal_refreshStories(account: self.account, peerId: peerId, ids: ids)
-        }
-        
-        public func refreshStoryViews(peerId: EnginePeer.Id, ids: [Int32]) -> Signal<Never, NoError> {
-            if peerId != self.account.peerId && peerId.namespace != Namespaces.Peer.CloudChannel {
-                return .complete()
-            }
-            
-            return _internal_getStoryViews(account: self.account, peerId: peerId, ids: ids)
-            |> mapToSignal { views -> Signal<Never, NoError> in
-                return self.account.postbox.transaction { transaction -> Void in
-                    var currentItems = transaction.getStoryItems(peerId: peerId)
-                    for i in 0 ..< currentItems.count {
-                        if ids.contains(currentItems[i].id) {
-                            if case let .item(item) = currentItems[i].value.get(Stories.StoredItem.self) {
-                                let updatedItem: Stories.StoredItem = .item(Stories.Item(
-                                    id: item.id,
-                                    timestamp: item.timestamp,
-                                    expirationTimestamp: item.expirationTimestamp,
-                                    media: item.media,
-                                    alternativeMediaList: item.alternativeMediaList,
-                                    mediaAreas: item.mediaAreas,
-                                    text: item.text,
-                                    entities: item.entities,
-                                    views: views[currentItems[i].id],
-                                    privacy: item.privacy,
-                                    isPinned: item.isPinned,
-                                    isExpired: item.isExpired,
-                                    isPublic: item.isPublic,
-                                    isCloseFriends: item.isCloseFriends,
-                                    isContacts: item.isContacts,
-                                    isSelectedContacts: item.isSelectedContacts,
-                                    isForwardingDisabled: item.isForwardingDisabled,
-                                    isEdited: item.isEdited,
-                                    isMy: item.isMy,
-                                    myReaction: item.myReaction,
-                                    forwardInfo: item.forwardInfo,
-                                    authorId: item.authorId
-                                ))
-                                if let entry = CodableEntry(updatedItem) {
-                                    currentItems[i] = StoryItemsTableEntry(value: entry, id: updatedItem.id, expirationTimestamp: updatedItem.expirationTimestamp, isCloseFriends: updatedItem.isCloseFriends)
-                                }
-                            }
-                        }
-                    }
-                    transaction.setStoryItems(peerId: peerId, items: currentItems)
-                }
-                |> ignoreValues
-            }
-        }
-        
-        public func uploadStory(target: Stories.PendingTarget, media: EngineStoryInputMedia, mediaAreas: [MediaArea], text: String, entities: [MessageTextEntity], pin: Bool, privacy: EngineStoryPrivacy, isForwardingDisabled: Bool, period: Int, randomId: Int64, forwardInfo: Stories.PendingForwardInfo?) -> Signal<Int32, NoError> {
-            return _internal_uploadStory(account: self.account, target: target, media: media, mediaAreas: mediaAreas, text: text, entities: entities, pin: pin, privacy: privacy, isForwardingDisabled: isForwardingDisabled, period: period, randomId: randomId, forwardInfo: forwardInfo)
-        }
-        
-        public func allStoriesUploadEvents() -> Signal<(Int32, Int32), NoError> {
-            guard let pendingStoryManager = self.account.pendingStoryManager else {
-                return .complete()
-            }
-            return pendingStoryManager.allStoriesUploadEvents()
-        }
-        
-        public func lookUpPendingStoryIdMapping(peerId: EnginePeer.Id, stableId: Int32) -> Int32? {
-            return self.account.pendingStoryManager?.lookUpPendingStoryIdMapping(peerId: peerId, stableId: stableId)
-        }
-        
-        public func allStoriesUploadProgress() -> Signal<[EnginePeer.Id: Float], NoError> {
-            guard let pendingStoryManager = self.account.pendingStoryManager else {
-                return .single([:])
-            }
-            return pendingStoryManager.allStoriesUploadProgress
-        }
-        
-        public func storyUploadProgress(stableId: Int32) -> Signal<Float, NoError> {
-            guard let pendingStoryManager = self.account.pendingStoryManager else {
-                return .single(0.0)
-            }
-            return pendingStoryManager.storyUploadProgress(stableId: stableId)
-        }
-        
-        public func cancelStoryUpload(stableId: Int32) {
-            _internal_cancelStoryUpload(account: self.account, stableId: stableId)
-        }
-        
-        public func editStory(peerId: EnginePeer.Id, id: Int32, media: EngineStoryInputMedia?, mediaAreas: [MediaArea]?, text: String?, entities: [MessageTextEntity]?, privacy: EngineStoryPrivacy?) -> Signal<StoryUploadResult, NoError> {
-            return _internal_editStory(account: self.account, peerId: peerId, id: id, media: media, mediaAreas: mediaAreas, text: text, entities: entities, privacy: privacy)
-        }
-        
-        public func editStoryPrivacy(id: Int32, privacy: EngineStoryPrivacy) -> Signal<Never, NoError> {
-            return _internal_editStoryPrivacy(account: self.account, id: id, privacy: privacy)
-        }
-        
-        public func checkStoriesUploadAvailability(target: Stories.PendingTarget) -> Signal<StoriesUploadAvailability, NoError> {
-            return _internal_checkStoriesUploadAvailability(account: self.account, target: target)
-        }
-        
-        public func deleteStories(peerId: EnginePeer.Id, ids: [Int32]) -> Signal<Never, NoError> {
-            return _internal_deleteStories(account: self.account, peerId: peerId, ids: ids)
-        }
-        
-        public func markStoryAsSeen(peerId: EnginePeer.Id, id: Int32, asPinned: Bool) -> Signal<Never, NoError> {
-            return _internal_markStoryAsSeen(account: self.account, peerId: peerId, id: id, asPinned: asPinned)
-        }
-        
-        public func updateStoriesArePinned(peerId: EnginePeer.Id, ids: [Int32: EngineStoryItem], isPinned: Bool) -> Signal<Never, NoError> {
-            return _internal_updateStoriesArePinned(account: self.account, peerId: peerId, ids: ids, isPinned: isPinned)
-        }
-        
-        public func updatePinnedToTopStories(peerId: EnginePeer.Id, ids: [Int32]) -> Signal<Never, NoError> {
-            return _internal_updatePinnedToTopStories(account: self.account, peerId: peerId, ids: ids)
-        }
-        
-        public func storyViewList(peerId: EnginePeer.Id, id: Int32, views: EngineStoryItem.Views, listMode: EngineStoryViewListContext.ListMode, sortMode: EngineStoryViewListContext.SortMode, searchQuery: String? = nil, parentSource: EngineStoryViewListContext? = nil) -> EngineStoryViewListContext {
-            return EngineStoryViewListContext(account: self.account, peerId: peerId, storyId: id, views: views, listMode: listMode, sortMode: sortMode, searchQuery: searchQuery, parentSource: parentSource)
-        }
-        
-        public func exportStoryLink(peerId: EnginePeer.Id, id: Int32) -> Signal<String?, NoError> {
-            return _internal_exportStoryLink(account: self.account, peerId: peerId, id: id)
-        }
-        
-        public func enableStoryStealthMode() -> Signal<Never, NoError> {
-            return _internal_enableStoryStealthMode(account: self.account)
-        }
-        
-        public func setStoryReaction(peerId: EnginePeer.Id, id: Int32, reaction: MessageReaction.Reaction?) -> Signal<Never, NoError> {
-            return _internal_setStoryReaction(account: self.account, peerId: peerId, id: id, reaction: reaction)
-        }
-        
-        public func getStory(peerId: EnginePeer.Id, id: Int32) -> Signal<EngineStoryItem?, NoError> {
-            return _internal_getStoryById(accountPeerId: self.account.peerId, postbox: self.account.postbox, network: self.account.network, peerId: peerId, id: id)
-        }
-        
-        public func deleteBotPreviews(peerId: EnginePeer.Id, language: String?, media: [Media]) -> Signal<Never, NoError> {
-            return _internal_deleteBotPreviews(account: self.account, peerId: peerId, language: language, media: media)
-        }
-        
-        public func deleteBotPreviewsLanguage(peerId: EnginePeer.Id, language: String, media: [Media]) -> Signal<Never, NoError> {
-            return _internal_deleteBotPreviewsLanguage(account: self.account, peerId: peerId, language: language, media: media)
         }
         
         public func synchronouslyIsMessageDeletedInteractively(ids: [EngineMessage.Id]) -> [EngineMessage.Id] {

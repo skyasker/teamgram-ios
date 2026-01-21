@@ -9,10 +9,8 @@ import TelegramPresentationData
 import AccountContext
 import ChatPresentationInterfaceState
 import ChatInterfaceState
-import TelegramNotices
 import PresentationDataUtils
 import AttachmentUI
-import WebUI
 
 // Stub for removed call-related types
 public class VoiceChatOverlayController: ViewController {
@@ -80,26 +78,21 @@ func updateChatPresentationInterfaceStateImpl(
     let inputTextPanelState = inputTextPanelStateForChatPresentationInterfaceState(temporaryChatPresentationInterfaceState, context: selfController.context)
     var updatedChatPresentationInterfaceState = temporaryChatPresentationInterfaceState.updatedInputTextPanelState({ _ in return inputTextPanelState })
     
-    let contextQueryUpdates = contextQueryResultStateForChatInterfacePresentationState(updatedChatPresentationInterfaceState, context: selfController.context, currentQueryStates: &selfController.contextQueryStates, requestBotLocationStatus: { [weak selfController] peerId in
-        guard let selfController else {
-            return
-        }
-        let _ = (ApplicationSpecificNotice.updateInlineBotLocationRequestState(accountManager: selfController.context.sharedContext.accountManager, peerId: peerId, timestamp: Int32(Date().timeIntervalSince1970 + 10 * 60))
-        |> deliverOnMainQueue).startStandalone(next: { [weak selfController] value in
-            guard let selfController, value else {
-                return
-            }
-            selfController.present(textAlertController(context: selfController.context, updatedPresentationData: selfController.updatedPresentationData, title: nil, text: selfController.presentationData.strings.Conversation_ShareInlineBotLocationConfirmation, actions: [TextAlertAction(type: .defaultAction, title: selfController.presentationData.strings.Common_Cancel, action: {
-            }), TextAlertAction(type: .defaultAction, title: selfController.presentationData.strings.Common_OK, action: { [weak selfController] in
-                guard let selfController else {
-                    return
-                }
-                let _ = ApplicationSpecificNotice.setInlineBotLocationRequest(accountManager: selfController.context.sharedContext.accountManager, peerId: peerId, value: 0).startStandalone()
-            })]), in: .window(.root))
-        })
+    let contextQueryUpdates = contextQueryResultStateForChatInterfacePresentationState(updatedChatPresentationInterfaceState, context: selfController.context, currentQueryStates: &selfController.contextQueryStates, requestBotLocationStatus: { _ in
     })
     
     for (kind, update) in contextQueryUpdates {
+        if case .contextRequest = kind {
+            if let (_, disposable) = selfController.contextQueryStates[kind] {
+                disposable.dispose()
+                selfController.contextQueryStates.removeValue(forKey: kind)
+            }
+            updatedChatPresentationInterfaceState = updatedChatPresentationInterfaceState.updatedInputQueryResult(queryKind: kind, { _ in
+                return nil
+            })
+            selfController.performingInlineSearch.set(false)
+            continue
+        }
         switch update {
         case .remove:
             if let (_, disposable) = selfController.contextQueryStates[kind] {
@@ -145,18 +138,8 @@ func updateChatPresentationInterfaceStateImpl(
                 switch error {
                 case .generic:
                     break
-                case let .inlineBotLocationRequest(peerId):
-                    selfController.present(textAlertController(context: selfController.context, updatedPresentationData: selfController.updatedPresentationData, title: nil, text: selfController.presentationData.strings.Conversation_ShareInlineBotLocationConfirmation, actions: [TextAlertAction(type: .defaultAction, title: selfController.presentationData.strings.Common_Cancel, action: { [weak selfController] in
-                        guard let selfController else {
-                            return
-                        }
-                        let _ = ApplicationSpecificNotice.setInlineBotLocationRequest(accountManager: selfController.context.sharedContext.accountManager, peerId: peerId, value: Int32(Date().timeIntervalSince1970 + 10 * 60)).startStandalone()
-                    }), TextAlertAction(type: .defaultAction, title: selfController.presentationData.strings.Common_OK, action: { [weak selfController] in
-                        guard let selfController else {
-                            return
-                        }
-                        let _ = ApplicationSpecificNotice.setInlineBotLocationRequest(accountManager: selfController.context.sharedContext.accountManager, peerId: peerId, value: 0).startStandalone()
-                    })]), in: .window(.root))
+                case .inlineBotLocationRequest(_):
+                    break
                 }
             }, completed: { [weak selfController] in
                 guard let selfController else {
@@ -177,28 +160,10 @@ func updateChatPresentationInterfaceStateImpl(
                 }
             }
         
-            if case let .peer(peerId) = selfController.chatLocation, peerId.namespace == Namespaces.Peer.SecretChat {
-                if case .contextRequest = query {
-                    let _ = (ApplicationSpecificNotice.getSecretChatInlineBotUsage(accountManager: selfController.context.sharedContext.accountManager)
-                    |> deliverOnMainQueue).startStandalone(next: { [weak selfController] value in
-                        guard let selfController, !value else {
-                            return
-                        }
-                        let _ = ApplicationSpecificNotice.setSecretChatInlineBotUsage(accountManager: selfController.context.sharedContext.accountManager).startStandalone()
-                        selfController.present(textAlertController(context: selfController.context, updatedPresentationData: selfController.updatedPresentationData, title: nil, text: selfController.presentationData.strings.Conversation_SecretChatContextBotAlert, actions: [TextAlertAction(type: .defaultAction, title: selfController.presentationData.strings.Common_OK, action: {})]), in: .window(.root))
-                    })
-                }
-            }
         }
     }
     
-    var isBot = false
-    if let peer = updatedChatPresentationInterfaceState.renderedPeer?.peer as? TelegramUser, peer.botInfo != nil {
-        isBot = true
-    } else {
-        isBot = false
-    }
-    selfController.chatDisplayNode.historyNode.chatHasBots = updatedChatPresentationInterfaceState.hasBots || isBot
+    selfController.chatDisplayNode.historyNode.chatHasBots = false
     
     if let (updatedSearchQuerySuggestionState, updatedSearchQuerySuggestionSignal) = searchQuerySuggestionResultStateForChatInterfacePresentationState(updatedChatPresentationInterfaceState, context: selfController.context, currentQuery: selfController.searchQuerySuggestionState?.0) {
         selfController.searchQuerySuggestionState?.1.dispose()
@@ -244,30 +209,16 @@ func updateChatPresentationInterfaceStateImpl(
         var inScope = true
         var inScopeResult: ((TelegramMediaWebpage?) -> (TelegramMediaWebpage, String)?)?
         let linkPreviews: Signal<Bool, NoError>
-        if case let .peer(peerId) = selfController.chatLocation, peerId.namespace == Namespaces.Peer.SecretChat {
-            linkPreviews = interactiveChatLinkPreviewsEnabled(accountManager: selfController.context.sharedContext.accountManager, displayAlert: { [weak selfController] f in
-                guard let selfController else {
-                    return
-                }
-                selfController.present(textAlertController(context: selfController.context, updatedPresentationData: selfController.updatedPresentationData, title: nil, text: selfController.presentationData.strings.Conversation_SecretLinkPreviewAlert, actions: [
-                    TextAlertAction(type: .defaultAction, title: selfController.presentationData.strings.Common_Yes, action: {
-                    f.f(true)
-                }), TextAlertAction(type: .genericAction, title: selfController.presentationData.strings.Common_No, action: {
-                    f.f(false)
-                })]), in: .window(.root))
-            })
+        var bannedEmbedLinks = false
+        if let channel = selfController.presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, channel.hasBannedPermission(.banEmbedLinks) != nil {
+            bannedEmbedLinks = true
+        } else if let group = selfController.presentationInterfaceState.renderedPeer?.peer as? TelegramGroup, group.hasBannedPermission(.banEmbedLinks) {
+            bannedEmbedLinks = true
+        }
+        if bannedEmbedLinks {
+            linkPreviews = .single(false)
         } else {
-            var bannedEmbedLinks = false
-            if let channel = selfController.presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, channel.hasBannedPermission(.banEmbedLinks) != nil {
-                bannedEmbedLinks = true
-            } else if let group = selfController.presentationInterfaceState.renderedPeer?.peer as? TelegramGroup, group.hasBannedPermission(.banEmbedLinks) {
-                bannedEmbedLinks = true
-            }
-            if bannedEmbedLinks {
-                linkPreviews = .single(false)
-            } else {
-                linkPreviews = .single(true)
-            }
+            linkPreviews = .single(true)
         }
         let filteredPreviewSignal = linkPreviews
         |> take(1)

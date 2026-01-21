@@ -77,30 +77,6 @@ func deleteMessagesInteractively(transaction: Transaction, stateManager: Account
             if !remoteMessageIds.isEmpty {
                 cloudChatAddRemoveMessagesOperation(transaction: transaction, peerId: peerId, threadId: threadId, messageIds: remoteMessageIds, type: CloudChatRemoveMessagesType(type))
             }
-        } else if peerId.namespace == Namespaces.Peer.SecretChat {
-            if let state = transaction.getPeerChatState(peerId) as? SecretChatState {
-                var layer: SecretChatLayer?
-                switch state.embeddedState {
-                    case .terminated, .handshake:
-                        break
-                    case .basicLayer:
-                        layer = .layer8
-                    case let .sequenceBasedLayer(sequenceState):
-                        layer = sequenceState.layerNegotiationState.activeLayer.secretChatLayer
-                }
-                if let layer = layer {
-                    var globallyUniqueIds: [Int64] = []
-                    for messageId in peerMessageIds {
-                        if let message = transaction.getMessage(messageId), let globallyUniqueId = message.globallyUniqueId {
-                            globallyUniqueIds.append(globallyUniqueId)
-                        }
-                    }
-                    let updatedState = addSecretChatOutgoingOperation(transaction: transaction, peerId: peerId, operation: SecretChatOutgoingOperationContents.deleteMessages(layer: layer, actionGloballyUniqueId: Int64.random(in: Int64.min ... Int64.max), globallyUniqueIds: globallyUniqueIds), state: state)
-                    if updatedState != state {
-                        transaction.setPeerChatState(peerId, state: updatedState)
-                    }
-                }
-            }
         }
     }
     _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: messageIds.map(\.messageId))
@@ -120,27 +96,6 @@ func _internal_clearHistoryInRangeInteractively(postbox: Postbox, peerId: PeerId
             } else {
                 _internal_clearHistoryInRange(transaction: transaction, mediaBox: postbox.mediaBox, peerId: peerId, threadId: threadId, minTimestamp: minTimestamp, maxTimestamp: maxTimestamp, namespaces: .not(Namespaces.Message.allNonRegular))
             }
-        } else if peerId.namespace == Namespaces.Peer.SecretChat {
-            /*_internal_clearHistory(transaction: transaction, mediaBox: postbox.mediaBox, peerId: peerId, namespaces: .all)
-
-            if let state = transaction.getPeerChatState(peerId) as? SecretChatState {
-                var layer: SecretChatLayer?
-                switch state.embeddedState {
-                    case .terminated, .handshake:
-                        break
-                    case .basicLayer:
-                        layer = .layer8
-                    case let .sequenceBasedLayer(sequenceState):
-                        layer = sequenceState.layerNegotiationState.activeLayer.secretChatLayer
-                }
-
-                if let layer = layer {
-                    let updatedState = addSecretChatOutgoingOperation(transaction: transaction, peerId: peerId, operation: SecretChatOutgoingOperationContents.clearHistory(layer: layer, actionGloballyUniqueId: Int64.random(in: Int64.min ... Int64.max)), state: state)
-                    if updatedState != state {
-                        transaction.setPeerChatState(peerId, state: updatedState)
-                    }
-                }
-            }*/
         }
     }
 }
@@ -178,27 +133,6 @@ func _internal_clearHistoryInteractively(postbox: Postbox, peerId: PeerId, threa
                         }
                     } else {
                         updatePeerChatInclusionWithMinTimestamp(transaction: transaction, id: peerId, minTimestamp: topIndex.timestamp, forceRootGroupIfNotExists: false)
-                    }
-                }
-            }
-        } else if peerId.namespace == Namespaces.Peer.SecretChat {
-            _internal_clearHistory(transaction: transaction, mediaBox: postbox.mediaBox, peerId: peerId, threadId: nil, namespaces: .all)
-            
-            if let state = transaction.getPeerChatState(peerId) as? SecretChatState {
-                var layer: SecretChatLayer?
-                switch state.embeddedState {
-                    case .terminated, .handshake:
-                        break
-                    case .basicLayer:
-                        layer = .layer8
-                    case let .sequenceBasedLayer(sequenceState):
-                        layer = sequenceState.layerNegotiationState.activeLayer.secretChatLayer
-                }
-                
-                if let layer = layer {
-                    let updatedState = addSecretChatOutgoingOperation(transaction: transaction, peerId: peerId, operation: SecretChatOutgoingOperationContents.clearHistory(layer: layer, actionGloballyUniqueId: Int64.random(in: Int64.min ... Int64.max)), state: state)
-                    if updatedState != state {
-                        transaction.setPeerChatState(peerId, state: updatedState)
                     }
                 }
             }
@@ -247,4 +181,3 @@ func _internal_clearAuthorHistory(account: Account, peerId: PeerId, memberId: Pe
         }
     } |> switchToLatest
 }
-

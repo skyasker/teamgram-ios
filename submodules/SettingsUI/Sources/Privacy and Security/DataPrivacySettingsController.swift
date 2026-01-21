@@ -16,23 +16,17 @@ import UndoUI
 
 private final class DataPrivacyControllerArguments {
     let account: Account
-    let clearPaymentInfo: () -> Void
-    let updateSecretChatLinkPreviews: (Bool) -> Void
     let deleteContacts: () -> Void
     let updateSyncContacts: (Bool) -> Void
     let updateSuggestFrequentContacts: (Bool) -> Void
     let deleteCloudDrafts: () -> Void
-    let openBotListSettings: () -> Void
     
-    init(account: Account, clearPaymentInfo: @escaping () -> Void, updateSecretChatLinkPreviews: @escaping (Bool) -> Void, deleteContacts: @escaping () -> Void, updateSyncContacts: @escaping (Bool) -> Void, updateSuggestFrequentContacts: @escaping (Bool) -> Void, deleteCloudDrafts: @escaping () -> Void, openBotListSettings: @escaping () -> Void) {
+    init(account: Account, deleteContacts: @escaping () -> Void, updateSyncContacts: @escaping (Bool) -> Void, updateSuggestFrequentContacts: @escaping (Bool) -> Void, deleteCloudDrafts: @escaping () -> Void) {
         self.account = account
-        self.clearPaymentInfo = clearPaymentInfo
-        self.updateSecretChatLinkPreviews = updateSecretChatLinkPreviews
         self.deleteContacts = deleteContacts
         self.updateSyncContacts = updateSyncContacts
         self.updateSuggestFrequentContacts = updateSuggestFrequentContacts
         self.deleteCloudDrafts = deleteCloudDrafts
-        self.openBotListSettings = openBotListSettings
     }
 }
 
@@ -40,9 +34,6 @@ private enum PrivacyAndSecuritySection: Int32 {
     case contacts
     case frequentContacts
     case chats
-    case payments
-    case secretChats
-    case bots
 }
 
 private enum PrivacyAndSecurityEntry: ItemListNodeEntry {
@@ -57,16 +48,6 @@ private enum PrivacyAndSecurityEntry: ItemListNodeEntry {
     case chatsHeader(PresentationTheme, String)
     case deleteCloudDrafts(PresentationTheme, String, Bool)
     
-    case paymentHeader(PresentationTheme, String)
-    case clearPaymentInfo(PresentationTheme, String, Bool)
-    case paymentInfo(PresentationTheme, String)
-    
-    case secretChatLinkPreviewsHeader(PresentationTheme, String)
-    case secretChatLinkPreviews(PresentationTheme, String, Bool)
-    case secretChatLinkPreviewsInfo(PresentationTheme, String)
-    
-    case botList
-    
     var section: ItemListSectionId {
         switch self {
         case .contactsHeader, .deleteContacts, .syncContacts, .syncContactsInfo:
@@ -75,12 +56,6 @@ private enum PrivacyAndSecurityEntry: ItemListNodeEntry {
             return PrivacyAndSecuritySection.frequentContacts.rawValue
         case .chatsHeader, .deleteCloudDrafts:
             return PrivacyAndSecuritySection.chats.rawValue
-        case .paymentHeader, .clearPaymentInfo, .paymentInfo:
-            return PrivacyAndSecuritySection.payments.rawValue
-        case .secretChatLinkPreviewsHeader, .secretChatLinkPreviews, .secretChatLinkPreviewsInfo:
-            return PrivacyAndSecuritySection.secretChats.rawValue
-        case .botList:
-            return PrivacyAndSecuritySection.bots.rawValue
         }
     }
     
@@ -104,23 +79,6 @@ private enum PrivacyAndSecurityEntry: ItemListNodeEntry {
             return 6
         case .deleteCloudDrafts:
             return 7
-            
-        case .paymentHeader:
-            return 8
-        case .clearPaymentInfo:
-            return 9
-        case .paymentInfo:
-            return 10
-            
-        case .secretChatLinkPreviewsHeader:
-            return 11
-        case .secretChatLinkPreviews:
-            return 12
-        case .secretChatLinkPreviewsInfo:
-            return 13
-            
-        case .botList:
-            return 14
         }
     }
     
@@ -174,48 +132,6 @@ private enum PrivacyAndSecurityEntry: ItemListNodeEntry {
             } else {
                 return false
             }
-        case let .paymentHeader(lhsTheme, lhsText):
-            if case let .paymentHeader(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                return true
-            } else {
-                return false
-            }
-        case let .clearPaymentInfo(lhsTheme, lhsText, lhsEnabled):
-            if case let .clearPaymentInfo(rhsTheme, rhsText, rhsEnabled) = rhs, lhsTheme === rhsTheme, lhsText == rhsText, lhsEnabled == rhsEnabled {
-                return true
-            } else {
-                return false
-            }
-        case let .paymentInfo(lhsTheme, lhsText):
-            if case let .paymentInfo(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                return true
-            } else {
-                return false
-            }
-        case let .secretChatLinkPreviewsHeader(lhsTheme, lhsText):
-            if case let .secretChatLinkPreviewsHeader(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                return true
-            } else {
-                return false
-            }
-        case let .secretChatLinkPreviews(lhsTheme, lhsText, lhsEnabled):
-            if case let .secretChatLinkPreviews(rhsTheme, rhsText, rhsEnabled) = rhs, lhsTheme === rhsTheme, lhsText == rhsText, lhsEnabled == rhsEnabled {
-                return true
-            } else {
-                return false
-            }
-        case let .secretChatLinkPreviewsInfo(lhsTheme, lhsText):
-            if case let .secretChatLinkPreviewsInfo(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                return true
-            } else {
-                return false
-            }
-        case .botList:
-            if case .botList = rhs {
-                return true
-            } else {
-                return false
-            }
         }
     }
     
@@ -250,45 +166,17 @@ private enum PrivacyAndSecurityEntry: ItemListNodeEntry {
             return ItemListActionItem(presentationData: presentationData, title: text, kind: value ? .generic : .disabled, alignment: .natural, sectionId: self.section, style: .blocks, action: {
                 arguments.deleteCloudDrafts()
             })
-        case let .paymentHeader(_, text):
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
-        case let .clearPaymentInfo(_, text, enabled):
-            return ItemListActionItem(presentationData: presentationData, title: text, kind: enabled ? .generic : .disabled, alignment: .natural, sectionId: self.section, style: .blocks, action: {
-                arguments.clearPaymentInfo()
-            })
-        case let .paymentInfo(_, text):
-            return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
-        case let .secretChatLinkPreviewsHeader(_, text):
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
-        case let .secretChatLinkPreviews(_, text, value):
-            return ItemListSwitchItem(presentationData: presentationData, title: text, value: value, sectionId: self.section, style: .blocks, updated: { updatedValue in
-                arguments.updateSecretChatLinkPreviews(updatedValue)
-            })
-        case let .secretChatLinkPreviewsInfo(_, text):
-            return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
-        case .botList:
-            return ItemListDisclosureItem(
-                presentationData: presentationData,
-                title: presentationData.strings.Settings_BotListSettings,
-                label: "",
-                sectionId: self.section,
-                style: .blocks,
-                action: {
-                    arguments.openBotListSettings()
-                }
-            )
         }
     }
 }
 
 private struct DataPrivacyControllerState: Equatable {
-    var clearingPaymentInfo: Bool = false
     var deletingContacts: Bool = false
     var updatedSuggestFrequentContacts: Bool? = nil
     var deletingCloudDrafts: Bool = false
 }
 
-private func dataPrivacyControllerEntries(presentationData: PresentationData, state: DataPrivacyControllerState, secretChatLinkPreviews: Bool?, synchronizeDeviceContacts: Bool, frequentContacts: Bool, hasBotSettings: Bool) -> [PrivacyAndSecurityEntry] {
+private func dataPrivacyControllerEntries(presentationData: PresentationData, state: DataPrivacyControllerState, synchronizeDeviceContacts: Bool, frequentContacts: Bool) -> [PrivacyAndSecurityEntry] {
     var entries: [PrivacyAndSecurityEntry] = []
     
     entries.append(.contactsHeader(presentationData.theme, presentationData.strings.Privacy_ContactsTitle))
@@ -301,17 +189,6 @@ private func dataPrivacyControllerEntries(presentationData: PresentationData, st
     
     entries.append(.chatsHeader(presentationData.theme, presentationData.strings.Privacy_ChatsTitle))
     entries.append(.deleteCloudDrafts(presentationData.theme, presentationData.strings.Privacy_DeleteDrafts, !state.deletingCloudDrafts))
-    entries.append(.paymentHeader(presentationData.theme, presentationData.strings.Privacy_PaymentsTitle))
-    entries.append(.clearPaymentInfo(presentationData.theme, presentationData.strings.Privacy_PaymentsClearInfo, !state.clearingPaymentInfo))
-    entries.append(.paymentInfo(presentationData.theme, presentationData.strings.Privacy_PaymentsClearInfoHelp))
-    
-    entries.append(.secretChatLinkPreviewsHeader(presentationData.theme, presentationData.strings.Privacy_SecretChatsTitle))
-    entries.append(.secretChatLinkPreviews(presentationData.theme, presentationData.strings.Privacy_SecretChatsLinkPreviews, secretChatLinkPreviews ?? true))
-    entries.append(.secretChatLinkPreviewsInfo(presentationData.theme, presentationData.strings.Privacy_SecretChatsLinkPreviewsHelp))
-    
-    if hasBotSettings {
-        entries.append(.botList)
-    }
     
     return entries
 }
@@ -324,106 +201,14 @@ public func dataPrivacyController(context: AccountContext) -> ViewController {
     }
     
     var presentControllerImpl: ((ViewController) -> Void)?
-    var pushControllerImpl: ((ViewController) -> Void)?
     
     let actionsDisposable = DisposableSet()
     
     let currentInfoDisposable = MetaDisposable()
     actionsDisposable.add(currentInfoDisposable)
-    
-    let clearPaymentInfoDisposable = MetaDisposable()
-    actionsDisposable.add(clearPaymentInfoDisposable)
-    
-    let arguments = DataPrivacyControllerArguments(account: context.account, clearPaymentInfo: {
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-        let controller = ActionSheetController(presentationData: presentationData)
-        let dismissAction: () -> Void = { [weak controller] in
-            controller?.dismissAnimated()
-        }
-        
-        var values = [true, true]
-        
-        let toggleCheck: (Int) -> Void = { [weak controller] itemIndex in
-            controller?.updateItem(groupIndex: 0, itemIndex: itemIndex, { item in
-                if let item = item as? ActionSheetCheckboxItem {
-                    values[itemIndex] = !item.value
-                    return ActionSheetCheckboxItem(title: item.title, label: item.label, value: !item.value, action: item.action)
-                }
-                return item
-            })
-            
-            controller?.updateItem(groupIndex: 0, itemIndex: 2, { item in
-                if let item = item as? ActionSheetButtonItem {
-                    let disabled = !values[0] && !values[1]
-                    return ActionSheetButtonItem(title: item.title, color: disabled ? .disabled : .accent, enabled: !disabled, action: item.action)
-                }
-                return item
-            })
-        }
-        
-        var items: [ActionSheetItem] = []
-        
-        items.append(ActionSheetCheckboxItem(title: presentationData.strings.Privacy_PaymentsClear_PaymentInfo, label: "", value: true, action: { value in
-            toggleCheck(0)
-        }))
-
-        items.append(ActionSheetCheckboxItem(title: presentationData.strings.Privacy_PaymentsClear_ShippingInfo, label: "", value: true, action: { value in
-            toggleCheck(1)
-        }))
-        
-        items.append(ActionSheetButtonItem(title: presentationData.strings.Cache_ClearNone, action: {
-            var clear = false
-            updateState { state in
-                var state = state
-                if !state.clearingPaymentInfo {
-                    clear = true
-                    state.clearingPaymentInfo = true
-                }
-                return state
-            }
-            if clear {
-                var info = BotPaymentInfo()
-                if values[0] {
-                    info.insert(.paymentInfo)
-                }
-                if values[1] {
-                    info.insert(.shippingInfo)
-                }
-                
-                clearPaymentInfoDisposable.set((context.engine.payments.clearBotPaymentInfo(info: info)
-                    |> deliverOnMainQueue).start(completed: {
-                        updateState { state in
-                            var state = state
-                            state.clearingPaymentInfo = false
-                            return state
-                        }
-                        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                        let text: String?
-                        if info.contains([.paymentInfo, .shippingInfo]) {
-                            text = presentationData.strings.Privacy_PaymentsClear_AllInfoCleared
-                        } else if info.contains(.paymentInfo) {
-                            text = presentationData.strings.Privacy_PaymentsClear_PaymentInfoCleared
-                        } else if info.contains(.shippingInfo) {
-                            text = presentationData.strings.Privacy_PaymentsClear_ShippingInfoCleared
-                        } else {
-                            text = nil
-                        }
-                        if let text = text {
-                            presentControllerImpl?(UndoOverlayController(presentationData: presentationData, content: .succeed(text: text, timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }))
-                        }
-                    }))
-            }
-            dismissAction()
-        }))
-        
-        controller.setItemGroups([
-            ActionSheetItemGroup(items: items),
-            ActionSheetItemGroup(items: [ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, action: { dismissAction() })])
-            ])
-        presentControllerImpl?(controller)
-    }, updateSecretChatLinkPreviews: { value in
-        let _ = ApplicationSpecificNotice.setSecretChatLinkPreviews(accountManager: context.sharedContext.accountManager, value: value).start()
-    }, deleteContacts: {
+    let deleteCloudDraftsDisposable = MetaDisposable()
+    actionsDisposable.add(deleteCloudDraftsDisposable)
+    let arguments = DataPrivacyControllerArguments(account: context.account, deleteContacts: {
         var canBegin = false
         updateState { state in
             if !state.deletingContacts {
@@ -500,7 +285,7 @@ public func dataPrivacyController(context: AccountContext) -> ViewController {
                         return state
                     }
                     if clear {
-                        clearPaymentInfoDisposable.set((context.engine.messages.clearCloudDraftsInteractively()
+                        deleteCloudDraftsDisposable.set((context.engine.messages.clearCloudDraftsInteractively()
                             |> deliverOnMainQueue).start(completed: {
                                 updateState { state in
                                     var state = state
@@ -517,22 +302,12 @@ public func dataPrivacyController(context: AccountContext) -> ViewController {
             ActionSheetItemGroup(items: [ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, action: { dismissAction() })])
             ])
         presentControllerImpl?(controller)
-    }, openBotListSettings: {
-        pushControllerImpl?(context.sharedContext.makeBotSettingsScreen(context: context, peerId: nil))
     })
     
     actionsDisposable.add(context.engine.peers.managedUpdatedRecentPeers().start())
     
-    let hasBotSettings = context.engine.peers.botsWithBiometricState()
-    |> map { peerIds -> Bool in
-        return !peerIds.isEmpty
-    }
-    |> distinctUntilChanged
-    
-    let signal = combineLatest(queue: .mainQueue(), context.sharedContext.presentationData, statePromise.get(), context.sharedContext.accountManager.noticeEntry(key: ApplicationSpecificNotice.secretChatLinkPreviewsKey()), context.sharedContext.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.contactSynchronizationSettings]), context.account.postbox.preferencesView(keys: [PreferencesKeys.contactsSettings]), context.engine.peers.recentPeers(), hasBotSettings)
-    |> map { presentationData, state, noticeView, sharedData, preferences, recentPeers, hasBotSettings -> (ItemListControllerState, (ItemListNodeState, Any)) in
-        let secretChatLinkPreviews = noticeView.value.flatMap({ ApplicationSpecificNotice.getSecretChatLinkPreviews($0) })
-        
+    let signal = combineLatest(queue: .mainQueue(), context.sharedContext.presentationData, statePromise.get(), context.sharedContext.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.contactSynchronizationSettings]), context.account.postbox.preferencesView(keys: [PreferencesKeys.contactsSettings]), context.engine.peers.recentPeers())
+    |> map { presentationData, state, _, preferences, recentPeers -> (ItemListControllerState, (ItemListNodeState, Any)) in
         let settings: ContactsSettings = preferences.values[PreferencesKeys.contactsSettings]?.get(ContactsSettings.self) ?? ContactsSettings.defaultSettings
         
         let synchronizeDeviceContacts: Bool = settings.synchronizeContacts
@@ -555,7 +330,7 @@ public func dataPrivacyController(context: AccountContext) -> ViewController {
         
         let animateChanges = false
         
-        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: dataPrivacyControllerEntries(presentationData: presentationData, state: state, secretChatLinkPreviews: secretChatLinkPreviews, synchronizeDeviceContacts: synchronizeDeviceContacts, frequentContacts: suggestRecentPeers, hasBotSettings: hasBotSettings), style: .blocks, animateChanges: animateChanges)
+        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: dataPrivacyControllerEntries(presentationData: presentationData, state: state, synchronizeDeviceContacts: synchronizeDeviceContacts, frequentContacts: suggestRecentPeers), style: .blocks, animateChanges: animateChanges)
         
         return (controllerState, (listState, arguments))
     }
@@ -567,9 +342,5 @@ public func dataPrivacyController(context: AccountContext) -> ViewController {
     presentControllerImpl = { [weak controller] c in
         controller?.present(c, in: .window(.root))
     }
-    pushControllerImpl = { [weak controller] c in
-        controller?.push(c)
-    }
-    
     return controller
 }

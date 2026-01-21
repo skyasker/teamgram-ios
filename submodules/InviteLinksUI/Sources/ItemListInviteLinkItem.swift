@@ -12,7 +12,7 @@ import AccountContext
 import TextFormat
 
 func invitationAvailability(_ invite: ExportedInvitation) -> CGFloat {
-    if case let .link(_, _, _, _, isRevoked, _, date, startDate, expireDate, usageLimit, count, _, _) = invite {
+    if case let .link(_, _, _, _, isRevoked, _, date, startDate, expireDate, usageLimit, count, _) = invite {
         if isRevoked {
             return 0.0
         }
@@ -20,7 +20,7 @@ func invitationAvailability(_ invite: ExportedInvitation) -> CGFloat {
         var availability: CGFloat = 1.0
         if let expireDate = expireDate {
             let startDate = startDate ?? date
-            let fraction = CGFloat(expireDate - currentTime) / CGFloat(expireDate - startDate)
+            let fraction = CGFloat(Double(expireDate - currentTime)) / CGFloat(Double(expireDate - startDate))
             availability = min(fraction, availability)
         }
         if let usageLimit = usageLimit, let count = count {
@@ -315,19 +315,14 @@ public class ItemListInviteLinkItemNode: ListViewItemNode, ItemListItemNode {
             let color: ItemBackgroundColor
             let nextColor: ItemBackgroundColor
             let transitionFraction: CGFloat
-            if let invite = item.invite, case let .link(_, _, _, _, isRevoked, _, _, _, expireDate, usageLimit, _, _, pricing) = invite {
+            if let invite = item.invite, case let .link(_, _, _, _, isRevoked, _, _, _, expireDate, usageLimit, _, _) = invite {
                 if isRevoked {
                     color = .gray
                     nextColor = .gray
                     transitionFraction = 0.0
                 } else if expireDate == nil && usageLimit == nil {
-                    if let _ = pricing {
-                        color = .green
-                        nextColor = .green
-                    } else {
-                        color = .blue
-                        nextColor = .blue
-                    }
+                    color = .blue
+                    nextColor = .blue
                     transitionFraction = 0.0
                 } else if availability >= 0.5 {
                     color = .green
@@ -353,10 +348,7 @@ public class ItemListInviteLinkItemNode: ListViewItemNode, ItemListItemNode {
             let topIconColor: UIColor
             let bottomIconColor: UIColor
             if let _ = item.invite {
-                if case .green = color, item.invite?.pricing != nil {
-                    topIconColor = color.colors.bottom
-                    bottomIconColor = color.colors.top
-                } else if case .blue = color {
+                if case .blue = color {
                     topIconColor = item.presentationData.theme.list.itemAccentColor
                     bottomIconColor = topIconColor
                 } else {
@@ -371,10 +363,10 @@ public class ItemListInviteLinkItemNode: ListViewItemNode, ItemListItemNode {
             let inviteLink = item.invite?.link?.replacingOccurrences(of: "https://", with: "") ?? ""
             var titleText = inviteLink
             var subtitleText: String = ""
-            var pricingAttributedText: NSMutableAttributedString?
+            let pricingAttributedText: NSMutableAttributedString? = nil
             var timerValue: TimerNode.Value?
             
-            if let invite = item.invite, case let  .link(_, title, _, _, _, _, date, startDate, expireDate, usageLimit, count, requestedCount, subscriptionPricing) = invite {
+            if let invite = item.invite, case let  .link(_, title, _, _, _, _, date, startDate, expireDate, usageLimit, count, requestedCount) = invite {
                 if let title = title, !title.isEmpty {
                     titleText = title
                 }
@@ -401,18 +393,6 @@ public class ItemListInviteLinkItemNode: ListViewItemNode, ItemListItemNode {
                         subtitleText += ", "
                     }
                     subtitleText += item.presentationData.strings.MemberRequests_PeopleRequestedShort(requestedCount)
-                }
-                
-                if let subscriptionPricing {
-                    let text = NSMutableAttributedString()
-                    text.append(NSAttributedString(string: "⭐️\(subscriptionPricing.amount)\n", font: Font.semibold(17.0), textColor: item.presentationData.theme.list.itemPrimaryTextColor))
-                    text.append(NSAttributedString(string: item.presentationData.strings.InviteLink_PerMonth, font: Font.regular(13.0), textColor: item.presentationData.theme.list.itemSecondaryTextColor))
-                    if let range = text.string.range(of: "⭐️") {
-                        text.addAttribute(ChatTextInputAttributes.customEmoji, value: ChatTextInputTextCustomEmojiAttribute(interactivelySelectedFromPackId: nil, fileId: 0, file: nil, custom: .stars(tinted: false)), range: NSRange(range, in: text.string))
-                        text.addAttribute(NSAttributedString.Key.font, value: Font.semibold(15.0), range: NSRange(range, in: text.string))
-                        text.addAttribute(.baselineOffset, value: 3.5, range: NSRange(range, in: text.string))
-                    }
-                    pricingAttributedText = text
                 }
                 
                 if invite.isRevoked {
@@ -550,7 +530,7 @@ public class ItemListInviteLinkItemNode: ListViewItemNode, ItemListItemNode {
                         strongSelf.highlightedBackgroundNode.backgroundColor = item.presentationData.theme.list.itemHighlightedBackgroundColor
                     }
                     
-                    let isPaid = item.invite?.pricing != nil
+                    let isPaid = false
                     if updatedTheme != nil || strongSelf.currentIsPaid != isPaid {
                         strongSelf.currentIsPaid = isPaid
                         if isPaid {

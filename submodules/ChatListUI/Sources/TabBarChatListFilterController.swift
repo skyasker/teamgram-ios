@@ -123,9 +123,6 @@ public func chatListFilterItems(context: AccountContext) -> Signal<(Int, [(ChatL
                     if data.categories.contains(.groups) {
                         tags.append(.group)
                     }
-                    if data.categories.contains(.bots) {
-                        tags.append(.bot)
-                    }
                     if data.categories.contains(.channels) {
                         tags.append(.channel)
                     }

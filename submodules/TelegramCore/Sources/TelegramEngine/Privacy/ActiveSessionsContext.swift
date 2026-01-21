@@ -121,28 +121,6 @@ private final class ActiveSessionsContextImpl {
         }
     }
     
-    func updateSessionAcceptsSecretChats(_ session: RecentAccountSession, accepts: Bool) -> Signal<Never, UpdateSessionError> {
-        var mergedSessions = self._state.sessions
-        for i in 0 ..< mergedSessions.count {
-            if mergedSessions[i].hash == session.hash {
-                let updatedSession = mergedSessions[i].withUpdatedAcceptsSecretChats(accepts)
-                mergedSessions.remove(at: i)
-                mergedSessions.insert(updatedSession, at: i)
-                break
-            }
-        }
-        self._state = ActiveSessionsContextState(isLoadingMore: self._state.isLoadingMore, sessions: mergedSessions, ttlDays: self._state.ttlDays)
-        
-        return updateAccountSessionAcceptsSecretChats(account: self.account, hash: session.hash, accepts: accepts)
-        |> deliverOnMainQueue
-        |> mapToSignal { [weak self] _ -> Signal<Never, UpdateSessionError> in
-            if let strongSelf = self {
-                strongSelf._state = ActiveSessionsContextState(isLoadingMore: strongSelf._state.isLoadingMore, sessions: mergedSessions, ttlDays: strongSelf._state.ttlDays)
-            }
-            return .complete()
-        }
-    }
-    
     func updateSessionAcceptsIncomingCalls(_ session: RecentAccountSession, accepts: Bool) -> Signal<Never, UpdateSessionError> {
         var mergedSessions = self._state.sessions
         for i in 0 ..< mergedSessions.count {
@@ -231,20 +209,6 @@ public final class ActiveSessionsContext {
             let disposable = MetaDisposable()
             self.impl.with { impl in
                 disposable.set(impl.removeOther().start(error: { error in
-                    subscriber.putError(error)
-                }, completed: {
-                    subscriber.putCompletion()
-                }))
-            }
-            return disposable
-        }
-    }
-    
-    public func updateSessionAcceptsSecretChats(_ session: RecentAccountSession, accepts: Bool) -> Signal<Never, UpdateSessionError> {
-        return Signal { subscriber in
-            let disposable = MetaDisposable()
-            self.impl.with { impl in
-                disposable.set(impl.updateSessionAcceptsSecretChats(session, accepts: accepts).start(error: { error in
                     subscriber.putError(error)
                 }, completed: {
                     subscriber.putCompletion()
@@ -390,4 +354,3 @@ public final class WebSessionsContext {
         }
     }
 }
-

@@ -22,9 +22,7 @@ import InviteLinksUI
 import ContextUI
 import UndoUI
 import QrCodeUI
-import PremiumUI
 import TextFormat
-import PremiumUI
 import OldChannelsController
 
 private final class ChannelVisibilityControllerArguments {
@@ -636,8 +634,8 @@ private enum ChannelVisibilityEntry: ItemListNodeEntry {
                 return ItemListSectionHeaderItem(presentationData: presentationData, text: title, sectionId: self.section)
             case let .publicLinkAvailability(_, text, value):
                 return ItemListActivityTextItem(displayActivity: value, presentationData: presentationData, text: text, color: value ? .generic : .destructive, sectionId: self.section)
-            case let .linksLimitInfo(theme, text, count, limit, premiumLimit, isPremiumDisabled):
-                return IncreaseLimitHeaderItem(theme: theme, strings: presentationData.strings, icon: .link, count: count, limit: limit, premiumCount: premiumLimit, text: text, isPremiumDisabled: isPremiumDisabled, sectionId: self.section)
+            case let .linksLimitInfo(_, text, _, _, _, _):
+                return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
             case let .privateLinkHeader(_, title):
                 return ItemListSectionHeaderItem(presentationData: presentationData, text: title, sectionId: self.section)
             case let .privateLink(_, invite, peers, importersCount, displayImporters):
@@ -1789,8 +1787,6 @@ public func channelVisibilityController(context: AccountContext, updatedPresenta
         }
     }
     
-    let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-    
     let presentationData = updatedPresentationData?.signal ?? context.sharedContext.presentationData
     let signal = combineLatest(
         presentationData,
@@ -1810,8 +1806,8 @@ public func channelVisibilityController(context: AccountContext, updatedPresenta
     |> map { presentationData, state, view, publicChannelsToRevoke, importersContext, importers, data, temporaryOrder -> (ItemListControllerState, (ItemListNodeState, Any)) in
         let peer = peerViewMainPeer(view)
         
-        let (limits, premiumLimits, accountPeer) = data
-        let isPremium = accountPeer?.isPremium ?? false
+        let (limits, premiumLimits, _) = data
+        let isPremium = true
         
         var footerItem: ItemListControllerFooterItem?
         
@@ -1827,11 +1823,8 @@ public func channelVisibilityController(context: AccountContext, updatedPresenta
         var rightNavigationButton: ItemListNavigationButton?
         if case .revokeNames = mode {
             let count = Int32(publicChannelsToRevoke?.count ?? 0)
-            if !premiumConfiguration.isPremiumDisabled && count < premiumLimits.maxPublicLinksCount {
-                footerItem = IncreaseLimitFooterItem(theme: presentationData.theme, title: presentationData.strings.Premium_IncreaseLimit, colorful: true, action: {
-                    let controller = PremiumIntroScreen(context: context, source: .publicLinks)
-                    pushControllerImpl?(controller)
-                })
+            if count < premiumLimits.maxPublicLinksCount {
+                footerItem = nil
             }
         } else {
             if let peer = peer as? TelegramChannel {
@@ -2117,7 +2110,7 @@ public func channelVisibilityController(context: AccountContext, updatedPresenta
                 title = presentationData.strings.Premium_LimitReached
         }
 
-        let entries = channelVisibilityControllerEntries(presentationData: presentationData, mode: mode, view: view, publicChannelsToRevoke: publicChannelsToRevoke, importers: importers, state: state, limits: limits, premiumLimits: premiumLimits, isPremium: isPremium, isPremiumDisabled: premiumConfiguration.isPremiumDisabled, temporaryOrder: temporaryOrder)
+        let entries = channelVisibilityControllerEntries(presentationData: presentationData, mode: mode, view: view, publicChannelsToRevoke: publicChannelsToRevoke, importers: importers, state: state, limits: limits, premiumLimits: premiumLimits, isPremium: isPremium, isPremiumDisabled: false, temporaryOrder: temporaryOrder)
         
         var focusItemTag: ItemListItemTag?
         if entries.count > 1, let cachedChannelData = view.cachedData as? CachedChannelData, cachedChannelData.peerGeoLocation != nil {

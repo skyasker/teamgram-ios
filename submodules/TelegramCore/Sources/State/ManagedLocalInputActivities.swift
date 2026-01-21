@@ -188,15 +188,6 @@ private func requestActivity(postbox: Postbox, network: Network, accountPeerId: 
                 |> mapToSignal { _ -> Signal<Void, NoError> in
                     return .complete()
                 }
-            } else if let peer = peer as? TelegramSecretChat, activity == .typingText {
-                let _ = PeerId(peer.id.toInt64())
-                return network.request(Api.functions.messages.setEncryptedTyping(peer: .inputEncryptedChat(chatId: Int32(peer.id.id._internalGetInt64Value()), accessHash: peer.accessHash), typing: .boolTrue))
-                |> `catch` { _ -> Signal<Api.Bool, NoError> in
-                    return .single(.boolFalse)
-                }
-                |> mapToSignal { _ -> Signal<Void, NoError> in
-                    return .complete()
-                }
             } else {
                 return .complete()
             }

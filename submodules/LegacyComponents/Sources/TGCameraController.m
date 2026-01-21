@@ -1446,7 +1446,6 @@ static CGPoint TGCameraControllerClampPointToScreenSize(__unused id self, __unus
     if (editingContext == nil)
     {
         editingContext = [[TGMediaEditingContext alloc] init];
-        editingContext.sendPaidMessageStars = self.sendPaidMessageStars;
         if (self.forcedCaption != nil)
             [editingContext setForcedCaption:self.forcedCaption];
         _editingContext = editingContext;

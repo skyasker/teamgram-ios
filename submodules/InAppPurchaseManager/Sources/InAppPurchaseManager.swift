@@ -8,6 +8,22 @@ import TelegramStringFormatting
 import TelegramUIPreferences
 import PersistentStringHash
 
+public enum AppStoreTransactionPurpose {
+    case subscription
+    case upgrade
+    case restore
+    case gift(peerId: EnginePeer.Id, currency: String, amount: Int64)
+    case giftCode(peerIds: [EnginePeer.Id], boostPeer: EnginePeer.Id?, currency: String, amount: Int64, text: String?, entities: [MessageTextEntity]?)
+    case giveaway(boostPeer: EnginePeer.Id, additionalPeerIds: [EnginePeer.Id], countries: [String], onlyNewSubscribers: Bool, showWinners: Bool, prizeDescription: String?, randomId: Int64, untilDate: Int32, currency: String, amount: Int64)
+    case stars(count: Int64, currency: String, amount: Int64)
+    case starsGift(peerId: EnginePeer.Id, count: Int64, currency: String, amount: Int64)
+    case starsGiveaway(stars: Int64, boostPeer: EnginePeer.Id, additionalPeerIds: [EnginePeer.Id], countries: [String], onlyNewSubscribers: Bool, showWinners: Bool, prizeDescription: String?, randomId: Int64, untilDate: Int32, currency: String, amount: Int64, users: Int32)
+}
+
+public enum AssignAppStoreTransactionError: Error {
+    case generic
+}
+
 private let productIdentifiers = [
     "org.telegram.telegramPremium.annual",
     "org.telegram.telegramPremium.semiannual",
@@ -518,8 +534,8 @@ extension InAppPurchaseManager: SKPaymentTransactionObserver {
                 self.disposableSet.set(
                     (purpose
                     |> castError(AssignAppStoreTransactionError.self)
-                    |> mapToSignal { purpose -> Signal<Never, AssignAppStoreTransactionError> in
-                        return self.engine.payments.sendAppStoreReceipt(receipt: receiptData, purpose: purpose)
+                    |> mapToSignal { _ -> Signal<Never, AssignAppStoreTransactionError> in
+                        return .complete()
                     }).start(error: { [weak self] _ in
                         Logger.shared.log("InAppPurchaseManager", "Account \(accountPeerId), transactions [\(transactionIds)] failed to assign")
                         for transaction in transactions {
@@ -550,27 +566,7 @@ extension InAppPurchaseManager: SKPaymentTransactionObserver {
                 Logger.shared.log("InAppPurchaseManager", "Transactions restoration finished")
                 self.onRestoreCompletion = nil
                 
-                if let receiptData = getReceiptData() {
-                    self.disposableSet.set(
-                        self.engine.payments.sendAppStoreReceipt(receipt: receiptData, purpose: .restore).start(error: { error in
-                            Queue.mainQueue().async {
-                                if case .serverProvided = error {
-                                    onRestoreCompletion(.succeed(true))
-                                } else {
-                                    onRestoreCompletion(.succeed(false))
-                                }
-                            }
-                        }, completed: {
-                            Queue.mainQueue().async {
-                                onRestoreCompletion(.succeed(false))
-                            }
-                            Logger.shared.log("InAppPurchaseManager", "Sent restored receipt")
-                        }),
-                        forKey: "restore"
-                    )
-                } else {
-                    onRestoreCompletion(.succeed(false))
-                }
+                onRestoreCompletion(.succeed(false))
             }
         }
     }
@@ -591,7 +587,7 @@ extension InAppPurchaseManager: SKPaymentTransactionObserver {
         self.engine.account.postbox.mediaBox.storeResourceData(fileResource.id, data: receiptData)
 
         let file = TelegramMediaFile(fileId: MediaId(namespace: Namespaces.Media.LocalFile, id: id), partialReference: nil, resource: fileResource, previewRepresentations: [], videoThumbnails: [], immediateThumbnailData: nil, mimeType: "application/text", size: Int64(receiptData.count), attributes: [.FileName(fileName: "Receipt.dat")], alternativeRepresentations: [])
-        let message: EnqueueMessage = .message(text: "", attributes: [], inlineStickers: [:], mediaReference: .standalone(media: file), threadId: nil, replyToMessageId: nil, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])
+        let message: EnqueueMessage = .message(text: "", attributes: [], inlineStickers: [:], mediaReference: .standalone(media: file), threadId: nil, replyToMessageId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])
 
         let _ = enqueueMessages(account: self.engine.account, peerId: self.engine.account.peerId, messages: [message]).start()
     }

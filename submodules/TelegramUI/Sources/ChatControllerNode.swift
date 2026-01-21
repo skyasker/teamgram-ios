@@ -19,7 +19,6 @@ import GridMessageSelectionNode
 import SparseItemGrid
 import ChatPresentationInterfaceState
 import ChatInputPanelContainer
-import PremiumUI
 import ChatTitleView
 import ChatInputNode
 import ChatEntityKeyboardInputNode
@@ -34,7 +33,6 @@ import TextSelectionNode
 import ReplyAccessoryPanelNode
 import ChatMessageItemView
 import ChatMessageSelectionNode
-import ManagedDiceAnimationNode
 import ChatMessageTransitionNode
 import ChatLoadingNode
 import ChatRecentActionsController
@@ -205,7 +203,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     private var chatImportStatusPanel: ChatImportStatusPanel?
     
     private(set) var adPanelNode: ChatAdPanelNode?
-    private(set) var feePanelNode: ChatFeePanelNode?
     
     private let titleAccessoryPanelContainer: ChatControllerTitlePanelNodeContainer
     private var titleAccessoryPanelNode: ChatTitleAccessoryPanelNode?
@@ -250,8 +247,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     var chatPresentationInterfaceState: ChatPresentationInterfaceState
     var automaticMediaDownloadSettings: MediaAutoDownloadSettings
     
-    var interactiveEmojis: InteractiveEmojiConfiguration?
-    private var interactiveEmojisDisposable: Disposable?
     
     private let selectedMessagesPromise = Promise<Set<MessageId>?>(nil)
     var selectedMessages: Set<MessageId>? {
@@ -310,7 +305,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     private var isLoadingValue: Bool = false
     private var isLoadingEarlier: Bool = false
     private func updateIsLoading(isLoading: Bool, earlier: Bool, animated: Bool) {
-        var useLoadingPlaceholder = self.chatLocation.peerId?.namespace != Namespaces.Peer.CloudUser && self.chatLocation.peerId?.namespace != Namespaces.Peer.SecretChat
+        var useLoadingPlaceholder = self.chatLocation.peerId?.namespace != Namespaces.Peer.CloudUser
         if case let .replyThread(message) = self.chatLocation, message.peerId == self.context.account.peerId {
             useLoadingPlaceholder = true
         }
@@ -420,7 +415,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         self.titleAccessoryPanelContainer = ChatControllerTitlePanelNodeContainer()
         self.titleAccessoryPanelContainer.clipsToBounds = true
         
-        setLayerDisableScreenshots(self.titleAccessoryPanelContainer.layer, chatLocation.peerId?.namespace == Namespaces.Peer.SecretChat)
+        setLayerDisableScreenshots(self.titleAccessoryPanelContainer.layer, false)
         
         self.inputContextPanelContainer = ChatControllerTitlePanelNodeContainer()
         self.inputContextOverTextPanelContainer = ChatControllerTitlePanelNodeContainer()
@@ -533,40 +528,23 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 source = .custom(messages: messages, messageId: messageIds.first ?? MessageId(peerId: PeerId(0), namespace: 0, id: 0), quote: reply.quote.flatMap { quote in ChatHistoryListSource.Quote(text: quote.text, offset: quote.offset) }, loadMore: nil)
             case let .link(link):
                 let messages = link.options
-                |> mapToSignal { options -> Signal<(ChatControllerSubject.LinkOptions, Peer, Message?, [StoryId: CodableEntry]), NoError> in
-                    let stories: Signal<[StoryId: CodableEntry], NoError>
-                    if case let .Loaded(content) = options.webpage.content, let story = content.story {
-                        stories = context.account.postbox.transaction { transaction -> [StoryId: CodableEntry] in
-                            var result: [StoryId: CodableEntry] = [:]
-                            if let storyValue = transaction.getStory(id: story.storyId) {
-                                result[story.storyId] = storyValue
-                            }
-                            return result
-                        }
-                    } else {
-                        stories = .single([:])
-                    }
-                    
+                |> mapToSignal { options -> Signal<(ChatControllerSubject.LinkOptions, Peer, Message?), NoError> in
                     if let replyMessageId = options.replyMessageId {
                         return combineLatest(
                             context.account.postbox.messagesAtIds([replyMessageId]),
-                            context.account.postbox.loadedPeerWithId(context.account.peerId),
-                            stories
+                            context.account.postbox.loadedPeerWithId(context.account.peerId)
                         )
-                        |> map { messages, peer, stories -> (ChatControllerSubject.LinkOptions, Peer, Message?, [StoryId: CodableEntry]) in
-                            return (options, peer, messages.first, stories)
+                        |> map { messages, peer -> (ChatControllerSubject.LinkOptions, Peer, Message?) in
+                            return (options, peer, messages.first)
                         }
                     } else {
-                        return combineLatest(
-                            context.account.postbox.loadedPeerWithId(context.account.peerId),
-                            stories
-                        )
-                        |> map { peer, stories -> (ChatControllerSubject.LinkOptions, Peer, Message?, [StoryId: CodableEntry]) in
-                            return (options, peer, nil, stories)
+                        return context.account.postbox.loadedPeerWithId(context.account.peerId)
+                        |> map { peer -> (ChatControllerSubject.LinkOptions, Peer, Message?) in
+                            return (options, peer, nil)
                         }
                     }
                 }
-                |> map { options, accountPeer, replyMessage, stories -> ([Message], Int32, Bool) in
+                |> map { options, accountPeer, replyMessage -> ([Message], Int32, Bool) in
                     var peers = SimpleDictionary<PeerId, Peer>()
                     peers[accountPeer.id] = accountPeer
                     
@@ -583,8 +561,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                     if case let .Loaded(content) = options.webpage.content {
                         media.append(TelegramMediaWebpage(webpageId: options.webpage.webpageId, content: .Loaded(content)))
                     }
-                    
-                    let associatedStories: [StoryId: CodableEntry] = stories
                     
                     var attributes: [MessageAttribute] = []
                     
@@ -625,8 +601,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                         associatedMessages: associatedMessages,
                         associatedMessageIds: [],
                         associatedMedia: [:],
-                        associatedThreadInfo: nil,
-                        associatedStories: associatedStories
+                        associatedThreadInfo: nil
                     )
                     
                     return ([message], 1, false)
@@ -663,7 +638,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             return getMessageTransitionNode?()
         })
 
-        self.historyNodeContainer = HistoryNodeContainer(isSecret: chatLocation.peerId?.namespace == Namespaces.Peer.SecretChat)
+        self.historyNodeContainer = HistoryNodeContainer(isSecret: false)
         
         self.historyNodeContainer.contentNode.addSubnode(self.historyNode)
 
@@ -784,17 +759,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             }
         }
         
-        self.interactiveEmojisDisposable = (self.context.account.postbox.preferencesView(keys: [PreferencesKeys.appConfiguration])
-        |> map { preferencesView -> InteractiveEmojiConfiguration in
-            let appConfiguration: AppConfiguration = preferencesView.values[PreferencesKeys.appConfiguration]?.get(AppConfiguration.self) ?? .defaultValue
-            return InteractiveEmojiConfiguration.with(appConfiguration: appConfiguration)
-        }
-        |> deliverOnMainQueue).startStrict(next: { [weak self] emojis in
-            if let strongSelf = self {
-                strongSelf.interactiveEmojis = emojis
-            }
-        })
-
         var backgroundColors: [UInt32] = []
         switch chatPresentationInterfaceState.chatWallpaper {
         case let .file(file):
@@ -827,8 +791,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         
         if let navigationBar = self.navigationBar {
             self.contentContainerNode.contentNode.addSubnode(navigationBar)
-            // @xsun
-//            navigationBar.backgroundColor = .green
         }
         
         self.inputPanelContainerNode.expansionUpdated = { [weak self] transition in
@@ -883,26 +845,11 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         }
         
         self.textInputPanelNode?.sendMessage = { [weak self] in
-            if let self, let controller = self.controller {
+            if let self {
                 if case .scheduledMessages = self.chatPresentationInterfaceState.subject, self.chatPresentationInterfaceState.editMessageState == nil {
                     self.controllerInteraction.scheduleCurrentMessage(nil)
                 } else {
-                    if let _ = self.chatPresentationInterfaceState.sendPaidMessageStars {
-                        var count: Int32
-                        if let forwardedCount = self.chatPresentationInterfaceState.interfaceState.forwardMessageIds?.count, forwardedCount > 0 {
-                            count = Int32(forwardedCount)
-                            if self.chatPresentationInterfaceState.interfaceState.effectiveInputState.inputText.length > 0 {
-                                count += 1
-                            }
-                        } else {
-                            count = Int32(ceil(CGFloat(self.chatPresentationInterfaceState.interfaceState.effectiveInputState.inputText.length) / 4096.0))
-                        }
-                        controller.presentPaidMessageAlertIfNeeded(count: count, completion: { [weak self] postpone in
-                            self?.sendCurrentMessage(postpone: postpone)
-                        })
-                    } else {
-                        self.sendCurrentMessage()
-                    }
+                    self.sendCurrentMessage()
                 }
             }
         }
@@ -952,7 +899,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     }
     
     deinit {
-        self.interactiveEmojisDisposable?.dispose()
         self.openStickersDisposable?.dispose()
         self.displayVideoUnmuteTipDisposable?.dispose()
         self.inputMediaNodeDataDisposable?.dispose()
@@ -1141,11 +1087,9 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             case .inline:
                 statusBar.statusBarStyle = .Ignore
             }
-            // @xsun
-//            statusBar.backgroundColor = .red
         }
         
-        let isSecret = self.chatPresentationInterfaceState.copyProtectionEnabled || self.chatLocation.peerId?.namespace == Namespaces.Peer.SecretChat || self.chatLocation.peerId?.isVerificationCodes == true
+        let isSecret = self.chatPresentationInterfaceState.copyProtectionEnabled || self.chatLocation.peerId?.isVerificationCodes == true
         if self.historyNodeContainer.isSecret != isSecret {
             self.historyNodeContainer.isSecret = isSecret
             setLayerDisableScreenshots(self.titleAccessoryPanelContainer.layer, isSecret)
@@ -1469,7 +1413,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         var displayAdPanel = false
         if let _ = self.chatPresentationInterfaceState.adMessage {
             if let chatHistoryState = self.chatPresentationInterfaceState.chatHistoryState, case .loaded(false, _) = chatHistoryState {
-                if let user = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramUser, user.botInfo != nil && !self.chatPresentationInterfaceState.peerIsBlocked && self.chatPresentationInterfaceState.hasAtLeast3Messages {
+                if chatPresentationInterfaceState.renderedPeer?.peer is TelegramChannel, !self.chatPresentationInterfaceState.peerIsBlocked && self.chatPresentationInterfaceState.hasAtLeast3Messages {
                     displayAdPanel = true
                 }
             }
@@ -1507,46 +1451,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         } else if let adPanelNode = self.adPanelNode {
             dismissedAdPanelNode = adPanelNode
             self.adPanelNode = nil
-        }
-        
-        var dismissedFeePanelNode: ChatFeePanelNode?
-        var feePanelHeight: CGFloat?
-        
-        var displayFeePanel = false
-        if let user = self.chatPresentationInterfaceState.renderedPeer?.peer as? TelegramUser, user.botInfo == nil, let chatHistoryState = self.chatPresentationInterfaceState.chatHistoryState, case .loaded(false, _) = chatHistoryState {
-            if !self.chatPresentationInterfaceState.peerIsBlocked, let paidMessageStars = self.chatPresentationInterfaceState.contactStatus?.peerStatusSettings?.paidMessageStars, paidMessageStars.value > 0 {
-                displayFeePanel = true
-            }
-        }
-        if displayFeePanel {
-            var animateAppearance = false
-            let feePanelNode: ChatFeePanelNode
-            if let current = self.feePanelNode {
-                feePanelNode = current
-            } else {
-                feePanelNode = ChatFeePanelNode(context: self.context)
-                feePanelNode.controllerInteraction = self.controllerInteraction
-                feePanelNode.clipsToBounds = true
-                animateAppearance = true
-            }
-            
-            if self.feePanelNode != feePanelNode {
-                dismissedFeePanelNode = self.feePanelNode
-                self.feePanelNode = feePanelNode
-                self.titleAccessoryPanelContainer.addSubnode(feePanelNode)
-            }
-            
-            let height = feePanelNode.updateLayout(width: layout.size.width, leftInset: layout.safeInsets.left, rightInset: layout.safeInsets.right, transition: transition, interfaceState: self.chatPresentationInterfaceState)
-            
-            feePanelHeight = height
-            if transition.isAnimated && animateAppearance {
-                feePanelNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
-                feePanelNode.subnodeTransform = CATransform3DMakeTranslation(0.0, -height, 0.0)
-                transition.updateSublayerTransformOffset(layer: feePanelNode.layer, offset: CGPoint())
-            }
-        } else if let feePanelNode = self.feePanelNode {
-            dismissedFeePanelNode = feePanelNode
-            self.feePanelNode = nil
         }
         
         var inputPanelNodeBaseHeight: CGFloat = 0.0
@@ -1665,8 +1569,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             dismissedSecondaryInputPanelNode = self.secondaryInputPanelNode
             self.secondaryInputPanelNode = nil
         }
-        // @xsun
-//        self.inputPanelClippingNode.backgroundColor = .green
 
         var accessoryPanelSize: CGSize?
         var immediatelyLayoutAccessoryPanelAndAnimateAppearance = false
@@ -1863,13 +1765,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             extraNavigationBarHeight += panelHeight
         }
         
-        var feePanelFrame: CGRect?
-        if let _ = self.feePanelNode, let panelHeight = feePanelHeight {
-            feePanelFrame = CGRect(origin: CGPoint(x: 0.0, y: extraNavigationBarHeight), size: CGSize(width: layout.size.width, height: panelHeight))
-            insets.top += panelHeight
-            extraNavigationBarHeight += panelHeight
-        }
-
         updateExtraNavigationBarBackgroundHeight(extraNavigationBarHeight, extraNavigationBarHitTestSlop, extraTransition)
         
         let contentBounds = CGRect(x: 0.0, y: 0.0, width: layout.size.width - wrappingInsets.left - wrappingInsets.right, height: layout.size.height - wrappingInsets.top - wrappingInsets.bottom)
@@ -2321,10 +2216,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             adPanelNode.frame = adPanelFrame
         }
         
-        if let feePanelNode = self.feePanelNode, let feePanelFrame, !feePanelNode.frame.equalTo(feePanelFrame) {
-            feePanelNode.frame = feePanelFrame
-        }
-        
         if let secondaryInputPanelNode = self.secondaryInputPanelNode, let apparentSecondaryInputPanelFrame = apparentSecondaryInputPanelFrame, !secondaryInputPanelNode.frame.equalTo(apparentSecondaryInputPanelFrame) {
             if immediatelyLayoutSecondaryInputPanelAndAnimateAppearance {
                 secondaryInputPanelNode.frame = apparentSecondaryInputPanelFrame.offsetBy(dx: 0.0, dy: apparentSecondaryInputPanelFrame.height + previousInputPanelBackgroundFrame.maxY - apparentSecondaryInputPanelFrame.maxY)
@@ -2447,15 +2338,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             transition.updateAlpha(node: dismissedAdPanelNode, alpha: 0.0)
             transition.updateFrame(node: dismissedAdPanelNode, frame: dismissedPanelFrame, completion: { [weak dismissedAdPanelNode] _ in
                 dismissedAdPanelNode?.removeFromSupernode()
-            })
-        }
-        
-        if let dismissedFeePanelNode {
-            var dismissedPanelFrame = dismissedFeePanelNode.frame
-            dismissedPanelFrame.origin.y = -dismissedPanelFrame.size.height
-            transition.updateAlpha(node: dismissedFeePanelNode, alpha: 0.0)
-            transition.updateFrame(node: dismissedFeePanelNode, frame: dismissedPanelFrame, completion: { [weak dismissedFeePanelNode] _ in
-                dismissedFeePanelNode?.removeFromSupernode()
             })
         }
         
@@ -3479,12 +3361,9 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         case .none:
             break
         case .inputButtons:
-            if let peer = self.chatPresentationInterfaceState.renderedPeer?.peer as? TelegramUser, peer.botInfo != nil, self.chatPresentationInterfaceState.keyboardButtonsMessage?.visibleButtonKeyboardMarkup?.flags.contains(.persistent) == true {
-            } else {
-                self.interfaceInteraction?.updateInputModeAndDismissedButtonKeyboardMessageId({ state in
-                    return (.none, state.keyboardButtonsMessage?.id ?? state.interfaceState.messageActionsState.closedButtonKeyboardMessageId)
-                })
-            }
+            self.interfaceInteraction?.updateInputModeAndDismissedButtonKeyboardMessageId({ state in
+                return (.none, state.keyboardButtonsMessage?.id ?? state.interfaceState.messageActionsState.closedButtonKeyboardMessageId)
+            })
         default:
             self.interfaceInteraction?.updateInputModeAndDismissedButtonKeyboardMessageId({ state in
                 return (.none, state.interfaceState.messageActionsState.closedButtonKeyboardMessageId)
@@ -3986,10 +3865,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 }
             }
             
-            if let peer = self.chatPresentationInterfaceState.renderedPeer?.peer as? TelegramUser, peer.botInfo != nil, case .inputButtons = self.chatPresentationInterfaceState.inputMode, self.chatPresentationInterfaceState.keyboardButtonsMessage?.visibleButtonKeyboardMarkup?.flags.contains(.persistent) == true {
-                enableGesture = false
-            }
-            
             if enableGesture {
                 self.keyboardGestureBeginLocation = keyboardGestureBeginLocation
                 self.keyboardGestureAccessoryHeight = accessoryHeight
@@ -4111,10 +3986,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 
                 let effectiveInputText = expandedInputStateAttributedString(effectivePresentationInterfaceState.interfaceState.composeInputState.inputText)
                 
-                let peerSpecificEmojiPack = (self.controller?.peerView?.cachedData as? CachedChannelData)?.emojiPack
-                
                 var inlineStickers: [MediaId: Media] = [:]
-                var firstLockedPremiumEmoji: TelegramMediaFile?
                 var bubbleUpEmojiOrStickersetsById: [Int64: ItemCollectionId] = [:]
                 effectiveInputText.enumerateAttribute(ChatTextInputAttributes.customEmoji, in: NSRange(location: 0, length: effectiveInputText.length), using: { value, _, _ in
                     if let value = value as? ChatTextInputTextCustomEmojiAttribute {
@@ -4123,44 +3995,9 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                             if let packId = value.interactivelySelectedFromPackId {
                                 bubbleUpEmojiOrStickersetsById[file.fileId.id] = packId
                             }
-                            
-                            var isPeerSpecific = false
-                            for attribute in file.attributes {
-                                if case let .CustomEmoji(_, _, _, packReference) = attribute, case let .id(id, _) = packReference {
-                                    isPeerSpecific = id == peerSpecificEmojiPack?.id.id
-                                }
-                            }
-                            
-                            if file.isPremiumEmoji && !self.chatPresentationInterfaceState.isPremium && self.chatPresentationInterfaceState.chatLocation.peerId != self.context.account.peerId && !isPeerSpecific {
-                                if firstLockedPremiumEmoji == nil {
-                                    firstLockedPremiumEmoji = file
-                                }
-                            }
                         }
                     }
                 })
-                
-                if let firstLockedPremiumEmoji = firstLockedPremiumEmoji {
-                    let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
-                    self.controllerInteraction.displayUndo(.sticker(context: context, file: firstLockedPremiumEmoji, loop: true, title: nil, text: presentationData.strings.EmojiInput_PremiumEmojiToast_Text, undoText: presentationData.strings.EmojiInput_PremiumEmojiToast_Action, customAction: { [weak self] in
-                        guard let strongSelf = self else {
-                            return
-                        }
-                        strongSelf.dismissTextInput()
-                        
-                        var replaceImpl: ((ViewController) -> Void)?
-                        let controller = PremiumDemoScreen(context: strongSelf.context, subject: .animatedEmoji, action: {
-                            let controller = PremiumIntroScreen(context: strongSelf.context, source: .animatedEmoji)
-                            replaceImpl?(controller)
-                        })
-                        replaceImpl = { [weak controller] c in
-                            controller?.replace(with: c)
-                        }
-                        strongSelf.controller?.present(controller, in: .window(.root), with: nil)
-                    }))
-                    
-                    return
-                }
                 
                 if let replyMessageSubject = self.chatPresentationInterfaceState.interfaceState.replyMessageSubject, let quote = replyMessageSubject.quote {
                     if let replyMessage = self.chatPresentationInterfaceState.replyMessage {
@@ -4218,54 +4055,49 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 
                 self.updateTypingActivity(false)
                 
-                let trimmedInputText = effectiveInputText.string.trimmingCharacters(in: .whitespacesAndNewlines)
-                let peerId = effectivePresentationInterfaceState.chatLocation.peerId
-                if peerId?.namespace != Namespaces.Peer.SecretChat, let interactiveEmojis = self.interactiveEmojis, interactiveEmojis.emojis.contains(trimmedInputText), effectiveInputText.attribute(ChatTextInputAttributes.customEmoji, at: 0, effectiveRange: nil) == nil {
-                    messages.append(.message(text: "", attributes: [], inlineStickers: [:], mediaReference: AnyMediaReference.standalone(media: TelegramMediaDice(emoji: trimmedInputText)), threadId: self.chatLocation.threadId, replyToMessageId: self.chatPresentationInterfaceState.interfaceState.replyMessageSubject?.subjectModel, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
-                } else {
-                    let inputText = convertMarkdownToAttributes(effectiveInputText)
-                    
-                    for text in breakChatInputText(trimChatInputText(inputText)) {
-                        if text.length != 0 {
-                            var attributes: [MessageAttribute] = []
-                            let entities: [MessageTextEntity]
-                            if case let .customChatContents(customChatContents) = self.chatPresentationInterfaceState.subject, case .businessLinkSetup = customChatContents.kind {
-                                entities = generateChatInputTextEntities(text, generateLinks: false)
+                let inputText = convertMarkdownToAttributes(effectiveInputText)
+                
+                for text in breakChatInputText(trimChatInputText(inputText)) {
+                    if text.length != 0 {
+                        var attributes: [MessageAttribute] = []
+                        let entities: [MessageTextEntity]
+                        if case let .customChatContents(customChatContents) = self.chatPresentationInterfaceState.subject, case .businessLinkSetup = customChatContents.kind {
+                            entities = generateChatInputTextEntities(text, generateLinks: false)
+                        } else {
+                            entities = generateTextEntities(text.string, enabledTypes: .all, currentEntities: generateChatInputTextEntities(text, maxAnimatedEmojisInText: 0))
+                        }
+                        if !entities.isEmpty {
+                            attributes.append(TextEntitiesMessageAttribute(entities: entities))
+                        }
+                                                    
+                        var webpage: TelegramMediaWebpage?
+                        if let urlPreview = self.chatPresentationInterfaceState.urlPreview {
+                            if self.chatPresentationInterfaceState.interfaceState.composeDisableUrlPreviews.contains(urlPreview.url) {
+                                attributes.append(OutgoingContentInfoMessageAttribute(flags: [.disableLinkPreviews]))
                             } else {
-                                entities = generateTextEntities(text.string, enabledTypes: .all, currentEntities: generateChatInputTextEntities(text, maxAnimatedEmojisInText: 0))
+                                webpage = urlPreview.webPage
+                                attributes.append(WebpagePreviewMessageAttribute(leadingPreview: !urlPreview.positionBelowText, forceLargeMedia: urlPreview.largeMedia, isManuallyAdded: true, isSafe: false))
                             }
-                            if !entities.isEmpty {
-                                attributes.append(TextEntitiesMessageAttribute(entities: entities))
-                            }
-                                                        
-                            var webpage: TelegramMediaWebpage?
-                            if let urlPreview = self.chatPresentationInterfaceState.urlPreview {
-                                if self.chatPresentationInterfaceState.interfaceState.composeDisableUrlPreviews.contains(urlPreview.url) {
-                                    attributes.append(OutgoingContentInfoMessageAttribute(flags: [.disableLinkPreviews]))
-                                } else {
-                                    webpage = urlPreview.webPage
-                                    attributes.append(WebpagePreviewMessageAttribute(leadingPreview: !urlPreview.positionBelowText, forceLargeMedia: urlPreview.largeMedia, isManuallyAdded: true, isSafe: false))
-                                }
-                            }
-                            
-                            var bubbleUpEmojiOrStickersets: [ItemCollectionId] = []
-                            for entity in entities {
-                                if case let .CustomEmoji(_, fileId) = entity.type {
-                                    if let packId = bubbleUpEmojiOrStickersetsById[fileId] {
-                                        if !bubbleUpEmojiOrStickersets.contains(packId) {
-                                            bubbleUpEmojiOrStickersets.append(packId)
-                                        }
+                        }
+                        
+                        var bubbleUpEmojiOrStickersets: [ItemCollectionId] = []
+                        for entity in entities {
+                            if case let .CustomEmoji(_, fileId) = entity.type {
+                                if let packId = bubbleUpEmojiOrStickersetsById[fileId] {
+                                    if !bubbleUpEmojiOrStickersets.contains(packId) {
+                                        bubbleUpEmojiOrStickersets.append(packId)
                                     }
                                 }
                             }
-                            
-                            if bubbleUpEmojiOrStickersets.count > 1 {
-                                bubbleUpEmojiOrStickersets.removeAll()
-                            }
-
-                            messages.append(.message(text: text.string, attributes: attributes, inlineStickers: inlineStickers, mediaReference: webpage.flatMap(AnyMediaReference.standalone), threadId: self.chatLocation.threadId, replyToMessageId: self.chatPresentationInterfaceState.interfaceState.replyMessageSubject?.subjectModel, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets))
                         }
+                        
+                        if bubbleUpEmojiOrStickersets.count > 1 {
+                            bubbleUpEmojiOrStickersets.removeAll()
+                        }
+
+                        messages.append(.message(text: text.string, attributes: attributes, inlineStickers: inlineStickers, mediaReference: webpage.flatMap(AnyMediaReference.standalone), threadId: self.chatLocation.threadId, replyToMessageId: self.chatPresentationInterfaceState.interfaceState.replyMessageSubject?.subjectModel, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets))
                     }
+                }
 
                     var forwardingToSameChat = false
                     if case let .peer(id) = self.chatPresentationInterfaceState.chatLocation, id.namespace == Namespaces.Peer.CloudUser, id != self.context.account.peerId, let forwardMessageIds = self.chatPresentationInterfaceState.interfaceState.forwardMessageIds, forwardMessageIds.count == 1 {
@@ -4278,7 +4110,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                     if !messages.isEmpty && forwardingToSameChat {
                         self.controllerInteraction.displaySwipeToReplyHint()
                     }
-                }
                 
                 var postEmptyMessages = false
                 if case let .customChatContents(customChatContents) = self.chatPresentationInterfaceState.subject {

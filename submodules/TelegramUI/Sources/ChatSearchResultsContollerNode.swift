@@ -109,7 +109,6 @@ private enum ChatListSearchEntry: Comparable, Identifiable {
                         forumTopicData: nil,
                         topForumTopicItems: [],
                         autoremoveTimeout: nil,
-                        storyState: nil,
                         requiresPremiumForMessaging: false,
                         displayAsTopicList: false,
                         tags: []
@@ -235,11 +234,7 @@ class ChatSearchResultsControllerNode: ViewControllerTracingNode, ASScrollViewDe
         }, messageSelected: { [weak self] peer, _, message, _ in
             if let strongSelf = self {
                 if let index = strongSelf.searchResult.messages.firstIndex(where: { $0.index == message.index }) {
-                    if message.id.peerId.namespace == Namespaces.Peer.SecretChat {
-                        strongSelf.resultSelected?(index)
-                    } else {
-                        strongSelf.resultSelected?(strongSelf.searchResult.messages.count - index - 1)
-                    }
+                    strongSelf.resultSelected?(strongSelf.searchResult.messages.count - index - 1)
                 }
                 strongSelf.listNode.clearHighlightAnimated(true)
             }
@@ -289,7 +284,6 @@ class ChatSearchResultsControllerNode: ViewControllerTracingNode, ASScrollViewDe
         }, performActiveSessionAction: { _, _ in
         }, openChatFolderUpdates: {
         }, hideChatFolderUpdates: {
-        }, openStories: { _, _ in
         }, openStarsTopup: { _ in
         }, dismissNotice: { _ in
         }, editPeer: { _ in
@@ -460,4 +454,3 @@ private final class ContextControllerContentSourceImpl: ContextControllerContent
     func animatedIn() {
     }
 }
-

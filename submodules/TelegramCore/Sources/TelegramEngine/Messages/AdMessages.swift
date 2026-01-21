@@ -242,8 +242,7 @@ private class AdMessagesHistoryContextImpl {
                 emojiStatus: nil,
                 approximateBoostLevel: nil,
                 subscriptionUntilDate: nil,
-                verificationIconFileId: nil,
-                sendPaidMessageStars: nil
+                verificationIconFileId: nil
             )
             messagePeers[author.id] = author
             
@@ -273,8 +272,7 @@ private class AdMessagesHistoryContextImpl {
                 associatedMessages: SimpleDictionary<MessageId, Message>(),
                 associatedMessageIds: [],
                 associatedMedia: [:],
-                associatedThreadInfo: nil,
-                associatedStories: [:]
+                associatedThreadInfo: nil
             )
         }
     }

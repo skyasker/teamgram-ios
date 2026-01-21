@@ -125,38 +125,6 @@ public class ChatMessageMediaBubbleContentNode: ChatMessageBubbleContentNode {
                         if shouldDownloadMediaAutomatically(settings: item.controllerInteraction.automaticMediaDownloadSettings, peerType: item.associatedData.automaticDownloadPeerType, networkType: item.associatedData.automaticDownloadNetworkType, authorPeerId: item.message.author?.id, contactsPeerIds: item.associatedData.contactsPeerIds, media: telegramImage) {
                             automaticDownload = .full
                         }
-                    } else if let telegramStory = media as? TelegramMediaStory {
-                        selectedMedia = telegramStory
-                        if let storyMedia = item.message.associatedStories[telegramStory.storyId], case let .item(storyItem) = storyMedia.get(Stories.StoredItem.self), let media = storyItem.media {
-                            if let telegramImage = media as? TelegramMediaImage {
-                                if shouldDownloadMediaAutomatically(settings: item.controllerInteraction.automaticMediaDownloadSettings, peerType: item.associatedData.automaticDownloadPeerType, networkType: item.associatedData.automaticDownloadNetworkType, authorPeerId: item.message.author?.id, contactsPeerIds: item.associatedData.contactsPeerIds, media: telegramImage) {
-                                    automaticDownload = .full
-                                }
-                            } else if let telegramFile = media as? TelegramMediaFile {
-                                if shouldDownloadMediaAutomatically(settings: item.controllerInteraction.automaticMediaDownloadSettings, peerType: item.associatedData.automaticDownloadPeerType, networkType: item.associatedData.automaticDownloadNetworkType, authorPeerId: item.message.author?.id, contactsPeerIds: item.associatedData.contactsPeerIds, media: telegramFile) {
-                                    automaticDownload = .full
-                                } else if shouldPredownloadMedia(settings: item.controllerInteraction.automaticMediaDownloadSettings, peerType: item.associatedData.automaticDownloadPeerType, networkType: item.associatedData.automaticDownloadNetworkType, media: telegramFile) {
-                                    automaticDownload = .prefetch
-                                }
-                                
-                                if !item.message.containsSecretMedia {
-                                    if telegramFile.isAnimated && item.context.sharedContext.energyUsageSettings.autoplayGif {
-                                        if case .full = automaticDownload {
-                                            automaticPlayback = true
-                                        } else {
-                                            automaticPlayback = item.context.account.postbox.mediaBox.completedResourcePath(telegramFile.resource) != nil
-                                        }
-                                    } else if (telegramFile.isVideo && !telegramFile.isAnimated) && item.context.sharedContext.energyUsageSettings.autoplayVideo {
-                                        if case .full = automaticDownload {
-                                            automaticPlayback = true
-                                        } else {
-                                            automaticPlayback = item.context.account.postbox.mediaBox.completedResourcePath(telegramFile.resource) != nil
-                                        }
-                                    }
-                                }
-                                contentMode = .aspectFill
-                            }
-                        }
                     } else if let telegramFile = media as? TelegramMediaFile {
                         selectedMedia = telegramFile
                         if shouldDownloadMediaAutomatically(settings: item.controllerInteraction.automaticMediaDownloadSettings, peerType: item.associatedData.automaticDownloadPeerType, networkType: item.associatedData.automaticDownloadNetworkType, authorPeerId: item.message.author?.id, contactsPeerIds: item.associatedData.contactsPeerIds, media: telegramFile) {
@@ -240,39 +208,7 @@ public class ChatMessageMediaBubbleContentNode: ChatMessageBubbleContentNode {
                 }
             }
             
-            var hasReplyMarkup: Bool = false
-            for attribute in item.message.attributes {
-                if let attribute = attribute as? ReplyMarkupMessageAttribute, attribute.flags.contains(.inline), !attribute.rows.isEmpty {
-                    var isExtendedMedia = false
-                    for media in item.message.media {
-                        if let invoice = media as? TelegramMediaInvoice, let _ = invoice.extendedMedia {
-                            isExtendedMedia = true
-                            break
-                        }
-                    }
-                    if isExtendedMedia {
-                        var updatedRows: [ReplyMarkupRow] = []
-                        for row in attribute.rows {
-                            let updatedButtons = row.buttons.filter { button in
-                                if case .payment = button.action {
-                                    return false
-                                } else {
-                                    return true
-                                }
-                            }
-                            if !updatedButtons.isEmpty {
-                                updatedRows.append(ReplyMarkupRow(buttons: updatedButtons))
-                            }
-                        }
-                        if !updatedRows.isEmpty {
-                            hasReplyMarkup = true
-                        }
-                    } else {
-                        hasReplyMarkup = true
-                    }
-                    break
-                }
-            }
+            let hasReplyMarkup = false
             
             let bubbleInsets: UIEdgeInsets
             let sizeCalculation: InteractiveMediaNodeSizeCalculation

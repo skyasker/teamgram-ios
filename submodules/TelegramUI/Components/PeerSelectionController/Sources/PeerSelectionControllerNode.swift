@@ -725,8 +725,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
                         forwardMessageIds: strongSelf.presentationInterfaceState.interfaceState.forwardMessageIds ?? [],
                         canMakePaidContent: false,
                         currentPrice: nil,
-                        hasTimers: false,
-                        sendPaidMessageStars: nil
+                        hasTimers: false
                     )),
                     hasEntityKeyboard: hasEntityKeyboard,
                     gesture: gesture,
@@ -1255,9 +1254,6 @@ final class PeerSelectionControllerNode: ASDisplayNode {
                                 var foundPeers = state.foundPeers
                                 var selectedPeerMap = state.selectedPeerMap
                                 selectedPeerMap[peer.id] = peer
-                                if case .secretChat = peer, let chatPeer = chatPeer {
-                                    selectedPeerMap[chatPeer.id] = chatPeer
-                                }
                                 var exists = false
                                 for foundPeer in foundPeers {
                                     if peer.id == foundPeer.0.id {

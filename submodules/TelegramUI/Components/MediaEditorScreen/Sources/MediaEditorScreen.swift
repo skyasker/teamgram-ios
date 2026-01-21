@@ -22,7 +22,6 @@ import EntityKeyboard
 import TooltipUI
 import PlainButtonComponent
 import AvatarNode
-import ShareWithPeersScreen
 import PresentationDataUtils
 import ContextUI
 import BundleIconComponent
@@ -37,7 +36,6 @@ import LegacyMediaPickerUI
 import ReactionSelectionNode
 import VolumeSliderContextItem
 import TelegramStringFormatting
-import ForwardInfoPanelComponent
 import ContextReferenceButtonComponent
 import MediaScrubberComponent
 import BlurredBackgroundComponent
@@ -50,9 +48,7 @@ import UIKitRuntimeUtils
 import ImageObjectSeparation
 import SaveProgressScreen
 
-private let playbackButtonTag = GenericComponentViewTag()
 private let muteButtonTag = GenericComponentViewTag()
-private let saveButtonTag = GenericComponentViewTag()
 private let switchCameraButtonTag = GenericComponentViewTag()
 private let drawButtonTag = GenericComponentViewTag()
 private let textButtonTag = GenericComponentViewTag()
@@ -78,7 +74,6 @@ final class MediaEditorScreenComponent: Component {
         case cutout
         case cutoutErase
         case cutoutRestore
-        case cover
     }
     
     let context: AccountContext
@@ -91,7 +86,6 @@ final class MediaEditorScreenComponent: Component {
     let isDismissing: Bool
     let bottomSafeInset: CGFloat
     let mediaEditor: Signal<MediaEditor?, NoError>
-    let privacy: MediaEditorResultPrivacy
     let selectedEntity: DrawingEntity?
     let entityViewForEntity: (DrawingEntity) -> DrawingEntityView?
     let openDrawing: (DrawingScreenType) -> Void
@@ -108,7 +102,6 @@ final class MediaEditorScreenComponent: Component {
         isDismissing: Bool,
         bottomSafeInset: CGFloat,
         mediaEditor: Signal<MediaEditor?, NoError>,
-        privacy: MediaEditorResultPrivacy,
         selectedEntity: DrawingEntity?,
         entityViewForEntity: @escaping (DrawingEntity) -> DrawingEntityView?,
         openDrawing: @escaping (DrawingScreenType) -> Void,
@@ -124,7 +117,6 @@ final class MediaEditorScreenComponent: Component {
         self.isDismissing = isDismissing
         self.bottomSafeInset = bottomSafeInset
         self.mediaEditor = mediaEditor
-        self.privacy = privacy
         self.selectedEntity = selectedEntity
         self.entityViewForEntity = entityViewForEntity
         self.openDrawing = openDrawing
@@ -154,9 +146,6 @@ final class MediaEditorScreenComponent: Component {
             return false
         }
         if lhs.bottomSafeInset != rhs.bottomSafeInset {
-            return false
-        }
-        if lhs.privacy != rhs.privacy {
             return false
         }
         if lhs.selectedEntity?.uuid != rhs.selectedEntity?.uuid {
@@ -317,7 +306,6 @@ final class MediaEditorScreenComponent: Component {
         private let inputPanelBackground = ComponentView<Empty>()
         
         private var scrubber: ComponentView<Empty>?
-        private var scrubberLabel: ComponentView<Empty>?
         
         private let playbackButton = ComponentView<Empty>()
         private let muteButton = ComponentView<Empty>()
@@ -343,9 +331,6 @@ final class MediaEditorScreenComponent: Component {
         private var inputMediaInteraction: ChatEntityKeyboardInputNode.Interaction?
         private var inputMediaNode: ChatEntityKeyboardInputNode?
         
-        private var cover: (position: Double, image: UIImage)?
-        private var coverApplyTimer: SwiftSignalKit.Timer?
-                
         private var videoRecorder: EntityVideoRecorder?
                 
         private var component: MediaEditorScreenComponent?
@@ -380,7 +365,6 @@ final class MediaEditorScreenComponent: Component {
         
         deinit {
             self.inputMediaNodeDataDisposable?.dispose()
-            self.coverApplyTimer?.invalidate()
         }
         
         private func setupIfNeeded() {
@@ -737,22 +721,6 @@ final class MediaEditorScreenComponent: Component {
             return inputText
         }
         
-        private func updateCoverPosition() {
-            guard let controller = self.environment?.controller() as? MediaEditorScreenImpl, let mediaEditor = controller.node.mediaEditor else {
-                return
-            }
-
-            if let image = mediaEditor.resultImage {
-                self.cover = (mediaEditor.currentPosition.seconds, image)
-            }
-            controller.node.requestLayout(forceUpdate: true, transition: .immediate)
-            
-            self.coverApplyTimer = SwiftSignalKit.Timer(timeout: 1.0, repeat: false, completion: { [weak mediaEditor] in
-                mediaEditor?.play()
-            }, queue: Queue.mainQueue())
-            self.coverApplyTimer?.start()
-        }
-        
         func update(component: MediaEditorScreenComponent, availableSize: CGSize, state: State, environment: Environment<ViewControllerComponentContainer.Environment>, transition: ComponentTransition) -> CGSize {
             guard !self.isDismissed else {
                 return availableSize
@@ -769,7 +737,6 @@ final class MediaEditorScreenComponent: Component {
                 transition = transition.withUserData(nextTransitionUserData)
             }
             
-            let isEditingStory = controller.isEditingStory || controller.isEditingStoryCover
             if self.component == nil {
                 if let initialCaption = controller.initialCaption {
                     self.inputPanelExternalState.initialText = initialCaption
@@ -780,7 +747,6 @@ final class MediaEditorScreenComponent: Component {
 
             let isRecordingAdditionalVideo = controller.node.recording.isActive
             
-            let previousComponent = self.component
             self.component = component
             self.state = state
             
@@ -814,7 +780,6 @@ final class MediaEditorScreenComponent: Component {
             if availableSize.height < 680.0, case .stickerEditor = controller.mode {
                 previewFrame = previewFrame.offsetBy(dx: 0.0, dy: -44.0)
             }
-            let topButtonsAlpha: CGFloat = isRecordingAdditionalVideo ? 0.3 : 1.0
             let bottomButtonsAlpha: CGFloat = isRecordingAdditionalVideo ? 0.3 : 1.0
             let buttonsAreHidden = component.isDisplayingTool != nil || component.isDismissing || component.isInteractingWithEntities
             
@@ -861,15 +826,9 @@ final class MediaEditorScreenComponent: Component {
             var doneButtonTitle: String?
             var doneButtonIcon: UIImage?
             switch controller.mode {
-            case .storyEditor:
-                doneButtonTitle = isEditingStory ? environment.strings.Story_Editor_Done.uppercased() : environment.strings.Story_Editor_Next.uppercased()
-                doneButtonIcon = UIImage(bundleImageName: "Media Editor/Next")!
-            case .stickerEditor, .avatarEditor, .coverEditor:
+            case .stickerEditor, .avatarEditor, .botPreview:
                 doneButtonTitle = nil
                 doneButtonIcon = generateTintedImage(image: UIImage(bundleImageName: "Media Editor/Apply"), color: .white)!
-            case .botPreview:
-                doneButtonTitle = environment.strings.Story_Editor_Add.uppercased()
-                doneButtonIcon = nil
             }
             
             let doneButtonSize = self.doneButton.update(
@@ -1060,14 +1019,11 @@ final class MediaEditorScreenComponent: Component {
             )
             
             var isAvatarEditor = false
-            var isCoverEditor = false
             if case .avatarEditor = controller.mode {
                 isAvatarEditor = true
-            } else if case .coverEditor = controller.mode {
-                isCoverEditor = true
             }
             
-            if isAvatarEditor || isCoverEditor {
+            if isAvatarEditor {
                 drawButtonFrame.origin.x = stickerButtonFrame.origin.x
                                 
                 if let rotateButtonView = self.rotateButton.view {
@@ -1109,7 +1065,7 @@ final class MediaEditorScreenComponent: Component {
                 }
             }
             
-            if !isAvatarEditor && !isCoverEditor, let textButtonView = self.textButton.view {
+            if !isAvatarEditor, let textButtonView = self.textButton.view {
                 if textButtonView.superview == nil {
                     self.addSubview(textButtonView)
                 }
@@ -1120,7 +1076,7 @@ final class MediaEditorScreenComponent: Component {
                 }
             }
             
-            if !isAvatarEditor && !isCoverEditor, let stickerButtonView = self.stickerButton.view {
+            if !isAvatarEditor, let stickerButtonView = self.stickerButton.view {
                 if stickerButtonView.superview == nil {
                     self.addSubview(stickerButtonView)
                 }
@@ -1172,22 +1128,7 @@ final class MediaEditorScreenComponent: Component {
                 }
             }
             
-            var timeoutValue: String
-            switch component.privacy.timeout {
-            case 21600:
-                timeoutValue = "6"
-            case 43200:
-                timeoutValue = "12"
-            case 86400:
-                timeoutValue = "24"
-            case 172800:
-                timeoutValue = "48"
-            default:
-                timeoutValue = "24"
-            }
-            
             var inputPanelAvailableWidth = previewSize.width
-            var inputPanelAvailableHeight = 103.0
             if case .regular = environment.metrics.widthClass {
                 if (self.inputPanelExternalState.isEditing || self.inputPanelExternalState.hasText) {
                     inputPanelAvailableWidth += 200.0
@@ -1195,12 +1136,8 @@ final class MediaEditorScreenComponent: Component {
             }
             
             let keyboardWasHidden = self.inputPanelExternalState.isKeyboardHidden
-            if environment.inputHeight > 0.0 || self.currentInputMode == .emoji || keyboardWasHidden {
-                inputPanelAvailableHeight = 200.0
-            }
             
             var inputHeight = environment.inputHeight
-            var keyboardHeight = environment.deviceMetrics.standardInputHeight(inLandscape: false)
             
             if case .emoji = self.currentInputMode, let inputData = self.inputMediaNodeData {
                 let inputMediaNode: ChatEntityKeyboardInputNode
@@ -1291,22 +1228,6 @@ final class MediaEditorScreenComponent: Component {
                 })
             }
             
-            var header: AnyComponent<Empty>?
-            if let (forwardAuthor, forwardStory) = controller.forwardSource, !forwardStory.text.isEmpty {
-                let authorName = forwardAuthor.displayTitle(strings: environment.strings, displayOrder: .firstLast)
-                header = AnyComponent(
-                    ForwardInfoPanelComponent(
-                        context: component.context,
-                        authorName: authorName,
-                        text: forwardStory.text,
-                        entities: forwardStory.entities,
-                        isChannel: forwardAuthor.id.isGroupOrChannel,
-                        isVibrant: true,
-                        fillsWidth: true
-                    )
-                )
-            }
-            
             var isOutlineActive = false
             if let value = mediaEditor?.values.toolValues[.stickerOutline] as? Float, value > 0.0 {
                 isOutlineActive = true
@@ -1331,667 +1252,7 @@ final class MediaEditorScreenComponent: Component {
                 }
             }
             
-            let displayTopButtons = !(self.inputPanelExternalState.isEditing || isEditingTextEntity || component.isDisplayingTool != nil)
-            
-            var inputPanelSize: CGSize = .zero
-            if case .storyEditor = controller.mode {
-                let nextInputMode: MessageInputPanelComponent.InputMode
-                switch self.currentInputMode {
-                case .text:
-                    nextInputMode = .emoji
-                case .emoji:
-                    nextInputMode = .text
-                default:
-                    nextInputMode = .emoji
-                }
-                
-                var canRecordVideo = true
-                if let subject = controller.node.subject {
-                    if case let .video(_, _, _, additionalPath, _, _, _, _, _) = subject, additionalPath != nil {
-                        canRecordVideo = false
-                    }
-                    if case .videoCollage = subject {
-                        canRecordVideo = false
-                    }
-                }
-                
-                self.inputPanel.parentState = state
-                inputPanelSize = self.inputPanel.update(
-                    transition: transition,
-                    component: AnyComponent(MessageInputPanelComponent(
-                        externalState: self.inputPanelExternalState,
-                        context: component.context,
-                        theme: environment.theme,
-                        strings: environment.strings,
-                        style: .editor,
-                        placeholder: .plain(environment.strings.Story_Editor_InputPlaceholderAddCaption),
-                        sendPaidMessageStars: nil,
-                        maxLength: Int(component.context.userLimits.maxStoryCaptionLength),
-                        queryTypes: [.mention, .hashtag],
-                        alwaysDarkWhenHasText: false,
-                        useGrayBackground: component.isCollageTimelineOpen,
-                        resetInputContents: nil,
-                        nextInputMode: { _ in  return nextInputMode },
-                        areVoiceMessagesAvailable: false,
-                        presentController: { [weak controller] c in
-                            guard let controller else {
-                                return
-                            }
-                            controller.present(c, in: .window(.root))
-                        },
-                        presentInGlobalOverlay: { [weak controller] c in
-                            guard let controller else {
-                                return
-                            }
-                            controller.presentInGlobalOverlay(c)
-                        },
-                        sendMessageAction: { [weak self] in
-                            guard let self else {
-                                return
-                            }
-                            self.deactivateInput()
-                        },
-                        sendMessageOptionsAction: nil,
-                        sendStickerAction: { _ in },
-                        setMediaRecordingActive: canRecordVideo ? { [weak controller] isActive, _, finished, sourceView in
-                            guard let controller else {
-                                return
-                            }
-                            controller.node.recording.setMediaRecordingActive(isActive, finished: finished, sourceView: sourceView)
-                        } : nil,
-                        lockMediaRecording: { [weak controller, weak self] in
-                            guard let controller, let self else {
-                                return
-                            }
-                            controller.node.recording.isLocked = true
-                            self.state?.updated(transition: .easeInOut(duration: 0.2))
-                        },
-                        stopAndPreviewMediaRecording: { [weak controller] in
-                            guard let controller else {
-                                return
-                            }
-                            controller.node.recording.setMediaRecordingActive(false, finished: true, sourceView: nil)
-                        },
-                        discardMediaRecordingPreview: nil,
-                        attachmentAction: nil,
-                        myReaction: nil,
-                        likeAction: nil,
-                        likeOptionsAction: nil,
-                        inputModeAction: { [weak self] in
-                            if let self {
-                                switch self.currentInputMode {
-                                case .text:
-                                    self.currentInputMode = .emoji
-                                case .emoji:
-                                    self.currentInputMode = .text
-                                default:
-                                    self.currentInputMode = .emoji
-                                }
-                                if self.currentInputMode == .text {
-                                    self.activateInput()
-                                } else {
-                                    self.state?.updated(transition: .immediate)
-                                }
-                            }
-                        },
-                        timeoutAction: isEditingStory ? nil : { [weak controller] view, gesture in
-                            guard let controller else {
-                                return
-                            }
-                            controller.presentTimeoutSetup(sourceView: view, gesture: gesture)
-                        },
-                        forwardAction: nil,
-                        moreAction: nil,
-                        presentCaptionPositionTooltip: nil,
-                        presentVoiceMessagesUnavailableTooltip: nil,
-                        presentTextLengthLimitTooltip: { [weak controller] in
-                            guard let controller else {
-                                return
-                            }
-                            controller.presentCaptionLimitPremiumSuggestion(isPremium: controller.context.isPremium)
-                        },
-                        presentTextFormattingTooltip: { [weak controller] in
-                            guard let controller else {
-                                return
-                            }
-                            controller.presentCaptionEntitiesPremiumSuggestion()
-                        },
-                        paste: { [weak self, weak controller] data in
-                            guard let self, let controller else {
-                                return
-                            }
-                            switch data {
-                            case let .sticker(image, _):
-                                if max(image.size.width, image.size.height) > 1.0 {
-                                    let entity = DrawingStickerEntity(content: .image(image, .sticker))
-                                    controller.node.interaction?.insertEntity(entity, scale: 1.0)
-                                    self.deactivateInput()
-                                }
-                            case let .images(images):
-                                if images.count == 1, let image = images.first, max(image.size.width, image.size.height) > 1.0 {
-                                    let entity = DrawingStickerEntity(content: .image(image, .rectangle))
-                                    controller.node.interaction?.insertEntity(entity, scale: 2.5)
-                                    self.deactivateInput()
-                                }
-                            case .text:
-                                Queue.mainQueue().after(0.1) {
-                                    let text = self.getInputText()
-                                    if text.length > component.context.userLimits.maxStoryCaptionLength {
-                                        controller.presentCaptionLimitPremiumSuggestion(isPremium: self.state?.isPremium ?? false)
-                                    }
-                                }
-                            default:
-                                break
-                            }
-                        },
-                        audioRecorder: nil,
-                        videoRecordingStatus: controller.node.recording.status,
-                        isRecordingLocked: controller.node.recording.isLocked,
-                        hasRecordedVideo: mediaEditor?.values.additionalVideoPath != nil,
-                        recordedAudioPreview: nil,
-                        hasRecordedVideoPreview: false,
-                        wasRecordingDismissed: false,
-                        timeoutValue: timeoutValue,
-                        timeoutSelected: false,
-                        displayGradient: false,
-                        bottomInset: 0.0,
-                        isFormattingLocked: !state.isPremium,
-                        hideKeyboard: self.currentInputMode == .emoji,
-                        customInputView: nil,
-                        forceIsEditing: self.currentInputMode == .emoji,
-                        disabledPlaceholder: nil,
-                        header: header,
-                        isChannel: false,
-                        storyItem: nil,
-                        chatLocation: controller.customTarget.flatMap { .peer(id: $0) }
-                    )),
-                    environment: {},
-                    containerSize: CGSize(width: inputPanelAvailableWidth, height: inputPanelAvailableHeight)
-                )
-                                
-                if self.inputPanelExternalState.isEditing && controller.node.entitiesView.hasSelection {
-                    Queue.mainQueue().justDispatch {
-                        controller.node.entitiesView.selectEntity(nil)
-                    }
-                }
-                
-                if self.inputPanelExternalState.isEditing {
-                    if self.currentInputMode == .emoji || (inputHeight.isZero && keyboardWasHidden) {
-                        inputHeight = max(inputHeight, environment.deviceMetrics.standardInputHeight(inLandscape: false))
-                    }
-                }
-                keyboardHeight = inputHeight
-                
-                let fadeTransition = ComponentTransition(animation: .curve(duration: 0.3, curve: .easeInOut))
-                if self.inputPanelExternalState.isEditing {
-                    fadeTransition.setAlpha(view: self.fadeView, alpha: 1.0)
-                } else {
-                    fadeTransition.setAlpha(view: self.fadeView, alpha: 0.0)
-                }
-                transition.setFrame(view: self.fadeView, frame: CGRect(origin: .zero, size: availableSize))
-                
-                let isEditingCaption = self.inputPanelExternalState.isEditing
-                if self.isEditingCaption != isEditingCaption {
-                    self.isEditingCaption = isEditingCaption
-                    
-                    if isEditingCaption {
-                        controller.dismissAllTooltips()
-                        mediaEditor?.maybePauseVideo()
-                    } else {
-                        mediaEditor?.maybeUnpauseVideo()
-                    }
-                }
-                
-                let inputPanelBackgroundSize = self.inputPanelBackground.update(
-                    transition: transition,
-                    component: AnyComponent(BlurredGradientComponent(position: .bottom, tag: nil)),
-                    environment: {},
-                    containerSize: CGSize(width: availableSize.width, height: keyboardHeight + 60.0)
-                )
-                if let inputPanelBackgroundView = self.inputPanelBackground.view {
-                    if inputPanelBackgroundView.superview == nil {
-                        self.addSubview(inputPanelBackgroundView)
-                    }
-                    let isVisible = isEditingCaption && inputHeight > 44.0
-                    transition.setFrame(view: inputPanelBackgroundView, frame: CGRect(origin: CGPoint(x: 0.0, y: isVisible ? availableSize.height - inputPanelBackgroundSize.height : availableSize.height), size: inputPanelBackgroundSize))
-                    if !self.animatingButtons {
-                        transition.setAlpha(view: inputPanelBackgroundView, alpha: isVisible ? 1.0 : 0.0, delay: isVisible ? 0.0 : 0.4)
-                    }
-                }
-                            
-                var inputPanelBottomInset: CGFloat = -controlsBottomInset
-                if inputHeight > 0.0 {
-                    inputPanelBottomInset = inputHeight - environment.safeInsets.bottom
-                }
-                let inputPanelFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((availableSize.width - inputPanelSize.width) / 2.0), y: availableSize.height - environment.safeInsets.bottom - inputPanelBottomInset - inputPanelSize.height - 3.0), size: inputPanelSize)
-                if let inputPanelView = self.inputPanel.view {
-                    if inputPanelView.superview == nil {
-                        self.addSubview(inputPanelView)
-                    }
-                    transition.setFrame(view: inputPanelView, frame: inputPanelFrame)
-                    transition.setAlpha(view: inputPanelView, alpha: isEditingTextEntity || component.isDisplayingTool != nil || component.isDismissing || component.isInteractingWithEntities ? 0.0 : 1.0)
-                }
-                                                  
-                let saveContentComponent: AnyComponentWithIdentity<Empty>
-                if component.hasAppeared {
-                    saveContentComponent = AnyComponentWithIdentity(
-                        id: "animatedIcon",
-                        component: AnyComponent(
-                            LottieAnimationComponent(
-                                animation: LottieAnimationComponent.AnimationItem(
-                                    name: "anim_storysave",
-                                    mode: .still(position: .begin),
-                                    range: nil
-                                ),
-                                colors: ["__allcolors__": .white],
-                                size: CGSize(width: 30.0, height: 30.0)
-                            ).tagged(saveButtonTag)
-                        )
-                    )
-                } else {
-                    saveContentComponent = AnyComponentWithIdentity(
-                        id: "staticIcon",
-                        component: AnyComponent(
-                            BundleIconComponent(
-                                name: "Media Editor/SaveIcon",
-                                tintColor: nil
-                            )
-                        )
-                    )
-                }
-                
-                var animateRightButtonsSwitch = false
-                if let previousComponent, previousComponent.isCollageTimelineOpen != component.isCollageTimelineOpen {
-                    animateRightButtonsSwitch = true
-                }
-                
-                var buttonTransition = transition
-                if animateRightButtonsSwitch {
-                    buttonTransition = .immediate
-                    for button in [self.muteButton, self.playbackButton] {
-                        if let view = button.view {
-                            if let snapshotView = view.snapshotView(afterScreenUpdates: false) {
-                                snapshotView.frame = view.frame
-                                view.superview?.addSubview(snapshotView)
-                                snapshotView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.25, removeOnCompletion: false, completion: { _ in
-                                    snapshotView.removeFromSuperview()
-                                })
-                                snapshotView.layer.animateScale(from: 1.0, to: 0.01, duration: 0.25, removeOnCompletion: false)
-                                
-                                view.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.25)
-                                view.layer.animateScale(from: 0.01, to: 1.0, duration: 0.25)
-                            }
-                        }
-                    }
-                }
-                
-                let saveButtonSize = self.saveButton.update(
-                    transition: transition,
-                    component: AnyComponent(CameraButton(
-                        content: saveContentComponent,
-                        action: { [weak self, weak controller] in
-                            guard let self, let controller else {
-                                return
-                            }
-                            guard !controller.node.recording.isActive else {
-                                return
-                            }
-                            if let view = self.saveButton.findTaggedView(tag: saveButtonTag) as? LottieAnimationComponent.View {
-                                view.playOnce()
-                            }
-                            controller.requestSave()
-                        }
-                    )),
-                    environment: {},
-                    containerSize: CGSize(width: 44.0, height: 44.0)
-                )
-                let saveButtonFrame = CGRect(
-                    origin: CGPoint(x: availableSize.width - 20.0 - saveButtonSize.width, y: max(environment.statusBarHeight + 10.0, environment.safeInsets.top + 20.0)),
-                    size: saveButtonSize
-                )
-                if let saveButtonView = self.saveButton.view {
-                    if saveButtonView.superview == nil {
-                        setupButtonShadow(saveButtonView)
-                        self.addSubview(saveButtonView)
-                    }
-
-                    let saveButtonAlpha = component.isSavingAvailable ? topButtonsAlpha : 0.3
-                    saveButtonView.isUserInteractionEnabled = component.isSavingAvailable
-
-                    buttonTransition.setPosition(view: saveButtonView, position: saveButtonFrame.center)
-                    buttonTransition.setBounds(view: saveButtonView, bounds: CGRect(origin: .zero, size: saveButtonFrame.size))
-                    transition.setScale(view: saveButtonView, scale: displayTopButtons ? 1.0 : 0.01)
-                    transition.setAlpha(view: saveButtonView, alpha: displayTopButtons && !component.isDismissing && !component.isInteractingWithEntities ? saveButtonAlpha : 0.0)
-                }
-                 
-                var topButtonOffsetX: CGFloat = 0.0
-                var topButtonOffsetY: CGFloat = 0.0
-                
-                var hasDayNightSelection = false
-                if let subject = controller.node.subject {
-                    switch subject {
-                    case .message, .gift:
-                        hasDayNightSelection = true
-                    default:
-                        break
-                    }
-                }
-                
-                if hasDayNightSelection {
-                    let isNightTheme = mediaEditor?.values.nightTheme == true
-                    
-                    let dayNightContentComponent: AnyComponentWithIdentity<Empty>
-                    if component.hasAppeared {
-                        dayNightContentComponent = AnyComponentWithIdentity(
-                            id: "animatedIcon",
-                            component: AnyComponent(
-                                LottieAnimationComponent(
-                                    animation: LottieAnimationComponent.AnimationItem(
-                                        name: isNightTheme ? "anim_sun" : "anim_sun_reverse",
-                                        mode: state.dayNightDidChange ? .animating(loop: false) : .still(position: .end)
-                                    ),
-                                    colors: ["__allcolors__": .white],
-                                    size: CGSize(width: 30.0, height: 30.0)
-                                ).tagged(dayNightButtonTag)
-                            )
-                        )
-                    } else {
-                        dayNightContentComponent = AnyComponentWithIdentity(
-                            id: "staticIcon",
-                            component: AnyComponent(
-                                BundleIconComponent(
-                                    name: "Media Editor/MuteIcon",
-                                    tintColor: nil
-                                )
-                            )
-                        )
-                    }
-                    
-                    let dayNightButtonSize = self.dayNightButton.update(
-                        transition: transition,
-                        component: AnyComponent(CameraButton(
-                            content: dayNightContentComponent,
-                            action: { [weak controller, weak state, weak mediaEditor] in
-                                guard let controller, let state else {
-                                    return
-                                }
-                                guard !controller.node.recording.isActive else {
-                                    return
-                                }
-                                if let mediaEditor {
-                                    state.dayNightDidChange = true
-                                    
-                                    if let snapshotView = controller.node.previewContainerView.snapshotView(afterScreenUpdates: false) {
-                                        controller.node.previewContainerView.addSubview(snapshotView)
-                                        
-                                        snapshotView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.25, delay: 0.1, removeOnCompletion: false, completion: { _ in
-                                            snapshotView.removeFromSuperview()
-                                        })
-                                    }
-                                    
-                                    Queue.mainQueue().after(0.1) {
-                                        mediaEditor.toggleNightTheme()
-                                        controller.node.entitiesView.eachView { view in
-                                            if let stickerEntityView = view as? DrawingStickerEntityView {
-                                                stickerEntityView.isNightTheme = mediaEditor.values.nightTheme
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        )),
-                        environment: {},
-                        containerSize: CGSize(width: 44.0, height: 44.0)
-                    )
-                    let dayNightButtonFrame = CGRect(
-                        origin: CGPoint(x: availableSize.width - 20.0 - dayNightButtonSize.width - 50.0, y: max(environment.statusBarHeight + 10.0, environment.safeInsets.top + 20.0)),
-                        size: dayNightButtonSize
-                    )
-                    if let dayNightButtonView = self.dayNightButton.view {
-                        if dayNightButtonView.superview == nil {
-                            setupButtonShadow(dayNightButtonView)
-                            self.addSubview(dayNightButtonView)
-                            
-                            dayNightButtonView.layer.animateAlpha(from: 0.0, to: dayNightButtonView.alpha, duration: self.animatingButtons ? 0.1 : 0.2)
-                            dayNightButtonView.layer.animateScale(from: 0.4, to: 1.0, duration: self.animatingButtons ? 0.1 : 0.2)
-                        }
-                        transition.setPosition(view: dayNightButtonView, position: dayNightButtonFrame.center)
-                        transition.setBounds(view: dayNightButtonView, bounds: CGRect(origin: .zero, size: dayNightButtonFrame.size))
-                        transition.setScale(view: dayNightButtonView, scale: displayTopButtons ? 1.0 : 0.01)
-                        transition.setAlpha(view: dayNightButtonView, alpha: displayTopButtons && !component.isDismissing && !component.isInteractingWithEntities ? topButtonsAlpha : 0.0)
-                    }
-                    
-                    topButtonOffsetX += 50.0
-                } else {
-                    if let dayNightButtonView = self.dayNightButton.view, dayNightButtonView.superview != nil {
-                        dayNightButtonView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak dayNightButtonView] _ in
-                            dayNightButtonView?.removeFromSuperview()
-                        })
-                        dayNightButtonView.layer.animateScale(from: 1.0, to: 0.01, duration: 0.2, removeOnCompletion: false)
-                    }
-                }
-                
-                if let playerState = state.playerState, playerState.hasAudio {
-                    let isVideoMuted = mediaEditor?.values.videoIsMuted ?? false
-                    
-                    let muteContentComponent: AnyComponentWithIdentity<Empty>
-                    if component.hasAppeared {
-                        muteContentComponent = AnyComponentWithIdentity(
-                            id: "animatedIcon",
-                            component: AnyComponent(
-                                LottieAnimationComponent(
-                                    animation: LottieAnimationComponent.AnimationItem(
-                                        name: "anim_storymute",
-                                        mode: state.muteDidChange ? .animating(loop: false) : .still(position: .begin),
-                                        range: isVideoMuted ? (0.0, 0.5) : (0.5, 1.0)
-                                    ),
-                                    colors: ["__allcolors__": .white],
-                                    size: CGSize(width: 30.0, height: 30.0)
-                                ).tagged(muteButtonTag)
-                            )
-                        )
-                    } else {
-                        muteContentComponent = AnyComponentWithIdentity(
-                            id: "staticIcon",
-                            component: AnyComponent(
-                                BundleIconComponent(
-                                    name: "Media Editor/MuteIcon",
-                                    tintColor: nil
-                                )
-                            )
-                        )
-                    }
-                    
-                    let muteButtonSize = self.muteButton.update(
-                        transition: transition,
-                        component: AnyComponent(CameraButton(
-                            content: muteContentComponent,
-                            action: { [weak state, weak controller] in
-                                guard let controller else {
-                                    return
-                                }
-                                guard !controller.node.recording.isActive else {
-                                    return
-                                }
-                                
-                                if let mediaEditor {
-                                    state?.muteDidChange = true
-                                    let isMuted = !mediaEditor.values.videoIsMuted
-                                    mediaEditor.setVideoIsMuted(isMuted)
-                                    state?.updated()
-                                    
-                                    controller.node.presentMutedTooltip()
-                                }
-                            }
-                        )),
-                        environment: {},
-                        containerSize: CGSize(width: 44.0, height: 44.0)
-                    )
-                    
-                    var xOffset: CGFloat
-                    var yOffset: CGFloat = 0.0
-                    if component.isCollageTimelineOpen {
-                        xOffset = 0.0
-                        yOffset = 50.0 + topButtonOffsetY
-                    } else {
-                        xOffset = -50.0 - topButtonOffsetX
-                        yOffset = 0.0
-                    }
-                    
-                    let muteButtonFrame = CGRect(
-                        origin: CGPoint(x: availableSize.width - 20.0 - muteButtonSize.width + xOffset, y: max(environment.statusBarHeight + 10.0, environment.safeInsets.top + 20.0) + yOffset),
-                        size: muteButtonSize
-                    )
-                    if let muteButtonView = self.muteButton.view {
-                        if muteButtonView.superview == nil {
-                            setupButtonShadow(muteButtonView)
-                            self.addSubview(muteButtonView)
-                            
-                            muteButtonView.layer.animateAlpha(from: 0.0, to: muteButtonView.alpha, duration: self.animatingButtons ? 0.1 : 0.2)
-                            muteButtonView.layer.animateScale(from: 0.4, to: 1.0, duration: self.animatingButtons ? 0.1 : 0.2)
-                        }
-                        buttonTransition.setPosition(view: muteButtonView, position: muteButtonFrame.center)
-                        buttonTransition.setBounds(view: muteButtonView, bounds: CGRect(origin: .zero, size: muteButtonFrame.size))
-                        transition.setScale(view: muteButtonView, scale: displayTopButtons ? 1.0 : 0.01)
-                        transition.setAlpha(view: muteButtonView, alpha: displayTopButtons && !component.isDismissing && !component.isInteractingWithEntities ? topButtonsAlpha : 0.0)
-                    }
-                    
-                    topButtonOffsetX += 50.0
-                    topButtonOffsetY += 50.0
-                } else {
-                    if let muteButtonView = self.muteButton.view, muteButtonView.superview != nil {
-                        muteButtonView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak muteButtonView] _ in
-                            muteButtonView?.removeFromSuperview()
-                        })
-                        muteButtonView.layer.animateScale(from: 1.0, to: 0.01, duration: 0.2, removeOnCompletion: false)
-                    }
-                }
-                
-                if let playerState = state.playerState {
-                    let playbackContentComponent: AnyComponentWithIdentity<Empty>
-                    if component.hasAppeared {
-                        playbackContentComponent = AnyComponentWithIdentity(
-                            id: "animatedIcon",
-                            component: AnyComponent(
-                                LottieAnimationComponent(
-                                    animation: LottieAnimationComponent.AnimationItem(
-                                        name: "anim_storyplayback",
-                                        mode: state.playbackDidChange ? .animating(loop: false) : .still(position: .end),
-                                        range: playerState.isPlaying ? (0.5, 1.0) : (0.0, 0.5)
-                                    ),
-                                    colors: ["__allcolors__": .white],
-                                    size: CGSize(width: 30.0, height: 30.0)
-                                ).tagged(playbackButtonTag)
-                            )
-                        )
-                    } else {
-                        playbackContentComponent = AnyComponentWithIdentity(
-                            id: "staticIcon",
-                            component: AnyComponent(
-                                BundleIconComponent(
-                                    name: playerState.isPlaying ? "Media Editor/Pause" : "Media Editor/Play",
-                                    tintColor: nil
-                                )
-                            )
-                        )
-                    }
-                    
-                    let playbackButtonSize = self.playbackButton.update(
-                        transition: transition,
-                        component: AnyComponent(CameraButton(
-                            content: playbackContentComponent,
-                            action: { [weak controller, weak mediaEditor, weak state] in
-                                guard let controller else {
-                                    return
-                                }
-                                guard !controller.node.recording.isActive else {
-                                    return
-                                }
-                                if let mediaEditor {
-                                    state?.playbackDidChange = true
-                                    mediaEditor.togglePlayback()
-                                }
-                            }
-                        )),
-                        environment: {},
-                        containerSize: CGSize(width: 44.0, height: 44.0)
-                    )
-                    
-                    
-                    var xOffset: CGFloat
-                    var yOffset: CGFloat = 0.0
-                    if component.isCollageTimelineOpen {
-                        xOffset = 0.0
-                        yOffset = 50.0 + topButtonOffsetY
-                    } else {
-                        xOffset = -50.0 - topButtonOffsetX
-                        yOffset = 0.0
-                    }
-                    
-                    let playbackButtonFrame = CGRect(
-                        origin: CGPoint(x: availableSize.width - 20.0 - playbackButtonSize.width + xOffset, y: max(environment.statusBarHeight + 10.0, environment.safeInsets.top + 20.0) + yOffset),
-                        size: playbackButtonSize
-                    )
-                    if let playbackButtonView = self.playbackButton.view {
-                        if playbackButtonView.superview == nil {
-                            setupButtonShadow(playbackButtonView)
-                            self.addSubview(playbackButtonView)
-                            
-                            playbackButtonView.layer.animateAlpha(from: 0.0, to: playbackButtonView.alpha, duration: self.animatingButtons ? 0.1 : 0.2)
-                            playbackButtonView.layer.animateScale(from: 0.4, to: 1.0, duration: self.animatingButtons ? 0.1 : 0.2)
-                        }
-                        buttonTransition.setPosition(view: playbackButtonView, position: playbackButtonFrame.center)
-                        buttonTransition.setBounds(view: playbackButtonView, bounds: CGRect(origin: .zero, size: playbackButtonFrame.size))
-                        transition.setScale(view: playbackButtonView, scale: displayTopButtons ? 1.0 : 0.01)
-                        transition.setAlpha(view: playbackButtonView, alpha: displayTopButtons && !component.isDismissing && !component.isInteractingWithEntities ? topButtonsAlpha : 0.0)
-                    }
-                    
-                    topButtonOffsetX += 50.0
-                    topButtonOffsetY += 50.0
-                } else {
-                    if let playbackButtonView = self.playbackButton.view, playbackButtonView.superview != nil {
-                        playbackButtonView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak playbackButtonView] _ in
-                            playbackButtonView?.removeFromSuperview()
-                        })
-                        playbackButtonView.layer.animateScale(from: 1.0, to: 0.01, duration: 0.2, removeOnCompletion: false)
-                    }
-                }
-                
-                let switchCameraButtonSize = self.switchCameraButton.update(
-                    transition: transition,
-                    component: AnyComponent(Button(
-                        content: AnyComponent(
-                            FlipButtonContentComponent(tag: switchCameraButtonTag)
-                        ),
-                        action: { [weak self, weak controller] in
-                            if let self, let controller {
-                                controller.node.recording.togglePosition()
-                                
-                                if let view = self.switchCameraButton.findTaggedView(tag: switchCameraButtonTag) as? FlipButtonContentComponent.View {
-                                    view.playAnimation()
-                                }
-                            }
-                        }
-                    ).withIsExclusive(false)),
-                    environment: {},
-                    containerSize: CGSize(width: 48.0, height: 48.0)
-                )
-                let switchCameraButtonFrame = CGRect(
-                    origin: CGPoint(x: 12.0, y: max(environment.statusBarHeight + 10.0, inputPanelFrame.minY - switchCameraButtonSize.height - 3.0)),
-                    size: switchCameraButtonSize
-                )
-                if let switchCameraButtonView = self.switchCameraButton.view {
-                    if switchCameraButtonView.superview == nil {
-                        self.addSubview(switchCameraButtonView)
-                    }
-                    transition.setPosition(view: switchCameraButtonView, position: switchCameraButtonFrame.center)
-                    transition.setBounds(view: switchCameraButtonView, bounds: CGRect(origin: .zero, size: switchCameraButtonFrame.size))
-                    transition.setScale(view: switchCameraButtonView, scale: isRecordingAdditionalVideo ? 1.0 : 0.01)
-                    transition.setAlpha(view: switchCameraButtonView, alpha: isRecordingAdditionalVideo ? 1.0 : 0.0)
-                }
-            } else {
-                inputPanelSize = CGSize(width: 0.0, height: 12.0)
-            }
+            let inputPanelSize = CGSize(width: 0.0, height: 12.0)
             
             if case .stickerEditor = controller.mode {
                 
@@ -2036,35 +1297,7 @@ final class MediaEditorScreenComponent: Component {
                         isCollage = videoCount > 1
                     }
                     
-                    var scrubberBottomOffset: CGFloat = 0.0
-                    if case .avatarEditor = controller.mode {
-                        let scrubberLabel: ComponentView<Empty>
-                        if let current = self.scrubberLabel {
-                            scrubberLabel = current
-                        } else {
-                            scrubberLabel = ComponentView<Empty>()
-                            self.scrubberLabel = scrubberLabel
-                        }
-                        
-                        let scrubberLabelSize = scrubberLabel.update(
-                            transition: scrubberTransition,
-                            component: AnyComponent(MultilineTextComponent(
-                                text: .plain(NSAttributedString(string: environment.strings.PhotoEditor_SelectCoverFrame, font: Font.regular(14.0), textColor: UIColor(rgb: 0xffffff, alpha: 0.7)))
-                            )),
-                            environment: {},
-                            containerSize: availableSize
-                        )
-                        if let view = scrubberLabel.view {
-                            if view.superview == nil {
-                                self.addSubview(view)
-                            }
-                            
-                            let scrubberLabelFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((availableSize.width - scrubberLabelSize.width) / 2.0), y: availableSize.height - environment.safeInsets.bottom - scrubberLabelSize.height + controlsBottomInset - inputPanelSize.height + 2.0), size: scrubberLabelSize)
-                            view.frame = scrubberLabelFrame
-                            
-                            scrubberBottomOffset += scrubberLabelSize.height + 12.0
-                        }
-                    }
+                    let scrubberBottomOffset: CGFloat = 0.0
                   
                     let scrubber: ComponentView<Empty>
                     if let current = self.scrubber {
@@ -2089,21 +1322,8 @@ final class MediaEditorScreenComponent: Component {
                             isCollage: isCollage,
                             isCollageSelected: component.isCollageTimelineOpen,
                             collageSamples: playerState.collageSamples,
-                            cover: self.cover,
-                            getCoverSourceView: { [weak controller] in
-                                return controller?.node.stickerBackgroundView
-                            },
-                            positionUpdated: { [weak self, weak controller, weak mediaEditor] position, apply in
-                                if let self, let mediaEditor {
-                                    var apply = apply
-                                    if !apply, self.coverApplyTimer != nil {
-                                        self.coverApplyTimer?.invalidate()
-                                        self.coverApplyTimer = nil
-                                    }
-                                    if apply, let controller, case .avatarEditor = controller.mode {
-                                        apply = false
-                                        self.updateCoverPosition()
-                                    }
+                            positionUpdated: { [weak mediaEditor] position, apply in
+                                if let mediaEditor {
                                     mediaEditor.seek(position, andPlay: apply)
                                 }
                             },
@@ -2241,18 +1461,11 @@ final class MediaEditorScreenComponent: Component {
                         if !self.animatingButtons && !(!hasMainVideoTrack && animateIn) {
                             let scrubberAlpha = component.isDisplayingTool != nil || component.isDismissing || component.isInteractingWithEntities || isEditingCaption || isRecordingAdditionalVideo || isEditingTextEntity ? 0.0 : 1.0
                             transition.setAlpha(view: scrubberView, alpha: scrubberAlpha)
-                            if let scrubberLabelView = self.scrubberLabel?.view {
-                                transition.setAlpha(view: scrubberLabelView, alpha: scrubberAlpha)
-                            }
                         } else if animateIn {
                             scrubberView.layer.animatePosition(from: CGPoint(x: 0.0, y: 44.0), to: .zero, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring, additive: true)
                             scrubberView.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
                             scrubberView.layer.animateScale(from: 0.6, to: 1.0, duration: 0.2)
                             
-                            if let scrubberLabelView = self.scrubberLabel?.view {
-                                scrubberLabelView.layer.animatePosition(from: CGPoint(x: 0.0, y: 44.0), to: .zero, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring, additive: true)
-                                scrubberLabelView.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
-                            }
                         }
                     }
                 } else {
@@ -2691,11 +1904,9 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             case businessIntro
         }
         
-        case storyEditor
         case stickerEditor(mode: StickerEditorMode)
         case botPreview
         case avatarEditor
-        case coverEditor(dimensions: CGSize)
     }
     
     public enum TransitionIn {
@@ -2773,7 +1984,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         fileprivate let containerView: UIView
         fileprivate let componentExternalState = MediaEditorScreenComponent.ExternalState()
         fileprivate let componentHost: ComponentView<ViewControllerComponentContainer.Environment>
-        fileprivate let storyPreview: ComponentView<Empty>
         fileprivate let toolValue: ComponentView<Empty>
         
         fileprivate let previewContainerView: UIView
@@ -2807,9 +2017,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         
         private let stickerPickerInputData = Promise<StickerPickerInput>()
         
-        fileprivate var availableReactions: [ReactionItem] = []
-        private var availableReactionsDisposable: Disposable?
-        
         private var panGestureRecognizer: UIPanGestureRecognizer?
         private var pinchGestureRecognizer: UIPinchGestureRecognizer?
         private var rotationGestureRecognizer: UIRotationGestureRecognizer?
@@ -2834,19 +2041,14 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         fileprivate var drawingScreen: DrawingScreen?
         fileprivate var stickerScreen: StickerPickerScreen?
         fileprivate weak var cutoutScreen: MediaCutoutScreen?
-        fileprivate weak var coverScreen: MediaCoverScreen?
         private var defaultToEmoji = false
         
         private var previousDrawingData: Data?
         private var previousDrawingEntities: [DrawingEntity]?
             
-        private var weatherPromise: Promise<StickerPickerScreen.Weather>?
-        
         private var playbackPositionDisposable: Disposable?
         
         var recording: MediaEditorScreenImpl.Recording
-        
-        private let locationManager = LocationManager()
         
         private var presentationData: PresentationData
         private var validLayout: ContainerViewLayout?
@@ -2867,7 +2069,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             self.containerView.clipsToBounds = true
             
             self.componentHost = ComponentView<ViewControllerComponentContainer.Environment>()
-            self.storyPreview = ComponentView<Empty>()
             self.toolValue = ComponentView<Empty>()
                         
             self.previewContainerView = UIView()
@@ -2892,17 +2093,14 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
        
             var isStickerEditor = false
             var isAvatarEditor = false
-            var isCoverEditor = false
             if case .stickerEditor = controller.mode {
                 isStickerEditor = true
             } else if case .avatarEditor = controller.mode {
                 isAvatarEditor = true
-            } else if case .coverEditor = controller.mode {
-                isCoverEditor = true
             }
             
             self.entitiesContainerView = UIView(frame: CGRect(origin: .zero, size: storyDimensions))
-            self.entitiesView = DrawingEntitiesView(context: controller.context, size: storyDimensions, hasBin: !isStickerEditor && !isAvatarEditor && !isCoverEditor, isStickerEditor: isStickerEditor)
+            self.entitiesView = DrawingEntitiesView(context: controller.context, size: storyDimensions, hasBin: !isStickerEditor && !isAvatarEditor, isStickerEditor: isStickerEditor)
             self.entitiesView.getEntityCenterPosition = {
                 return CGPoint(x: storyDimensions.width / 2.0, y: storyDimensions.height / 2.0)
             }
@@ -2966,7 +2164,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                 stickerBackgroundView.layer.rasterizationScale = UIScreenScale
                 self.stickerBackgroundView = stickerBackgroundView
                 self.previewContainerView.addSubview(stickerBackgroundView)
-            case .avatarEditor, .coverEditor:
+            case .avatarEditor:
                 let stickerBackgroundView = UIImageView()
                 self.stickerBackgroundView = stickerBackgroundView
                 self.previewContainerView.addSubview(stickerBackgroundView)
@@ -2994,7 +2192,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             self.entitiesView.addSubview(self.drawingView)
             
             switch controller.mode {
-            case .stickerEditor, .avatarEditor, .coverEditor:
+            case .stickerEditor, .avatarEditor:
                 let stickerOverlayLayer = SimpleShapeLayer()
                 stickerOverlayLayer.fillColor = UIColor(rgb: 0x000000, alpha: 0.7).cgColor
                 stickerOverlayLayer.fillRule = .evenOdd
@@ -3063,23 +2261,12 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                     stickerItems
                 ) |> map { emoji, stickers -> StickerPickerInput in
                     return StickerPickerInputData(emoji: emoji, stickers: stickers, gifs: nil)
-                } |> afterNext { [weak self] _ in
-                    if let self {
-                        self.controller?.checkPostingAvailability()
-                    }
                 }
                 
                 stickerPickerInputData.set(signal)
             })
             
-            self.entitiesView.edgePreviewUpdated = { [weak self] preview in
-                if let self {
-                    let transition = ContainedViewLayoutTransition.animated(duration: 0.2, curve: .easeInOut)
-                    if let storyPreviewView = self.storyPreview.view {
-                        transition.updateAlpha(layer: storyPreviewView.layer, alpha: preview ? 0.4 : 0.0)
-                    }
-                }
-            }
+            self.entitiesView.edgePreviewUpdated = { _ in }
             
             self.appInForegroundDisposable = (controller.context.sharedContext.applicationBindings.applicationInForeground
             |> deliverOnMainQueue).start(next: { [weak self] inForeground in
@@ -3092,9 +2279,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                 }
             })
             
-            self.entitiesView.getAvailableReactions = { [weak self] in
-                return self?.availableReactions ?? []
-            }
             self.entitiesView.present = { [weak self] c in
                 if let self {
                     self.controller?.dismissAllTooltips()
@@ -3122,18 +2306,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                 return true
             }
             
-            self.availableReactionsDisposable = (allowedStoryReactions(context: controller.context)
-            |> deliverOnMainQueue).start(next: { [weak self] reactions in
-                if let self {
-                    self.availableReactions = reactions
-                }
-            })
-            
-            if controller.isEditingStoryCover {
-                Queue.mainQueue().justDispatch {
-                    self.openCoverSelection(exclusive: true)
-                }
-            }
         }
         
         deinit {
@@ -3141,7 +2313,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             self.gradientColorsDisposable?.dispose()
             self.appInForegroundDisposable?.dispose()
             self.playbackPositionDisposable?.dispose()
-            self.availableReactionsDisposable?.dispose()
             self.stickerCutoutStatusDisposable?.dispose()
         }
         
@@ -3197,7 +2368,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             let mediaEntity = DrawingMediaEntity(size: fittedSize)
             mediaEntity.position = CGPoint(x: storyDimensions.width / 2.0, y: storyDimensions.height / 2.0)
             switch controller.mode {
-            case .storyEditor, .botPreview:
+            case .botPreview:
                 if fittedSize.height > fittedSize.width {
                     mediaEntity.scale = max(storyDimensions.width / fittedSize.width, storyDimensions.height / fittedSize.height)
                 } else {
@@ -3209,9 +2380,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                 } else {
                     mediaEntity.scale = storyDimensions.width / fittedSize.height
                 }
-            case let .coverEditor(dimensions):
-                let fittedStoryDimensions = dimensions.aspectFitted(storyDimensions)
-                mediaEntity.scale = max(fittedStoryDimensions.width / fittedSize.width, fittedStoryDimensions.height / fittedSize.height)
             }
 
             let initialPosition = mediaEntity.position
@@ -3249,8 +2417,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                 mediaEditorMode = .sticker
             } else if case .avatarEditor = controller.mode {
                 mediaEditorMode = .avatar
-            } else if case .coverEditor = controller.mode {
-                mediaEditorMode = .avatar
             }
                
             if let mediaEntityView = self.entitiesView.add(mediaEntity, announce: false) as? DrawingMediaEntityView {
@@ -3279,15 +2445,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             let mediaEditor = MediaEditor(context: self.context, mode: mediaEditorMode, subject: effectiveSubject.editorSubject, values: initialValues, hasHistogram: true)
             if case .avatarEditor = controller.mode {
                 mediaEditor.setVideoIsMuted(true)
-            } else if case let .coverEditor(dimensions) = controller.mode {
-                mediaEditor.setCoverDimensions(dimensions)
-            }
-            if let initialVideoPosition = controller.initialVideoPosition {
-                if controller.isEditingStoryCover {
-                    mediaEditor.setCoverImageTimestamp(initialVideoPosition)
-                } else {
-                    mediaEditor.seek(initialVideoPosition, andPlay: true)
-                }
             }
             if self.context.sharedContext.currentPresentationData.with({$0}).autoNightModeTriggered {
                 switch subject {
@@ -3334,7 +2491,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                 }
                 self.controller?.stickerRecommendedEmoji = emojiForClasses(classes.map { $0.0 })
             }
-            mediaEditor.attachPreviewView(self.previewView, andPlay: !(self.controller?.isEditingStoryCover ?? false))
+            mediaEditor.attachPreviewView(self.previewView, andPlay: true)
             
             if case .empty = effectiveSubject {
                 self.stickerMaskDrawingView?.emptyColor = .black
@@ -3390,8 +2547,8 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                 mediaEditor.setupCollage(items.map { $0.editorItem })
             case let .sticker(_, emoji):
                 controller.stickerSelectedEmoji = emoji
-            case .message, .gift:
-                var isGift = false
+            case .message:
+                let isGift = false
                 let messages: Signal<[Message], NoError>
                 if case let .message(messageIds) = effectiveSubject {
                     messages = self.context.engine.data.get(
@@ -3406,11 +2563,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                         }
                         return messages
                     }
-                } else if case let .gift(gift) = effectiveSubject {
-                    isGift = true
-                    let media: [Media] = [TelegramMediaAction(action: .starGiftUnique(gift: .unique(gift), isUpgrade: false, isTransferred: false, savedToProfile: false, canExportDate: nil, transferStars: nil, isRefunded: false, peerId: nil, senderId: nil, savedId: nil))]
-                    let message = Message(stableId: 0, stableVersion: 0, id: MessageId(peerId: self.context.account.peerId, namespace: Namespaces.Message.Cloud, id: -1), globallyUniqueId: nil, groupingKey: nil, groupInfo: nil, threadId: nil, timestamp: 0, flags: [], tags: [], globalTags: [], localTags: [], customTags: [], forwardInfo: nil, author: nil, text: "", attributes: [], media: media, peers: SimpleDictionary(), associatedMessages: SimpleDictionary(), associatedMessageIds: [], associatedMedia: [:], associatedThreadInfo: nil, associatedStories: [:])
-                    messages = .single([message])
                 } else {
                     fatalError()
                 }
@@ -3429,29 +2581,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                         messageFile = nil
                     }
                     
-                    let wallpaperColors: Signal<(UIColor?, UIColor?), NoError>
-                    if let subject = self.subject, case .gift = subject {
-                        wallpaperColors = self.mediaEditorPromise.get()
-                        |> mapToSignal { mediaEditor in
-                            if let mediaEditor {
-                                return mediaEditor.wallpapers
-                                |> filter {
-                                    $0 != nil
-                                }
-                                |> take(1)
-                                |> map { result in
-                                    if let (dayImage, nightImage) = result {
-                                        return (getAverageColor(image: dayImage), nightImage.flatMap { getAverageColor(image: $0) })
-                                    }
-                                    return (nil, nil)
-                                }
-                            }
-                            return .complete()
-                        }
-                    
-                    } else {
-                        wallpaperColors = .single((nil, nil))
-                    }
+                    let wallpaperColors: Signal<(UIColor?, UIColor?), NoError> = .single((nil, nil))
                     
                     let _ = (wallpaperColors
                     |> deliverOnMainQueue).start(next: { [weak self] wallpaperColors in
@@ -3463,8 +2593,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                             if case .draft = subject, let existingEntityView = self.entitiesView.getView(where: { entityView in
                                 if let stickerEntityView = entityView as? DrawingStickerEntityView {
                                     if case .message = (stickerEntityView.entity as! DrawingStickerEntity).content {
-                                        return true
-                                    } else if case .gift = (stickerEntityView.entity as! DrawingStickerEntity).content {
                                         return true
                                     }
                                 }
@@ -3490,11 +2618,8 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                                 case let .message(messageIds):
                                     content = .message(messageIds, result.size, messageFile, result.mediaFrame?.rect, result.mediaFrame?.cornerRadius)
                                     position = CGPoint(x: storyDimensions.width / 2.0 - 54.0, y: storyDimensions.height / 2.0)
-                                case let .gift(gift):
-                                    content = .gift(gift, result.size)
-                                    position = CGPoint(x: storyDimensions.width / 2.0, y: storyDimensions.height / 2.0)
                                 default:
-                                    fatalError()
+                                    return
                                 }
                                 
                                 let messageEntity = DrawingStickerEntity(content: content)
@@ -3598,9 +2723,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                 }
             }
             
-            if let initialLink = controller.initialLink {
-                self.addInitialLink(initialLink)
-            }
         }
         
         private var initialMaskScale: CGFloat = .zero
@@ -3758,8 +2880,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                     if let self {
                         if let location = entity as? DrawingLocationEntity {
                             self.presentLocationPicker(location)
-                        } else if let link = entity as? DrawingLinkEntity {
-                            self.addOrEditLink(link)
                         }
                     }
                 },
@@ -3911,9 +3031,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             } else if case .avatarEditor = controller.mode {
                 hasSwipeToDismiss = false
                 hasSwipeToEnhance = false
-            } else if case .coverEditor = controller.mode {
-                hasSwipeToDismiss = false
-                hasSwipeToEnhance = false
             } else if self.isCollageTimelineOpen {
                 hasSwipeToEnhance = false
             }
@@ -3995,7 +3112,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             }
             if gestureRecognizer.numberOfTouches == 2, let subject = self.subject, !self.entitiesView.hasSelection {
                 switch self.controller?.mode {
-                case .avatarEditor, .coverEditor:
+                case .avatarEditor:
                     return
                 default:
                     break
@@ -4022,7 +3139,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             }
             if gestureRecognizer.numberOfTouches == 2, let subject = self.subject, !self.entitiesView.hasSelection {
                 switch self.controller?.mode {
-                case .avatarEditor, .coverEditor:
+                case .avatarEditor:
                     return
                 default:
                     break
@@ -4049,7 +3166,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             }
             if gestureRecognizer.numberOfTouches == 2, let subject = self.subject, !self.entitiesView.hasSelection {
                 switch self.controller?.mode {
-                case .avatarEditor, .coverEditor:
+                case .avatarEditor:
                     return
                 default:
                     break
@@ -4070,7 +3187,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         }
         
         @objc func handleTap(_ gestureRecognizer: UITapGestureRecognizer) {
-            guard !self.recording.isActive, let controller = self.controller else {
+            guard !self.recording.isActive else {
                 return
             }
             
@@ -4093,10 +3210,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                 } else {
                     if let layout = self.validLayout, (layout.inputHeight ?? 0.0) > 0.0 {
                         self.view.endEditing(true)
-                    } else {
-                        if case .storyEditor = controller.mode {
-                            self.insertTextEntity()
-                        }
                     }
                 }
             }
@@ -4133,13 +3246,13 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             transitionInView.contentMode = .scaleAspectFill
             var initialScale: CGFloat
             switch controller.mode {
-            case .storyEditor, .botPreview:
+            case .botPreview:
                 if image.size.height > image.size.width {
                     initialScale = max(self.previewContainerView.bounds.width / image.size.width, self.previewContainerView.bounds.height / image.size.height)
                 } else {
                     initialScale = self.previewContainerView.bounds.width / image.size.width
                 }
-            case .stickerEditor, .avatarEditor, .coverEditor:
+            case .stickerEditor, .avatarEditor:
                 if image.size.height > image.size.width {
                     initialScale = self.previewContainerView.bounds.width / image.size.width
                 } else {
@@ -5013,256 +4126,15 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             self.controller?.present(contextController, in: .window(.root))
         }
         
-        func addOrEditLink(_ existingEntity: DrawingLinkEntity? = nil) {
-            guard let controller = self.controller else {
-                return
-            }
-            
-            if existingEntity == nil {
-                let maxLinkCount = self.context.userLimits.maxStoriesLinksCount
-                var currentLinkCount = 0
-                self.entitiesView.eachView { entityView in
-                    if entityView.entity is DrawingLinkEntity {
-                        currentLinkCount += 1
-                    }
-                }
-                if currentLinkCount >= maxLinkCount {
-                    controller.presentLinkLimitTooltip()
-                    return
-                }
-            }
-            
-            var link: CreateLinkScreen.Link?
-            if let existingEntity {
-                link = CreateLinkScreen.Link(
-                    url: existingEntity.url,
-                    name: existingEntity.name,
-                    webpage: existingEntity.webpage,
-                    positionBelowText: existingEntity.positionBelowText,
-                    largeMedia: existingEntity.largeMedia,
-                    isDark: existingEntity.style == .black
-                )
-            }
-                        
-            let linkController = CreateLinkScreen(context: controller.context, link: link, snapshotImage: self.mediaEditor?.resultImage, completion: { [weak self] result in
-                guard let self else {
-                    return
-                }
-                
-                let style: DrawingLinkEntity.Style
-                if let existingEntity {
-                    if ![.white, .black].contains(existingEntity.style), result.webpage != nil {
-                        style = .white
-                    } else {
-                        style = existingEntity.style
-                    }
-                } else {
-                    style = .white
-                }
-
-                let entity = DrawingLinkEntity(url: result.url, name: result.name, webpage: result.webpage, positionBelowText: result.positionBelowText, largeMedia: result.largeMedia, style: style)
-                entity.whiteImage = result.image
-                entity.blackImage = result.nightImage
-                                
-                if let existingEntity {
-                    self.entitiesView.remove(uuid: existingEntity.uuid, animated: true)
-                }
-                self.interaction?.insertEntity(
-                    entity,
-                    scale: existingEntity?.scale ?? 1.0,
-                    position: existingEntity?.position
-                )
-            })
-            controller.push(linkController)
-        }
-        
-        func addInitialLink(_ link: (url: String, name: String?)) {
-            guard self.context.isPremium else {
-                Queue.mainQueue().after(0.3) {
-                    let context = self.context
-                    var replaceImpl: ((ViewController) -> Void)?
-                    let demoController = context.sharedContext.makePremiumDemoController(context: context, subject: .stories, forceDark: true, action: {
-                        let controller = context.sharedContext.makePremiumIntroController(context: context, source: .storiesLinks, forceDark: true, dismissed: {})
-                        replaceImpl?(controller)
-                    }, dismissed: {})
-                    replaceImpl = { [weak self, weak demoController] c in
-                        demoController?.dismiss(animated: true, completion: {
-                            guard let self else {
-                                return
-                            }
-                            self.controller?.push(c)
-                        })
-                    }
-                    self.controller?.push(demoController)
-                }
-                return
-            }
-            
-            let entity = DrawingLinkEntity(url: link.url, name: link.name ?? "", webpage: nil, positionBelowText: false, largeMedia: nil, style: .white)
-            self.interaction?.insertEntity(entity, position: CGPoint(x: storyDimensions.width / 2.0, y: storyDimensions.width / 3.0 * 4.0), select: false)
-        }
-        
-        func addReaction() {
-            guard let controller = self.controller else {
-                return
-            }
-            let maxReactionCount = self.context.userLimits.maxStoriesSuggestedReactions
-            var currentReactionCount = 0
-            self.entitiesView.eachView { entityView in
-                if let stickerEntity = entityView.entity as? DrawingStickerEntity, case let .file(_, type) = stickerEntity.content, case .reaction = type {
-                    currentReactionCount += 1
-                }
-            }
-            if currentReactionCount >= maxReactionCount {
-                controller.presentReactionPremiumSuggestion()
-                return
-            }
-        
-            let heart = "❤️".strippedEmoji
-            if let reaction = self.availableReactions.first(where: { reaction in
-                return reaction.reaction.rawValue == .builtin(heart)
-            }) {
-                let stickerEntity = DrawingStickerEntity(content: .file(.standalone(media: reaction.stillAnimation._parse()), .reaction(.builtin(heart), .white)))
-                self.interaction?.insertEntity(stickerEntity, scale: 1.175)
-            }
-            
-            self.mediaEditor?.play()
-        }
-        
-        func requestWeather() {
-            
-        }
-        
-        func presentLocationAccessAlert() {
-            DeviceAccess.authorizeAccess(to: .location(.weather), locationManager: self.locationManager, presentationData: self.presentationData, present: { [weak self] c, a in
-                self?.controller?.present(c, in: .window(.root), with: a)
-            }, openSettings: { [weak self] in
-                self?.context.sharedContext.applicationBindings.openSettings()
-            }, { [weak self] authorized in
-                guard let self, authorized else {
-                    return
-                }
-                let weatherPromise = Promise<StickerPickerScreen.Weather>()
-                weatherPromise.set(getWeather(context: self.context, load: true))
-                self.weatherPromise = weatherPromise
-                
-                let _ = (weatherPromise.get()
-                |> deliverOnMainQueue).start(next: { [weak self] result in
-                    if let self, case let .loaded(weather) = result {
-                        self.addWeather(weather)
-                    }
-                })
-            })
-        }
-        
-        func addWeather(_ weather: StickerPickerScreen.Weather.LoadedWeather?) {
-            guard let weather else {
-                
-                return
-            }
-            let maxWeatherCount = 1
-            var currentWeatherCount = 0
-            self.entitiesView.eachView { entityView in
-                if entityView.entity is DrawingWeatherEntity {
-                    currentWeatherCount += 1
-                }
-            }
-            if currentWeatherCount >= maxWeatherCount {
-                self.controller?.presentWeatherLimitTooltip()
-                return
-            }
-            
-            self.interaction?.insertEntity(
-                DrawingWeatherEntity(
-                    emoji: weather.emoji,
-                    emojiFile: weather.emojiFile,
-                    temperature: weather.temperature,
-                    style: .white
-                ),
-                scale: nil,
-                position: nil
-            )
-        }
-        
         func requestCompletion(playHaptic: Bool = true) {
             guard let controller = self.controller else {
                 return
             }
             switch controller.mode {
-            case .storyEditor:
-                guard !controller.node.recording.isActive else {
-                    return
-                }
-                guard controller.checkCaptionLimit() else {
-                    return
-                }
-                if controller.isEditingStory || controller.isEditingStoryCover {
-                    controller.requestStoryCompletion(animated: true)
-                } else {
-                    if controller.checkIfCompletionIsAllowed() {
-                        controller.hapticFeedback.impact(.light)
-                        controller.openPrivacySettings(completion: { [weak controller] in
-                            controller?.requestStoryCompletion(animated: true)
-                        })
-                    }
-                }
             case .stickerEditor:
                 controller.requestStickerCompletion(animated: true)
-            case .coverEditor:
-                controller.requestCoverCompletion(animated: true)
-            case .botPreview:
+            case .botPreview, .avatarEditor:
                 controller.requestStoryCompletion(animated: true)
-            case .avatarEditor:
-                controller.requestStoryCompletion(animated: true)
-            }
-        }
-        
-        func openCoverSelection(exclusive: Bool) {
-            guard let portalView = PortalView(matchPosition: false) else {
-                return
-            }
-            portalView.view.layer.rasterizationScale = UIScreenScale
-            self.previewContentContainerView.addPortal(view: portalView)
-            
-            let scale = 48.0 / self.previewContentContainerView.frame.height
-            portalView.view.transform = CGAffineTransformMakeScale(scale, scale)
-            
-            if self.entitiesView.hasSelection {
-                self.entitiesView.selectEntity(nil)
-            }
-            let coverController = MediaCoverScreen(
-                context: self.context,
-                mediaEditor: self.mediaEditorPromise.get(),
-                previewView: self.previewView,
-                portalView: portalView,
-                exclusive: exclusive
-            )
-            coverController.dismissed = { [weak self] in
-                if let self {
-                    if exclusive {
-                        self.controller?.requestDismiss(saveDraft: false, animated: true)
-                    } else {
-                        self.animateInFromTool()
-                        self.requestCompletion(playHaptic: false)
-                    }
-                }
-            }
-            coverController.completed = { [weak self] position, image in
-                if let self {
-                    self.controller?.currentCoverImage = image
-                    if exclusive {
-                        self.requestCompletion()
-                    }
-                }
-            }
-            self.controller?.present(coverController, in: .current)
-            self.coverScreen = coverController
-            
-            if exclusive {
-                self.isDisplayingTool = .cover
-                self.requestUpdate(transition: .immediate)
-            } else {
-                self.animateOutToTool(tool: .cover)
             }
         }
         
@@ -5460,7 +4332,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                         isDismissing: self.isDismissing && !self.isDismissBySwipeSuppressed,
                         bottomSafeInset: layout.intrinsicInsets.bottom,
                         mediaEditor: self.mediaEditorPromise.get(),
-                        privacy: controller.state.privacy,
                         selectedEntity: self.isDisplayingTool != nil ? nil : self.entitiesView.selectedEntityView?.entity,
                         entityViewForEntity: { [weak self] entity in
                             if let self {
@@ -5481,31 +4352,12 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                                     var hasInteractiveStickers = true
                                     if let controller = self.controller {
                                         switch controller.mode {
-                                        case .stickerEditor, .botPreview, .avatarEditor, .coverEditor:
+                                        case .stickerEditor, .botPreview, .avatarEditor:
                                             hasInteractiveStickers = false
-                                        default:
-                                            break
                                         }
                                     }
                                     
-                                    let editorConfiguration = MediaEditorConfiguration.with(appConfiguration: self.context.currentAppConfiguration.with { $0 })
-                                    
-                                    var weatherSignal: Signal<StickerPickerScreen.Weather, NoError>
-                                    if hasInteractiveStickers {
-                                        let weatherPromise: Promise<StickerPickerScreen.Weather>
-                                        if let current = self.weatherPromise {
-                                            weatherPromise = current
-                                        } else {
-                                            weatherPromise = Promise()
-                                            weatherPromise.set(getWeather(context: self.context, load: editorConfiguration.preloadWeather))
-                                            self.weatherPromise = weatherPromise
-                                        }
-                                        weatherSignal = weatherPromise.get()
-                                    } else {
-                                        weatherSignal = .single(.none)
-                                    }
-                                    
-                                    let controller = StickerPickerScreen(context: self.context, inputData: self.stickerPickerInputData.get(), forceDark: true, defaultToEmoji: self.defaultToEmoji, hasGifs: true, hasInteractiveStickers: hasInteractiveStickers, weather: weatherSignal)
+                                    let controller = StickerPickerScreen(context: self.context, inputData: self.stickerPickerInputData.get(), forceDark: true, defaultToEmoji: self.defaultToEmoji, hasGifs: true, hasInteractiveStickers: hasInteractiveStickers, weather: .single(.none))
                                     controller.completion = { [weak self] content in
                                         guard let self else {
                                             return false
@@ -5560,52 +4412,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                                             self.presentAudioPicker()
                                         }
                                     }
-                                    controller.addReaction = { [weak self, weak controller] in
-                                        if let self {
-                                            self.addReaction()
-                                            
-                                            self.stickerScreen = nil
-                                            controller?.dismiss(animated: true)
-                                        }
-                                    }
-                                    controller.addLink = { [weak self, weak controller] in
-                                        if let self {
-                                            self.addOrEditLink()
-                                            
-                                            self.stickerScreen = nil
-                                            controller?.dismiss(animated: true)
-                                        }
-                                    }
-                                    controller.addWeather = { [weak self, weak controller] in
-                                        if let self {
-                                            if let weatherPromise = self.weatherPromise {
-                                                let _ = (weatherPromise.get()
-                                                |> take(1)).start(next: { [weak self] result in
-                                                    if let self {
-                                                        switch result {
-                                                        case let .loaded(weather):
-                                                            self.addWeather(weather)
-                                                        case .notPreloaded:
-                                                            weatherPromise.set(getWeather(context: self.context, load: true))
-                                                            let _ = (weatherPromise.get()
-                                                            |> take(1)).start(next: { [weak self] result in
-                                                                if let self, case let .loaded(weather) = result {
-                                                                    self.addWeather(weather)
-                                                                }
-                                                            })
-                                                        case .notDetermined, .notAllowed:
-                                                            self.presentLocationAccessAlert()
-                                                        default:
-                                                            break
-                                                        }
-                                                    }
-                                                })
-                                            }
-                                            
-                                            self.stickerScreen = nil
-                                            controller?.dismiss(animated: true)
-                                        }
-                                    }
                                     controller.pushController = { [weak self] c in
                                         self?.controller?.push(c)
                                     }
@@ -5627,7 +4433,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                                     self.interaction?.deactivate()
                                     let controller = DrawingScreen(
                                         context: self.context,
-                                        sourceHint: .storyEditor,
+                                        sourceHint: nil,
                                         size: self.previewContainerView.bounds.size,
                                         originalSize: storyDimensions,
                                         isVideo: self.mediaEditor?.sourceIsVideo ?? false,
@@ -5793,8 +4599,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                                     }
                                     self.controller?.present(controller, in: .window(.root))
                                     self.animateOutToTool(tool: .tools)
-                                case .cover:
-                                    self.openCoverSelection(exclusive: false)
                                 }
                             }
                         },
@@ -5866,27 +4670,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             }
             
             let inputHeight = self.componentExternalState.derivedInputHeight
-            
-            let storyPreviewSize = self.storyPreview.update(
-                transition: transition,
-                component: AnyComponent(
-                    StoryPreviewComponent(
-                        context: self.context,
-                        caption: ""
-                    )
-                ),
-                environment: {},
-                forceUpdate: false,
-                containerSize: previewSize
-            )
-            if let storyPreviewView = self.storyPreview.view {
-                if storyPreviewView.superview == nil {
-                    storyPreviewView.alpha = 0.0
-                    storyPreviewView.isUserInteractionEnabled = false
-                    self.previewContainerView.addSubview(storyPreviewView)
-                }
-                transition.setFrame(view: storyPreviewView, frame: CGRect(origin: CGPoint(x: 0.0, y: self.dismissOffset), size: storyPreviewSize))
-            }
             
             let enhanceValue = self.mediaEditor?.getToolValue(.enhance) as? Float ?? 0.0
             let toolValueSize = self.toolValue.update(
@@ -5987,23 +4770,12 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                 let overlayOuterRect = UIBezierPath(rect: CGRect(origin: .zero, size: previewSize))
                 let overlayInnerRect: UIBezierPath
                 
-                var cropScrollRect = CGSize(width: previewSize.width, height: previewSize.width).centered(around: stickerFrameRect.center)
+                let cropScrollRect = CGSize(width: previewSize.width, height: previewSize.width).centered(around: stickerFrameRect.center)
                 
                 switch controller.mode {
                 case .avatarEditor:
                     overlayInnerRect = UIBezierPath(cgPath: CGPath(ellipseIn: stickerFrameRect, transform: nil))
                     stickerFrameLayer.isHidden = true
-                case let .coverEditor(dimensions):
-                    let fittedSize: CGSize
-                    if dimensions.width > dimensions.height {
-                        fittedSize = dimensions.aspectFitted(stickerFrameRect.size)
-                    } else {
-                        fittedSize = dimensions.aspectFilled(stickerFrameRect.size)
-                    }
-                    overlayInnerRect = UIBezierPath(rect: fittedSize.centered(around: stickerFrameRect.center))
-                    stickerFrameLayer.isHidden = true
-                    
-                    cropScrollRect = fittedSize.centered(around: stickerFrameRect.center)
                 default:
                     overlayInnerRect = UIBezierPath(cgPath: CGPath(roundedRect: stickerFrameRect, cornerWidth: stickerFrameWidth / 8.0, cornerHeight: stickerFrameWidth / 8.0, transform: nil))
                 }
@@ -6266,16 +5038,9 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
     let context: AccountContext
     let mode: Mode
     let subject: Signal<Subject?, NoError>
-    let isEditingStory: Bool
-    let isEditingStoryCover: Bool
     fileprivate let customTarget: EnginePeer.Id?
-    let forwardSource: (EnginePeer, EngineStoryItem)?
     
     fileprivate let initialCaption: NSAttributedString?
-    fileprivate let initialPrivacy: EngineStoryPrivacy?
-    fileprivate let initialMediaAreas: [MediaArea]?
-    fileprivate let initialVideoPosition: Double?
-    fileprivate let initialLink: (url: String, name: String?)?
     
     fileprivate let transitionIn: TransitionIn?
     fileprivate let transitionOut: (Bool, Bool?) -> TransitionOut?
@@ -6287,15 +5052,9 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
     public var willDismiss: () -> Void = { }
     public var sendSticker: ((FileMediaReference, UIView, CGRect) -> Bool)?
     
-    private var adminedChannels = Promise<[EnginePeer]>()
-    private var closeFriends = Promise<[EnginePeer]>()
-    private let storiesBlockedPeers: BlockedPeersContext
-    
     private let hapticFeedback = HapticFeedback()
     
     private var audioSessionDisposable: Disposable?
-    private let postingAvailabilityPromise = Promise<StoriesUploadAvailability>()
-    private var postingAvailabilityDisposable: Disposable?
     
     fileprivate var myStickerPacks: [(StickerPackCollectionInfo, StickerPackItem?)] = []
     private var myStickerPacksDisposable: Disposable?
@@ -6305,14 +5064,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         mode: Mode,
         subject: Signal<Subject?, NoError>,
         customTarget: EnginePeer.Id? = nil,
-        isEditing: Bool = false,
-        isEditingCover: Bool = false,
-        forwardSource: (EnginePeer, EngineStoryItem)? = nil,
         initialCaption: NSAttributedString? = nil,
-        initialPrivacy: EngineStoryPrivacy? = nil,
-        initialMediaAreas: [MediaArea]? = nil,
-        initialVideoPosition: Double? = nil,
-        initialLink: (url: String, name: String?)? = nil,
         transitionIn: TransitionIn?,
         transitionOut: @escaping (Bool, Bool?) -> TransitionOut?,
         willComplete: @escaping (UIImage?, Bool, @escaping () -> Void) -> Void = { _, _, commit in commit() },
@@ -6322,20 +5074,11 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         self.mode = mode
         self.subject = subject
         self.customTarget = customTarget
-        self.isEditingStory = isEditing
-        self.isEditingStoryCover = isEditingCover
-        self.forwardSource = forwardSource
         self.initialCaption = initialCaption
-        self.initialPrivacy = initialPrivacy
-        self.initialMediaAreas = initialMediaAreas
-        self.initialVideoPosition = initialVideoPosition
-        self.initialLink = initialLink
         self.transitionIn = transitionIn
         self.transitionOut = transitionOut
         self.willComplete = willComplete
         self.completion = completion
-        
-        self.storiesBlockedPeers = BlockedPeersContext(account: context.account, subject: .stories)
         
         if let transitionIn, case .camera = transitionIn {
             self.isSavingAvailable = true
@@ -6348,36 +5091,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         self.navigationPresentation = .flatModal
         self.supportedOrientations = ViewControllerSupportedOrientations(regularSize: .all, compactSize: .portrait)
         self.statusBar.statusBarStyle = .White
-        
-        if isEditing {
-            if let initialPrivacy {
-                self.state.privacy = MediaEditorResultPrivacy(
-                    sendAsPeerId: nil,
-                    privacy: initialPrivacy,
-                    timeout: 86400,
-                    isForwardingDisabled: false,
-                    pin: false
-                )
-            }
-        } else {
-            let _ = combineLatest(
-                queue: Queue.mainQueue(),
-                mediaEditorStoredState(engine: self.context.engine),
-                self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: self.context.account.peerId))
-            ).start(next: { [weak self] state, peer in
-                if let self, var privacy = state?.privacy {
-                    if case let .user(user) = peer, !user.isPremium && privacy.timeout != 86400 {
-                        privacy = MediaEditorResultPrivacy(sendAsPeerId: nil, privacy: privacy.privacy, timeout: 86400, isForwardingDisabled: privacy.isForwardingDisabled, pin: privacy.pin)
-                    } else {
-                        privacy = MediaEditorResultPrivacy(sendAsPeerId: nil, privacy: privacy.privacy, timeout: privacy.timeout, isForwardingDisabled: privacy.isForwardingDisabled, pin: privacy.pin)
-                    }
-                    self.state.privacy = privacy
-                }
-            })
-        }
-        
-        updateStorySources(engine: self.context.engine)
-        updateStoryDrafts(engine: self.context.engine)
         
         if case .stickerEditor = mode {
             self.myStickerPacksDisposable = (self.context.engine.stickers.getMyStickerSets()
@@ -6397,7 +5110,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
     deinit {
         self.exportDisposable.dispose()
         self.audioSessionDisposable?.dispose()
-        self.postingAvailabilityDisposable?.dispose()
         self.myStickerPacksDisposable?.dispose()
     }
     
@@ -6406,18 +5118,9 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             return
         }
         var needsAudioSession = false
-        var checkPostingAvailability = false
-        if self.forwardSource != nil {
-            needsAudioSession = true
-            checkPostingAvailability = true
-        }
-        if self.isEditingStory {
-            needsAudioSession = true
-        }
         switch subject {
         case .message, .gift:
             needsAudioSession = true
-            checkPostingAvailability = true
         default:
             break
         }
@@ -6430,63 +5133,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                 return .single(Void())
             })
         }
-        if checkPostingAvailability {
-            self.postingAvailabilityPromise.set(self.context.engine.messages.checkStoriesUploadAvailability(target: .myStories))
-        }
-    }
-    
-    fileprivate func checkPostingAvailability() {
-        guard self.postingAvailabilityDisposable == nil && !self.isEditingStory else {
-            return
-        }
-        self.postingAvailabilityDisposable = (self.postingAvailabilityPromise.get()
-        |> deliverOnMainQueue).start(next: { [weak self] availability in
-            guard let self, availability != .available else {
-                return
-            }
-            
-            let subject: PremiumLimitSubject
-            switch availability {
-            case .expiringLimit:
-                subject = .expiringStories
-            case .weeklyLimit:
-                subject = .storiesWeekly
-            case .monthlyLimit:
-                subject = .storiesMonthly
-            default:
-                subject = .expiringStories
-            }
-            
-            let context = self.context
-            var replaceImpl: ((ViewController) -> Void)?
-            let controller = self.context.sharedContext.makePremiumLimitController(context: self.context, subject: subject, count: 10, forceDark: true, cancel: { [weak self] in
-                self?.requestDismiss(saveDraft: false, animated: true)
-            }, action: { [weak self] in
-                let controller = context.sharedContext.makePremiumIntroController(context: context, source: .stories, forceDark: true, dismissed: { [weak self] in
-                    guard let self else {
-                        return
-                    }
-                    let _ = (self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: self.context.account.peerId))
-                    |> deliverOnMainQueue).start(next: { [weak self] peer in
-                        guard let self else {
-                            return
-                        }
-                        let isPremium = peer?.isPremium ?? false
-                        if !isPremium {
-                            self.requestDismiss(saveDraft: false, animated: true)
-                        }
-                    })
-                })
-                replaceImpl?(controller)
-                return true
-            })
-            replaceImpl = { [weak controller] c in
-                controller?.replace(with: c)
-            }
-            if let navigationController = self.context.sharedContext.mainWindow?.viewController as? NavigationController {
-                navigationController.pushViewController(controller)
-            }
-        })
     }
     
     override public func loadDisplayNode() {
@@ -6497,194 +5143,10 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         let dropInteraction = UIDropInteraction(delegate: self)
         self.displayNode.view.addInteraction(dropInteraction)
         
-        Queue.mainQueue().after(0.4) {
-//            @xsun
-//            self.adminedChannels.set(.single([]) |> then(self.context.engine.peers.channelsForStories()))
-            self.adminedChannels.set(.single([]))
-            self.closeFriends.set(self.context.engine.data.get(TelegramEngine.EngineData.Item.Contacts.CloseFriends()))
-        }
     }
     
     fileprivate var isEmbeddedEditor: Bool {
-        return self.isEditingStory || self.isEditingStoryCover || self.forwardSource != nil
-    }
-     
-    private var currentCoverImage: UIImage?
-    func openPrivacySettings(_ privacy: MediaEditorResultPrivacy? = nil, completion: @escaping () -> Void = {}) {
-        guard let mediaEditor = self.node.mediaEditor else {
-            return
-        }
-        mediaEditor.maybePauseVideo()
-        mediaEditor.seek(mediaEditor.values.videoTrimRange?.lowerBound ?? 0.0, andPlay: false)
-            
-        let privacy = privacy ?? self.state.privacy
-        
-        let text = self.getCaption().string
-        let mentions = generateTextEntities(text, enabledTypes: [.mention], currentEntities: []).map { (text as NSString).substring(with: NSRange(location: $0.range.lowerBound + 1, length: $0.range.upperBound - $0.range.lowerBound - 1)) }
-                
-        let coverImage: UIImage?
-        if mediaEditor.sourceIsVideo {
-            coverImage = self.currentCoverImage ?? mediaEditor.resultImage
-        } else {
-            coverImage = nil
-        }
-        
-        let stateContext = ShareWithPeersScreen.StateContext(
-            context: self.context,
-            subject: .stories(editing: false),
-            editing: false,
-            initialPeerIds: Set(privacy.privacy.additionallyIncludePeers),
-            closeFriends: self.closeFriends.get(),
-            adminedChannels: self.adminedChannels.get(),
-            blockedPeersContext: self.storiesBlockedPeers
-        )
-        let _ = (stateContext.ready |> filter { $0 } |> take(1) |> deliverOnMainQueue).startStandalone(next: { [weak self] _ in
-            guard let self else {
-                return
-            }
-            let sendAsPeerId = privacy.sendAsPeerId
-            let initialPrivacy = privacy.privacy
-            let timeout = privacy.timeout
-            
-            var editCoverImpl: (() -> Void)?
-            
-            let controller = ShareWithPeersScreen(
-                context: self.context,
-                initialPrivacy: initialPrivacy,
-                initialSendAsPeerId: self.customTarget,
-                allowScreenshots: !privacy.isForwardingDisabled,
-                pin: privacy.pin,
-                timeout: privacy.timeout,
-                mentions: mentions,
-                coverImage: coverImage,
-                stateContext: stateContext,
-                completion: { [weak self] sendAsPeerId, privacy, allowScreenshots, pin, _, completed in
-                    guard let self else {
-                        return
-                    }
-                    self.state.privacy = MediaEditorResultPrivacy(
-                        sendAsPeerId: sendAsPeerId,
-                        privacy: privacy,
-                        timeout: timeout,
-                        isForwardingDisabled: !allowScreenshots,
-                        pin: pin
-                    )
-                    if completed {
-                        completion()
-                    }
-                },
-                editCategory: { [weak self] privacy, allowScreenshots, pin in
-                    guard let self else {
-                        return
-                    }
-                    self.openEditCategory(privacy: privacy, isForwardingDisabled: !allowScreenshots, pin: pin, blockedPeers: false, completion: { [weak self] privacy in
-                        guard let self else {
-                            return
-                        }
-                        self.openPrivacySettings(MediaEditorResultPrivacy(
-                            sendAsPeerId: sendAsPeerId,
-                            privacy: privacy,
-                            timeout: timeout,
-                            isForwardingDisabled: !allowScreenshots,
-                            pin: pin
-                        ), completion: completion)
-                    })
-                },
-                editBlockedPeers: { [weak self] privacy, allowScreenshots, pin in
-                    guard let self else {
-                        return
-                    }
-                    self.openEditCategory(privacy: privacy, isForwardingDisabled: !allowScreenshots, pin: pin, blockedPeers: true, completion: { [weak self] privacy in
-                        guard let self else {
-                            return
-                        }
-                        self.openPrivacySettings(MediaEditorResultPrivacy(
-                            sendAsPeerId: sendAsPeerId,
-                            privacy: privacy,
-                            timeout: timeout,
-                            isForwardingDisabled: !allowScreenshots,
-                            pin: pin
-                        ), completion: completion)
-                    })
-                },
-                editCover: {
-                    editCoverImpl?()
-                }
-            )
-            controller.customModalStyleOverlayTransitionFactorUpdated = { [weak self, weak controller] transition in
-                if let self, let controller {
-                    let transitionFactor = controller.modalStyleOverlayTransitionFactor
-                    self.node.updateModalTransitionFactor(transitionFactor, transition: transition)
-                }
-            }
-            controller.dismissed = {
-                self.node.mediaEditor?.play()
-            }
-            self.push(controller)
-            
-            editCoverImpl = { [weak self] in
-                if let self {
-                    self.node.openCoverSelection(exclusive: false)
-                }
-            }
-        })
-    }
-    
-    private func openEditCategory(privacy: EngineStoryPrivacy, isForwardingDisabled: Bool, pin: Bool, blockedPeers: Bool, completion: @escaping (EngineStoryPrivacy) -> Void) {
-        let subject: ShareWithPeersScreen.StateContext.Subject
-        if blockedPeers {
-            subject = .chats(blocked: true)
-        } else if privacy.base == .nobody {
-            subject = .chats(blocked: false)
-        } else {
-            subject = .contacts(base: privacy.base)
-        }
-        let stateContext = ShareWithPeersScreen.StateContext(
-            context: self.context,
-            subject: subject,
-            editing: false,
-            initialPeerIds: Set(privacy.additionallyIncludePeers),
-            blockedPeersContext: self.storiesBlockedPeers
-        )
-        let _ = (stateContext.ready |> filter { $0 } |> take(1) |> deliverOnMainQueue).start(next: { [weak self] _ in
-            guard let self else {
-                return
-            }
-            let controller = ShareWithPeersScreen(
-                context: self.context,
-                initialPrivacy: privacy,
-                allowScreenshots: !isForwardingDisabled,
-                pin: pin,
-                stateContext: stateContext,
-                completion: { [weak self] _, result, isForwardingDisabled, pin, peers, completed in
-                    guard let self, completed else {
-                        return
-                    }
-                    if blockedPeers {
-                        let _ = self.storiesBlockedPeers.updatePeerIds(result.additionallyIncludePeers).start()
-                        completion(privacy)
-                    } else if case .closeFriends = privacy.base {
-                        let _ = self.context.engine.privacy.updateCloseFriends(peerIds: result.additionallyIncludePeers).start()
-                        self.closeFriends.set(.single(peers))
-                        completion(EngineStoryPrivacy(base: .closeFriends, additionallyIncludePeers: []))
-                    } else {
-                        completion(result)
-                    }
-                },
-                editCategory: { _, _, _ in },
-                editBlockedPeers: { _, _, _ in }
-            )
-            controller.customModalStyleOverlayTransitionFactorUpdated = { [weak self, weak controller] transition in
-                if let self, let controller {
-                    let transitionFactor = controller.modalStyleOverlayTransitionFactor
-                    self.node.updateModalTransitionFactor(transitionFactor, transition: transition)
-                }
-            }
-            controller.dismissed = {
-                self.node.mediaEditor?.play()
-            }
-            self.push(controller)
-        })
+        return false
     }
     
     func presentEntityShortcuts(sourceView: UIView, gesture: ContextGesture) {
@@ -6701,28 +5163,12 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             
             self?.node.presentGallery()
         })))
-        if self.context.isPremium {
-            items.append(.action(ContextMenuActionItem(text: presentationData.strings.MediaEditor_Shortcut_Link, icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Link"), color: theme.contextMenu.primaryColor)
-            }, action: { [weak self] _, a in
-                a(.default)
-                
-                self?.node.addOrEditLink()
-            })))
-        }
         items.append(.action(ContextMenuActionItem(text: presentationData.strings.MediaEditor_Shortcut_Location, icon: { theme in
             return generateTintedImage(image: UIImage(bundleImageName: "Media Editor/LocationSmall"), color: theme.contextMenu.primaryColor)
         }, action: { [weak self] _, a in
             a(.default)
             
             self?.node.presentLocationPicker()
-        })))
-        items.append(.action(ContextMenuActionItem(text: presentationData.strings.MediaEditor_Shortcut_Reaction, icon: { theme in
-            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Reactions"), color: theme.contextMenu.primaryColor)
-        }, action: { [weak self] _, a in
-            a(.default)
-            
-            self?.node.addReaction()
         })))
         items.append(.action(ContextMenuActionItem(text: presentationData.strings.MediaEditor_Shortcut_Audio, icon: { theme in
             return generateTintedImage(image: UIImage(bundleImageName: "Media Editor/AudioSmall"), color: theme.contextMenu.primaryColor)
@@ -6736,257 +5182,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         self.present(contextController, in: .window(.root))
     }
     
-    func presentTimeoutSetup(sourceView: UIView, gesture: ContextGesture?) {
-        self.hapticFeedback.impact(.light)
-        
-        let hasPremium = self.context.isPremium
-        let presentationData = self.context.sharedContext.currentPresentationData.with({ $0 }).withUpdated(theme: defaultDarkPresentationTheme)
-        let title = presentationData.strings.Story_Editor_ExpirationText
-        let currentValue = self.state.privacy.timeout
-        let emptyAction: ((ContextMenuActionItem.Action) -> Void)? = nil
-        
-        let updateTimeout: (Int?) -> Void = { [weak self] timeout in
-            guard let self else {
-                return
-            }
-            self.state.privacy = MediaEditorResultPrivacy(
-                sendAsPeerId: self.state.privacy.sendAsPeerId,
-                privacy: self.state.privacy.privacy,
-                timeout: timeout ?? 86400,
-                isForwardingDisabled: self.state.privacy.isForwardingDisabled,
-                pin: self.state.privacy.pin
-            )
-        }
-        
-        var items: [ContextMenuItem] = []
-        items.append(.action(ContextMenuActionItem(text: title, textLayout: .multiline, textFont: .small, icon: { _ in return nil }, action: emptyAction)))
-        
-        items.append(.action(ContextMenuActionItem(text: presentationData.strings.Story_Editor_ExpirationValue(6), icon: { theme in
-            if !hasPremium {
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Accessory Panels/TextLockIcon"), color: theme.contextMenu.secondaryColor)
-            } else {
-                return currentValue == 3600 * 6 ? generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: theme.contextMenu.primaryColor) : nil
-            }
-        }, action: { [weak self] _, a in
-            a(.default)
-            
-            if hasPremium {
-                updateTimeout(3600 * 6)
-            } else {
-                self?.presentTimeoutPremiumSuggestion()
-            }
-        })))
-        items.append(.action(ContextMenuActionItem(text: presentationData.strings.Story_Editor_ExpirationValue(12), icon: { theme in
-            if !hasPremium {
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Accessory Panels/TextLockIcon"), color: theme.contextMenu.secondaryColor)
-            } else {
-                return currentValue == 3600 * 12 ? generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: theme.contextMenu.primaryColor) : nil
-            }
-        }, action: { [weak self] _, a in
-            a(.default)
-            
-            if hasPremium {
-                updateTimeout(3600 * 12)
-            } else {
-                self?.presentTimeoutPremiumSuggestion()
-            }
-        })))
-        items.append(.action(ContextMenuActionItem(text: presentationData.strings.Story_Editor_ExpirationValue(24), icon: { theme in
-            return currentValue == 86400 ? generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: theme.contextMenu.primaryColor) : nil
-        }, action: { _, a in
-            a(.default)
-            
-            updateTimeout(86400)
-        })))
-        items.append(.action(ContextMenuActionItem(text: presentationData.strings.Story_Editor_ExpirationValue(48), icon: { theme in
-            if !hasPremium {
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Accessory Panels/TextLockIcon"), color: theme.contextMenu.secondaryColor)
-            } else {
-                return currentValue == 86400 * 2 ? generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: theme.contextMenu.primaryColor) : nil
-            }
-        }, action: { [weak self] _, a in
-            a(.default)
-            
-            if hasPremium {
-                updateTimeout(86400 * 2)
-            } else {
-                self?.presentTimeoutPremiumSuggestion()
-            }
-        })))
-        
-        let contextController = ContextController(presentationData: presentationData, source: .reference(HeaderContextReferenceContentSource(controller: self, sourceView: sourceView)), items: .single(ContextController.Items(content: .list(items))), gesture: gesture)
-        self.present(contextController, in: .window(.root))
-    }
-    
-    fileprivate func presentTimeoutPremiumSuggestion() {
-        self.dismissAllTooltips()
-        
-        let context = self.context
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-
-        let text = presentationData.strings.Story_Editor_TooltipPremiumExpiration
-                
-        let controller = UndoOverlayController(presentationData: presentationData, content: .autoDelete(isOn: true, title: nil, text: text, customUndoText: nil), elevatedLayout: false, position: .top, animateInAsReplacement: false, action: { [weak self] action in
-            if case .info = action, let self {
-                let controller = context.sharedContext.makePremiumIntroController(context: context, source: .storiesExpirationDurations, forceDark: true, dismissed: nil)
-                self.push(controller)
-            }
-            return false
-        })
-        self.present(controller, in: .current)
-    }
-    
-    fileprivate func presentReactionPremiumSuggestion() {
-        self.hapticFeedback.impact(.light)
-        
-        self.dismissAllTooltips()
-        
-        let context = self.context
-        let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: true))
-        |> deliverOnMainQueue).start(next: { [weak self] premiumLimits in
-            guard let self else {
-                return
-            }
-          
-            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-            let limit = context.userLimits.maxStoriesSuggestedReactions
-            
-            let content: UndoOverlayContent
-            if context.isPremium {
-                let value = presentationData.strings.Story_Editor_TooltipPremiumReactionLimitValue(limit)
-                content = .info(
-                    title: presentationData.strings.Story_Editor_TooltipReachedReactionLimitTitle,
-                    text: presentationData.strings.Story_Editor_TooltipReachedReactionLimitText(value).string,
-                    timeout: nil,
-                    customUndoText: nil
-                )
-            } else {
-                let value = presentationData.strings.Story_Editor_TooltipPremiumReactionLimitValue(premiumLimits.maxStoriesSuggestedReactions)
-                content = .premiumPaywall(
-                    title: presentationData.strings.Story_Editor_TooltipPremiumReactionLimitTitle,
-                    text: presentationData.strings.Story_Editor_TooltipPremiumReactionLimitText(value).string,
-                    customUndoText: nil,
-                    timeout: nil,
-                    linkAction: nil
-                )
-            }
-                    
-            let controller = UndoOverlayController(presentationData: presentationData, content: content, elevatedLayout: true, position: .top, animateInAsReplacement: false, action: { [weak self] action in
-                if case .info = action, let self {
-                    if let stickerScreen = self.node.stickerScreen {
-                        self.node.stickerScreen = nil
-                        stickerScreen.dismiss(animated: true)
-                    }
-                    let controller = context.sharedContext.makePremiumIntroController(context: context, source: .storiesSuggestedReactions, forceDark: true, dismissed: nil)
-                    self.push(controller)
-                }
-                return true
-            })
-            self.present(controller, in: .window(.root))
-        })
-    }
-    
-    fileprivate func presentUnavailableReactionPremiumSuggestion(file: TelegramMediaFile) {
-        self.hapticFeedback.error()
-        
-        self.dismissAllTooltips()
-        
-        let context = self.context
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-        
-        let controller = UndoOverlayController(presentationData: presentationData, content: .sticker(context: context, file: file, loop: true, title: nil, text: presentationData.strings.Story_Editor_TooltipPremiumReaction, undoText: nil, customAction: nil), elevatedLayout: true, position: .top, animateInAsReplacement: false, appearance: UndoOverlayController.Appearance(isBlurred: true), action: { [weak self] action in
-            if case .info = action, let self {
-                let controller = context.sharedContext.makePremiumIntroController(context: context, source: .storiesExpirationDurations, forceDark: true, dismissed: nil)
-                self.push(controller)
-            }
-            return false
-        })
-        self.present(controller, in: .window(.root))
-    }
-
-    fileprivate func presentCaptionLimitPremiumSuggestion(isPremium: Bool) {
-        self.dismissAllTooltips()
-        
-        let context = self.context
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-
-        let title = presentationData.strings.Story_Editor_TooltipPremiumCaptionLimitTitle
-        let text =  presentationData.strings.Story_Editor_TooltipPremiumCaptionLimitText
-                
-        let controller = UndoOverlayController(presentationData: presentationData, content: .universal(animation: "anim_read", scale: 0.25, colors: [:], title: title, text: text, customUndoText: nil, timeout: nil), elevatedLayout: false, position: .top, animateInAsReplacement: false, action: { [weak self] action in
-            if case .info = action, let self {
-                let controller = context.sharedContext.makePremiumIntroController(context: context, source: .stories, forceDark: true, dismissed: {
-                    
-                })
-                self.push(controller)
-            }
-            return false
-        })
-        self.present(controller, in: .current)
-    }
-    
-    fileprivate func presentCaptionEntitiesPremiumSuggestion() {
-        self.dismissAllTooltips()
-        
-        let context = self.context
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-
-        let text = presentationData.strings.Story_Editor_TooltipPremiumCaptionEntities
-                
-        let controller = UndoOverlayController(presentationData: presentationData, content: .linkCopied(title: nil, text: text), elevatedLayout: false, position: .top, animateInAsReplacement: false, action: { [weak self] action in
-            if case .info = action, let self {
-                let controller = context.sharedContext.makePremiumIntroController(context: context, source: .storiesFormatting, forceDark: true, dismissed: nil)
-                self.push(controller)
-            }
-            return false }
-        )
-        self.present(controller, in: .current)
-    }
-    
-    fileprivate func presentLinkLimitTooltip() {
-        self.hapticFeedback.impact(.light)
-        
-        self.dismissAllTooltips()
-        
-        let context = self.context
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-        let limit: Int32 = 3
-        
-        let value = presentationData.strings.Story_Editor_TooltipLinkLimitValue(limit)
-        let content: UndoOverlayContent = .info(
-            title: nil,
-            text: presentationData.strings.Story_Editor_TooltipReachedLinkLimitText(value).string,
-            timeout: nil,
-            customUndoText: nil
-        )
-        
-        let controller = UndoOverlayController(presentationData: presentationData, content: content, elevatedLayout: true, position: .top, animateInAsReplacement: false, action: { _ in
-            return true
-        })
-        self.present(controller, in: .window(.root))
-    }
-    
-    fileprivate func presentWeatherLimitTooltip() {
-        self.hapticFeedback.impact(.light)
-        
-        self.dismissAllTooltips()
-        
-        let context = self.context
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-        
-        let content: UndoOverlayContent = .info(
-            title: nil,
-            text: presentationData.strings.Story_Editor_TooltipWeatherLimitText,
-            timeout: nil,
-            customUndoText: nil
-        )
-        
-        let controller = UndoOverlayController(presentationData: presentationData, content: content, elevatedLayout: true, position: .top, animateInAsReplacement: false, action: { _ in
-            return true
-        })
-        self.present(controller, in: .window(.root))
-    }
-        
     func maybePresentDiscardAlert() {
         self.hapticFeedback.impact(.light)
         if !self.isEligibleForDraft() {
@@ -6995,23 +5190,9 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         }
         
         let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
-        var title: String
-        var text: String
-        var save: String?
-        switch self.mode {
-        case .storyEditor:
-            if case .draft = self.node.actualSubject {
-                title = presentationData.strings.Story_Editor_DraftDiscardDraft
-                save = presentationData.strings.Story_Editor_DraftKeepDraft
-            } else {
-                title = presentationData.strings.Story_Editor_DraftDiscardMedia
-                save = presentationData.strings.Story_Editor_DraftKeepMedia
-            }
-            text = presentationData.strings.Story_Editor_DraftDiscaedText
-        case .stickerEditor, .botPreview, .avatarEditor, .coverEditor:
-            title = presentationData.strings.Story_Editor_DraftDiscardMedia
-            text = presentationData.strings.Story_Editor_DiscardText
-        }
+        let title = presentationData.strings.Story_Editor_DraftDiscardMedia
+        let text = presentationData.strings.Story_Editor_DiscardText
+        let save: String? = nil
         
         var actions: [TextAlertAction] = []
         actions.append(TextAlertAction(type: .destructiveAction, title: presentationData.strings.Story_Editor_DraftDiscard, action: { [weak self] in
@@ -7049,10 +5230,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         }
         if saveDraft {
             self.saveDraft(id: nil)
-        } else {
-            if case let .draft(draft, id) = self.node.actualSubject, id == nil {
-                removeStoryDraft(engine: self.context.engine, path: draft.path, delete: true)
-            }
         }
         
         if let mediaEditor = self.node.mediaEditor {
@@ -7074,33 +5251,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         return (self.node.componentHost.view as? MediaEditorScreenComponent.View)?.getInputText() ?? NSAttributedString()
     }
     
-    fileprivate func checkCaptionLimit() -> Bool {
-        let caption = self.getCaption()
-        if caption.length > self.context.userLimits.maxStoryCaptionLength {
-            let _ = (self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: self.context.account.peerId))
-            |> deliverOnMainQueue).start(next: { [weak self] peer in
-                if let self {
-                    self.presentCaptionLimitPremiumSuggestion(isPremium: peer?.isPremium ?? false)
-                }
-            })
-            return false
-        }
-        return true
-    }
-    
-    func checkIfCompletionIsAllowed() -> Bool {
-        if !self.context.isPremium {
-            let entities = self.node.entitiesView.entities.filter { !($0 is DrawingMediaEntity) }
-            for entity in entities {
-                if let stickerEntity = entity as? DrawingStickerEntity, case let .file(file, type) = stickerEntity.content, case let .reaction(reaction, _) = type, case .custom = reaction {
-                    self.presentUnavailableReactionPremiumSuggestion(file: file.media)
-                    return false
-                }
-            }
-        }
-        return true
-    }
-        
     private var didComplete = false
     func requestStoryCompletion(animated: Bool) {
         guard let mediaEditor = self.node.mediaEditor, let subject = self.node.subject, let actualSubject = self.node.actualSubject, !self.didComplete else {
@@ -7127,7 +5277,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         var caption = self.getCaption()
         caption = convertMarkdownToAttributes(caption)
         
-        var hasEntityChanges = false
         let randomId: Int64
         if case let .draft(_, id) = actualSubject, let id {
             randomId = id
@@ -7136,13 +5285,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         }
         
         var mediaAreas: [MediaArea] = []
-        if case let .draft(draft, _) = actualSubject {
-            if draft.values.entities != codableEntities {
-                hasEntityChanges = true
-            }
-        } else {
-            mediaAreas = self.initialMediaAreas ?? []
-        }
         
         var stickers: [TelegramMediaFile] = []
         for entity in codableEntities {
@@ -7167,35 +5309,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             }
         }
         
-        var hasAnyChanges = self.node.hasAnyChanges
-        if self.isEditingStoryCover {
-            hasAnyChanges = false
-        }
-        
-        if self.isEmbeddedEditor && !(hasAnyChanges || hasEntityChanges) {
-            self.saveDraft(id: randomId, edit: true)
-            
-            self.completion(MediaEditorScreenImpl.Result(media: nil, mediaAreas: [], caption: caption, coverTimestamp: mediaEditor.values.coverImageTimestamp, options: self.state.privacy, stickers: stickers, randomId: randomId), { [weak self] finished in
-                self?.node.animateOut(finished: true, saveDraft: false, completion: { [weak self] in
-                    self?.dismiss()
-                    Queue.mainQueue().justDispatch {
-                        finished()
-                    }
-                })
-            })
-            return
-        }
-        
-        if !(self.isEditingStory || self.isEditingStoryCover) {
-            let privacy = self.state.privacy
-            let _ = updateMediaEditorStoredStateInteractively(engine: self.context.engine, { current in
-                if let current {
-                    return current.withUpdatedPrivacy(privacy)
-                } else {
-                    return MediaEditorStoredState(privacy: privacy, textSettings: nil)
-                }
-            }).start()
-        }
         
         if mediaEditor.resultIsVideo {
             self.saveDraft(id: randomId)
@@ -7517,9 +5630,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                 }
             })
         
-            if case let .draft(draft, id) = actualSubject, id == nil {
-                removeStoryDraft(engine: self.context.engine, path: draft.path, delete: false)
-            }
         } else {
             if let image = mediaEditor.resultImage {
                 self.saveDraft(id: randomId)
@@ -7545,9 +5655,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                                     }
                                 })
                             })
-                            if case let .draft(draft, id) = actualSubject, id == nil {
-                                removeStoryDraft(engine: self.context.engine, path: draft.path, delete: true)
-                            }
                         })
                     }
                 })
@@ -7587,45 +5694,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             makeEditorImageComposition(context: self.node.ciContext, postbox: self.context.account.postbox, inputImage: image, dimensions: storyDimensions, outputDimensions: CGSize(width: 512, height: 512), values: values, time: .zero, textScale: 2.0, completion: { [weak self] resultImage in
                 if let self, let resultImage {
                     self.presentStickerPreview(image: resultImage)
-                }
-            })
-        }
-    }
-    
-    func requestCoverCompletion(animated: Bool) {
-        guard let mediaEditor = self.node.mediaEditor, case let .coverEditor(dimensions) = self.mode else {
-            return
-        }
-                
-        self.dismissAllTooltips()
-        
-        if let navigationController = self.navigationController as? NavigationController {
-            navigationController.updateRootContainerTransitionOffset(0.0, transition: .immediate)
-        }
-            
-        let entities = self.node.entitiesView.entities.filter { !($0 is DrawingMediaEntity) }
-        let codableEntities = DrawingEntitiesView.encodeEntities(entities, entitiesView: self.node.entitiesView)
-        mediaEditor.setDrawingAndEntities(data: nil, image: mediaEditor.values.drawing, entities: codableEntities)
-                
-        if let image = mediaEditor.resultImage {
-            let values = mediaEditor.values.withUpdatedCoverDimensions(dimensions)
-            makeEditorImageComposition(context: self.node.ciContext, postbox: self.context.account.postbox, inputImage: image, dimensions: storyDimensions, outputDimensions: dimensions.aspectFitted(CGSize(width: 1080, height: 1080)), values: values, time: .zero, textScale: 2.0, completion: { [weak self] resultImage in
-                if let self, let resultImage {
-                    #if DEBUG
-                    if let data = resultImage.jpegData(compressionQuality: 0.7) {
-                        let path = NSTemporaryDirectory() + "\(Int(Date().timeIntervalSince1970)).jpg"
-                        try? data.write(to: URL(fileURLWithPath: path))
-                    }
-                    #endif
-                    
-                    self.completion(MediaEditorScreenImpl.Result(media: .image(image: resultImage, dimensions: PixelDimensions(resultImage.size))), { [weak self] finished in
-                        self?.node.animateOut(finished: true, saveDraft: false, completion: { [weak self] in
-                            self?.dismiss()
-                            Queue.mainQueue().justDispatch {
-                                finished()
-                            }
-                        })
-                    })
                 }
             })
         }
@@ -7786,7 +5854,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                         if pack.count >= 120 {
                             let controller = UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: presentationData.strings.MediaEditor_StickersTooMuch, timeout: nil, customUndoText: nil), elevatedLayout: false, position: .top, animateInAsReplacement: false, action: { [weak self] action in
                                 if case .info = action, let self {
-                                    let controller = context.sharedContext.makePremiumIntroController(context: context, source: .stories, forceDark: true, dismissed: {
+                                    let controller = context.sharedContext.makePremiumIntroController(context: context, source: .stickers, forceDark: true, dismissed: {
                                         
                                     })
                                     self.push(controller)
@@ -8998,114 +7066,6 @@ func hasFirstResponder(_ view: UIView) -> Bool {
     return false
 }
 
-private func allowedStoryReactions(context: AccountContext) -> Signal<[ReactionItem], NoError> {
-    let viewKey: PostboxViewKey = .orderedItemList(id: Namespaces.OrderedItemList.CloudTopReactions)
-    let topReactions = context.account.postbox.combinedView(keys: [viewKey])
-    |> map { views -> [RecentReactionItem] in
-        guard let view = views.views[viewKey] as? OrderedItemListView else {
-            return []
-        }
-        return view.items.compactMap { item -> RecentReactionItem? in
-            return item.contents.get(RecentReactionItem.self)
-        }
-    }
-
-    return combineLatest(
-        context.engine.stickers.availableReactions(),
-        topReactions
-    )
-    |> take(1)
-    |> map { availableReactions, topReactions -> [ReactionItem] in
-        guard let availableReactions = availableReactions else {
-            return []
-        }
-        
-        var result: [ReactionItem] = []
-        
-        var existingIds = Set<MessageReaction.Reaction>()
-        
-        for topReaction in topReactions {
-            switch topReaction.content {
-            case let .builtin(value):
-                if let reaction = availableReactions.reactions.first(where: { $0.value == .builtin(value) }) {
-                    guard let centerAnimation = reaction.centerAnimation else {
-                        continue
-                    }
-                    guard let aroundAnimation = reaction.aroundAnimation else {
-                        continue
-                    }
-                    
-                    if existingIds.contains(reaction.value) {
-                        continue
-                    }
-                    existingIds.insert(reaction.value)
-                    
-                    result.append(ReactionItem(
-                        reaction: ReactionItem.Reaction(rawValue: reaction.value),
-                        appearAnimation: reaction.appearAnimation,
-                        stillAnimation: reaction.selectAnimation,
-                        listAnimation: centerAnimation,
-                        largeListAnimation: reaction.activateAnimation,
-                        applicationAnimation: aroundAnimation,
-                        largeApplicationAnimation: reaction.effectAnimation,
-                        isCustom: false
-                    ))
-                } else {
-                    continue
-                }
-            case let .custom(file):
-                if existingIds.contains(.custom(file.fileId.id)) {
-                    continue
-                }
-                existingIds.insert(.custom(file.fileId.id))
-                
-                result.append(ReactionItem(
-                    reaction: ReactionItem.Reaction(rawValue: .custom(file.fileId.id)),
-                    appearAnimation: file,
-                    stillAnimation: file,
-                    listAnimation: file,
-                    largeListAnimation: file,
-                    applicationAnimation: nil,
-                    largeApplicationAnimation: nil,
-                    isCustom: true
-                ))
-            case .stars:
-                break
-            }
-        }
-        
-        for reaction in availableReactions.reactions {
-            guard let centerAnimation = reaction.centerAnimation else {
-                continue
-            }
-            guard let aroundAnimation = reaction.aroundAnimation else {
-                continue
-            }
-            if !reaction.isEnabled {
-                continue
-            }
-            
-            if existingIds.contains(reaction.value) {
-                continue
-            }
-            existingIds.insert(reaction.value)
-            
-            result.append(ReactionItem(
-                reaction: ReactionItem.Reaction(rawValue: reaction.value),
-                appearAnimation: reaction.appearAnimation,
-                stillAnimation: reaction.selectAnimation,
-                listAnimation: centerAnimation,
-                largeListAnimation: reaction.activateAnimation,
-                applicationAnimation: aroundAnimation,
-                largeApplicationAnimation: reaction.effectAnimation,
-                isCustom: false
-            ))
-        }
-
-        return result
-    }
-}
-
 private final class ReferenceContentSource: ContextReferenceContentSource {
     private let sourceView: UIView
     private let contentArea: CGRect
@@ -9164,28 +7124,4 @@ private func stickerFile(resource: TelegramMediaResource, thumbnailResource: Tel
     }
     
     return TelegramMediaFile(fileId: MediaId(namespace: Namespaces.Media.LocalFile, id: Int64.random(in: Int64.min ... Int64.max)), partialReference: nil, resource: resource, previewRepresentations: previewRepresentations, videoThumbnails: [], immediateThumbnailData: nil, mimeType: isVideo ? "video/webm" : "image/webp", size: size, attributes: fileAttributes, alternativeRepresentations: [])
-}
-
-private struct MediaEditorConfiguration {
-    static var defaultValue: MediaEditorConfiguration {
-        return MediaEditorConfiguration(preloadWeather: true)
-    }
-    
-    let preloadWeather: Bool
-    
-    fileprivate init(preloadWeather: Bool) {
-        self.preloadWeather = preloadWeather
-    }
-    
-    static func with(appConfiguration: AppConfiguration) -> MediaEditorConfiguration {
-        if let data = appConfiguration.data {
-            var preloadWeather = false
-            if let value = data["story_weather_preload"] as? Bool {
-                preloadWeather = value
-            }
-            return MediaEditorConfiguration(preloadWeather: preloadWeather)
-        } else {
-            return .defaultValue
-        }
-    }
 }

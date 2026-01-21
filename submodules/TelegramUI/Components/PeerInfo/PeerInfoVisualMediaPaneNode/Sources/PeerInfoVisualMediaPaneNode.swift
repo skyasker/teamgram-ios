@@ -734,8 +734,7 @@ private final class SparseItemGridBindingImpl: SparseItemGridBinding, ListShimme
                 associatedMessages: SimpleDictionary<MessageId, Message>(),
                 associatedMessageIds: [],
                 associatedMedia: [:],
-                associatedThreadInfo: nil,
-                associatedStories: [:]
+                associatedThreadInfo: nil
             )
             let messageItem = ListMessageItem(
                 presentationData: self.chatPresentationData,
@@ -2163,8 +2162,7 @@ public final class PeerInfoVisualMediaPaneNode: ASDisplayNode, PeerInfoPaneNode,
                     associatedMessages: SimpleDictionary<MessageId, Message>(),
                     associatedMessageIds: [],
                     associatedMedia: [:],
-                    associatedThreadInfo: nil,
-                    associatedStories: [:]
+                    associatedThreadInfo: nil
                 )
                 let messageItem = ListMessageItem(
                     presentationData: self.itemGridBinding.chatPresentationData,

@@ -206,16 +206,6 @@ public extension EngineConfiguration {
     }
 }
 
-public extension EngineConfiguration.SearchBots {
-    init(_ configuration: SearchBotsConfiguration) {
-        self.init(
-            imageBotUsername: configuration.imageBotUsername,
-            gifBotUsername: configuration.gifBotUsername,
-            venueBotUsername: configuration.venueBotUsername
-        )
-    }
-}
-
 public extension EngineConfiguration {
     struct Links {
         public var autologinToken: String?
@@ -324,27 +314,6 @@ public extension TelegramEngine.EngineData.Item {
             }
         }
 
-        public struct SearchBots: TelegramEngineDataItem, PostboxViewDataItem {
-            public typealias Result = EngineConfiguration.SearchBots
-            
-            public init() {
-            }
-            
-            var key: PostboxViewKey {
-                return .preferences(keys: Set([PreferencesKeys.searchBotsConfiguration]))
-            }
-            
-            func extract(view: PostboxView) -> Result {
-                guard let view = view as? PreferencesView else {
-                    preconditionFailure()
-                }
-                guard let value = view.values[PreferencesKeys.searchBotsConfiguration]?.get(SearchBotsConfiguration.self) else {
-                    return EngineConfiguration.SearchBots(SearchBotsConfiguration.defaultValue)
-                }
-                return EngineConfiguration.SearchBots(value)
-            }
-        }
-        
         public struct ApplicationSpecificPreference: TelegramEngineDataItem, PostboxViewDataItem {
             public typealias Result = PreferencesEntry?
             
@@ -489,27 +458,6 @@ public extension TelegramEngine.EngineData.Item {
                 }
                 guard let value = view.values[PreferencesKeys.globalPrivacySettings]?.get(GlobalPrivacySettings.self) else {
                     return GlobalPrivacySettings.default
-                }
-                return value
-            }
-        }
-        
-        public struct StoryConfigurationState: TelegramEngineDataItem, PostboxViewDataItem {
-            public typealias Result = Stories.ConfigurationState
-            
-            public init() {
-            }
-            
-            var key: PostboxViewKey {
-                return .preferences(keys: Set([PreferencesKeys.storiesConfiguration]))
-            }
-            
-            func extract(view: PostboxView) -> Result {
-                guard let view = view as? PreferencesView else {
-                    preconditionFailure()
-                }
-                guard let value = view.values[PreferencesKeys.storiesConfiguration]?.get(Stories.ConfigurationState.self) else {
-                    return Stories.ConfigurationState.default
                 }
                 return value
             }

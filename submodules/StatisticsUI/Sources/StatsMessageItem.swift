@@ -12,7 +12,6 @@ import TelegramStringFormatting
 import ItemListUI
 import PresentationDataUtils
 import PhotoResources
-import AvatarStoryIndicatorComponent
 import AvatarNode
 
 public class StatsMessageItem: ListViewItem, ItemListItem {
@@ -107,8 +106,6 @@ final class StatsMessageItemNode: ListViewItemNode, ItemListItemNode {
     
     var avatarNode: AvatarNode?
     let contentImageNode: TransformImageNode
-    var storyIndicator: ComponentView<Empty>?
-    var storyButton: HighlightTrackingButton?
     
     let titleNode: TextNode
     let labelNode: TextNode
@@ -250,26 +247,7 @@ final class StatsMessageItemNode: ListViewItemNode, ItemListItemNode {
         guard let item = self.item else {
             return
         }
-        if item.isPeer {
-            if case .story = item.item {
-                self.storyPressed()
-            } else {
-                item.action?()
-            }
-        } else {
-            item.action?()
-        }
-    }
-    
-    @objc private func storyPressed() {
-        guard let item = self.item else {
-            return
-        }
-        if let avatarNode = self.avatarNode {
-            item.openStory(avatarNode.view)
-        } else {
-            item.openStory(self.contentImageNode.view)
-        }
+        item.action?()
     }
     
     public func asyncLayout() -> (_ item: StatsMessageItem, _ params: ListViewItemLayoutParams, _ insets: ItemListNeighbors) -> (ListViewItemNodeLayout, () -> Void) {
@@ -643,69 +621,7 @@ final class StatsMessageItemNode: ListViewItemNode, ItemListItemNode {
                     
                     strongSelf.highlightedBackgroundNode.frame = CGRect(origin: CGPoint(x: 0.0, y: -UIScreenPixel), size: CGSize(width: params.width, height: height + UIScreenPixel))
                     
-                    if case .story = item.item {
-                        let lineWidth: CGFloat = 1.5
-                        let imageSize = CGSize(width: contentImageFrame.width + 6.0, height: contentImageFrame.height + 6.0)
-                        let indicatorSize = CGSize(width: imageSize.width - lineWidth * 4.0, height: imageSize.height - lineWidth * 4.0)
-
-                        let storyIndicator: ComponentView<Empty>
-                        let indicatorTransition: ComponentTransition = .immediate
-                        if let current = strongSelf.storyIndicator {
-                            storyIndicator = current
-                        } else {
-                            storyIndicator = ComponentView()
-                            strongSelf.storyIndicator = storyIndicator
-                        }
-                        let _ = storyIndicator.update(
-                            transition: indicatorTransition,
-                            component: AnyComponent(AvatarStoryIndicatorComponent(
-                                hasUnseen: true,
-                                hasUnseenCloseFriendsItems: false,
-                                colors: AvatarStoryIndicatorComponent.Colors(
-                                    unseenColors: item.presentationData.theme.chatList.storyUnseenColors.array,
-                                    unseenCloseFriendsColors: item.presentationData.theme.chatList.storyUnseenPrivateColors.array,
-                                    seenColors: item.presentationData.theme.chatList.storySeenColors.array
-                                ),
-                                activeLineWidth: lineWidth,
-                                inactiveLineWidth: lineWidth,
-                                counters: AvatarStoryIndicatorComponent.Counters(
-                                    totalCount: 1,
-                                    unseenCount: 1
-                                ),
-                                progress: nil
-                            )),
-                            environment: {},
-                            containerSize: indicatorSize
-                        )
-                        let storyIndicatorFrame = CGRect(origin: CGPoint(x: contentImageFrame.midX - indicatorSize.width / 2.0, y: contentImageFrame.midY - indicatorSize.height / 2.0), size: indicatorSize)
-                        if let storyIndicatorView = storyIndicator.view {
-                            if storyIndicatorView.superview == nil {
-                                strongSelf.offsetContainerNode.view.addSubview(storyIndicatorView)
-                            }
-                            indicatorTransition.setFrame(view: storyIndicatorView, frame: storyIndicatorFrame)
-                        }
-                        
-                        let storyButton: HighlightTrackingButton
-                        if let current = strongSelf.storyButton {
-                            storyButton = current
-                        } else {
-                            storyButton = HighlightTrackingButton()
-                            storyButton.addTarget(strongSelf, action: #selector(strongSelf.storyPressed), for: .touchUpInside)
-                            strongSelf.view.addSubview(storyButton)
-                            strongSelf.storyButton = storyButton
-                        }
-                        storyButton.frame = storyIndicatorFrame
-                    } else if let storyIndicator = strongSelf.storyIndicator {
-                        if let storyIndicatorView = storyIndicator.view {
-                            storyIndicatorView.removeFromSuperview()
-                        }
-                        strongSelf.storyIndicator = nil
-                        
-                        if let storyButton = strongSelf.storyButton {
-                            storyButton.removeFromSuperview()
-                            strongSelf.storyButton = nil
-                        }
-                    }
+                    
                 }
             })
         }
@@ -713,12 +629,6 @@ final class StatsMessageItemNode: ListViewItemNode, ItemListItemNode {
     
     override public func setHighlighted(_ highlighted: Bool, at point: CGPoint, animated: Bool) {
         super.setHighlighted(highlighted, at: point, animated: animated)
-        
-        var highlighted = highlighted
-        if let avatarButton = self.storyButton, avatarButton.bounds.contains(self.view.convert(point, to: storyButton)) {
-            highlighted = false
-        }
-        
         if highlighted {
             self.highlightedBackgroundNode.alpha = 1.0
             if self.highlightedBackgroundNode.supernode == nil {

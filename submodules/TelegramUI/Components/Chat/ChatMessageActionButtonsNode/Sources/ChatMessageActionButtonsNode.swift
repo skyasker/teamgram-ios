@@ -7,9 +7,13 @@ import Display
 import TelegramPresentationData
 import AccountContext
 import WallpaperBackgroundNode
-import UrlHandling
 
 private let titleFont = Font.medium(16.0)
+
+private func isSupportedReplyMarkupAction(_ action: ReplyMarkupButtonAction) -> Bool {
+    let _ = action
+    return false
+}
 
 private extension UIBezierPath {
     convenience init(roundRect rect: CGRect, topLeftRadius: CGFloat = 0.0, topRightRadius: CGFloat = 0.0, bottomLeftRadius: CGFloat = 0.0, bottomRightRadius: CGFloat = 0.0) {
@@ -168,50 +172,16 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
             let incoming = message.effectivelyIncoming(context.account.peerId)
             let graphics = PresentationResourcesChat.additionalGraphics(theme.theme, wallpaper: theme.wallpaper, bubbleCorners: bubbleCorners)
             
-            var isStarsPayment = false
             let iconImage: UIImage?
             switch button.action {
                 case .text:
                     iconImage = incoming ? graphics.chatBubbleActionButtonIncomingMessageIconImage : graphics.chatBubbleActionButtonOutgoingMessageIconImage
                 case let .url(value):
-                    var isApp = false
-                    if isTelegramMeLink(value), let internalUrl = parseFullInternalUrl(sharedContext: context.sharedContext, context: context, url: value) {
-                        if case .peer(_, .appStart) = internalUrl {
-                            isApp = true
-                        } else if case .peer(_, .attachBotStart) = internalUrl {
-                            isApp = true
-                        } else if case .startAttach = internalUrl {
-                            isApp = true
-                        }
-                    }
-                    if isApp {
-                        iconImage = incoming ? graphics.chatBubbleActionButtonIncomingWebAppIconImage : graphics.chatBubbleActionButtonOutgoingWebAppIconImage
-                    } else if value.lowercased().contains("?startgroup=") {
+                    if value.lowercased().contains("?startgroup=") {
                         iconImage = incoming ? graphics.chatBubbleActionButtonIncomingAddToChatIconImage : graphics.chatBubbleActionButtonOutgoingAddToChatIconImage
                     } else {
                         iconImage = incoming ? graphics.chatBubbleActionButtonIncomingLinkIconImage : graphics.chatBubbleActionButtonOutgoingLinkIconImage
                     }
-                case .urlAuth:
-                    iconImage = incoming ? graphics.chatBubbleActionButtonIncomingLinkIconImage : graphics.chatBubbleActionButtonOutgoingLinkIconImage
-                case .requestPhone:
-                    iconImage = incoming ? graphics.chatBubbleActionButtonIncomingPhoneIconImage : graphics.chatBubbleActionButtonOutgoingPhoneIconImage
-                case .requestMap:
-                    iconImage = incoming ? graphics.chatBubbleActionButtonIncomingLocationIconImage : graphics.chatBubbleActionButtonOutgoingLocationIconImage
-                case .switchInline:
-                    iconImage = incoming ? graphics.chatBubbleActionButtonIncomingShareIconImage : graphics.chatBubbleActionButtonOutgoingShareIconImage
-                case .payment:
-                    if button.title.contains("⭐️") {
-                        isStarsPayment = true
-                        iconImage = nil
-                    } else {
-                        iconImage = incoming ? graphics.chatBubbleActionButtonIncomingPaymentIconImage : graphics.chatBubbleActionButtonOutgoingPaymentIconImage
-                    }
-                case .openUserProfile:
-                    iconImage = incoming ? graphics.chatBubbleActionButtonIncomingProfileIconImage : graphics.chatBubbleActionButtonOutgoingProfileIconImage
-                case .openWebView:
-                    iconImage = incoming ? graphics.chatBubbleActionButtonIncomingWebAppIconImage : graphics.chatBubbleActionButtonOutgoingWebAppIconImage
-                case .copyText:
-                    iconImage = incoming ? graphics.chatBubbleActionButtonIncomingCopyIconImage : graphics.chatBubbleActionButtonOutgoingCopyIconImage
                 default:
                     iconImage = nil
             }
@@ -219,33 +189,12 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
             let sideInset: CGFloat = 8.0
             let minimumSideInset: CGFloat = 4.0 + (iconImage?.size.width ?? 0.0)
             
-            var title = button.title
-            if case .payment = button.action {
-                for media in message.media {
-                    if let invoice = media as? TelegramMediaInvoice {
-                        if invoice.receiptMessageId != nil {
-                            title = strings.Message_ReplyActionButtonShowReceipt
-                        }
-                    }
-                }
-            }
+            let title = button.title
             
             let messageTheme = incoming ? theme.theme.chat.message.incoming : theme.theme.chat.message.outgoing
             
             let titleColor = bubbleVariableColor(variableColor: messageTheme.actionButtonsTextColor, wallpaper: theme.wallpaper)
-            let attributedTitle: NSAttributedString
-            if isStarsPayment {
-                let updatedTitle = title.replacingOccurrences(of: "⭐️", with: " # ")
-                let buttonAttributedString = NSMutableAttributedString(string: updatedTitle, font: titleFont, textColor: titleColor, paragraphAlignment: .center)
-                if let range = buttonAttributedString.string.range(of: "#"), let starImage = UIImage(bundleImageName: "Item List/PremiumIcon") {
-                    buttonAttributedString.addAttribute(.attachment, value: starImage, range: NSRange(range, in: buttonAttributedString.string))
-                    buttonAttributedString.addAttribute(.foregroundColor, value: titleColor, range: NSRange(range, in: buttonAttributedString.string))
-                    buttonAttributedString.addAttribute(.baselineOffset, value: 1.0, range: NSRange(range, in: buttonAttributedString.string))
-                }
-                attributedTitle = buttonAttributedString
-            } else {
-                attributedTitle = NSAttributedString(string: title, font: titleFont, textColor: titleColor)
-            }
+            let attributedTitle = NSAttributedString(string: title, font: titleFont, textColor: titleColor)
             
             let (titleSize, titleApply) = titleLayout(TextNodeLayoutArguments(attributedString: attributedTitle, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(44.0, constrainedWidth - minimumSideInset - minimumSideInset), height: CGFloat.greatestFiniteMagnitude), alignment: .center, cutout: nil, insets: UIEdgeInsets(top: 1.0, left: 0.0, bottom: 1.0, right: 0.0)))
 
@@ -446,21 +395,25 @@ public final class ChatMessageActionButtonsNode: ASDisplayNode {
             
             var finalizeRowLayouts: [[((CGFloat) -> (CGSize, (ListViewItemUpdateAnimation) -> ChatMessageActionButtonNode))]] = []
             
-            var rowIndex = 0
             var buttonIndex = 0
-            for row in replyMarkup.rows {
+            let filteredRows = replyMarkup.rows.compactMap { row -> [ReplyMarkupButton]? in
+                let buttons = row.buttons.filter { isSupportedReplyMarkupAction($0.action) }
+                return buttons.isEmpty ? nil : buttons
+            }
+            var rowIndex = 0
+            for rowButtons in filteredRows {
                 var maximumRowButtonWidth: CGFloat = 0.0
-                let maximumButtonWidth: CGFloat = max(1.0, floor((constrainedWidth - CGFloat(max(0, row.buttons.count - 1)) * buttonSpacing) / CGFloat(row.buttons.count)))
+                let maximumButtonWidth: CGFloat = max(1.0, floor((constrainedWidth - CGFloat(max(0, rowButtons.count - 1)) * buttonSpacing) / CGFloat(rowButtons.count)))
                 var finalizeRowButtonLayouts: [((CGFloat) -> (CGSize, (ListViewItemUpdateAnimation) -> ChatMessageActionButtonNode))] = []
                 var rowButtonIndex = 0
-                for button in row.buttons {
+                for button in rowButtons {
                     let buttonPosition: MessageBubbleActionButtonPosition
-                    if rowIndex == replyMarkup.rows.count - 1 {
-                        if row.buttons.count == 1 {
+                    if rowIndex == filteredRows.count - 1 {
+                        if rowButtons.count == 1 {
                             buttonPosition = .bottomSingle
                         } else if rowButtonIndex == 0 {
                             buttonPosition = .bottomLeft
-                        } else if rowButtonIndex == row.buttons.count - 1 {
+                        } else if rowButtonIndex == rowButtons.count - 1 {
                             buttonPosition = .bottomRight
                         } else {
                             buttonPosition = .middle
@@ -483,7 +436,7 @@ public final class ChatMessageActionButtonsNode: ASDisplayNode {
                     rowButtonIndex += 1
                 }
                 
-                overallMinimumRowWidth = max(overallMinimumRowWidth, maximumRowButtonWidth * CGFloat(row.buttons.count) + buttonSpacing * max(0.0, CGFloat(row.buttons.count - 1)))
+                overallMinimumRowWidth = max(overallMinimumRowWidth, maximumRowButtonWidth * CGFloat(rowButtons.count) + buttonSpacing * max(0.0, CGFloat(rowButtons.count - 1)))
                 finalizeRowLayouts.append(finalizeRowButtonLayouts)
                 
                 rowIndex += 1
