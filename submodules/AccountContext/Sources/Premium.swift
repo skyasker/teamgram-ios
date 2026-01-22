@@ -140,7 +140,7 @@ public enum StarsPurchasePurpose: Equatable {
 public struct PremiumConfiguration {
     public static var defaultValue: PremiumConfiguration {
         return PremiumConfiguration(
-            isPremiumDisabled: false,
+            isPremiumDisabled: true,  // Disable Premium purchase
             areStarsDisabled: true,
             subscriptionManagementUrl: "",
             showPremiumGiftInAttachMenu: false,
@@ -151,21 +151,21 @@ public struct PremiumConfiguration {
             boostsPerGiftCount: 3,
             audioTransciptionTrialMaxDuration: 300,
             audioTransciptionTrialCount: 2,
-            minChannelNameColorLevel: 1,
-            minChannelNameIconLevel: 4,
-            minChannelProfileColorLevel: 5,
-            minChannelProfileIconLevel: 7,
-            minChannelEmojiStatusLevel: 8,
-            minChannelWallpaperLevel: 9,
-            minChannelCustomWallpaperLevel: 10,
-            minChannelRestrictAdsLevel: 50,
-            minChannelWearGiftLevel: 8,
-            minGroupProfileIconLevel: 7,
-            minGroupEmojiStatusLevel: 8,
-            minGroupWallpaperLevel: 9,
-            minGroupCustomWallpaperLevel: 9,
-            minGroupEmojiPackLevel: 9,
-            minGroupAudioTranscriptionLevel: 9
+            minChannelNameColorLevel: 0,  // Set to 0 to unlock all features
+            minChannelNameIconLevel: 0,
+            minChannelProfileColorLevel: 0,
+            minChannelProfileIconLevel: 0,
+            minChannelEmojiStatusLevel: 0,
+            minChannelWallpaperLevel: 0,
+            minChannelCustomWallpaperLevel: 0,
+            minChannelRestrictAdsLevel: 0,
+            minChannelWearGiftLevel: 0,
+            minGroupProfileIconLevel: 0,
+            minGroupEmojiStatusLevel: 0,
+            minGroupWallpaperLevel: 0,
+            minGroupCustomWallpaperLevel: 0,
+            minGroupEmojiPackLevel: 0,
+            minGroupAudioTranscriptionLevel: 0
         )
     }
     
