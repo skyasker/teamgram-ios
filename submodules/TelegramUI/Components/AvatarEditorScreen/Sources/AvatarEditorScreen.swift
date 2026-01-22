@@ -1331,11 +1331,7 @@ final class AvatarEditorScreenComponent: Component {
                         isEnabled: true,
                         displaysProgress: false,
                         action: { [weak self] in
-                            if isLocked {
-                                self?.presentPremiumToast()
-                            } else {
-                                self?.complete()
-                            }
+                            self?.complete()
                         }
                     )
                 ),
@@ -1368,21 +1364,7 @@ final class AvatarEditorScreenComponent: Component {
           
             return availableSize
         }
-        
-        private func presentPremiumToast() {
-            guard let environment = self.environment, let component = self.component, let parentController = environment.controller() else {
-                return
-            }
-            HapticFeedback().impact(.light)
-            
-            let controller = premiumAlertController(
-                context: component.context,
-                parentController: parentController,
-                text: environment.strings.AvatarEditor_PremiumNeeded_Background
-            )
-            parentController.present(controller, in: .window(.root))
-        }
-        
+
         private let queue = Queue()
         func complete() {
             guard let state = self.state, let file = state.selectedFile, let controller = self.controller?() else {

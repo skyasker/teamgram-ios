@@ -1915,19 +1915,10 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
     
     private var playedPremiumStickerAnimation = false
     func playPremiumStickerAnimation() {
-        guard !self.playedPremiumStickerAnimation, let item = self.item, let file = self.telegramFile, file.isPremiumSticker, let effect = file.videoThumbnails.first else {
+        guard !self.playedPremiumStickerAnimation, let file = self.telegramFile, file.isPremiumSticker, let effect = file.videoThumbnails.first else {
             return
         }
         self.playedPremiumStickerAnimation = true
-        if item.message.attributes.contains(where: { attribute in
-            if attribute is NonPremiumMessageAttribute {
-                return true
-            } else {
-                return false
-            }
-        }) {
-            return
-        }
         self.playEffectAnimation(resource: effect.resource, isStickerEffect: true)
     }
     
@@ -2286,15 +2277,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                     return emojiTapAction(false)
                 }
                 if let file = self.telegramFile {
-                    let noPremium = item.message.attributes.contains(where: { attribute in
-                        if attribute is NonPremiumMessageAttribute {
-                            return true
-                        } else {
-                            return false
-                        }
-                    })
-                    
-                    if file.isPremiumSticker && !noPremium {
+                    if file.isPremiumSticker {
                         return .optionalAction({
                             if self.additionalAnimationNodes.isEmpty {
                                 self.playedPremiumStickerAnimation = false

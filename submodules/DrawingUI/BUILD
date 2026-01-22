@@ -26,7 +26,7 @@ plist_fragment(
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleName</key>
-    <string>PremiumUI</string>
+    <string>DrawingUI</string>
     """
 )
 

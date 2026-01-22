@@ -48,8 +48,7 @@ public final class EmojiKeyboardItemLayer: MultiAnimationRenderTarget {
     private let size: CGSize
     private var disposable: Disposable?
     private var fetchDisposable: Disposable?
-    private var premiumBadgeView: PremiumBadgeView?
-    
+
     private var iconLayer: SimpleLayer?
     private var tintIconLayer: SimpleLayer?
     
@@ -463,35 +462,6 @@ public final class EmojiKeyboardItemLayer: MultiAnimationRenderTarget {
             if let iconLayer = self.iconLayer, let tintIconLayer = self.tintIconLayer {
                 transition.setFrame(layer: iconLayer, frame: CGRect(origin: .zero, size: size))
                 transition.setFrame(layer: tintIconLayer, frame: CGRect(origin: .zero, size: size))
-            }
-            
-            if let badge = badge {
-                var badgeTransition = transition
-                let premiumBadgeView: PremiumBadgeView
-                if let current = self.premiumBadgeView {
-                    premiumBadgeView = current
-                } else {
-                    badgeTransition = .immediate
-                    premiumBadgeView = PremiumBadgeView(context: self.context)
-                    self.premiumBadgeView = premiumBadgeView
-                    self.addSublayer(premiumBadgeView.layer)
-                }
-                
-                let badgeDiameter = min(16.0, floor(size.height * 0.5))
-                let badgeSize = CGSize(width: badgeDiameter, height: badgeDiameter)
-                badgeTransition.setFrame(view: premiumBadgeView, frame: CGRect(origin: CGPoint(x: size.width - badgeSize.width, y: size.height - badgeSize.height), size: badgeSize))
-                premiumBadgeView.update(transition: badgeTransition, badge: badge, backgroundColor: blurredBadgeColor, size: badgeSize)
-                
-                self.blurredRepresentationBackgroundColor = blurredBadgeBackgroundColor
-                self.blurredRepresentationTarget = premiumBadgeView.contentLayer
-            } else {
-                if let premiumBadgeView = self.premiumBadgeView {
-                    self.premiumBadgeView = nil
-                    premiumBadgeView.removeFromSuperview()
-                    
-                    self.blurredRepresentationBackgroundColor = nil
-                    self.blurredRepresentationTarget = nil
-                }
             }
         }
     }

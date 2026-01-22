@@ -113,9 +113,7 @@ func _internal_addGroupMember(account: Account, peerId: PeerId, memberId: PeerId
                                 )
                             }
                         })
-                        
-                        let _ = _internal_updateIsPremiumRequiredToContact(account: account, peerIds: result.forbiddenPeers.map { $0.peer.id }).startStandalone()
-                        
+
                         return result
                     }
                     |> mapError { _ -> AddGroupMemberError in }
@@ -190,8 +188,6 @@ func _internal_addChannelMember(account: Account, peerId: PeerId, memberId: Peer
                         switch result {
                         case let .invitedUsers(updates, missingInvitees):
                             if case let .missingInvitee(flags, _) = missingInvitees.first {
-                                let _ = _internal_updateIsPremiumRequiredToContact(account: account, peerIds: [memberPeer.id]).startStandalone()
-                                
                                 return .fail(.restricted(TelegramForbiddenInvitePeer(
                                     peer: EnginePeer(memberPeer),
                                     canInviteWithPremium: (flags & (1 << 0)) != 0,
@@ -321,7 +317,6 @@ func _internal_addChannelMembers(account: Account, peerId: PeerId, memberIds: [P
                             )
                         }
                     })
-                    let _ = _internal_updateIsPremiumRequiredToContact(account: account, peerIds: result.forbiddenPeers.map { $0.peer.id }).startStandalone()
                     return result
                 }
                 |> castError(AddChannelMemberError.self)
