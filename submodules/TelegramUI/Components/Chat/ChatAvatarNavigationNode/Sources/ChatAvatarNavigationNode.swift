@@ -137,84 +137,14 @@ public final class ChatAvatarNavigationNode: ASDisplayNode {
             self.starView = nil
             starView.removeFromSuperview()
         }
-        
-        if let peer = peer, peer.isPremium {
-            self.cachedDataDisposable.set((context.account.postbox.peerView(id: peer.id)
-            |> deliverOnMainQueue).start(next: { [weak self] peerView in
-                guard let strongSelf = self else {
-                    return
-                }
-                let cachedPeerData = peerView.cachedData as? CachedUserData
-                var personalPhoto: TelegramMediaImage?
-                var profilePhoto: TelegramMediaImage?
-                var isKnown = false
-                
-                if let cachedPeerData = cachedPeerData {
-                    if case let .known(maybePersonalPhoto) = cachedPeerData.personalPhoto {
-                        personalPhoto = maybePersonalPhoto
-                        isKnown = true
-                    }
-                    if case let .known(maybePhoto) = cachedPeerData.photo {
-                        profilePhoto = maybePhoto
-                        isKnown = true
-                    }
-                }
-                
-                if isKnown {
-                    let photo = personalPhoto ?? profilePhoto
-                    if let photo = photo, !photo.videoRepresentations.isEmpty || photo.emojiMarkup != nil {
-                        let videoNode: AvatarVideoNode
-                        if let current = strongSelf.avatarVideoNode {
-                            videoNode = current
-                        } else {
-                            videoNode = AvatarVideoNode(context: context)
-                            strongSelf.avatarNode.contentNode.addSubnode(videoNode)
-                            strongSelf.avatarVideoNode = videoNode
-                        }
-                        videoNode.update(peer: peer, photo: photo, size: CGSize(width: 37.0, height: 37.0))
-                        
-                        if strongSelf.hierarchyTrackingLayer == nil {
-                            let hierarchyTrackingLayer = HierarchyTrackingLayer()
-                            hierarchyTrackingLayer.didEnterHierarchy = { [weak self] in
-                                guard let strongSelf = self else {
-                                    return
-                                }
-                                strongSelf.trackingIsInHierarchy = true
-                            }
-                            
-                            hierarchyTrackingLayer.didExitHierarchy = { [weak self] in
-                                guard let strongSelf = self else {
-                                    return
-                                }
-                                strongSelf.trackingIsInHierarchy = false
-                            }
-                            strongSelf.hierarchyTrackingLayer = hierarchyTrackingLayer
-                            strongSelf.layer.addSublayer(hierarchyTrackingLayer)
-                        }
-                    } else {
-                        if let avatarVideoNode = strongSelf.avatarVideoNode {
-                            avatarVideoNode.removeFromSupernode()
-                            strongSelf.avatarVideoNode = nil
-                        }
-                        strongSelf.hierarchyTrackingLayer?.removeFromSuperlayer()
-                        strongSelf.hierarchyTrackingLayer = nil
-                    }
-                    strongSelf.updateVideoVisibility()
-                } else {
-                    if let photo = peer.largeProfileImage, photo.hasVideo {
-                        let _ = context.engine.peers.fetchAndUpdateCachedPeerData(peerId: peer.id).start()
-                    }
-                }
-            }))
-        } else {
-            self.cachedDataDisposable.set(nil)
-            
-            self.avatarVideoNode?.removeFromSupernode()
-            self.avatarVideoNode = nil
-            
-            self.hierarchyTrackingLayer?.removeFromSuperlayer()
-            self.hierarchyTrackingLayer = nil
-        }
+
+        self.cachedDataDisposable.set(nil)
+
+        self.avatarVideoNode?.removeFromSupernode()
+        self.avatarVideoNode = nil
+
+        self.hierarchyTrackingLayer?.removeFromSuperlayer()
+        self.hierarchyTrackingLayer = nil
     }
     
     public func updateStoryView(transition: ContainedViewLayoutTransition, theme: PresentationTheme) {

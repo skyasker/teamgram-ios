@@ -1698,84 +1698,14 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             }
             self.avatarNode.setPeer(context: item.context, theme: item.presentationData.theme, peer: peer, overrideImage: overrideImage, emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, clipStyle: isForumAvatar ? .roundedRect : .round, synchronousLoad: synchronousLoads, displayDimensions: CGSize(width: 60.0, height: 60.0))
             
-            if peer.isPremium && peer.id != item.context.account.peerId {
-                let context = item.context
-                self.cachedDataDisposable.set((context.account.postbox.peerView(id: peer.id)
-                |> deliverOnMainQueue).startStrict(next: { [weak self] peerView in
-                    guard let strongSelf = self else {
-                        return
-                    }
-                    let cachedPeerData = peerView.cachedData as? CachedUserData
-                    var personalPhoto: TelegramMediaImage?
-                    var profilePhoto: TelegramMediaImage?
-                    var isKnown = false
-                    
-                    if let cachedPeerData = cachedPeerData {
-                        if case let .known(maybePersonalPhoto) = cachedPeerData.personalPhoto {
-                            personalPhoto = maybePersonalPhoto
-                            isKnown = true
-                        }
-                        if case let .known(maybePhoto) = cachedPeerData.photo {
-                            profilePhoto = maybePhoto
-                            isKnown = true
-                        }
-                    }
-                    
-                    if isKnown {
-                        let photo = personalPhoto ?? profilePhoto
-                        if let photo = photo, item.context.sharedContext.energyUsageSettings.loopEmoji, (!photo.videoRepresentations.isEmpty || photo.emojiMarkup != nil) {
-                            let videoNode: AvatarVideoNode
-                            if let current = strongSelf.avatarVideoNode {
-                                videoNode = current
-                            } else {
-                                videoNode = AvatarVideoNode(context: item.context)
-                                strongSelf.avatarNode.contentNode.addSubnode(videoNode)
-                                strongSelf.avatarVideoNode = videoNode
-                            }
-                            videoNode.update(peer: peer, photo: photo, size: CGSize(width: 60.0, height: 60.0))
-                            
-                            if strongSelf.hierarchyTrackingLayer == nil {
-                                let hierarchyTrackingLayer = HierarchyTrackingLayer()
-                                hierarchyTrackingLayer.didEnterHierarchy = { [weak self] in
-                                    guard let strongSelf = self else {
-                                        return
-                                    }
-                                    strongSelf.trackingIsInHierarchy = true
-                                }
-                                
-                                hierarchyTrackingLayer.didExitHierarchy = { [weak self] in
-                                    guard let strongSelf = self else {
-                                        return
-                                    }
-                                    strongSelf.trackingIsInHierarchy = false
-                                }
-                                strongSelf.hierarchyTrackingLayer = hierarchyTrackingLayer
-                                strongSelf.layer.addSublayer(hierarchyTrackingLayer)
-                            }
-                        } else {
-                            if let avatarVideoNode = strongSelf.avatarVideoNode {
-                                avatarVideoNode.removeFromSupernode()
-                                strongSelf.avatarVideoNode = nil
-                            }
-                            strongSelf.hierarchyTrackingLayer?.removeFromSuperlayer()
-                            strongSelf.hierarchyTrackingLayer = nil
-                        }                 
-                        strongSelf.updateVideoVisibility()
-                    } else {
-                        if let photo = peer.largeProfileImage, photo.hasVideo {
-                            let _ = context.engine.peers.fetchAndUpdateCachedPeerData(peerId: peer.id).startStandalone()
-                        }
-                    }
-                }))
-            } else {
-                self.cachedDataDisposable.set(nil)
-                
-                self.avatarVideoNode?.removeFromSupernode()
-                self.avatarVideoNode = nil
-                
-                self.hierarchyTrackingLayer?.removeFromSuperlayer()
-                self.hierarchyTrackingLayer = nil
-            }
+            // Premium video avatar feature removed
+            self.cachedDataDisposable.set(nil)
+
+            self.avatarVideoNode?.removeFromSupernode()
+            self.avatarVideoNode = nil
+
+            self.hierarchyTrackingLayer?.removeFromSuperlayer()
+            self.hierarchyTrackingLayer = nil
         }
         
         self.contextContainer.isGestureEnabled = enablePreview && !item.editing
@@ -2918,12 +2848,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 titleIconsWidth += currentMutedIconImage.size.width
             }
     
-            let premiumConfiguration = PremiumConfiguration.with(appConfiguration: item.context.currentAppConfiguration.with { $0 })
             var isAccountPeer = false
             if case let .chatList(index) = item.index, index.messageIndex.id.peerId == item.context.account.peerId {
                 isAccountPeer = true
             }
-            
+
             if !isPeerGroup && !isAccountPeer && threadInfo == nil {
                 if displayAsMessage {
                     switch item.content {
@@ -2942,10 +2871,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                                 if let color = emojiStatus.color {
                                     currentStatusIconParticleColor = UIColor(rgb: UInt32(bitPattern: color))
                                 }
-                            } else if peer.isPremium && !premiumConfiguration.isPremiumDisabled {
-                                currentCredibilityIconContent = .premium(color: item.presentationData.theme.list.itemAccentColor)
                             }
-                            
+
                             if peer.isVerified {
                                 currentCredibilityIconContent = .verified(fillColor: item.presentationData.theme.list.itemCheckColors.fillColor, foregroundColor: item.presentationData.theme.list.itemCheckColors.foregroundColor, sizeType: .compact)
                             }
@@ -2970,10 +2897,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         if let color = emojiStatus.color {
                             currentStatusIconParticleColor = UIColor(rgb: UInt32(bitPattern: color))
                         }
-                    } else if peer.isPremium && !premiumConfiguration.isPremiumDisabled {
-                        currentCredibilityIconContent = .premium(color: item.presentationData.theme.list.itemAccentColor)
                     }
-                    
+
                     if peer.isVerified {
                         currentCredibilityIconContent = .verified(fillColor: item.presentationData.theme.list.itemCheckColors.fillColor, foregroundColor: item.presentationData.theme.list.itemCheckColors.foregroundColor, sizeType: .compact)
                     }

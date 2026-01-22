@@ -150,7 +150,6 @@ private enum ChatTitleCredibilityIcon: Equatable {
     case fake
     case scam
     case verified
-    case premium
     case emojiStatus(PeerEmojiStatus)
 }
 
@@ -234,7 +233,7 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                 var titleRightIcon: ChatTitleIcon = .none
                 var titleCredibilityIcon: ChatTitleCredibilityIcon = .none
                 var titleVerifiedIcon: ChatTitleCredibilityIcon = .none
-                var titleStatusIcon: ChatTitleCredibilityIcon = .none
+                let titleStatusIcon: ChatTitleCredibilityIcon = .none
                 var isEnabled = true
                 switch titleContent {
                     case let .peer(peerView, customTitle, _, isScheduledMessages, isMuted, _, isEnabledValue):
@@ -269,17 +268,12 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                                     }
                                 }
                                 if peer.id != self.context.account.peerId {
-                                    let premiumConfiguration = PremiumConfiguration.with(appConfiguration: self.context.currentAppConfiguration.with { $0 })
                                     if peer.isFake {
                                         titleCredibilityIcon = .fake
                                     } else if peer.isScam {
                                         titleCredibilityIcon = .scam
-                                    } else if let emojiStatus = peer.emojiStatus, !premiumConfiguration.isPremiumDisabled {
-                                        titleStatusIcon = .emojiStatus(emojiStatus)
-                                    } else if peer.isPremium && !premiumConfiguration.isPremiumDisabled {
-                                        titleCredibilityIcon = .premium
                                     }
-                                    
+
                                     if peer.isVerified {
                                         titleCredibilityIcon = .verified
                                     }
@@ -811,8 +805,6 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
         switch self.titleCredibilityIcon {
         case .none:
             titleCredibilityContent = .none
-        case .premium:
-            titleCredibilityContent = .premium(color: self.theme.list.itemAccentColor)
         case .verified:
             titleCredibilityContent = .verified(fillColor: self.theme.list.itemCheckColors.fillColor, foregroundColor: self.theme.list.itemCheckColors.foregroundColor, sizeType: .large)
         case .fake:
@@ -827,8 +819,6 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
         switch self.titleVerifiedIcon {
         case .none:
             titleVerifiedContent = .none
-        case .premium:
-            titleVerifiedContent = .premium(color: self.theme.list.itemAccentColor)
         case .verified:
             titleVerifiedContent = .verified(fillColor: self.theme.list.itemCheckColors.fillColor, foregroundColor: self.theme.list.itemCheckColors.foregroundColor, sizeType: .large)
         case .fake:

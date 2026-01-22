@@ -690,11 +690,7 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                 break
             }
         }
-        
-        if let item = self.item, let avatarBadgeBackground = self.avatarBadgeBackground {
-            transition.updateTintColor(layer: avatarBadgeBackground.layer, color: item.presentationData.theme.list.itemHighlightedBackgroundColor.mixedWith(item.presentationData.theme.list.plainBackgroundColor, alpha: reallyHighlighted ? 0.0 : 1.0))
-        }
-        
+
         if reallyHighlighted {
             if self.highlightedBackgroundNode.supernode == nil {
                 self.insertSubnode(self.highlightedBackgroundNode, aboveSubnode: self.separatorNode)
@@ -785,9 +781,7 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                 rightLabelTextLayoutAndApply = rightLabelTextLayoutAndApplyValue
                 rightInset -= 6.0 + rightLabelTextLayoutAndApplyValue.0.size.width
             }
-            
-            let premiumConfiguration = PremiumConfiguration.with(appConfiguration: item.context.currentAppConfiguration.with { $0 })
-            
+
             var credibilityIcon: EmojiStatusComponent.Content?
             var credibilityParticleColor: UIColor?
             var verifiedIcon: EmojiStatusComponent.Content?
@@ -803,8 +797,6 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                         if let color = emojiStatus.color {
                             credibilityParticleColor = UIColor(rgb: UInt32(bitPattern: color))
                         }
-                    } else if peer.isPremium && !premiumConfiguration.isPremiumDisabled {
-                        credibilityIcon = .premium(color: item.presentationData.theme.list.itemAccentColor)
                     }
                     
                     if peer.isVerified {
@@ -1264,45 +1256,16 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                             let avatarFrame = CGRect(origin: CGPoint(x: revealOffset + leftInset - 50.0, y: floor((nodeLayout.contentSize.height - avatarSize.height) / 2.0)), size: avatarSize)
                             
                             strongSelf.avatarNode.frame = CGRect(origin: CGPoint(), size: avatarFrame.size)
-                            
-                            if item.requiresPremiumForMessaging {
-                                let avatarBadgeBackground: UIImageView
-                                if let current = strongSelf.avatarBadgeBackground {
-                                    avatarBadgeBackground = current
-                                } else {
-                                    avatarBadgeBackground = UIImageView()
-                                    avatarBadgeBackground.image = PresentationResourcesChatList.avatarPremiumLockBadgeBackground(item.presentationData.theme)
-                                    avatarBadgeBackground.tintColor = item.presentationData.theme.list.itemHighlightedBackgroundColor.mixedWith(item.presentationData.theme.list.plainBackgroundColor, alpha: 1.0 - strongSelf.highlightedBackgroundNode.alpha)
-                                    strongSelf.avatarBadgeBackground = avatarBadgeBackground
-                                    strongSelf.avatarNode.view.addSubview(avatarBadgeBackground)
-                                }
-                                
-                                let avatarBadge: UIImageView
-                                if let current = strongSelf.avatarBadge {
-                                    avatarBadge = current
-                                } else {
-                                    avatarBadge = UIImageView()
-                                    avatarBadge.image = PresentationResourcesChatList.avatarPremiumLockBadge(item.presentationData.theme)
-                                    strongSelf.avatarBadge = avatarBadge
-                                    strongSelf.avatarNode.view.addSubview(avatarBadge)
-                                }
-                                
-                                let badgeFrame = CGRect(origin: CGPoint(x: avatarFrame.width - 16.0, y: avatarFrame.height - 16.0), size: CGSize(width: 16.0, height: 16.0))
-                                let badgeBackgroundFrame = badgeFrame.insetBy(dx: -1.0 - UIScreenPixel, dy: -1.0 - UIScreenPixel)
-                                
-                                avatarBadgeBackground.frame = badgeBackgroundFrame
-                                avatarBadge.frame = badgeFrame
-                            } else {
-                                if let avatarBadgeBackground = strongSelf.avatarBadgeBackground {
-                                    strongSelf.avatarBadgeBackground = nil
-                                    avatarBadgeBackground.removeFromSuperview()
-                                }
-                                if let avatarBadge = strongSelf.avatarBadge {
-                                    strongSelf.avatarBadge = nil
-                                    avatarBadge.removeFromSuperview()
-                                }
+
+                            if let avatarBadgeBackground = strongSelf.avatarBadgeBackground {
+                                strongSelf.avatarBadgeBackground = nil
+                                avatarBadgeBackground.removeFromSuperview()
                             }
-                            
+                            if let avatarBadge = strongSelf.avatarBadge {
+                                strongSelf.avatarBadge = nil
+                                avatarBadge.removeFromSuperview()
+                            }
+
                             transition.updatePosition(node: strongSelf.avatarNodeContainer, position: avatarFrame.center)
                             transition.updateBounds(node: strongSelf.avatarNodeContainer, bounds: CGRect(origin: CGPoint(), size: avatarFrame.size))
                             
