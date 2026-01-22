@@ -9,9 +9,9 @@ extension CameraMode {
     func title(strings: PresentationStrings) -> String {
         switch self {
         case .photo:
-            return strings.Story_Camera_Photo
+            return "Photo"
         case .video:
-            return strings.Story_Camera_Video
+            return "Video"
         }
     }
 }

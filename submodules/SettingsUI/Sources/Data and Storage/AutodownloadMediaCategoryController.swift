@@ -49,7 +49,6 @@ enum AutomaticDownloadCategory {
     case photo
     case video
     case file
-    case story
 }
 
 private enum AutomaticDownloadPeerType {
@@ -256,8 +255,6 @@ private func autodownloadMediaCategoryControllerEntries(presentationData: Presen
         peers = AutomaticDownloadPeers(category: categories.file)
         size = categories.file.sizeLimit
         predownload = categories.file.predownload
-    case .story:
-        return []
     }
     
     let downloadTitle: String
@@ -271,8 +268,6 @@ private func autodownloadMediaCategoryControllerEntries(presentationData: Presen
     case .file:
         downloadTitle = presentationData.strings.AutoDownloadSettings_AutodownloadFiles
         sizeTitle = presentationData.strings.AutoDownloadSettings_MaxFileSize
-    case .story:
-        return []
     }
 
     entries.append(.peerHeader(presentationData.theme, downloadTitle))
@@ -345,8 +340,6 @@ func autodownloadMediaCategoryController(context: AccountContext, connectionType
                         case .channel:
                             categories.file.channels = !categories.file.channels
                     }
-                case .story:
-                    break
             }
             switch connectionType {
                 case .cellular:
@@ -369,8 +362,6 @@ func autodownloadMediaCategoryController(context: AccountContext, connectionType
                     categories.video.sizeLimit = size
                 case .file:
                     categories.file.sizeLimit = size
-                case .story:
-                    break
             }
             switch connectionType {
                 case .cellular:
@@ -393,8 +384,6 @@ func autodownloadMediaCategoryController(context: AccountContext, connectionType
                     categories.video.predownload = !categories.video.predownload
                 case .file:
                     categories.file.predownload = !categories.file.predownload
-                case .story:
-                    break
             }
             switch connectionType {
                 case .cellular:
@@ -448,8 +437,6 @@ func autodownloadMediaCategoryController(context: AccountContext, connectionType
                 title = presentationData.strings.AutoDownloadSettings_VideosTitle
             case .file:
                 title = presentationData.strings.AutoDownloadSettings_DocumentsTitle
-            case .story:
-                title = presentationData.strings.AutoDownloadSettings_StoriesTitle
             }
             
             let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(title), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back), animateChanges: false)
@@ -472,7 +459,7 @@ func autodownloadMediaCategoryController(context: AccountContext, connectionType
                     case .wifi:
                         preset = .high
                 }
-                let settings = AutodownloadPresetSettings(disabled: false, photoSizeMax: categories.photo.sizeLimit, videoSizeMax: categories.video.sizeLimit, fileSizeMax: categories.file.sizeLimit, preloadLargeVideo: categories.video.predownload, lessDataForPhoneCalls: false, videoUploadMaxbitrate: 0)
+                let settings = AutodownloadPresetSettings(disabled: false, photoSizeMax: categories.photo.sizeLimit, videoSizeMax: categories.video.sizeLimit, fileSizeMax: categories.file.sizeLimit, preloadLargeVideo: categories.video.predownload, videoUploadMaxbitrate: 0)
                 return saveAutodownloadSettings(account: context.account, preset: preset, settings: settings)
             }
             return .complete()

@@ -130,19 +130,8 @@ public class UniversalVideoGalleryItem: GalleryItem {
         guard let contentInfo = self.contentInfo else {
             return nil
         }
-        if case let .message(message, mediaIndex) = contentInfo {
-            if let paidContent = message.paidContent {
-                var mediaReference: AnyMediaReference?
-                let mediaIndex = mediaIndex ?? 0
-                if case let .full(fullMedia) = paidContent.extendedMedia[Int(mediaIndex)], let m = fullMedia as? TelegramMediaFile {
-                    mediaReference = .message(message: MessageReference(message), media: m)
-                }
-                if let mediaReference = mediaReference {
-                    if let item = ChatMediaGalleryThumbnailItem(account: self.context.account, userLocation: .peer(message.id.peerId), mediaReference: mediaReference) {
-                        return (0, item)
-                    }
-                }
-            } else if let id = message.groupInfo?.stableId {
+        if case let .message(message, _) = contentInfo {
+            if let id = message.groupInfo?.stableId {
                 var mediaReference: AnyMediaReference?
                 for m in message.media {
                     if let m = m as? TelegramMediaImage {
@@ -1570,29 +1559,25 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
             
             var hintSeekable = false
             if let contentInfo = item.contentInfo, case let .message(message, _) = contentInfo {
-                if message.paidContent != nil {
-                    disablePictureInPicture = true
-                } else if Namespaces.Message.allNonRegular.contains(message.id.namespace) || message.id.namespace == Namespaces.Message.Local {
+                if Namespaces.Message.allNonRegular.contains(message.id.namespace) || message.id.namespace == Namespaces.Message.Local {
                     disablePictureInPicture = true
                 }
                 
-                if message.paidContent == nil {
-                    let throttledSignal = videoNode.status
-                    |> mapToThrottled { next -> Signal<MediaPlayerStatus?, NoError> in
-                        return .single(next) |> then(.complete() |> delay(0.5, queue: Queue.concurrentDefaultQueue()))
-                    }
-                    
-                    self.mediaPlaybackStateDisposable.set((throttledSignal
-                    |> deliverOnMainQueue).start(next: { [weak self] status in
-                        guard let self else {
-                            return
-                        }
-
-                        if let status {
-                            self.maybeStorePlaybackStatus(status: status)
-                        }
-                    }))
+                let throttledSignal = videoNode.status
+                |> mapToThrottled { next -> Signal<MediaPlayerStatus?, NoError> in
+                    return .single(next) |> then(.complete() |> delay(0.5, queue: Queue.concurrentDefaultQueue()))
                 }
+                
+                self.mediaPlaybackStateDisposable.set((throttledSignal
+                |> deliverOnMainQueue).start(next: { [weak self] status in
+                    guard let self else {
+                        return
+                    }
+
+                    if let status {
+                        self.maybeStorePlaybackStatus(status: status)
+                    }
+                }))
                 
                 var file: TelegramMediaFile?
                 var isWebpage = false
@@ -1830,7 +1815,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                 self.hasPictureInPicture = false
             }
 
-            if let contentInfo = item.contentInfo, case let .message(message, mediaIndex) = contentInfo {
+            if let contentInfo = item.contentInfo, case let .message(message, _) = contentInfo {
                 var file: TelegramMediaFile?
                 for m in message.media {
                     if let m = m as? TelegramMediaFile, m.isVideo {
@@ -1838,13 +1823,6 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                         break
                     } else if let m = m as? TelegramMediaWebpage, case let .Loaded(content) = m.content, let f = content.file, f.isVideo {
                         file = f
-                        break
-                    } else if let paidContent = message.paidContent {
-                        let mediaIndex = mediaIndex ?? 0
-                        let media = paidContent.extendedMedia[mediaIndex]
-                        if case let .full(fullMedia) = media, let m = fullMedia as? TelegramMediaFile {
-                            file = m
-                        }
                         break
                     }
                 }
@@ -1854,10 +1832,6 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                     hasMoreButton = true
                 } else if let file = file, !file.isAnimated {
                     hasMoreButton = true
-                }
-                
-                if let _ = message.paidContent, message.id.namespace == Namespaces.Message.Local {
-                    hasMoreButton = false
                 }
                 
                 if let _ = message.adAttribute {
@@ -2996,17 +2970,11 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
         guard let item = self.item else {
             return nil
         }
-        if let contentInfo = item.contentInfo, case let .message(message, mediaIndex) = contentInfo {
+        if let contentInfo = item.contentInfo, case let .message(message, _) = contentInfo {
             var file: TelegramMediaFile?
             var isWebpage = false
             for m in message.media {
-                if let paidContent = m as? TelegramMediaPaidContent {
-                    let media = paidContent.extendedMedia[mediaIndex ?? 0]
-                    if case let .full(fullMedia) = media, let fullMedia = fullMedia as? TelegramMediaFile, fullMedia.isVideo {
-                        file = fullMedia
-                    }
-                    break
-                } else if let m = m as? TelegramMediaFile, m.isVideo {
+                if let m = m as? TelegramMediaFile, m.isVideo {
                     file = m
                     break
                 } else if let m = m as? TelegramMediaWebpage, case let .Loaded(content) = m.content {
@@ -3390,7 +3358,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                     }
                 }
             } else {
-                if let (message, maybeFile, _) = strongSelf.contentInfo(), let file = maybeFile, !message.isCopyProtected() && !item.peerIsCopyProtected && message.paidContent == nil {
+                if let (message, maybeFile, _) = strongSelf.contentInfo(), let file = maybeFile, !message.isCopyProtected() && !item.peerIsCopyProtected {
                     items.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.Gallery_MenuSaveToGallery, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Download"), color: theme.actionSheet.primaryTextColor) }, action: { c, _ in
                         guard let self else {
                             c?.dismiss(result: .default, completion: nil)
@@ -3463,11 +3431,11 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                                             return
                                         }
                                         
-                                        let saveScreen = SaveProgressScreen(context: self.context, content: .progress(self.presentationData.strings.Story_TooltipSaving, 0.0))
+                                        let saveScreen = SaveProgressScreen(context: self.context, content: .progress("Saving...", 0.0))
                                         controller.present(saveScreen, in: .current)
                                         
-                                        let stringSaving = self.presentationData.strings.Story_TooltipSaving
-                                        let stringSaved = self.presentationData.strings.Story_TooltipSaved
+                                        let stringSaving = "Saving..."
+                                        let stringSaved = "Saved"
                                         
                                         let saveFileReference: AnyMediaReference = qualityFile.abstract
                                         let saveSignal = SaveToCameraRoll.saveToCameraRoll(context: self.context, postbox: self.context.account.postbox, userLocation: .peer(message.id.peerId), mediaReference: saveFileReference)

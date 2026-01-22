@@ -12,7 +12,6 @@ import GZip
 import UIKit
 import Intents
 import PersistentStringHash
-import CallKit
 import AppLockState
 import NotificationsPresentationData
 import RangeSet
@@ -303,42 +302,15 @@ private func testAvatarImage(size: CGSize) -> UIImage? {
 }
 
 private func avatarRoundImage(size: CGSize, source: UIImage, isStory: Bool) -> UIImage? {
+    let _ = isStory
     UIGraphicsBeginImageContextWithOptions(size, false, 0.0)
     let context = UIGraphicsGetCurrentContext()
 
-    if isStory {
-        let lineWidth: CGFloat = 2.0
-        context?.beginPath()
-        context?.addEllipse(in: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: size.width, height: size.height)).insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5))
-        context?.clip()
-        
-        let colors: [CGColor] = [
-            UIColor(rgb: 0x34C76F).cgColor,
-            UIColor(rgb: 0x3DA1FD).cgColor
-        ]
-        var locations: [CGFloat] = [0.0, 1.0]
-        
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
-        let gradient = CGGradient(colorsSpace: colorSpace, colors: colors as CFArray, locations: &locations)!
-        
-        context?.drawLinearGradient(gradient, start: CGPoint(x: 0.0, y: 0.0), end: CGPoint(x: 0.0, y: size.height), options: CGGradientDrawingOptions())
-        
-        context?.setBlendMode(.copy)
-        context?.fillEllipse(in: CGRect(origin: CGPoint(), size: size).insetBy(dx: 2.0, dy: 2.0))
-        
-        context?.setBlendMode(.normal)
-        context?.beginPath()
-        context?.addEllipse(in: CGRect(x: 0.0, y: 0.0, width: size.width, height: size.height).insetBy(dx: 4.0, dy: 4.0))
-        context?.clip()
-        
-        source.draw(in: CGRect(origin: CGPoint(), size: size).insetBy(dx: 4.0, dy: 4.0))
-    } else {
-        context?.beginPath()
-        context?.addEllipse(in: CGRect(x: 0.0, y: 0.0, width: size.width, height: size.height))
-        context?.clip()
-        
-        source.draw(in: CGRect(origin: CGPoint(), size: size))
-    }
+    context?.beginPath()
+    context?.addEllipse(in: CGRect(x: 0.0, y: 0.0, width: size.width, height: size.height))
+    context?.clip()
+    
+    source.draw(in: CGRect(origin: CGPoint(), size: size))
 
     let image = UIGraphicsGetImageFromCurrentImageContext()
     UIGraphicsEndImageContext()
@@ -362,15 +334,12 @@ private let gradientColors: [NSArray] = [
 ]
 
 private func avatarViewLettersImage(size: CGSize, peerId: PeerId, letters: [String], isStory: Bool) -> UIImage? {
+    let _ = isStory
     UIGraphicsBeginImageContextWithOptions(size, false, 2.0)
     let context = UIGraphicsGetCurrentContext()
 
     context?.beginPath()
-    if isStory {
-        context?.addEllipse(in: CGRect(x: 0.0, y: 0.0, width: size.width, height: size.height).insetBy(dx: 4.0, dy: 4.0))
-    } else {
-        context?.addEllipse(in: CGRect(x: 0.0, y: 0.0, width: size.width, height: size.height))
-    }
+    context?.addEllipse(in: CGRect(x: 0.0, y: 0.0, width: size.width, height: size.height))
     context?.clip()
 
     let colorIndex: Int
@@ -407,27 +376,6 @@ private func avatarViewLettersImage(size: CGSize, peerId: PeerId, letters: [Stri
     }
     context?.translateBy(x: -lineOrigin.x, y: -lineOrigin.y)
     
-    if isStory {
-        context?.resetClip()
-        
-        let lineWidth: CGFloat = 2.0
-        context?.setLineWidth(lineWidth)
-        context?.addEllipse(in: CGRect(origin: CGPoint(x: size.width * 0.5, y: size.height * 0.5), size: CGSize(width: size.width, height: size.height)).insetBy(dx: lineWidth * 0.5, dy: lineWidth * 0.5))
-        context?.replacePathWithStrokedPath()
-        context?.clip()
-        
-        let colors: [CGColor] = [
-            UIColor(rgb: 0x34C76F).cgColor,
-            UIColor(rgb: 0x3DA1FD).cgColor
-        ]
-        var locations: [CGFloat] = [0.0, 1.0]
-        
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
-        let gradient = CGGradient(colorsSpace: colorSpace, colors: colors as CFArray, locations: &locations)!
-        
-        context?.drawLinearGradient(gradient, start: CGPoint(x: 0.0, y: 0.0), end: CGPoint(x: 0.0, y: size.height), options: CGGradientDrawingOptions())
-    }
-
     let image = UIGraphicsGetImageFromCurrentImageContext()
     UIGraphicsEndImageContext()
     return image
@@ -457,8 +405,9 @@ private func storeTemporaryImage(path: String, fileExtension: String) -> String 
 
 @available(iOS 15.0, *)
 private func peerAvatar(mediaBox: MediaBox, accountPeerId: PeerId, peer: Peer, isStory: Bool) -> INImage? {
+    let _ = isStory
     if let resource = smallestImageRepresentation(peer.profileImageRepresentations)?.resource, let path = mediaBox.completedResourcePath(resource) {
-        let cachedPath = mediaBox.cachedRepresentationPathForId(resource.id.stringRepresentation, representationId: "intents\(isStory ? "-story2" : "").png", keepDuration: .shortLived)
+        let cachedPath = mediaBox.cachedRepresentationPathForId(resource.id.stringRepresentation, representationId: "intents.png", keepDuration: .shortLived)
         if let _ = fileSize(cachedPath), !"".isEmpty {
             return INImage(url: URL(fileURLWithPath: storeTemporaryImage(path: cachedPath, fileExtension: "jpg")))
         } else {
@@ -472,7 +421,7 @@ private func peerAvatar(mediaBox: MediaBox, accountPeerId: PeerId, peer: Peer, i
         }
     }
 
-    let cachedPath = mediaBox.cachedRepresentationPathForId("lettersAvatar2-\(peer.displayLetters.joined(separator: ","))\(isStory ? "-story" : "")", representationId: "intents.png", keepDuration: .shortLived)
+    let cachedPath = mediaBox.cachedRepresentationPathForId("lettersAvatar2-\(peer.displayLetters.joined(separator: ","))", representationId: "intents.png", keepDuration: .shortLived)
     if let _ = fileSize(cachedPath) {
         return INImage(url: URL(fileURLWithPath: storeTemporaryImage(path: cachedPath, fileExtension: "jpg")))
     } else {
@@ -745,7 +694,7 @@ private final class NotificationServiceHandler {
         Logger.shared.logToConsole = loggingSettings.logToConsole
         Logger.shared.redactSensitiveData = loggingSettings.redactSensitiveData
 
-        let networkArguments = NetworkInitializationArguments(apiId: apiId, apiHash: apiHash, languagesCategory: languagesCategory, appVersion: appVersion, voipMaxLayer: 0, voipVersions: [], appData: .single(buildConfig.bundleData(withAppToken: nil, tokenType: nil, tokenEnvironment: nil, signatureDict: nil)), externalRequestVerificationStream: .never(), externalRecaptchaRequestVerification: { _, _ in return .never() }, autolockDeadine: .single(nil), encryptionProvider: OpenSSLEncryptionProvider(), deviceModelName: nil, useBetaFeatures: !buildConfig.isAppStoreBuild, isICloudEnabled: false)
+        let networkArguments = NetworkInitializationArguments(apiId: apiId, apiHash: apiHash, languagesCategory: languagesCategory, appVersion: appVersion, appData: .single(buildConfig.bundleData(withAppToken: nil, tokenType: nil, tokenEnvironment: nil, signatureDict: nil)), externalRequestVerificationStream: .never(), externalRecaptchaRequestVerification: { _, _ in return .never() }, autolockDeadine: .single(nil), encryptionProvider: OpenSSLEncryptionProvider(), deviceModelName: nil, useBetaFeatures: !buildConfig.isAppStoreBuild, isICloudEnabled: false)
         
         let isLockedMessage: String?
         if let data = try? Data(contentsOf: URL(fileURLWithPath: appLockStatePath(rootPath: rootPath))), let state = try? JSONDecoder().decode(LockState.self, from: data), isAppLocked(state: state) {
@@ -758,13 +707,6 @@ private final class NotificationServiceHandler {
             isLockedMessage = nil
         }
         
-        let incomingCallMessage: String
-        if let notificationsPresentationData = try? Data(contentsOf: URL(fileURLWithPath: notificationsPresentationDataPath(rootPath: rootPath))), let notificationsPresentationDataValue = try? JSONDecoder().decode(NotificationsPresentationData.self, from: notificationsPresentationData) {
-            incomingCallMessage = notificationsPresentationDataValue.incomingCallString
-        } else {
-            incomingCallMessage = "is calling you"
-        }
-
         Logger.shared.log("NotificationService \(episode)", "Begin processing payload")
 
         guard var encryptedPayload = payload["p"] as? String else {
@@ -901,7 +843,6 @@ private final class NotificationServiceHandler {
 
                     var peerId: PeerId?
                     var messageId: MessageId.Id?
-                    var storyId: Int32?
                     var mediaAttachment: Media?
                     var downloadNotificationSound: (file: TelegramMediaFile, path: String, fileName: String)?
 
@@ -910,9 +851,6 @@ private final class NotificationServiceHandler {
 
                     if let messageIdString = payloadJson["msg_id"] as? String {
                         messageId = Int32(messageIdString)
-                    }
-                    if let storyIdString = payloadJson["story_id"] as? String {
-                        storyId = Int32(storyIdString)
                     }
 
                     if let fromIdString = payloadJson["from_id"] as? String {
@@ -1040,7 +978,7 @@ private final class NotificationServiceHandler {
                                 let _ = messageId
                             }
                             
-                            if storyId != nil {
+                            if payloadJson["story_id"] != nil {
                                 let content = NotificationContent(isLockedMessage: isLockedMessage)
                                 updateCurrentContent(content)
                                 completed()

@@ -212,7 +212,7 @@ final class ChatAdPanelNode: ASDisplayNode {
             self.theme = interfaceState.theme
             self.separatorNode.backgroundColor = interfaceState.theme.rootController.navigationBar.separatorColor
             self.removeBackgroundNode.image = generateStretchableFilledCircleImage(diameter: 15.0, color: interfaceState.theme.chat.inputPanel.panelControlAccentColor.withMultipliedAlpha(0.1))
-            self.removeTextNode.attributedText = NSAttributedString(string: interfaceState.strings.Chat_BotAd_WhatIsThis, font: Font.regular(11.0), textColor: interfaceState.theme.chat.inputPanel.panelControlAccentColor)
+            self.removeTextNode.attributedText = NSAttributedString(string: "", font: Font.regular(11.0), textColor: interfaceState.theme.chat.inputPanel.panelControlAccentColor)
             self.closeButton.setImage(PresentationResourcesChat.chatInputPanelCloseIconImage(interfaceState.theme), for: [])
         }
                 
@@ -304,28 +304,6 @@ final class ChatAdPanelNode: ASDisplayNode {
                         imageDimensions = dimensions.cgSize
                     }
                     break
-                } else if let paidContent = media as? TelegramMediaPaidContent, let firstMedia = paidContent.extendedMedia.first {
-                    switch firstMedia {
-                    case let .preview(dimensions, immediateThumbnailData, _):
-                        let thumbnailMedia = TelegramMediaImage(imageId: MediaId(namespace: 0, id: 0), representations: [], immediateThumbnailData: immediateThumbnailData, reference: nil, partialReference: nil, flags: [])
-                        if let dimensions {
-                            imageDimensions = dimensions.cgSize
-                        }
-                        updatedMediaReference = .standalone(media: thumbnailMedia)
-                    case let .full(fullMedia):
-                        updatedMediaReference = .message(message: MessageReference(message), media: fullMedia)
-                        if let image = fullMedia as? TelegramMediaImage {
-                            if let representation = largestRepresentationForPhoto(image) {
-                                imageDimensions = representation.dimensions.cgSize
-                            }
-                            break
-                        } else if let file = fullMedia as? TelegramMediaFile {
-                            if let dimensions = file.dimensions {
-                                imageDimensions = dimensions.cgSize
-                            }
-                            break
-                        }
-                    }
                 }
             }
         }
@@ -374,7 +352,7 @@ final class ChatAdPanelNode: ASDisplayNode {
         
         let textConstrainedSize = CGSize(width: width - contentLeftInset - contentRightInset - textRightInset, height: CGFloat.greatestFiniteMagnitude)
                 
-        let (adLayout, adApply) = makeAdLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: strings.Chat_BotAd_Title, font: Font.semibold(14.0), textColor: theme.chat.inputPanel.panelControlAccentColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: textConstrainedSize, alignment: .natural, cutout: nil, insets: .zero))
+        let (adLayout, adApply) = makeAdLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: "", font: Font.semibold(14.0), textColor: theme.chat.inputPanel.panelControlAccentColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: textConstrainedSize, alignment: .natural, cutout: nil, insets: .zero))
         
         var titleText: String = ""
         if let author = message.author {

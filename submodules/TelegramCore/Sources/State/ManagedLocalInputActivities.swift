@@ -127,8 +127,6 @@ private func actionFromActivity(_ activity: PeerInputActivity?) -> Api.SendMessa
                 return .sendMessageRecordRoundAction
             case let .uploadingInstantVideo(progress):
                 return .sendMessageUploadRoundAction(progress: progress)
-            case .speakingInGroupCall:
-                return .speakingInGroupCallAction
             case .choosingSticker:
                 return .sendMessageChooseStickerAction
             case let .interactingWithEmoji(emoticon, messageId, interaction):
@@ -148,13 +146,8 @@ private func requestActivity(postbox: Postbox, network: Network, accountPeerId: 
                 return .complete()
             }
             if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                if let activity = activity {
-                    switch activity {
-                    case .speakingInGroupCall:
-                        break
-                    default:
-                        return .complete()
-                    }
+                if activity != nil {
+                    return .complete()
                 }
             }
             if let _ = peer as? TelegramUser {

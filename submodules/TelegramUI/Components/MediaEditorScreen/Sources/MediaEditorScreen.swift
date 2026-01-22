@@ -1179,8 +1179,6 @@ final class MediaEditorScreenComponent: Component {
                     peerNearbyData: nil,
                     greetingData: nil,
                     pendingUnpinnedAllMessages: false,
-                    activeGroupCallInfo: nil,
-                    hasActiveGroupCall: false,
                     importState: nil,
                     threadData: nil,
                     isGeneralThreadClosed: nil,
@@ -3606,15 +3604,15 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             let text: String
             if mediaEditor.values.audioTrack != nil || (mediaEditor.sourceIsVideo && mediaEditor.values.additionalVideoPath != nil) {
                 if isMuted {
-                    text = self.presentationData.strings.Story_Editor_TooltipMutedWithAudio
+                    text = "Muted (audio will stay)"
                 } else {
-                    text = self.presentationData.strings.Story_Editor_TooltipUnmutedWithAudio
+                    text = "Unmuted"
                 }
             } else {
                 if isMuted {
-                    text = self.presentationData.strings.Story_Editor_TooltipMuted
+                    text = "Muted"
                 } else {
-                    text = self.presentationData.strings.Story_Editor_TooltipUnmuted
+                    text = "Unmuted"
                 }
             }
             
@@ -3641,9 +3639,9 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             let text: String
             let isVideo = self.mediaEditor?.resultIsVideo ?? false
             if isVideo {
-                text = self.presentationData.strings.Story_Editor_TooltipVideoSavedToPhotos
+                text = "Video saved to Photos"
             } else {
-                text = self.presentationData.strings.Story_Editor_TooltipImageSavedToPhotos
+                text = "Image saved to Photos"
             }
             
             if let tooltipController = self.saveTooltip {
@@ -3667,7 +3665,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                 }
             }
             
-            let text = self.presentationData.strings.Story_Editor_Uploading
+            let text = "Uploading..."
             if let tooltipController = self.saveTooltip {
                 tooltipController.content = .progress(text, progress)
             } else {
@@ -3695,7 +3693,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                 }
             }
             
-            let text = self.presentationData.strings.Story_Editor_PreparingVideo
+            let text = "Preparing video..."
             if let tooltipController = self.saveTooltip {
                 tooltipController.content = .progress(text, progress)
             } else {
@@ -3786,105 +3784,8 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         private var didSetupStaticEmojiPack = false
         
         func presentLocationPicker(_ existingEntity: DrawingLocationEntity? = nil) {
-            guard let controller = self.controller else {
-                return
-            }
-            
-            if !self.didSetupStaticEmojiPack {
-                self.didSetupStaticEmojiPack = true
-                self.staticEmojiPack.set(self.context.engine.stickers.loadedStickerPack(reference: .name("staticemoji"), forceActualized: false))
-            }
-                        
-            var location: CLLocationCoordinate2D?
-            if let subject = self.actualSubject {
-                if case let .asset(asset) = subject {
-                    location = asset.location?.coordinate
-                } else if case let .draft(draft, _) = subject {
-                    location = draft.location
-                }
-            }
-            let locationController = storyLocationPickerController(
-                context: self.context,
-                location: location,
-                dismissed: { [weak self] in
-                    if let self {
-                        self.mediaEditor?.play()
-                    }
-                },
-                completion: { [weak self] location, queryId, resultId, address, countryCode in
-                    if let self  {
-                        let emojiFile: Signal<TelegramMediaFile?, NoError>
-                        if let countryCode {
-                            let flag = flagEmoji(countryCode: countryCode)
-                            emojiFile = self.staticEmojiPack.get()
-                            |> filter { result in
-                                if case .result = result {
-                                    return true
-                                } else {
-                                    return false
-                                }
-                            }
-                            |> take(1)
-                            |> map { result -> TelegramMediaFile? in
-                                if case let .result(_, items, _) = result, let match = items.first(where: { item in
-                                    var displayText: String?
-                                    if let alt = item.file.customEmojiAlt {
-                                        displayText = alt
-                                    }
-                                    if let displayText, displayText.hasPrefix(flag) {
-                                        return true
-                                    } else {
-                                        return false
-                                    }
-                                }) {
-                                    return match.file._parse()
-                                } else {
-                                    return nil
-                                }
-                            }
-                        } else {
-                            emojiFile = .single(nil)
-                        }
-                        
-                        let _ = (emojiFile
-                        |> deliverOnMainQueue).start(next: { [weak self] emojiFile in
-                            guard let self else {
-                                return
-                            }
-                            let title: String
-                            if let venueTitle = location.venue?.title {
-                                title = venueTitle
-                            } else {
-                                title = address ?? "Location"
-                            }
-                            let position = existingEntity?.position
-                            let scale = existingEntity?.scale ?? 1.0
-                            if let existingEntity {
-                                self.entitiesView.remove(uuid: existingEntity.uuid, animated: true)
-                            }
-                            self.interaction?.insertEntity(
-                                DrawingLocationEntity(
-                                    title: title,
-                                    style: existingEntity?.style ?? .white,
-                                    location: location,
-                                    icon: emojiFile,
-                                    queryId: queryId,
-                                    resultId: resultId
-                                ),
-                                scale: scale,
-                                position: position
-                            )
-                        })
-                    }
-                }
-            )
-            locationController.customModalStyleOverlayTransitionFactorUpdated = { [weak self, weak locationController] transition in
-                if let self, let locationController {
-                    let transitionFactor = locationController.modalStyleOverlayTransitionFactor
-                    self.updateModalTransitionFactor(transitionFactor, transition: transition)
-                }
-            }
-            controller.push(locationController)
+            let _ = existingEntity
+            return
         }
         
         func presentAudioPicker() {
@@ -4676,7 +4577,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                 transition: transition,
                 component: AnyComponent(
                     ToolValueComponent(
-                        title: environment.strings.Story_Editor_Tool_Enhance,
+                        title: "Enhance",
                         value: "\(Int(abs(enhanceValue) * 100.0))"
                     )
                 ),
@@ -5190,12 +5091,12 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         }
         
         let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
-        let title = presentationData.strings.Story_Editor_DraftDiscardMedia
-        let text = presentationData.strings.Story_Editor_DiscardText
+        let title = "Discard edits?"
+        let text = "Your changes will be lost."
         let save: String? = nil
         
         var actions: [TextAlertAction] = []
-        actions.append(TextAlertAction(type: .destructiveAction, title: presentationData.strings.Story_Editor_DraftDiscard, action: { [weak self] in
+        actions.append(TextAlertAction(type: .destructiveAction, title: "Discard", action: { [weak self] in
             if let self {
                 self.requestDismiss(saveDraft: false, animated: true)
             }
@@ -7047,11 +6948,11 @@ public final class BlurredGradientComponent: Component {
 }
 
 func draftPath(engine: TelegramEngine) -> String {
-    return NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0] + "/storyDrafts_\(engine.account.peerId.toInt64())"
+    return NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0] + "/mediaEditorDrafts_\(engine.account.peerId.toInt64())"
 }
 
 private func fullDraftPath(peerId: EnginePeer.Id, path: String) -> String {
-    return NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0] + "/storyDrafts_\(peerId.toInt64())/" + path
+    return NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0] + "/mediaEditorDrafts_\(peerId.toInt64())/" + path
 }
 
 func hasFirstResponder(_ view: UIView) -> Bool {

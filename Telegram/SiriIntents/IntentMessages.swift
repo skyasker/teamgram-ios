@@ -2,7 +2,6 @@ import Foundation
 import SwiftSignalKit
 import Postbox
 import TelegramCore
-import Contacts
 import Intents
 
 extension MessageId {
@@ -84,81 +83,6 @@ func unreadMessages(account: Account) -> Signal<[INMessage], NoError> {
             }
         }
     }
-}
-
-@available(iOSApplicationExtension 10.0, iOS 10.0, *)
-struct CallRecord {
-    let identifier: String
-    let date: Date
-    let caller: INPerson
-    let duration: Int32?
-    let unseen: Bool
-    
-    @available(iOSApplicationExtension 11.0, iOS 11.0, *)
-    var intentCall: INCallRecord {
-        return INCallRecord(identifier: self.identifier, dateCreated: self.date, caller: self.caller, callRecordType: .missed, callCapability: .audioCall, callDuration: self.duration.flatMap(Double.init), unseen: self.unseen)
-    }
-}
-
-@available(iOSApplicationExtension 10.0, iOS 10.0, *)
-func missedCalls(account: Account) -> Signal<[CallRecord], NoError> {
-    return account.viewTracker.callListView(type: .missed, index: MessageIndex.absoluteUpperBound(), count: 30)
-    |> take(1)
-    |> map { view -> [CallRecord] in
-        var calls: [CallRecord] = []
-        for entry in view.entries {
-            switch entry {
-                case let .message(_, messages):
-                    for message in messages {
-                        if let call = callWithTelegramMessage(message, account: account) {
-                            calls.append(call)
-                        }
-                    }
-                default:
-                    break
-            }
-        }
-        return calls.sorted { $0.date.compare($1.date) == .orderedDescending }
-    }
-}
-
-@available(iOSApplicationExtension 10.0, iOS 10.0, *)
-private func callWithTelegramMessage(_ telegramMessage: Message, account: Account) -> CallRecord? {
-    guard let author = telegramMessage.author, let user = telegramMessage.peers[author.id] as? TelegramUser else {
-        return nil
-    }
-    
-    let identifier = "\(telegramMessage.id.peerId.toInt64())_\(telegramMessage.id.namespace)_\(telegramMessage.id.id)"
-    let personHandle: INPersonHandle
-    if #available(iOSApplicationExtension 10.2, iOS 10.2, *) {
-        var type: INPersonHandleType
-        var label: INPersonHandleLabel?
-        if let username = user.addressName {
-            label = INPersonHandleLabel(rawValue: "@\(username)")
-            type = .unknown
-        } else if let phone = user.phone {
-            label = INPersonHandleLabel(rawValue: formatPhoneNumber(phone))
-            type = .phoneNumber
-        } else {
-            label = nil
-            type = .unknown
-        }
-        personHandle = INPersonHandle(value: user.phone ?? "", type: type, label: label)
-    } else {
-        personHandle = INPersonHandle(value: user.phone ?? "", type: .phoneNumber)
-    }
-    
-    let caller = INPerson(personHandle: personHandle, nameComponents: nil, displayName: user.nameOrPhone, image: nil, contactIdentifier: nil, customIdentifier: "tg\(user.id.toInt64())")
-    let date = Date(timeIntervalSince1970: TimeInterval(telegramMessage.timestamp))
-    
-    var duration: Int32?
-    for media in telegramMessage.media {
-        if let action = media as? TelegramMediaAction, case let .phoneCall(_, _, callDuration, _) = action.action {
-            duration = callDuration
-        }
-    }
-    
-    return CallRecord(identifier: identifier, date: date, caller: caller, duration: duration, unseen: true)
 }
 
 @available(iOSApplicationExtension 10.0, iOS 10.0, *)

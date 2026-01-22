@@ -21,18 +21,15 @@ import UndoUI
 import ShareController
 import ItemListPeerActionItem
 import PremiumUI
-import TelegramNotices
 import ComponentFlow
 import BoostLevelIconComponent
 
 private let initialBoostersDisplayedLimit: Int32 = 5
-private let initialTransactionsDisplayedLimit: Int32 = 5
 
 private final class ChannelStatsControllerArguments {
     let context: AccountContext
     let loadDetailedGraph: (StatsGraph, Int64) -> Signal<StatsGraph?, NoError>
     let openPostStats: (EnginePeer, StatsPostItem) -> Void
-    let openStory: (EngineStoryItem, UIView) -> Void
     let contextAction: (MessageId, ASDisplayNode, ContextGesture?) -> Void
     let copyBoostLink: (String) -> Void
     let shareBoostLink: (String) -> Void
@@ -41,21 +38,13 @@ private final class ChannelStatsControllerArguments {
     let openGifts: () -> Void
     let createPrepaidGiveaway: (PrepaidGiveaway) -> Void
     let updateGiftsSelected: (Bool) -> Void
-    let requestTonWithdraw: () -> Void
     let showTimeoutTooltip: (Int32) -> Void
-    let openMonetizationIntro: () -> Void
-    let openMonetizationInfo: () -> Void
-    let openTonTransaction: (RevenueStatsTransactionsContext.State.Transaction) -> Void
-    let expandTransactions: () -> Void
-    let updateCpmEnabled: (Bool) -> Void
-    let presentCpmLocked: () -> Void
     let dismissInput: () -> Void
     
-    init(context: AccountContext, loadDetailedGraph: @escaping (StatsGraph, Int64) -> Signal<StatsGraph?, NoError>, openPostStats: @escaping (EnginePeer, StatsPostItem) -> Void, openStory: @escaping (EngineStoryItem, UIView) -> Void, contextAction: @escaping (MessageId, ASDisplayNode, ContextGesture?) -> Void, copyBoostLink: @escaping (String) -> Void, shareBoostLink: @escaping (String) -> Void, openBoost: @escaping (ChannelBoostersContext.State.Boost) -> Void, expandBoosters: @escaping () -> Void, openGifts: @escaping () -> Void, createPrepaidGiveaway: @escaping (PrepaidGiveaway) -> Void, updateGiftsSelected: @escaping (Bool) -> Void, requestTonWithdraw: @escaping () -> Void, showTimeoutTooltip: @escaping (Int32) -> Void, openMonetizationIntro: @escaping () -> Void, openMonetizationInfo: @escaping () -> Void, openTonTransaction: @escaping (RevenueStatsTransactionsContext.State.Transaction) -> Void, expandTransactions: @escaping () -> Void, updateCpmEnabled: @escaping (Bool) -> Void, presentCpmLocked: @escaping () -> Void, dismissInput: @escaping () -> Void) {
+    init(context: AccountContext, loadDetailedGraph: @escaping (StatsGraph, Int64) -> Signal<StatsGraph?, NoError>, openPostStats: @escaping (EnginePeer, StatsPostItem) -> Void, contextAction: @escaping (MessageId, ASDisplayNode, ContextGesture?) -> Void, copyBoostLink: @escaping (String) -> Void, shareBoostLink: @escaping (String) -> Void, openBoost: @escaping (ChannelBoostersContext.State.Boost) -> Void, expandBoosters: @escaping () -> Void, openGifts: @escaping () -> Void, createPrepaidGiveaway: @escaping (PrepaidGiveaway) -> Void, updateGiftsSelected: @escaping (Bool) -> Void, showTimeoutTooltip: @escaping (Int32) -> Void, dismissInput: @escaping () -> Void) {
         self.context = context
         self.loadDetailedGraph = loadDetailedGraph
         self.openPostStats = openPostStats
-        self.openStory = openStory
         self.contextAction = contextAction
         self.copyBoostLink = copyBoostLink
         self.shareBoostLink = shareBoostLink
@@ -64,14 +53,7 @@ private final class ChannelStatsControllerArguments {
         self.openGifts = openGifts
         self.createPrepaidGiveaway = createPrepaidGiveaway
         self.updateGiftsSelected = updateGiftsSelected
-        self.requestTonWithdraw = requestTonWithdraw
         self.showTimeoutTooltip = showTimeoutTooltip
-        self.openMonetizationIntro = openMonetizationIntro
-        self.openMonetizationInfo = openMonetizationInfo
-        self.openTonTransaction = openTonTransaction
-        self.expandTransactions = expandTransactions
-        self.updateCpmEnabled = updateCpmEnabled
-        self.presentCpmLocked = presentCpmLocked
         self.dismissInput = dismissInput
     }
 }
@@ -88,8 +70,6 @@ private enum StatsSection: Int32 {
     case postInteractions
     case instantPageInteractions
     case reactionsByEmotion
-    case storyInteractions
-    case storyReactionsByEmotion
     case recentPosts
   
     case boostLevel
@@ -98,14 +78,6 @@ private enum StatsSection: Int32 {
     case boosters
     case boostLink
     case boostGifts
-    
-    case adsHeader
-    case adsImpressions
-    case adsTonRevenue
-    case adsProceeds
-    case adsTonBalance
-    case adsTransactions
-    case adsCpm
 }
 
 enum StatsPostItem: Equatable {
@@ -117,32 +89,19 @@ enum StatsPostItem: Equatable {
             } else {
                 return false
             }
-        case let .story(lhsPeer, lhsStory):
-            if case let .story(rhsPeer, rhsStory) = rhs, lhsPeer == rhsPeer, lhsStory == rhsStory {
-                return true
-            } else {
-                return false
-            }
         }
     }
     
     case message(Message)
-    case story(EnginePeer, EngineStoryItem)
     
     var isStory: Bool {
-        if case .story = self {
-            return true
-        } else {
-            return false
-        }
+        return false
     }
     
     var timestamp: Int32 {
         switch self {
         case let .message(message):
             return message.timestamp
-        case let .story(_, story):
-            return story.timestamp
         }
     }
 }
@@ -178,12 +137,6 @@ private enum StatsEntry: ItemListNodeEntry {
     case reactionsByEmotionTitle(PresentationTheme, String)
     case reactionsByEmotionGraph(PresentationTheme, PresentationStrings, PresentationDateTimeFormat, StatsGraph, ChartType)
     
-    case storyInteractionsTitle(PresentationTheme, String)
-    case storyInteractionsGraph(PresentationTheme, PresentationStrings, PresentationDateTimeFormat, StatsGraph, ChartType)
-    
-    case storyReactionsByEmotionTitle(PresentationTheme, String)
-    case storyReactionsByEmotionGraph(PresentationTheme, PresentationStrings, PresentationDateTimeFormat, StatsGraph, ChartType)
-    
     case instantPageInteractionsTitle(PresentationTheme, String)
     case instantPageInteractionsGraph(PresentationTheme, PresentationStrings, PresentationDateTimeFormat, StatsGraph, ChartType)
     
@@ -213,25 +166,6 @@ private enum StatsEntry: ItemListNodeEntry {
     case boostGifts(PresentationTheme, String)
     case boostGiftsInfo(PresentationTheme, String)
     
-    case adsHeader(PresentationTheme, String)
-  
-    case adsImpressionsTitle(PresentationTheme, String)
-    case adsImpressionsGraph(PresentationTheme, PresentationStrings, PresentationDateTimeFormat, StatsGraph, ChartType)
-    
-    case adsTonRevenueTitle(PresentationTheme, String)
-    case adsTonRevenueGraph(PresentationTheme, PresentationStrings, PresentationDateTimeFormat, StatsGraph, ChartType, Double)
-    
-    case adsTonBalanceTitle(PresentationTheme, String)
-    case adsTonBalance(PresentationTheme, RevenueStats, Bool, Bool)
-    case adsTonBalanceInfo(PresentationTheme, String)
-    
-    case adsTransactionsTitle(PresentationTheme, String)
-    case adsTransaction(Int32, PresentationTheme, RevenueStatsTransactionsContext.State.Transaction)
-    case adsTransactionsExpand(PresentationTheme, String)
-    
-    case adsCpmToggle(PresentationTheme, String, Int32, Bool?)
-    case adsCpmInfo(PresentationTheme, String)
-    
     var section: ItemListSectionId {
         switch self {
             case .overviewTitle, .overview:
@@ -256,10 +190,6 @@ private enum StatsEntry: ItemListNodeEntry {
                 return StatsSection.instantPageInteractions.rawValue
             case .reactionsByEmotionTitle, .reactionsByEmotionGraph:
                 return StatsSection.reactionsByEmotion.rawValue
-            case .storyInteractionsTitle, .storyInteractionsGraph:
-                return StatsSection.storyInteractions.rawValue
-            case .storyReactionsByEmotionTitle, .storyReactionsByEmotionGraph:
-                return StatsSection.storyReactionsByEmotion.rawValue
             case .postsTitle, .post:
                 return StatsSection.recentPosts.rawValue
             case .boostLevel:
@@ -274,18 +204,6 @@ private enum StatsEntry: ItemListNodeEntry {
                 return StatsSection.boostLink.rawValue
             case .boostGifts, .boostGiftsInfo:
                 return StatsSection.boostGifts.rawValue
-            case .adsHeader:
-                return StatsSection.adsHeader.rawValue
-            case .adsImpressionsTitle, .adsImpressionsGraph:
-                return StatsSection.adsImpressions.rawValue
-            case .adsTonRevenueTitle, .adsTonRevenueGraph:
-                return StatsSection.adsTonRevenue.rawValue
-            case .adsTonBalanceTitle, .adsTonBalance, .adsTonBalanceInfo:
-                return StatsSection.adsTonBalance.rawValue
-            case .adsTransactionsTitle, .adsTransaction, .adsTransactionsExpand:
-                return StatsSection.adsTransactions.rawValue
-            case .adsCpmToggle, .adsCpmInfo:
-                return StatsSection.adsCpm.rawValue
         }
     }
     
@@ -335,14 +253,6 @@ private enum StatsEntry: ItemListNodeEntry {
                 return 20
             case .reactionsByEmotionGraph:
                 return 21
-            case .storyInteractionsTitle:
-                return 22
-            case .storyInteractionsGraph:
-                return 23
-            case .storyReactionsByEmotionTitle:
-                return 24
-            case .storyReactionsByEmotionGraph:
-                return 25
             case .postsTitle:
                 return 26
             case let .post(index, _, _, _, _, _, _):
@@ -381,32 +291,6 @@ private enum StatsEntry: ItemListNodeEntry {
                 return 10005
             case .boostGiftsInfo:
                 return 10006
-            case .adsHeader:
-                return 20000
-            case .adsImpressionsTitle:
-                return 20001
-            case .adsImpressionsGraph:
-                return 20002
-            case .adsTonRevenueTitle:
-                return 20003
-            case .adsTonRevenueGraph:
-                return 20004
-            case .adsTonBalanceTitle:
-                return 20010
-            case .adsTonBalance:
-                return 20011
-            case .adsTonBalanceInfo:
-                return 20012
-            case .adsTransactionsTitle:
-                return 20017
-            case let .adsTransaction(index, _, _):
-                return 20019 + index
-            case .adsTransactionsExpand:
-                return 40000
-            case .adsCpmToggle:
-                return 40001
-            case .adsCpmInfo:
-                return 40002
         }
     }
     
@@ -550,30 +434,6 @@ private enum StatsEntry: ItemListNodeEntry {
                 } else {
                     return false
                 }
-            case let .storyInteractionsTitle(lhsTheme, lhsText):
-                if case let .storyInteractionsTitle(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .storyInteractionsGraph(lhsTheme, lhsStrings, lhsDateTimeFormat, lhsGraph, lhsType):
-                if case let .storyInteractionsGraph(rhsTheme, rhsStrings, rhsDateTimeFormat, rhsGraph, rhsType) = rhs, lhsTheme === rhsTheme, lhsStrings === rhsStrings, lhsDateTimeFormat == rhsDateTimeFormat, lhsGraph == rhsGraph, lhsType == rhsType {
-                    return true
-                } else {
-                    return false
-                }
-            case let .storyReactionsByEmotionTitle(lhsTheme, lhsText):
-                if case let .storyReactionsByEmotionTitle(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .storyReactionsByEmotionGraph(lhsTheme, lhsStrings, lhsDateTimeFormat, lhsGraph, lhsType):
-                if case let .storyReactionsByEmotionGraph(rhsTheme, rhsStrings, rhsDateTimeFormat, rhsGraph, rhsType) = rhs, lhsTheme === rhsTheme, lhsStrings === rhsStrings, lhsDateTimeFormat == rhsDateTimeFormat, lhsGraph == rhsGraph, lhsType == rhsType {
-                    return true
-                } else {
-                    return false
-                }
             case let .post(lhsIndex, lhsTheme, lhsStrings, lhsDateTimeFormat, lhsPeer, lhsPost, lhsInteractions):
                 if case let .post(rhsIndex, rhsTheme, rhsStrings, rhsDateTimeFormat, rhsPeer, rhsPost, rhsInteractions) = rhs, lhsIndex == rhsIndex, lhsTheme === rhsTheme, lhsStrings === rhsStrings, lhsDateTimeFormat == rhsDateTimeFormat, arePeersEqual(lhsPeer, rhsPeer), lhsPost == rhsPost, lhsInteractions == rhsInteractions {
                     return true
@@ -682,84 +542,6 @@ private enum StatsEntry: ItemListNodeEntry {
                 } else {
                     return false
                 }
-            case let .adsHeader(lhsTheme, lhsText):
-                if case let .adsHeader(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .adsImpressionsTitle(lhsTheme, lhsText):
-                if case let .adsImpressionsTitle(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .adsImpressionsGraph(lhsTheme, lhsStrings, lhsDateTimeFormat, lhsGraph, lhsType):
-                if case let .adsImpressionsGraph(rhsTheme, rhsStrings, rhsDateTimeFormat, rhsGraph, rhsType) = rhs, lhsTheme === rhsTheme, lhsStrings === rhsStrings, lhsDateTimeFormat == rhsDateTimeFormat, lhsGraph == rhsGraph, lhsType == rhsType {
-                    return true
-                } else {
-                    return false
-                }
-            case let .adsTonRevenueTitle(lhsTheme, lhsText):
-                if case let .adsTonRevenueTitle(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .adsTonRevenueGraph(lhsTheme, lhsStrings, lhsDateTimeFormat, lhsGraph, lhsType, lhsRate):
-                if case let .adsTonRevenueGraph(rhsTheme, rhsStrings, rhsDateTimeFormat, rhsGraph, rhsType, rhsRate) = rhs, lhsTheme === rhsTheme, lhsStrings === rhsStrings, lhsDateTimeFormat == rhsDateTimeFormat, lhsGraph == rhsGraph, lhsType == rhsType,  lhsRate == rhsRate {
-                    return true
-                } else {
-                    return false
-                }
-            case let .adsTonBalanceTitle(lhsTheme, lhsText):
-                if case let .adsTonBalanceTitle(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .adsTonBalance(lhsTheme, lhsStats, lhsCanWithdraw, lhsIsEnabled):
-                if case let .adsTonBalance(rhsTheme, rhsStats, rhsCanWithdraw, rhsIsEnabled) = rhs, lhsTheme === rhsTheme, lhsStats == rhsStats, lhsCanWithdraw == rhsCanWithdraw, lhsIsEnabled == rhsIsEnabled {
-                    return true
-                } else {
-                    return false
-                }
-            case let .adsTonBalanceInfo(lhsTheme, lhsText):
-                if case let .adsTonBalanceInfo(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .adsTransactionsTitle(lhsTheme, lhsText):
-                if case let .adsTransactionsTitle(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .adsTransaction(lhsIndex, lhsTheme, lhsTransaction):
-                if case let .adsTransaction(rhsIndex, rhsTheme, rhsTransaction) = rhs, lhsIndex == rhsIndex, lhsTheme === rhsTheme, lhsTransaction == rhsTransaction {
-                    return true
-                } else {
-                    return false
-                }
-            case let .adsTransactionsExpand(lhsTheme, lhsText):
-                if case let .adsTransactionsExpand(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .adsCpmToggle(lhsTheme, lhsText, lhsMinLevel, lhsValue):
-                if case let .adsCpmToggle(rhsTheme, rhsText, rhsMinLevel, rhsValue) = rhs, lhsTheme === rhsTheme, lhsText == rhsText, lhsMinLevel == rhsMinLevel, lhsValue == rhsValue {
-                    return true
-                } else {
-                    return false
-                }
-            case let .adsCpmInfo(lhsTheme, lhsText):
-                if case let .adsCpmInfo(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
         }
     }
     
@@ -782,23 +564,16 @@ private enum StatsEntry: ItemListNodeEntry {
                  let .postInteractionsTitle(_, text),
                  let .instantPageInteractionsTitle(_, text),
                  let .reactionsByEmotionTitle(_, text),
-                 let .storyInteractionsTitle(_, text),
-                 let .storyReactionsByEmotionTitle(_, text),
                  let .postsTitle(_, text),
                  let .boostOverviewTitle(_, text),
                  let .boostPrepaidTitle(_, text),
                  let .boostersTitle(_, text),
-                 let .boostLinkTitle(_, text),
-                 let .adsImpressionsTitle(_, text),
-                 let .adsTonRevenueTitle(_, text),
-                 let .adsTonBalanceTitle(_, text),
-                 let .adsTransactionsTitle(_, text):
+                 let .boostLinkTitle(_, text):
                 return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
             case let .boostPrepaidInfo(_, text),
                  let .boostersInfo(_, text),
                  let .boostLinkInfo(_, text),
-                 let .boostGiftsInfo(_, text),
-                 let .adsCpmInfo(_, text):
+                 let .boostGiftsInfo(_, text):
                 return ItemListTextItem(presentationData: presentationData, text: .markdown(text), sectionId: self.section)
             case let .overview(_, stats):
                 return StatsOverviewItem(context: arguments.context, presentationData: presentationData, isGroup: false, stats: stats, sectionId: self.section, style: .blocks)
@@ -809,15 +584,10 @@ private enum StatsEntry: ItemListNodeEntry {
                  let .viewsBySourceGraph(_, _, _, graph, type),
                  let .followersBySourceGraph(_, _, _, graph, type),
                  let .languagesGraph(_, _, _, graph, type),
-                 let .reactionsByEmotionGraph(_, _, _, graph, type),
-                 let .storyReactionsByEmotionGraph(_, _, _, graph, type),
-                 let .adsImpressionsGraph(_, _, _, graph, type):
+                 let .reactionsByEmotionGraph(_, _, _, graph, type):
                 return StatsGraphItem(presentationData: presentationData, graph: graph, type: type, sectionId: self.section, style: .blocks)
-            case let .adsTonRevenueGraph(_, _, _, graph, type, rate):
-                return StatsGraphItem(presentationData: presentationData, graph: graph, type: type, conversionRate: rate, sectionId: self.section, style: .blocks)
             case let .postInteractionsGraph(_, _, _, graph, type),
-                 let .instantPageInteractionsGraph(_, _, _, graph, type),
-                 let .storyInteractionsGraph(_, _, _, graph, type):
+                 let .instantPageInteractionsGraph(_, _, _, graph, type):
                 return StatsGraphItem(presentationData: presentationData, graph: graph, type: type, getDetailsData: { date, completion in
                     let _ = arguments.loadDetailedGraph(graph, Int64(date.timeIntervalSince1970) * 1000).start(next: { graph in
                         if let graph = graph, case let .Loaded(_, data) = graph {
@@ -828,15 +598,11 @@ private enum StatsEntry: ItemListNodeEntry {
             case let .post(_, _, _, _, peer, post, interactions):
                 return StatsMessageItem(context: arguments.context, presentationData: presentationData, peer: peer, item: post, views: interactions.views, reactions: interactions.reactions, forwards: interactions.forwards, sectionId: self.section, style: .blocks, action: {
                     arguments.openPostStats(EnginePeer(peer), post)
-                }, openStory: { sourceView in
-                    if case let .story(_, story) = post {
-                        arguments.openStory(story, sourceView)
-                    }
-                }, contextAction: !post.isStory ? { node, gesture in
+                }, contextAction: { node, gesture in
                     if case let .message(message) = post {
                         arguments.contextAction(message.id, node, gesture)
                     }
-                } : nil)
+                })
             case let .boosterTabs(_, boostText, giftText, giftSelected):
                 return BoostsTabsItem(theme: presentationData.theme, boostsText: boostText, giftsText: giftText, selectedTab: giftSelected ? .gifts : .boosts, sectionId: self.section, selectionUpdated: { tab in
                     arguments.updateGiftsSelected(tab == .gifts)
@@ -942,97 +708,6 @@ private enum StatsEntry: ItemListNodeEntry {
                 return GiftOptionItem(presentationData: presentationData, context: arguments.context, icon: .image(color: color, name: icon), title: title, titleFont: .bold, titleBadge: "\(boosts)", subtitle: subtitle, label: nil, sectionId: self.section, action: {
                     arguments.createPrepaidGiveaway(prepaidGiveaway)
                 })
-            case let .adsHeader(_, text):
-                return ItemListTextItem(presentationData: presentationData, text: .markdown(text), sectionId: self.section, linkAction: { _ in
-                    arguments.openMonetizationIntro()
-                })
-            case let .adsTonBalance(_, stats, canWithdraw, isEnabled):
-                return MonetizationBalanceItem(
-                    context: arguments.context,
-                    presentationData: presentationData,
-                    stats: stats,
-                    canWithdraw: canWithdraw,
-                    isEnabled: isEnabled,
-                    actionCooldownUntilTimestamp: nil,
-                    withdrawAction: {
-                        arguments.requestTonWithdraw()
-                    },
-                    sectionId: self.section,
-                    style: .blocks
-                )
-            case let .adsTonBalanceInfo(_, text):
-                return ItemListTextItem(presentationData: presentationData, text: .markdown(text), sectionId: self.section, linkAction: { _ in
-                    arguments.openMonetizationInfo()
-                })
-            case let .adsTransaction(_, theme, transaction):
-                let font = Font.with(size: floor(presentationData.fontSize.itemListBaseFontSize))
-                let smallLabelFont = Font.with(size: floor(presentationData.fontSize.itemListBaseFontSize / 17.0 * 13.0))
-            
-                var labelColor = theme.list.itemDisclosureActions.constructive.fillColor
-           
-                let title: NSAttributedString
-                let detailText: String
-                var detailColor: ItemListDisclosureItemDetailLabelColor = .generic
-            
-                switch transaction {
-                case let .proceeds(_, fromDate, toDate):
-                    title = NSAttributedString(string: presentationData.strings.Monetization_Transaction_Proceeds, font: font, textColor: theme.list.itemPrimaryTextColor)
-                    let fromDateString = stringForMediumCompactDate(timestamp: fromDate, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, withTime: false)
-                    let toDateString = stringForMediumCompactDate(timestamp: toDate, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, withTime: false)
-                    if fromDateString == toDateString {
-                        detailText = stringForMediumCompactDate(timestamp: toDate, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, withTime: true)
-                    } else {
-                        detailText = "\(fromDateString) – \(toDateString)"
-                    }
-                case let .withdrawal(status, _, date, provider, _, _):
-                    title = NSAttributedString(string: presentationData.strings.Monetization_Transaction_Withdrawal(provider).string, font: font, textColor: theme.list.itemPrimaryTextColor)
-                    labelColor = theme.list.itemDestructiveColor
-                    switch status {
-                    case .succeed:
-                        detailText = stringForMediumCompactDate(timestamp: date, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat)
-                    case .failed:
-                        detailText = stringForMediumCompactDate(timestamp: date, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, withTime: false) + " – \(presentationData.strings.Monetization_Transaction_Failed)"
-                        detailColor = .destructive
-                    case .pending:
-                        detailText = presentationData.strings.Monetization_Transaction_Pending
-                    }
-                case let .refund(_, date, _):
-                    title = NSAttributedString(string: presentationData.strings.Monetization_Transaction_Refund, font: font, textColor: theme.list.itemPrimaryTextColor)
-                    detailText = stringForMediumCompactDate(timestamp: date, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat)
-                }
-            
-                let label = tonAmountAttributedString(formatTonAmountText(transaction.amount, dateTimeFormat: presentationData.dateTimeFormat, showPlus: true), integralFont: font, fractionalFont: smallLabelFont, color: labelColor, decimalSeparator: presentationData.dateTimeFormat.decimalSeparator).mutableCopy() as! NSMutableAttributedString
-            
-                label.insert(NSAttributedString(string: " $ ", font: font, textColor: labelColor), at: 1)
-                if let range = label.string.range(of: "$"), let icon = generateTintedImage(image: UIImage(bundleImageName: "Ads/TonMedium"), color: labelColor) {
-                    label.addAttribute(.attachment, value: icon, range: NSRange(range, in: label.string))
-                    label.addAttribute(.baselineOffset, value: 1.0, range: NSRange(range, in: label.string))
-                }
-                
-                return ItemListDisclosureItem(presentationData: presentationData, title: "", attributedTitle: title, label: "", attributedLabel: label, labelStyle: .coloredText(labelColor), additionalDetailLabel: detailText, additionalDetailLabelColor: detailColor, sectionId: self.section, style: .blocks, disclosureStyle: .none, action: {
-                    arguments.openTonTransaction(transaction)
-                })
-            case let .adsTransactionsExpand(theme, title):
-                return ItemListPeerActionItem(presentationData: presentationData, icon: PresentationResourcesItemList.downArrowImage(theme), title: title, sectionId: self.section, editing: false, action: {
-                    arguments.expandTransactions()
-                })
-            case let .adsCpmToggle(_, title, minLevel, value):
-                var badgeComponent: AnyComponent<Empty>?
-                if value == nil {
-                    badgeComponent = AnyComponent(BoostLevelIconComponent(
-                        strings: presentationData.strings,
-                        level: Int(minLevel)
-                    ))
-                }
-                return ItemListSwitchItem(presentationData: presentationData, title: title, titleBadgeComponent: badgeComponent, value: value == true, enableInteractiveChanges: value != nil, enabled: true, displayLocked: value == nil, sectionId: self.section, style: .blocks, updated: { updatedValue in
-                    if value != nil {
-                        arguments.updateCpmEnabled(updatedValue)
-                    } else {
-                        arguments.presentCpmLocked()
-                    }
-                }, activatedWhileDisabled: {
-                    arguments.presentCpmLocked()
-                })
         }
     }
 }
@@ -1040,7 +715,6 @@ private enum StatsEntry: ItemListNodeEntry {
 public enum ChannelStatsSection {
     case stats
     case boosts
-    case monetization
 }
 
 private struct ChannelStatsControllerState: Equatable {
@@ -1048,25 +722,19 @@ private struct ChannelStatsControllerState: Equatable {
     let boostersExpanded: Bool
     let moreBoostersDisplayed: Int32
     let giftsSelected: Bool
-    let transactionsExpanded: Bool
-    let moreTransactionsDisplayed: Int32
     
     init() {
         self.section = .stats
         self.boostersExpanded = false
         self.moreBoostersDisplayed = 0
         self.giftsSelected = false
-        self.transactionsExpanded = false
-        self.moreTransactionsDisplayed = 0
     }
     
-    init(section: ChannelStatsSection, boostersExpanded: Bool, moreBoostersDisplayed: Int32, giftsSelected: Bool, transactionsExpanded: Bool, moreTransactionsDisplayed: Int32) {
+    init(section: ChannelStatsSection, boostersExpanded: Bool, moreBoostersDisplayed: Int32, giftsSelected: Bool) {
         self.section = section
         self.boostersExpanded = boostersExpanded
         self.moreBoostersDisplayed = moreBoostersDisplayed
         self.giftsSelected = giftsSelected
-        self.transactionsExpanded = transactionsExpanded
-        self.moreTransactionsDisplayed = moreTransactionsDisplayed
     }
     
     static func ==(lhs: ChannelStatsControllerState, rhs: ChannelStatsControllerState) -> Bool {
@@ -1082,37 +750,23 @@ private struct ChannelStatsControllerState: Equatable {
         if lhs.giftsSelected != rhs.giftsSelected {
             return false
         }
-        if lhs.transactionsExpanded != rhs.transactionsExpanded {
-            return false
-        }
-        if lhs.moreTransactionsDisplayed != rhs.moreTransactionsDisplayed {
-            return false
-        }
         return true
     }
     
     func withUpdatedSection(_ section: ChannelStatsSection) -> ChannelStatsControllerState {
-        return ChannelStatsControllerState(section: section, boostersExpanded: self.boostersExpanded, moreBoostersDisplayed: self.moreBoostersDisplayed, giftsSelected: self.giftsSelected, transactionsExpanded: self.transactionsExpanded, moreTransactionsDisplayed: self.moreTransactionsDisplayed)
+        return ChannelStatsControllerState(section: section, boostersExpanded: self.boostersExpanded, moreBoostersDisplayed: self.moreBoostersDisplayed, giftsSelected: self.giftsSelected)
     }
     
     func withUpdatedBoostersExpanded(_ boostersExpanded: Bool) -> ChannelStatsControllerState {
-        return ChannelStatsControllerState(section: self.section, boostersExpanded: boostersExpanded, moreBoostersDisplayed: self.moreBoostersDisplayed, giftsSelected: self.giftsSelected, transactionsExpanded: self.transactionsExpanded, moreTransactionsDisplayed: self.moreTransactionsDisplayed)
+        return ChannelStatsControllerState(section: self.section, boostersExpanded: boostersExpanded, moreBoostersDisplayed: self.moreBoostersDisplayed, giftsSelected: self.giftsSelected)
     }
     
     func withUpdatedMoreBoostersDisplayed(_ moreBoostersDisplayed: Int32) -> ChannelStatsControllerState {
-        return ChannelStatsControllerState(section: self.section, boostersExpanded: self.boostersExpanded, moreBoostersDisplayed: moreBoostersDisplayed, giftsSelected: self.giftsSelected, transactionsExpanded: self.transactionsExpanded, moreTransactionsDisplayed: self.moreTransactionsDisplayed)
+        return ChannelStatsControllerState(section: self.section, boostersExpanded: self.boostersExpanded, moreBoostersDisplayed: moreBoostersDisplayed, giftsSelected: self.giftsSelected)
     }
     
     func withUpdatedGiftsSelected(_ giftsSelected: Bool) -> ChannelStatsControllerState {
-        return ChannelStatsControllerState(section: self.section, boostersExpanded: self.boostersExpanded, moreBoostersDisplayed: self.moreBoostersDisplayed, giftsSelected: giftsSelected, transactionsExpanded: self.transactionsExpanded, moreTransactionsDisplayed: self.moreTransactionsDisplayed)
-    }
-    
-    func withUpdatedTransactionsExpanded(_ transactionsExpanded: Bool) -> ChannelStatsControllerState {
-        return ChannelStatsControllerState(section: self.section, boostersExpanded: self.boostersExpanded, moreBoostersDisplayed: self.moreBoostersDisplayed, giftsSelected: self.giftsSelected, transactionsExpanded: transactionsExpanded, moreTransactionsDisplayed: self.moreTransactionsDisplayed)
-    }
-    
-    func withUpdatedMoreTransactionsDisplayed(_ moreTransactionsDisplayed: Int32) -> ChannelStatsControllerState {
-        return ChannelStatsControllerState(section: self.section, boostersExpanded: self.boostersExpanded, moreBoostersDisplayed: self.moreBoostersDisplayed, giftsSelected: self.giftsSelected, transactionsExpanded: self.transactionsExpanded, moreTransactionsDisplayed: moreTransactionsDisplayed)
+        return ChannelStatsControllerState(section: self.section, boostersExpanded: self.boostersExpanded, moreBoostersDisplayed: self.moreBoostersDisplayed, giftsSelected: giftsSelected)
     }
 }
 
@@ -1182,29 +836,12 @@ private func statsEntries(
         entries.append(.reactionsByEmotionGraph(presentationData.theme, presentationData.strings, presentationData.dateTimeFormat, data.reactionsByEmotionGraph, .bars))
     }
     
-    if !data.storyInteractionsGraph.isEmpty {
-        entries.append(.storyInteractionsTitle(presentationData.theme, presentationData.strings.Stats_StoryInteractionsTitle))
-        entries.append(.storyInteractionsGraph(presentationData.theme, presentationData.strings, presentationData.dateTimeFormat, data.storyInteractionsGraph, .twoAxisStep))
-    }
-    
-    if !data.storyReactionsByEmotionGraph.isEmpty {
-        entries.append(.storyReactionsByEmotionTitle(presentationData.theme, presentationData.strings.Stats_StoryReactionsByEmotionTitle))
-        entries.append(.storyReactionsByEmotionGraph(presentationData.theme, presentationData.strings, presentationData.dateTimeFormat, data.storyReactionsByEmotionGraph, .bars))
-    }
-    
     if let peer, let interactions {
         var posts: [StatsPostItem] = []
         if let messages {
             for message in messages {
                 if let _ = interactions[.message(id: message.id)] {
                     posts.append(.message(message))
-                }
-            }
-        }
-        if let stories {
-            for story in stories.items {
-                if let _ = interactions[.story(peerId: peer.id, id: story.storyItem.id)] {
-                    posts.append(.story(peer, story.storyItem))
                 }
             }
         }
@@ -1217,10 +854,6 @@ private func statsEntries(
                 switch post {
                 case let .message(message):
                     if let interactions = interactions[.message(id: message.id)] {
-                        entries.append(.post(index, presentationData.theme, presentationData.strings, presentationData.dateTimeFormat, peer._asPeer(), post, interactions))
-                    }
-                case let .story(_, story):
-                    if let interactions = interactions[.story(peerId: peer.id, id: story.id)] {
                         entries.append(.post(index, presentationData.theme, presentationData.strings, presentationData.dateTimeFormat, peer._asPeer(), post, interactions))
                     }
                 }
@@ -1361,112 +994,6 @@ private func boostsEntries(
     return entries
 }
 
-private func monetizationEntries(
-    presentationData: PresentationData,
-    state: ChannelStatsControllerState,
-    peer: EnginePeer?,
-    data: RevenueStats?,
-    boostData: ChannelBoostStatus?,
-    transactionsInfo: RevenueStatsTransactionsContext.State,
-    adsRestricted: Bool,
-    premiumConfiguration: PremiumConfiguration,
-    monetizationConfiguration: MonetizationConfiguration,
-    canViewRevenue: Bool
-) -> [StatsEntry] {
-    var entries: [StatsEntry] = []
-    
-    var isBot = false
-    if case let .user(user) = peer, let _ = user.botInfo {
-        isBot = true
-    }
-    
-    if canViewRevenue, let data {
-        entries.append(.adsHeader(presentationData.theme, isBot ? presentationData.strings.Monetization_Bot_Header : presentationData.strings.Monetization_Header))
-        
-        if !data.topHoursGraph.isEmpty {
-            entries.append(.adsImpressionsTitle(presentationData.theme, presentationData.strings.Monetization_ImpressionsTitle))
-            entries.append(.adsImpressionsGraph(presentationData.theme, presentationData.strings, presentationData.dateTimeFormat, data.topHoursGraph, .hourlyStep))
-        }
-        
-        if !data.revenueGraph.isEmpty {
-            entries.append(.adsTonRevenueTitle(presentationData.theme, presentationData.strings.Monetization_AdRevenueTitle))
-            entries.append(.adsTonRevenueGraph(presentationData.theme, presentationData.strings, presentationData.dateTimeFormat, data.revenueGraph, .currency, data.usdRate))
-        }
-    }
-    
-    var isCreator = false
-    var isGroup = false
-    if let peer, case let .channel(channel) = peer, channel.flags.contains(.isCreator) {
-        isCreator = true
-        if case .group = channel.info {
-            isGroup = true
-        }
-    }
-    
-    if canViewRevenue, let data {
-        entries.append(.adsTonBalanceTitle(presentationData.theme, isBot ? presentationData.strings.Monetization_Bot_BalanceTitle : presentationData.strings.Monetization_TonBalanceTitle))
-        entries.append(.adsTonBalance(presentationData.theme, data, (isCreator || isBot) && data.balances.availableBalance > 0, data.balances.withdrawEnabled))
-    
-        if isCreator || isBot {
-            let withdrawalInfoText: String
-            if data.balances.availableBalance == 0 {
-                withdrawalInfoText = presentationData.strings.Monetization_Balance_ZeroInfo
-            } else if monetizationConfiguration.withdrawalAvailable {
-                withdrawalInfoText = presentationData.strings.Monetization_Balance_AvailableInfo
-            } else {
-                withdrawalInfoText = presentationData.strings.Monetization_Balance_ComingLaterInfo
-            }
-            entries.append(.adsTonBalanceInfo(presentationData.theme, withdrawalInfoText))
-        }
-    }
-    
-    var displayTonTransactions = false
-    if canViewRevenue && !transactionsInfo.transactions.isEmpty {
-        displayTonTransactions = true
-    }
-        
-    if displayTonTransactions {
-        entries.append(.adsTransactionsTitle(presentationData.theme, isBot ? presentationData.strings.Monetization_TransactionsTitle.uppercased() : presentationData.strings.Monetization_TonTransactions.uppercased()))
-        
-        var transactions = transactionsInfo.transactions
-        var limit: Int32
-        if state.transactionsExpanded {
-            limit = 25 + state.moreTransactionsDisplayed
-        } else {
-            limit = initialTransactionsDisplayedLimit
-        }
-        transactions = Array(transactions.prefix(Int(limit)))
-        
-        var i: Int32 = 0
-        for transaction in transactions {
-            entries.append(.adsTransaction(i, presentationData.theme, transaction))
-            i += 1
-        }
-        
-        if transactions.count < transactionsInfo.count {
-            let moreCount: Int32
-            if !state.transactionsExpanded {
-                moreCount = min(20, transactionsInfo.count - Int32(transactions.count))
-            } else {
-                moreCount = min(50, transactionsInfo.count - Int32(transactions.count))
-            }
-            entries.append(.adsTransactionsExpand(presentationData.theme, presentationData.strings.Monetization_Transaction_ShowMoreTransactions(moreCount)))
-        }
-    }
-    
-    if isCreator && canViewRevenue && !isGroup {
-        var switchOffAdds: Bool? = nil
-        if let boostData, boostData.level >= premiumConfiguration.minChannelRestrictAdsLevel {
-            switchOffAdds = adsRestricted
-        }
-        
-        entries.append(.adsCpmToggle(presentationData.theme, presentationData.strings.Monetization_SwitchOffAds, premiumConfiguration.minChannelRestrictAdsLevel, switchOffAdds))
-        entries.append(.adsCpmInfo(presentationData.theme, presentationData.strings.Monetization_SwitchOffAdsInfo))
-    }
-    
-    return entries
-}
-
 private func channelStatsControllerEntries(
     presentationData: PresentationData,
     state: ChannelStatsControllerState,
@@ -1480,13 +1007,7 @@ private func channelStatsControllerEntries(
     giftsState: ChannelBoostersContext.State?,
     giveawayAvailable: Bool,
     isGroup: Bool,
-    boostsOnly: Bool,
-    revenueState: RevenueStats?,
-    revenueTransactions: RevenueStatsTransactionsContext.State,
-    adsRestricted: Bool,
-    premiumConfiguration: PremiumConfiguration,
-    monetizationConfiguration: MonetizationConfiguration,
-    canViewRevenue: Bool
+    boostsOnly: Bool
 ) -> [StatsEntry] {
     switch state.section {
     case .stats:
@@ -1513,21 +1034,6 @@ private func channelStatsControllerEntries(
                 giveawayAvailable: giveawayAvailable
             )
         }
-    case .monetization:
-        if revenueState != nil {
-            return monetizationEntries(
-                presentationData: presentationData,
-                state: state,
-                peer: peer,
-                data: revenueState,
-                boostData: boostData,
-                transactionsInfo: revenueTransactions,
-                adsRestricted: adsRestricted,
-                premiumConfiguration: premiumConfiguration,
-                monetizationConfiguration: monetizationConfiguration,
-                canViewRevenue: canViewRevenue
-            )
-        }
     }
     return []
 }
@@ -1537,29 +1043,23 @@ public func channelStatsController(
     updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)? = nil,
     peerId: PeerId,
     section: ChannelStatsSection = .stats,
-    existingRevenueContext: RevenueStatsContext? = nil,
     boostStatus: ChannelBoostStatus? = nil,
     boostStatusUpdated: ((ChannelBoostStatus) -> Void)? = nil
 ) -> ViewController {
-    let statePromise = ValuePromise(ChannelStatsControllerState(section: section, boostersExpanded: false, moreBoostersDisplayed: 0, giftsSelected: false, transactionsExpanded: false, moreTransactionsDisplayed: 0), ignoreRepeated: true)
-    let stateValue = Atomic(value: ChannelStatsControllerState(section: section, boostersExpanded: false, moreBoostersDisplayed: 0, giftsSelected: false, transactionsExpanded: false, moreTransactionsDisplayed: 0))
+    let statePromise = ValuePromise(ChannelStatsControllerState(section: section, boostersExpanded: false, moreBoostersDisplayed: 0, giftsSelected: false), ignoreRepeated: true)
+    let stateValue = Atomic(value: ChannelStatsControllerState(section: section, boostersExpanded: false, moreBoostersDisplayed: 0, giftsSelected: false))
     let updateState: ((ChannelStatsControllerState) -> ChannelStatsControllerState) -> Void = { f in
         statePromise.set(stateValue.modify { f($0) })
     }
     
     let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-    let monetizationConfiguration = MonetizationConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
     
     var openPostStatsImpl: ((EnginePeer, StatsPostItem) -> Void)?
-    var openStoryImpl: ((EngineStoryItem, UIView) -> Void)?
     var contextActionImpl: ((MessageId, ASDisplayNode, ContextGesture?) -> Void)?
     
     let actionsDisposable = DisposableSet()    
     let dataPromise = Promise<ChannelStats?>(nil)
     let messagesPromise = Promise<MessageHistoryView?>(nil)
-    
-    let withdrawalDisposable = MetaDisposable()
-    actionsDisposable.add(withdrawalDisposable)
     
 //    let storiesPromise = Promise<StoryListContext.State?>()
             
@@ -1578,8 +1078,6 @@ public func channelStatsController(
                 statsContext.loadLanguagesGraph()
                 statsContext.loadInstantPageInteractionsGraph()
                 statsContext.loadReactionsByEmotionGraph()
-                statsContext.loadStoryInteractionsGraph()
-                statsContext.loadStoryReactionsByEmotionGraph()
             }
         }
     })
@@ -1597,10 +1095,6 @@ public func channelStatsController(
 
     let boostsContext = ChannelBoostersContext(account: context.account, peerId: peerId, gift: false)
     let giftsContext = ChannelBoostersContext(account: context.account, peerId: peerId, gift: true)
-    let revenueContext = existingRevenueContext ?? RevenueStatsContext(account: context.account, peerId: peerId)
-    let revenueState = Promise<RevenueStatsContextState?>()
-    revenueState.set(.single(nil) |> then(revenueContext.state |> map(Optional.init)))
-    let revenueTransactions = RevenueStatsTransactionsContext(account: context.account, peerId: peerId)
     
     var dismissAllTooltipsImpl: (() -> Void)?
     var presentImpl: ((ViewController) -> Void)?
@@ -1609,8 +1103,6 @@ public func channelStatsController(
     var navigateToChatImpl: ((EnginePeer) -> Void)?
     var navigateToMessageImpl: ((EngineMessage.Id) -> Void)?
     var openBoostImpl: ((Bool) -> Void)?
-    var openTonTransactionImpl: ((RevenueStatsTransactionsContext.State.Transaction) -> Void)?
-    var requestTonWithdrawImpl: (() -> Void)?
     var updateStatusBarImpl: ((StatusBarStyle) -> Void)?
     var dismissInputImpl: (() -> Void)?
     
@@ -1618,8 +1110,6 @@ public func channelStatsController(
         return statsContext.loadDetailedGraph(graph, x: x)
     }, openPostStats: { peer, item in
         openPostStatsImpl?(peer, item)
-    }, openStory: { story, sourceView in
-        openStoryImpl?(story, sourceView)
     }, contextAction: { messageId, node, gesture in
         contextActionImpl?(messageId, node, gesture)
     }, copyBoostLink: { link in
@@ -1733,48 +1223,6 @@ public func channelStatsController(
     updateGiftsSelected: { selected in
         updateState { $0.withUpdatedGiftsSelected(selected).withUpdatedBoostersExpanded(false) }
     },
-    requestTonWithdraw: {
-        requestTonWithdrawImpl?()
-    },
-    openMonetizationIntro: {
-        let controller = MonetizationIntroScreen(context: context, mode: existingRevenueContext != nil ? .bot : .channel, openMore: {})
-        pushImpl?(controller)
-    },
-    openMonetizationInfo: {
-        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-        context.sharedContext.openExternalUrl(context: context, urlContext: .generic, url: presentationData.strings.Monetization_BalanceInfo_URL, forceExternal: true, presentationData: presentationData, navigationController: nil, dismissInput: {})
-    },
-    openTonTransaction: { transaction in
-        openTonTransactionImpl?(transaction)
-    },
-    expandTransactions: {
-        updateState { state in
-            if state.transactionsExpanded {
-                return state.withUpdatedMoreTransactionsDisplayed(state.moreTransactionsDisplayed + 50)
-            } else {
-                return state.withUpdatedTransactionsExpanded(true)
-            }
-        }
-        revenueTransactions.loadMore()
-    },
-    updateCpmEnabled: { value in
-        let _ = context.engine.peers.updateChannelRestrictAdMessages(peerId: peerId, restricted: value).start()
-    },
-    presentCpmLocked: {
-        let _ = combineLatest(
-            queue: Queue.mainQueue(),
-            context.engine.peers.getChannelBoostStatus(peerId: peerId),
-            context.engine.peers.getMyBoostStatus()
-        ).startStandalone(next: { boostStatus, myBoostStatus in
-            guard let boostStatus, let myBoostStatus else {
-                return
-            }
-            boostDataPromise.set(.single(boostStatus))
-            
-            let controller = context.sharedContext.makePremiumBoostLevelsController(context: context, peerId: peerId, subject: .noAds, boostStatus: boostStatus, myBoostStatus: myBoostStatus, forceDark: false, openStats: nil)
-            pushImpl?(controller)
-        })
-    },
     dismissInput: {
         dismissInputImpl?()
     })
@@ -1785,24 +1233,12 @@ public func channelStatsController(
     }
     messagesPromise.set(.single(nil) |> then(messageView))
     
-//    let storyList = PeerStoryListContext(account: context.account, peerId: peerId, isArchived: false)
-//    storyList.loadMore()
-//    storiesPromise.set(
-//        .single(nil) 
-//        |> then(
-//            storyList.state
-//            |> map(Optional.init)
-//        )
-//    )
-//    
     let peer = Promise<EnginePeer?>()
     peer.set(context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)))
     
     let canViewStatsValue = Atomic<Bool>(value: true)
     let peerData = context.engine.data.get(
-        TelegramEngine.EngineData.Item.Peer.CanViewStats(id: peerId),
-        TelegramEngine.EngineData.Item.Peer.AdsRestricted(id: peerId),
-        TelegramEngine.EngineData.Item.Peer.CanViewRevenue(id: peerId)
+        TelegramEngine.EngineData.Item.Peer.CanViewStats(id: peerId)
     )
     
     let longLoadingSignal: Signal<Bool, NoError> = .single(false) |> then(.single(true) |> delay(2.0, queue: Queue.mainQueue()))
@@ -1815,19 +1251,14 @@ public func channelStatsController(
         peer.get(),
         dataPromise.get(),
         messagesPromise.get(),
-//        storiesPromise.get(),
         boostDataPromise.get(),
         boostsContext.state,
         giftsContext.state,
-        revenueState.get(),
-        revenueTransactions.state,
         peerData,
         longLoadingSignal
     )
     |> deliverOnMainQueue
-    |> map { presentationData, state, peer, data, messageView,  boostData, boostersState, giftsState, revenueState, revenueTransactions, peerData, longLoading -> (ItemListControllerState, (ItemListNodeState, Any)) in
-        let (canViewStats, adsRestricted, _) = peerData
-        var canViewRevenue = peerData.2
+    |> map { presentationData, state, peer, data, messageView,  boostData, boostersState, giftsState, canViewStats, longLoading -> (ItemListControllerState, (ItemListNodeState, Any)) in
         
         let _ = canViewStatsValue.swap(canViewStats)
         
@@ -1849,10 +1280,6 @@ public func channelStatsController(
             }
         case .boosts:
             if boostData == nil {
-                emptyStateItem = ItemListLoadingIndicatorEmptyStateItem(theme: presentationData.theme)
-            }
-        case .monetization:
-            if revenueState?.stats == nil {
                 emptyStateItem = ItemListLoadingIndicatorEmptyStateItem(theme: presentationData.theme)
             }
         }
@@ -1882,10 +1309,7 @@ public func channelStatsController(
         var headerItem: BoostHeaderItem?
         var leftNavigationButton: ItemListNavigationButton?
         var boostsOnly = false
-        if existingRevenueContext != nil {
-            title = .text(presentationData.strings.Stats_TonBotRevenue_Title)
-            canViewRevenue = true
-        } else if section == .boosts {
+        if section == .boosts {
             title = .text("")
             
             let headerTitle = isGroup ? presentationData.strings.GroupBoost_Title : presentationData.strings.ChannelBoost_Title
@@ -1915,34 +1339,23 @@ public func channelStatsController(
                 } else {
                     index = 0
                 }
-            case .monetization:
-                if canViewStats {
-                    index = 2
-                } else {
-                    index = 1
-                }
             }
             var tabs: [String] = []
             if canViewStats {
                 tabs.append(presentationData.strings.Stats_Statistics)
             }
             tabs.append(presentationData.strings.Stats_Boosts)
-            if canViewRevenue {
-                tabs.append(presentationData.strings.Stats_Monetization)
-            }
             title = .textWithTabs(peer?.compactDisplayTitle ?? "", tabs, index)
         }
         
         let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: title, leftNavigationButton: leftNavigationButton, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back), animateChanges: true)
-        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: channelStatsControllerEntries(presentationData: presentationData, state: state, peer: peer, data: data, messages: messages, stories: nil, interactions: interactions, boostData: boostData, boostersState: boostersState, giftsState: giftsState, giveawayAvailable: premiumConfiguration.giveawayGiftsPurchaseAvailable, isGroup: isGroup, boostsOnly: boostsOnly, revenueState: revenueState?.stats, revenueTransactions: revenueTransactions, adsRestricted: adsRestricted, premiumConfiguration: premiumConfiguration, monetizationConfiguration: monetizationConfiguration, canViewRevenue: canViewRevenue), style: .blocks, emptyStateItem: emptyStateItem, headerItem: headerItem, crossfadeState: previous == nil, animateChanges: false)
+        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: channelStatsControllerEntries(presentationData: presentationData, state: state, peer: peer, data: data, messages: messages, stories: nil, interactions: interactions, boostData: boostData, boostersState: boostersState, giftsState: giftsState, giveawayAvailable: premiumConfiguration.giveawayGiftsPurchaseAvailable, isGroup: isGroup, boostsOnly: boostsOnly), style: .blocks, emptyStateItem: emptyStateItem, headerItem: headerItem, crossfadeState: previous == nil, animateChanges: false)
         
         return (controllerState, (listState, arguments))
     }
     |> afterDisposed {
         actionsDisposable.dispose()
         let _ = statsContext.state
-//        let _ = storyList.state
-        let _ = revenueContext.state
     }
     
     let controller = ItemListController(context: context, state: signal)
@@ -1965,20 +1378,7 @@ public func channelStatsController(
                     section = .boosts
                 }
             case 1:
-                if canViewStats {
-                    section = .boosts
-                } else {
-                    section = .monetization
-                }
-            case 2:
-                section = .monetization
-                let _ = (ApplicationSpecificNotice.monetizationIntroDismissed(accountManager: context.sharedContext.accountManager)
-                |> deliverOnMainQueue).start(next: { dismissed in
-                    if !dismissed {
-                        arguments.openMonetizationIntro()
-                        let _ = ApplicationSpecificNotice.setMonetizationIntroDismissed(accountManager: context.sharedContext.accountManager).start()
-                    }
-                })
+                section = .boosts
             default:
                 section = .stats
             }
@@ -1993,12 +1393,8 @@ public func channelStatsController(
         switch post {
         case let .message(message):
             subject = .message(id: message.id)
-        case .story:
-            return
         }
         controller?.push(messageStatsController(context: context, subject: subject))
-    }
-    openStoryImpl = { _, _ in
     }
     contextActionImpl = { [weak controller] messageId, sourceNode, gesture in
         guard let controller = controller, let sourceNode = sourceNode as? ContextExtractedContentContainingNode else {
@@ -2107,30 +1503,6 @@ public func channelStatsController(
             })
         }
     }
-    requestTonWithdrawImpl = {
-        withdrawalDisposable.set((context.engine.peers.checkChannelRevenueWithdrawalAvailability()
-        |> deliverOnMainQueue).start(error: { error in
-            let controller = revenueWithdrawalController(context: context, updatedPresentationData: updatedPresentationData, peerId: peerId, initialError: error, present: { c, _ in
-                presentImpl?(c)
-            }, completion: { url in
-                let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                context.sharedContext.openExternalUrl(context: context, urlContext: .generic, url: url, forceExternal: true, presentationData: presentationData, navigationController: nil, dismissInput: {})
-            })
-            presentImpl?(controller)
-        }))
-    }
-    openTonTransactionImpl = { transaction in
-        let _ = (peer.get()
-        |> take(1)
-        |> deliverOnMainQueue).start(next: { peer in
-            guard let peer else {
-                return
-            }
-            pushImpl?(TransactionInfoScreen(context: context, peer: peer, transaction: transaction, openExplorer: { url in
-                context.sharedContext.openExternalUrl(context: context, urlContext: .generic, url: url, forceExternal: true, presentationData: context.sharedContext.currentPresentationData.with { $0 }, navigationController: nil, dismissInput: {})
-            }))
-        })
-    }
     updateStatusBarImpl = { [weak controller] style in
         controller?.setStatusBarStyle(style, animated: true)
     }
@@ -2160,25 +1532,5 @@ final class ChannelStatsContextExtractedContentSource: ContextExtractedContentSo
     
     func putBack() -> ContextControllerPutBackViewInfo? {
         return ContextControllerPutBackViewInfo(contentAreaInScreenSpace: UIScreen.main.bounds)
-    }
-}
-
-private struct MonetizationConfiguration {
-    static var defaultValue: MonetizationConfiguration {
-        return MonetizationConfiguration(withdrawalAvailable: false)
-    }
-    
-    public let withdrawalAvailable: Bool
-    
-    fileprivate init(withdrawalAvailable: Bool) {
-        self.withdrawalAvailable = withdrawalAvailable
-    }
-    
-    static func with(appConfiguration: AppConfiguration) -> MonetizationConfiguration {
-        if let data = appConfiguration.data, let withdrawalAvailable = data["channel_revenue_withdrawal_enabled"] as? Bool {
-            return MonetizationConfiguration(withdrawalAvailable: withdrawalAvailable)
-        } else {
-            return .defaultValue
-        }
     }
 }

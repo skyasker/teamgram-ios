@@ -116,55 +116,6 @@ func messageContentToUpload(accountPeerId: PeerId, network: Network, postbox: Po
 }
 
 func mediaContentToUpload(accountPeerId: PeerId, network: Network, postbox: Postbox, auxiliaryMethods: AccountAuxiliaryMethods, transformOutgoingMessageMedia: TransformOutgoingMessageMedia?, messageMediaPreuploadManager: MessageMediaPreuploadManager, revalidationContext: MediaReferenceRevalidationContext, forceReupload: Bool, isGrouped: Bool, passFetchProgress: Bool, forceNoBigParts: Bool, peerId: PeerId, media: Media, text: String, autoremoveMessageAttribute: AutoremoveTimeoutMessageAttribute?, autoclearMessageAttribute: AutoclearTimeoutMessageAttribute?, messageId: MessageId?, attributes: [MessageAttribute], mediaReference: AnyMediaReference?) -> Signal<PendingMessageUploadedContentResult, PendingMessageUploadError>? {
-    if let paidContent = media as? TelegramMediaPaidContent {
-        var signals: [Signal<PendingMessageUploadedContentResult, PendingMessageUploadError>] = []
-        var mediaIds: [MediaId] = []
-        let isGrouped = paidContent.extendedMedia.count > 1
-        for case let .full(media) in paidContent.extendedMedia {
-            guard let id = media.id else {
-                continue
-            }
-            mediaIds.append(id)
-            if let image = media as? TelegramMediaImage {
-                signals.append(uploadedMediaImageContent(network: network, postbox: postbox, transformOutgoingMessageMedia: transformOutgoingMessageMedia, forceReupload: forceReupload, isGrouped: isGrouped, peerId: peerId, image: image, messageId: messageId, text: "", attributes: [], autoremoveMessageAttribute: nil, autoclearMessageAttribute: nil, auxiliaryMethods: auxiliaryMethods))
-            } else if let file = media as? TelegramMediaFile {
-                signals.append(uploadedMediaFileContent(network: network, postbox: postbox, auxiliaryMethods: auxiliaryMethods, transformOutgoingMessageMedia: transformOutgoingMessageMedia, messageMediaPreuploadManager: messageMediaPreuploadManager, forceReupload: forceReupload, isGrouped: isGrouped, isPaid: true, passFetchProgress: false, forceNoBigParts: false, peerId: peerId, messageId: messageId, text: "", attributes: [], autoremoveMessageAttribute: nil, autoclearMessageAttribute: nil, file: file))
-            }
-        }
-        return combineLatest(signals)
-        |> map { results -> PendingMessageUploadedContentResult in
-            var currentProgress: Float = 0.0
-            var media: [Api.InputMedia] = []
-            var mediaProgress: [MediaId: Float] = [:]
-            for (mediaId, result) in zip(mediaIds, results) {
-                switch result {
-                case let .progress(progress):
-                    currentProgress += progress.progress
-                    mediaProgress[mediaId] = progress.progress
-                case let .content(content):
-                    if case let .media(resultMedia, _) = content.content {
-                        media.append(resultMedia)
-                        mediaProgress[mediaId] = 1.0
-                    }
-                }
-            }
-            let normalizedProgress = currentProgress / Float(results.count)
-            if media.count == results.count {
-                return .content(PendingMessageUploadedContentAndReuploadInfo(
-                    content: .media(.inputMediaPaidMedia(
-                        flags: 0,
-                        starsAmount: paidContent.amount,
-                        extendedMedia: media,
-                        payload: nil
-                    ), text),
-                    reuploadInfo: nil,
-                    cacheReferenceKey: nil
-                ))
-            } else {
-                return .progress(PendingMessageUploadedContentProgress(progress: normalizedProgress, mediaProgress: mediaProgress))
-            }
-        }
-    }
     if let image = media as? TelegramMediaImage {
         if let reference = image.reference, case let .cloud(id, accessHash, maybeFileReference) = reference, let fileReference = maybeFileReference {
             return .single(.content(PendingMessageUploadedContentAndReuploadInfo(content: .media(Api.InputMedia.inputMediaPhoto(flags: 0, id: Api.InputPhoto.inputPhoto(id: id, accessHash: accessHash, fileReference: Buffer(data: fileReference)), ttlSeconds: nil), text), reuploadInfo: nil, cacheReferenceKey: nil)))
@@ -500,39 +451,12 @@ if "".isEmpty {
                                     }
                                     var updatedAttributes = currentMessage.attributes
                                     
-                                    var markTransformedMedia = true
-                                    var updatedMedia = currentMessage.media
-                                    if let paidContent = updatedMedia.first(where: { $0 is TelegramMediaPaidContent }) as? TelegramMediaPaidContent {
-                                        var extendedMedia = paidContent.extendedMedia
-                                        if let index = extendedMedia.firstIndex(where: { media in
-                                            if case let .full(fullMedia) = media, fullMedia.id == id {
-                                                return true
-                                            } else {
-                                                return false
-                                            }
-                                        }) {
-                                            extendedMedia[index] = .full(media: media)
-                                        }
-                                        updatedMedia = [TelegramMediaPaidContent(amount: paidContent.amount, extendedMedia: extendedMedia)]
-                                        
-                                        if extendedMedia.contains(where: { media in
-                                            if case .preview = media {
-                                                return true
-                                            } else {
-                                                return false
-                                            }
-                                        }) {
-                                            markTransformedMedia = false
-                                        }
-                                    }
-                                    
-                                    if markTransformedMedia {
-                                        if let index = updatedAttributes.firstIndex(where: { $0 is OutgoingMessageInfoAttribute }){
-                                            let attribute = updatedAttributes[index] as! OutgoingMessageInfoAttribute
-                                            updatedAttributes[index] = attribute.withUpdatedFlags(attribute.flags.union([.transformedMedia]))
-                                        } else {
-                                            updatedAttributes.append(OutgoingMessageInfoAttribute(uniqueId: Int64.random(in: Int64.min ... Int64.max), flags: [.transformedMedia], acknowledged: false, correlationId: nil, bubbleUpEmojiOrStickersets: []))
-                                        }
+                                    let updatedMedia = currentMessage.media
+                                    if let index = updatedAttributes.firstIndex(where: { $0 is OutgoingMessageInfoAttribute }){
+                                        let attribute = updatedAttributes[index] as! OutgoingMessageInfoAttribute
+                                        updatedAttributes[index] = attribute.withUpdatedFlags(attribute.flags.union([.transformedMedia]))
+                                    } else {
+                                        updatedAttributes.append(OutgoingMessageInfoAttribute(uniqueId: Int64.random(in: Int64.min ... Int64.max), flags: [.transformedMedia], acknowledged: false, correlationId: nil, bubbleUpEmojiOrStickersets: []))
                                     }
                                     
                                     return .update(StoreMessage(id: currentMessage.id, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: StoreMessageFlags(currentMessage.flags), tags: currentMessage.tags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: currentMessage.text, attributes: updatedAttributes, media: updatedMedia))
@@ -951,39 +875,12 @@ private func uploadedMediaFileContent(network: Network, postbox: Postbox, auxili
                                 }
                                 var updatedAttributes = currentMessage.attributes
                                 
-                                var markTransformedMedia = true
-                                var updatedMedia = currentMessage.media
-                                if let paidContent = updatedMedia.first(where: { $0 is TelegramMediaPaidContent }) as? TelegramMediaPaidContent {
-                                    var extendedMedia = paidContent.extendedMedia
-                                    if let index = extendedMedia.firstIndex(where: { media in
-                                        if case let .full(fullMedia) = media, fullMedia.id == id {
-                                            return true
-                                        } else {
-                                            return false
-                                        }
-                                    }) {
-                                        extendedMedia[index] = .full(media: media)
-                                    }
-                                    updatedMedia = [TelegramMediaPaidContent(amount: paidContent.amount, extendedMedia: extendedMedia)]
-                                    
-                                    if extendedMedia.contains(where: { media in
-                                        if case .preview = media {
-                                            return true
-                                        } else {
-                                            return false
-                                        }
-                                    }) {
-                                        markTransformedMedia = false
-                                    }
-                                }
-                                
-                                if markTransformedMedia {
-                                    if let index = updatedAttributes.firstIndex(where: { $0 is OutgoingMessageInfoAttribute }){
-                                        let attribute = updatedAttributes[index] as! OutgoingMessageInfoAttribute
-                                        updatedAttributes[index] = attribute.withUpdatedFlags(attribute.flags.union([.transformedMedia]))
-                                    } else {
-                                        updatedAttributes.append(OutgoingMessageInfoAttribute(uniqueId: Int64.random(in: Int64.min ... Int64.max), flags: [.transformedMedia], acknowledged: false, correlationId: nil, bubbleUpEmojiOrStickersets: []))
-                                    }
+                                let updatedMedia = currentMessage.media
+                                if let index = updatedAttributes.firstIndex(where: { $0 is OutgoingMessageInfoAttribute }){
+                                    let attribute = updatedAttributes[index] as! OutgoingMessageInfoAttribute
+                                    updatedAttributes[index] = attribute.withUpdatedFlags(attribute.flags.union([.transformedMedia]))
+                                } else {
+                                    updatedAttributes.append(OutgoingMessageInfoAttribute(uniqueId: Int64.random(in: Int64.min ... Int64.max), flags: [.transformedMedia], acknowledged: false, correlationId: nil, bubbleUpEmojiOrStickersets: []))
                                 }
                                 
                                 return .update(StoreMessage(id: currentMessage.id, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: StoreMessageFlags(currentMessage.flags), tags: currentMessage.tags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: currentMessage.text, attributes: updatedAttributes, media: updatedMedia))

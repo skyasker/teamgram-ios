@@ -117,15 +117,12 @@ private func fetchedNotificationSettings(network: Network) -> Signal<GlobalNotif
     |> map { chats, users, channels, contactsJoinedMuted, reactions in
         let chatsSettings: MessageNotificationSettings
         switch chats {
-        case let .peerNotifySettings(_, showPreviews, _, muteUntil, iosSound, _, desktopSound, storiesMuted, storiesHideSender, storiesIosSound, _, storiesDesktopSound):
+        case let .peerNotifySettings(_, showPreviews, _, muteUntil, iosSound, _, desktopSound, _, _, _, _, _):
             let sound: Api.NotificationSound?
-            let storiesSound: Api.NotificationSound?
             #if os(iOS)
             sound = iosSound
-            storiesSound = storiesIosSound
             #elseif os(macOS)
             sound = desktopSound
-            storiesSound = storiesDesktopSound
             #endif
             
             let enabled: Bool
@@ -139,45 +136,23 @@ private func fetchedNotificationSettings(network: Network) -> Signal<GlobalNotif
                 displayPreviews = false
             } else {
                 displayPreviews = true
-            }
-            
-            let storiesMutedValue: PeerStoryNotificationSettings.Mute
-            if let storiesMuted = storiesMuted {
-                storiesMutedValue = storiesMuted == .boolTrue ? .muted : .unmuted
-            } else {
-                storiesMutedValue = .default
-            }
-            
-            var storiesHideSenderValue: PeerStoryNotificationSettings.HideSender
-            if let storiesHideSender = storiesHideSender {
-                storiesHideSenderValue = storiesHideSender == .boolTrue ? .hide : .show
-            } else {
-                storiesHideSenderValue = .default
             }
             
             chatsSettings = MessageNotificationSettings(
                 enabled: enabled,
                 displayPreviews: displayPreviews,
-                sound: PeerMessageSound(apiSound: sound ?? .notificationSoundDefault),
-                storySettings: PeerStoryNotificationSettings(
-                    mute: storiesMutedValue,
-                    hideSender: storiesHideSenderValue,
-                    sound: PeerMessageSound(apiSound: sound ?? .notificationSoundDefault)
-                )
+                sound: PeerMessageSound(apiSound: sound ?? .notificationSoundDefault)
             )
         }
         
         let userSettings: MessageNotificationSettings
         switch users {
-        case let .peerNotifySettings(_, showPreviews, _, muteUntil, iosSound, _, desktopSound, storiesMuted, storiesHideSender, storiesIosSound, _, storiesDesktopSound):
+        case let .peerNotifySettings(_, showPreviews, _, muteUntil, iosSound, _, desktopSound, _, _, _, _, _):
             let sound: Api.NotificationSound?
-            let storiesSound: Api.NotificationSound?
             #if os(iOS)
             sound = iosSound
-            storiesSound = storiesIosSound
             #elseif os(macOS)
             sound = desktopSound
-            storiesSound = storiesDesktopSound
             #endif
             
             let enabled: Bool
@@ -191,45 +166,23 @@ private func fetchedNotificationSettings(network: Network) -> Signal<GlobalNotif
                 displayPreviews = false
             } else {
                 displayPreviews = true
-            }
-            
-            let storiesMutedValue: PeerStoryNotificationSettings.Mute
-            if let storiesMuted = storiesMuted {
-                storiesMutedValue = storiesMuted == .boolTrue ? .muted : .unmuted
-            } else {
-                storiesMutedValue = .default
-            }
-            
-            var storiesHideSenderValue: PeerStoryNotificationSettings.HideSender
-            if let storiesHideSender = storiesHideSender {
-                storiesHideSenderValue = storiesHideSender == .boolTrue ? .hide : .show
-            } else {
-                storiesHideSenderValue = .default
             }
             
             userSettings = MessageNotificationSettings(
                 enabled: enabled,
                 displayPreviews: displayPreviews,
-                sound: PeerMessageSound(apiSound: sound ?? .notificationSoundDefault),
-                storySettings: PeerStoryNotificationSettings(
-                    mute: storiesMutedValue,
-                    hideSender: storiesHideSenderValue,
-                    sound: PeerMessageSound(apiSound: sound ?? .notificationSoundDefault)
-                )
+                sound: PeerMessageSound(apiSound: sound ?? .notificationSoundDefault)
             )
         }
         
         let channelSettings: MessageNotificationSettings
         switch channels {
-        case let .peerNotifySettings(_, showPreviews, _, muteUntil, iosSound, _, desktopSound, storiesMuted, storiesHideSender, storiesIosSound, _, storiesDesktopSound):
+        case let .peerNotifySettings(_, showPreviews, _, muteUntil, iosSound, _, desktopSound, _, _, _, _, _):
             let sound: Api.NotificationSound?
-            let storiesSound: Api.NotificationSound?
             #if os(iOS)
             sound = iosSound
-            storiesSound = storiesIosSound
             #elseif os(macOS)
             sound = desktopSound
-            storiesSound = storiesDesktopSound
             #endif
             
             let enabled: Bool
@@ -245,35 +198,16 @@ private func fetchedNotificationSettings(network: Network) -> Signal<GlobalNotif
                 displayPreviews = true
             }
             
-            let storiesMutedValue: PeerStoryNotificationSettings.Mute
-            if let storiesMuted = storiesMuted {
-                storiesMutedValue = storiesMuted == .boolTrue ? .muted : .unmuted
-            } else {
-                storiesMutedValue = .default
-            }
-            
-            var storiesHideSenderValue: PeerStoryNotificationSettings.HideSender
-            if let storiesHideSender = storiesHideSender {
-                storiesHideSenderValue = storiesHideSender == .boolTrue ? .hide : .show
-            } else {
-                storiesHideSenderValue = .default
-            }
-            
             channelSettings = MessageNotificationSettings(
                 enabled: enabled,
                 displayPreviews: displayPreviews,
-                sound: PeerMessageSound(apiSound: sound ?? .notificationSoundDefault),
-                storySettings: PeerStoryNotificationSettings(
-                    mute: storiesMutedValue,
-                    hideSender: storiesHideSenderValue,
-                    sound: PeerMessageSound(apiSound: sound ?? .notificationSoundDefault)
-                )
+                sound: PeerMessageSound(apiSound: sound ?? .notificationSoundDefault)
             )
         }
         
         let reactionSettings: PeerReactionNotificationSettings
         switch reactions {
-        case let .reactionsNotifySettings(_, messagesNotifyFrom, storiesNotifyFrom, sound, showPreviews):
+        case let .reactionsNotifySettings(_, messagesNotifyFrom, _, sound, showPreviews):
             let mappedMessages: PeerReactionNotificationSettings.Sources
             if let messagesNotifyFrom {
                 switch messagesNotifyFrom {
@@ -286,21 +220,8 @@ private func fetchedNotificationSettings(network: Network) -> Signal<GlobalNotif
                 mappedMessages = .nobody
             }
             
-            let mappedStories: PeerReactionNotificationSettings.Sources
-            if let storiesNotifyFrom {
-                switch storiesNotifyFrom {
-                case .reactionNotificationsFromAll:
-                    mappedStories = .everyone
-                case .reactionNotificationsFromContacts:
-                    mappedStories = .contacts
-                }
-            } else {
-                mappedStories = .nobody
-            }
-            
             reactionSettings = PeerReactionNotificationSettings(
                 messages: mappedMessages,
-                stories: mappedStories,
                 hideSender: showPreviews == .boolFalse ? .hide : .show,
                 sound: PeerMessageSound(apiSound: sound)
             )
@@ -327,38 +248,7 @@ private func apiInputPeerNotifySettings(_ settings: MessageNotificationSettings)
         flags |= (1 << 3)
     }
     
-    let storiesMuted: Api.Bool?
-    switch settings.storySettings.mute {
-    case .default:
-        storiesMuted = nil
-    case .muted:
-        storiesMuted = .boolTrue
-    case .unmuted:
-        storiesMuted = .boolFalse
-    }
-    if storiesMuted != nil {
-        flags |= (1 << 6)
-    }
-    
-    let storiesHideSender: Api.Bool?
-    switch settings.storySettings.hideSender {
-    case .default:
-        storiesHideSender = nil
-    case .hide:
-        storiesHideSender = .boolTrue
-    case .show:
-        storiesHideSender = .boolFalse
-    }
-    if storiesHideSender != nil {
-        flags |= (1 << 7)
-    }
-    
-    let storiesSound: Api.NotificationSound? = settings.storySettings.sound.apiSound
-    if storiesSound != nil {
-        flags |= (1 << 8)
-    }
-    
-    return .inputPeerNotifySettings(flags: flags, showPreviews: settings.displayPreviews ? .boolTrue : .boolFalse, silent: nil, muteUntil: muteUntil, sound: sound, storiesMuted: storiesMuted, storiesHideSender: storiesHideSender, storiesSound: storiesSound)
+    return .inputPeerNotifySettings(flags: flags, showPreviews: settings.displayPreviews ? .boolTrue : .boolFalse, silent: nil, muteUntil: muteUntil, sound: sound, storiesMuted: nil, storiesHideSender: nil, storiesSound: nil)
 }
 
 private func pushedNotificationSettings(network: Network, settings: GlobalNotificationSettingsSet) -> Signal<Void, NoError> {
@@ -397,23 +287,10 @@ private func pushedNotificationSettings(network: Network, settings: GlobalNotifi
         reactionFlags |= 1 << 0
     }
     
-    var reactionsStories: Api.ReactionNotificationsFrom?
-    switch settings.reactionSettings.stories {
-    case .nobody:
-        break
-    case .everyone:
-        reactionsStories = .reactionNotificationsFromAll
-    case .contacts:
-        reactionsStories = .reactionNotificationsFromContacts
-    }
-    if reactionsStories != nil {
-        reactionFlags |= 1 << 1
-    }
-    
     let inputReactionSettings: Api.ReactionsNotifySettings = .reactionsNotifySettings(
         flags: reactionFlags,
         messagesNotifyFrom: reactionsMessages,
-        storiesNotifyFrom: reactionsStories,
+        storiesNotifyFrom: nil,
         sound: settings.reactionSettings.sound.apiSound,
         showPreviews: settings.reactionSettings.hideSender == .hide ? .boolFalse : .boolTrue
     )

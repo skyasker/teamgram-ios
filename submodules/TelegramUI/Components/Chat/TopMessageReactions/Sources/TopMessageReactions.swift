@@ -36,10 +36,7 @@ public func peerMessageAllowedReactions(context: AccountContext, message: Messag
             maxReactionCount = 11
         }
         
-        var areStarsEnabled: Bool = false
-        if let value = reactionSettings.knownValue?.starsAllowed {
-            areStarsEnabled = value
-        }
+        let areStarsEnabled = false
         
         if let effectiveReactions = message.effectiveReactions(isTags: message.areReactionsTags(accountPeerId: context.account.peerId)), effectiveReactions.count >= maxReactionCount {
             return (.set(Set(effectiveReactions.map(\.value))), areStarsEnabled)
@@ -222,32 +219,7 @@ public func tagMessageReactions(context: AccountContext, subPeerId: EnginePeer.I
                         isCustom: true
                     ))
                 case .stars:
-                    if let reaction = availableReactions?.reactions.first(where: { $0.value == .stars }) {
-                        guard let centerAnimation = reaction.centerAnimation else {
-                            continue
-                        }
-                        guard let aroundAnimation = reaction.aroundAnimation else {
-                            continue
-                        }
-                        
-                        if existingIds.contains(reaction.value) {
-                            continue
-                        }
-                        existingIds.insert(reaction.value)
-                        
-                        result.append(ReactionItem(
-                            reaction: ReactionItem.Reaction(rawValue: reaction.value),
-                            appearAnimation: reaction.appearAnimation,
-                            stillAnimation: reaction.selectAnimation,
-                            listAnimation: centerAnimation,
-                            largeListAnimation: reaction.activateAnimation,
-                            applicationAnimation: aroundAnimation,
-                            largeApplicationAnimation: reaction.effectAnimation,
-                            isCustom: false
-                        ))
-                    } else {
-                        continue
-                    }
+                    continue
                 }
             }
         }
@@ -460,26 +432,6 @@ public func topMessageReactions(context: AccountContext, message: Message, subPe
             }
         }
         
-        if allowedReactionsAndFiles.areStarsEnabled {
-            result.removeAll(where: { $0.reaction.rawValue == .stars })
-            if let reaction = availableReactions.reactions.first(where: { $0.value == .stars }) {
-                if let centerAnimation = reaction.centerAnimation, let aroundAnimation = reaction.aroundAnimation {
-                    existingIds.insert(reaction.value)
-                    
-                    result.insert(ReactionItem(
-                        reaction: ReactionItem.Reaction(rawValue: reaction.value),
-                        appearAnimation: reaction.appearAnimation,
-                        stillAnimation: reaction.selectAnimation,
-                        listAnimation: centerAnimation,
-                        largeListAnimation: reaction.activateAnimation,
-                        applicationAnimation: aroundAnimation,
-                        largeApplicationAnimation: reaction.effectAnimation,
-                        isCustom: false
-                    ), at: 0)
-                }
-            }
-        }
-
         return result
     }
 }

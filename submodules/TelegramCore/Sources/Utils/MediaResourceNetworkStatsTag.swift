@@ -6,7 +6,6 @@ public enum MediaResourceStatsCategory {
     case video
     case audio
     case file
-    case call
     case stickers
     case voiceMessages
 }

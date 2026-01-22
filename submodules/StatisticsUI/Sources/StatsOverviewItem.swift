@@ -32,10 +32,6 @@ extension MessageStats: Stats {
     
 }
 
-extension StoryStats: Stats {
-    
-}
-
 extension RevenueStats: Stats {
     
 }
@@ -46,18 +42,16 @@ class StatsOverviewItem: ListViewItem, ItemListItem {
     let isGroup: Bool
     let stats: Stats?
     let additionalStats: Stats?
-    let storyViews: EngineStoryItem.Views?
     let publicShares: Int32?
     let sectionId: ItemListSectionId
     let style: ItemListStyle
     
-    init(context: AccountContext, presentationData: ItemListPresentationData, isGroup: Bool, stats: Stats?, additionalStats: Stats? = nil, storyViews: EngineStoryItem.Views? = nil, publicShares: Int32? = nil, sectionId: ItemListSectionId, style: ItemListStyle) {
+    init(context: AccountContext, presentationData: ItemListPresentationData, isGroup: Bool, stats: Stats?, additionalStats: Stats? = nil, publicShares: Int32? = nil, sectionId: ItemListSectionId, style: ItemListStyle) {
         self.context = context
         self.presentationData = presentationData
         self.isGroup = isGroup
         self.stats = stats
         self.additionalStats = additionalStats
-        self.storyViews = storyViews
         self.publicShares = publicShares
         self.sectionId = sectionId
         self.style = style
@@ -440,48 +434,6 @@ class StatsOverviewItemNode: ListViewItemNode {
                     params.width,
                     item.presentationData,
                     item.publicShares.flatMap { "≈\( compactNumericCountString(max(0, stats.forwards - Int($0))))" } ?? "–",
-                    item.presentationData.strings.Stats_Message_PrivateShares,
-                    nil,
-                    .generic
-                )
-                
-                height += topRightItemLayoutAndApply!.0.height * 2.0 + verticalSpacing
-            } else if let _ = item.stats as? StoryStats, let views = item.storyViews {
-                topLeftItemLayoutAndApply = makeTopLeftItemLayout(
-                    item.context,
-                    params.width,
-                    item.presentationData,
-                    compactNumericCountString(views.seenCount),
-                    item.presentationData.strings.Stats_Message_Views,
-                    nil,
-                    .generic
-                )
-                
-                topRightItemLayoutAndApply = makeTopRightItemLayout(
-                    item.context,
-                    params.width,
-                    item.presentationData,
-                    item.publicShares.flatMap { compactNumericCountString(Int($0)) } ?? "–",
-                    item.presentationData.strings.Stats_Message_PublicShares,
-                    nil,
-                    .generic
-                )
-                
-                middle1LeftItemLayoutAndApply = makeMiddle1LeftItemLayout(
-                    item.context,
-                    params.width,
-                    item.presentationData,
-                    compactNumericCountString(views.reactedCount),
-                    item.presentationData.strings.Stats_Message_Reactions,
-                    nil,
-                    .generic
-                )
-                
-                middle1RightItemLayoutAndApply = makeMiddle1RightItemLayout(
-                    item.context,
-                    params.width,
-                    item.presentationData,
-                    item.publicShares.flatMap { "≈\( compactNumericCountString(max(0, views.forwardCount - Int($0))))" } ?? "–",
                     item.presentationData.strings.Stats_Message_PrivateShares,
                     nil,
                     .generic

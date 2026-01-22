@@ -1159,7 +1159,6 @@ private final class DrawingScreenComponent: CombinedComponent {
                 controlsAreVisible = false
             }
                              
-            var controlsBottomInset: CGFloat = 0.0
             let previewSize: CGSize
             var previewTopInset: CGFloat = environment.statusBarHeight + 5.0
             if case .regular = environment.metrics.widthClass {
@@ -1169,15 +1168,10 @@ private final class DrawingScreenComponent: CombinedComponent {
                 previewSize = CGSize(width: context.availableSize.width, height: floorToScreenPixels(context.availableSize.width * 1.77778))
                 if context.availableSize.height < previewSize.height + 30.0 {
                     previewTopInset = 0.0
-                    controlsBottomInset = -50.0
                 }
             }
-            let previewBottomInset = context.availableSize.height - previewSize.height - previewTopInset
             
-            var topInset = environment.safeInsets.top + 31.0
-            if component.sourceHint == .storyEditor {
-                topInset = previewTopInset + 31.0
-            }
+            let topInset = environment.safeInsets.top + 31.0
 
             let bottomInset: CGFloat = environment.inputHeight > 0.0 ? environment.inputHeight : 145.0
             
@@ -1190,19 +1184,17 @@ private final class DrawingScreenComponent: CombinedComponent {
                 rightEdge = floorToScreenPixels((context.availableSize.width - availableWidth) / 2.0) + availableWidth
             }
             
-            if component.sourceHint != .storyEditor {
-                let topGradient = topGradient.update(
-                    component: BlurredGradientComponent(
-                        position: .top,
-                        tag: topGradientTag
-                    ),
-                    availableSize: CGSize(width: context.availableSize.width, height: topInset + 15.0),
-                    transition: .immediate
-                )
-                context.add(topGradient
-                    .position(CGPoint(x: context.availableSize.width / 2.0, y: topGradient.size.height / 2.0))
-                )
-            }
+            let topGradient = topGradient.update(
+                component: BlurredGradientComponent(
+                    position: .top,
+                    tag: topGradientTag
+                ),
+                availableSize: CGSize(width: context.availableSize.width, height: topInset + 15.0),
+                transition: .immediate
+            )
+            context.add(topGradient
+                .position(CGPoint(x: context.availableSize.width / 2.0, y: topGradient.size.height / 2.0))
+            )
             
             let bottomGradient = bottomGradient.update(
                 component: BlurredGradientComponent(
@@ -1218,10 +1210,7 @@ private final class DrawingScreenComponent: CombinedComponent {
                 .opacity(controlsAreVisible ? 1.0 : 0.0)
             )
             
-            var additionalBottomInset: CGFloat = 0.0
-            if component.sourceHint == .storyEditor {
-                additionalBottomInset = max(0.0, previewBottomInset - environment.safeInsets.bottom - 49.0)
-            }
+            let additionalBottomInset: CGFloat = 0.0
             
             if let textEntity = state.selectedEntity as? DrawingTextEntity {
                 let textSettings = textSettings.update(
@@ -1567,7 +1556,7 @@ private final class DrawingScreenComponent: CombinedComponent {
             } else {
                 let tools = tools.update(
                     component: ToolsComponent(
-                        state: component.isVideo || component.sourceHint == .storyEditor ? state.drawingState.forVideo() : state.drawingState,
+                        state: component.isVideo ? state.drawingState.forVideo() : state.drawingState,
                         isFocused: false,
                         tag: toolsTag,
                         toolPressed: { [weak state] tool in
@@ -1671,7 +1660,7 @@ private final class DrawingScreenComponent: CombinedComponent {
                         .appear(.default(scale: true))
                         .disappear(.default(scale: true))
                         .opacity(!controlsAreVisible ? 0.0 : 1.0)
-                        .shadow(component.sourceHint == .storyEditor ? Shadow(color: UIColor(rgb: 0x000000, alpha: 0.35), radius: 2.0, offset: .zero) : nil)
+                        .shadow(nil)
                     )
                 }
                 
@@ -1705,7 +1694,7 @@ private final class DrawingScreenComponent: CombinedComponent {
                         .appear(.default(scale: true))
                         .disappear(.default(scale: true))
                         .opacity(!controlsAreVisible ? 0.0 : 1.0)
-                        .shadow(component.sourceHint == .storyEditor ? Shadow(color: UIColor(rgb: 0x000000, alpha: 0.35), radius: 2.0, offset: .zero) : nil)
+                        .shadow(nil)
                     )
                 }
             }
@@ -1804,7 +1793,7 @@ private final class DrawingScreenComponent: CombinedComponent {
                 .position(CGPoint(x: environment.safeInsets.left + undoButton.size.width / 2.0 + 2.0, y: topInset))
                 .scale(isEditingText ? 0.01 : 1.0)
                 .opacity(isEditingText || !controlsAreVisible ? 0.0 : 1.0)
-                .shadow(component.sourceHint == .storyEditor ? Shadow(color: UIColor(rgb: 0x000000, alpha: 0.35), radius: 2.0, offset: .zero) : nil)
+                .shadow(nil)
             )
             
             
@@ -1825,7 +1814,7 @@ private final class DrawingScreenComponent: CombinedComponent {
                 .position(CGPoint(x: environment.safeInsets.left + undoButton.size.width + 2.0 + redoButton.size.width / 2.0, y: topInset))
                 .scale(state.drawingViewState.canRedo && !isEditingText ? 1.0 : 0.01)
                 .opacity(state.drawingViewState.canRedo && !isEditingText && controlsAreVisible ? 1.0 : 0.0)
-                .shadow(component.sourceHint == .storyEditor ? Shadow(color: UIColor(rgb: 0x000000, alpha: 0.35), radius: 2.0, offset: .zero) : nil)
+                .shadow(nil)
             )
             
             let clearAllButton = clearAllButton.update(
@@ -1833,7 +1822,7 @@ private final class DrawingScreenComponent: CombinedComponent {
                     content: AnyComponent(
                         MultilineTextComponent(
                             text: .plain(NSAttributedString(string: strings.Paint_Clear, font: Font.regular(17.0), textColor: .white)),
-                            textShadowColor: component.sourceHint == .storyEditor ? UIColor(rgb: 0x000000, alpha: 0.35) : nil,
+                            textShadowColor: nil,
                             textShadowBlur: 2.0
                         )
                     ),
@@ -2002,14 +1991,7 @@ private final class DrawingScreenComponent: CombinedComponent {
                 transition: .immediate
             )
             
-            var doneButtonPosition = CGPoint(x: context.availableSize.width - environment.safeInsets.right - doneButton.size.width / 2.0 - 3.0, y: context.availableSize.height - environment.safeInsets.bottom - doneButton.size.height / 2.0 - 2.0 - UIScreenPixel)
-            if component.sourceHint == .storyEditor {
-                doneButtonPosition.x = doneButtonPosition.x - 2.0
-                if case .regular = environment.metrics.widthClass {
-                    doneButtonPosition.x -= 20.0
-                }
-                doneButtonPosition.y = floorToScreenPixels(context.availableSize.height - previewBottomInset + 3.0 + doneButton.size.height / 2.0) + controlsBottomInset
-            }
+            let doneButtonPosition = CGPoint(x: context.availableSize.width - environment.safeInsets.right - doneButton.size.width / 2.0 - 3.0, y: context.availableSize.height - environment.safeInsets.bottom - doneButton.size.height / 2.0 - 2.0 - UIScreenPixel)
             context.add(doneButton
                 .position(doneButtonPosition)
                 .appear(ComponentTransition.Appear { _, view, transition in
@@ -2084,10 +2066,7 @@ private final class DrawingScreenComponent: CombinedComponent {
                 availableSize: CGSize(width: availableWidth - 57.0 - modeRightInset, height: context.availableSize.height),
                 transition: context.transition
             )
-            var modeAndSizePosition = CGPoint(x: context.availableSize.width / 2.0 - (modeRightInset - 57.0) / 2.0, y: context.availableSize.height - environment.safeInsets.bottom - modeAndSize.size.height / 2.0 - 9.0)
-            if component.sourceHint == .storyEditor {
-                modeAndSizePosition.y = floorToScreenPixels(context.availableSize.height - previewBottomInset + 8.0 + modeAndSize.size.height / 2.0) + controlsBottomInset
-            }
+            let modeAndSizePosition = CGPoint(x: context.availableSize.width / 2.0 - (modeRightInset - 57.0) / 2.0, y: context.availableSize.height - environment.safeInsets.bottom - modeAndSize.size.height / 2.0 - 9.0)
             context.add(modeAndSize
                 .position(modeAndSizePosition)
                 .opacity(controlsAreVisible ? 1.0 : 0.0)
@@ -2098,46 +2077,35 @@ private final class DrawingScreenComponent: CombinedComponent {
                 animatingOut = true
             }
             
-            if animatingOut && component.sourceHint == .storyEditor {
-                
-            } else {
-                let backButton = backButton.update(
-                    component: Button(
-                        content: AnyComponent(
-                            LottieAnimationComponent(
-                                animation: LottieAnimationComponent.AnimationItem(
-                                    name: "media_backToCancel",
-                                    mode: .animating(loop: false),
-                                    range: animatingOut || component.isAvatar ? (0.5, 1.0) : (0.0, 0.5)
-                                ),
-                                colors: ["__allcolors__": .white],
-                                size: CGSize(width: 33.0, height: 33.0)
-                            )
-                        ),
-                        action: { [weak state] in
-                            if let state = state {
-                                dismissEyedropper.invoke(Void())
-                                state.saveToolState()
-                                dismiss.invoke(Void())
-                            }
+            let backButton = backButton.update(
+                component: Button(
+                    content: AnyComponent(
+                        LottieAnimationComponent(
+                            animation: LottieAnimationComponent.AnimationItem(
+                                name: "media_backToCancel",
+                                mode: .animating(loop: false),
+                                range: animatingOut || component.isAvatar ? (0.5, 1.0) : (0.0, 0.5)
+                            ),
+                            colors: ["__allcolors__": .white],
+                            size: CGSize(width: 33.0, height: 33.0)
+                        )
+                    ),
+                    action: { [weak state] in
+                        if let state = state {
+                            dismissEyedropper.invoke(Void())
+                            state.saveToolState()
+                            dismiss.invoke(Void())
                         }
-                    ).minSize(CGSize(width: 44.0, height: 44.0)).tagged(cancelButtonTag),
-                    availableSize: CGSize(width: 33.0, height: 33.0),
-                    transition: .immediate
-                )
-                var backButtonPosition = CGPoint(x: environment.safeInsets.left + backButton.size.width / 2.0 + 3.0, y: context.availableSize.height - environment.safeInsets.bottom - backButton.size.height / 2.0 - 2.0 - UIScreenPixel)
-                if component.sourceHint == .storyEditor {
-                    backButtonPosition.x = backButtonPosition.x + 2.0
-                    if case .regular = environment.metrics.widthClass {
-                        backButtonPosition.x += 20.0
                     }
-                    backButtonPosition.y = floorToScreenPixels(context.availableSize.height - previewBottomInset + 3.0 + backButton.size.height / 2.0) + controlsBottomInset
-                }
-                context.add(backButton
-                    .position(backButtonPosition)
-                    .opacity(controlsAreVisible ? 1.0 : 0.0)
-                )
-            }
+                ).minSize(CGSize(width: 44.0, height: 44.0)).tagged(cancelButtonTag),
+                availableSize: CGSize(width: 33.0, height: 33.0),
+                transition: .immediate
+            )
+            let backButtonPosition = CGPoint(x: environment.safeInsets.left + backButton.size.width / 2.0 + 3.0, y: context.availableSize.height - environment.safeInsets.bottom - backButton.size.height / 2.0 - 2.0 - UIScreenPixel)
+            context.add(backButton
+                .position(backButtonPosition)
+                .opacity(controlsAreVisible ? 1.0 : 0.0)
+            )
             
             return context.availableSize
         }
@@ -2532,9 +2500,6 @@ public class DrawingScreen: ViewController, TGPhotoDrawingInterfaceController, U
                 view.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.3, removeOnCompletion: false)
             }
             if let view = self.componentHost.findTaggedView(tag: bottomGradientTag) {
-                if self.controller?.sourceHint == .storyEditor {
-                    view.isHidden = true
-                }
                 view.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.3, removeOnCompletion: false)
             }
             if let buttonView = self.componentHost.findTaggedView(tag: undoButtonTag) {

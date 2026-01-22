@@ -41,7 +41,6 @@ private func createChannel(postbox: Postbox, network: Network, stateManager: Acc
             address = location.address
         }
         
-        transaction.clearItemCacheCollection(collectionId: Namespaces.CachedItemCollection.cachedGroupCallDisplayAsPeers)
         
         return network.request(Api.functions.channels.createChannel(flags: flags, title: title, about: description ?? "", geoPoint: geoPoint, address: address, ttlPeriod: nil), automaticFloodWait: false)
         |> mapError { error -> CreateChannelError in

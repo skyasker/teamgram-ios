@@ -68,10 +68,9 @@ final class PlaceholderComponent: Component {
             let sideInset: CGFloat = 36.0
             let animationHeight: CGFloat = 120.0
             
-            let presentationData = component.context.sharedContext.currentPresentationData.with { $0 }
-            let title = presentationData.strings.Story_Camera_AccessPlaceholderTitle
-            let text = presentationData.strings.Story_Camera_AccessPlaceholderText
-            let buttonTitle = presentationData.strings.Story_Camera_AccessOpenSettings
+            let title = "Camera Access"
+            let text = "Allow camera access in Settings to take photos and videos."
+            let buttonTitle = "Open Settings"
             
             let animationSize = self.animation.update(
                 transition: .immediate,

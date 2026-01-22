@@ -68,11 +68,7 @@ private enum RecommendedPeersListEntry: Comparable, Identifiable {
         case let .peer(_, _, peer, subscribers):
             let text: ItemListPeerItemText
             if subscribers > 0 {
-                if peer.id.namespace == Namespaces.Peer.CloudChannel {
-                    text = .text(presentationData.strings.SharedMedia_SimilarChannel_Subscribers(subscribers), .secondary)
-                } else {
-                    text = .text(presentationData.strings.SharedMedia_SimilarBot_Users(subscribers), .secondary)
-                }
+                text = .text(presentationData.strings.SharedMedia_SimilarChannel_Subscribers(subscribers), .secondary)
             } else if let addressName = peer.addressName {
                 text = .text("@\(addressName)", .secondary)
             } else {

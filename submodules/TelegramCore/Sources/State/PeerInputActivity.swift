@@ -70,7 +70,6 @@ public enum PeerInputActivity: Comparable {
     case playingGame
     case recordingInstantVideo
     case uploadingInstantVideo(progress: Int32)
-    case speakingInGroupCall(timestamp: Int32)
     case choosingSticker
     case interactingWithEmoji(emoticon: String, messageId: MessageId, interaction: EmojiInteraction?)
     case seeingEmojiInteraction(emoticon: String)
@@ -79,28 +78,26 @@ public enum PeerInputActivity: Comparable {
         switch self {
             case .typingText:
                 return 0
-            case .speakingInGroupCall:
-                return 1
             case .uploadingFile:
-                return 2
+                return 1
             case .recordingVoice:
-                return 3
+                return 2
             case .uploadingPhoto:
-                return 4
+                return 3
             case .uploadingVideo:
-                return 5
+                return 4
             case .recordingInstantVideo:
-                return 6
+                return 5
             case .uploadingInstantVideo:
-                return 7
+                return 6
             case .playingGame:
-                return 8
+                return 7
             case .choosingSticker:
-                return 9
+                return 8
             case .interactingWithEmoji:
-                return 10
+                return 9
             case .seeingEmojiInteraction:
-                return 11
+                return 10
         }
     }
     
@@ -130,8 +127,6 @@ extension PeerInputActivity {
                 self = .recordingInstantVideo
             case let .sendMessageUploadRoundAction(progress):
                 self = .uploadingInstantVideo(progress: progress)
-            case .speakingInGroupCallAction:
-                self = .speakingInGroupCall(timestamp: timestamp)
             case .sendMessageChooseStickerAction:
                 self = .choosingSticker
             case .sendMessageHistoryImportAction:

@@ -37,10 +37,6 @@ extension ChatControllerImpl {
         if message.areReactionsTags(accountPeerId: self.context.account.peerId) {
             return
         } else {
-            if case .stars = value {
-                return
-            }
-            
             var customFileIds: [Int64] = []
             if case let .custom(fileId) = value {
                 customFileIds.append(fileId)

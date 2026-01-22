@@ -323,8 +323,6 @@ final class PeerInfoScreenData {
     let groupsInCommon: GroupsInCommonContext?
     let linkedDiscussionPeer: Peer?
     let members: PeerInfoMembersData?
-//    let storyListContext: StoryListContext?
-//    let storyArchiveListContext: StoryListContext?
     let globalSettings: TelegramGlobalSettings?
     let invitations: PeerExportedInvitationsState?
     let requests: PeerInvitationImportersState?
@@ -363,8 +361,6 @@ final class PeerInfoScreenData {
         groupsInCommon: GroupsInCommonContext?,
         linkedDiscussionPeer: Peer?,
         members: PeerInfoMembersData?,
-//        storyListContext: StoryListContext?,
-//        storyArchiveListContext: StoryListContext?,
         globalSettings: TelegramGlobalSettings?,
         invitations: PeerExportedInvitationsState?,
         requests: PeerInvitationImportersState?,
@@ -391,8 +387,6 @@ final class PeerInfoScreenData {
         self.groupsInCommon = groupsInCommon
         self.linkedDiscussionPeer = linkedDiscussionPeer
         self.members = members
-//        self.storyListContext = storyListContext
-//        self.storyArchiveListContext = storyArchiveListContext
         self.globalSettings = globalSettings
         self.invitations = invitations
         self.requests = requests
@@ -696,8 +690,6 @@ func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePeer.Id, 
     )
     |> distinctUntilChanged
 //    
-//    let storyListContext = PeerStoryListContext(account: context.account, peerId: peerId, isArchived: false)
-//    let hasStories: Signal<Bool?, NoError> = storyListContext.state
 //    |> map { state -> Bool? in
 //        if !state.hasCache {
 //            return nil
@@ -789,8 +781,6 @@ func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePeer.Id, 
             groupsInCommon: nil,
             linkedDiscussionPeer: nil,
             members: nil,
-//            storyListContext: hasStories == true ? storyListContext : nil,
-//            storyArchiveListContext: nil,
             globalSettings: globalSettings,
             invitations: nil,
             requests: nil,
@@ -828,8 +818,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 groupsInCommon: nil,
                 linkedDiscussionPeer: nil,
                 members: nil,
-//                storyListContext: nil,
-//                storyArchiveListContext: nil,
                 globalSettings: nil,
                 invitations: nil,
                 requests: nil,
@@ -911,12 +899,12 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     switch inputData {
                     case let .bot(subscriberCount):
                         if let subscriberCount, subscriberCount > 0 {
-                            subscriber.putNext(PeerInfoStatusData(text: strings.Conversation_StatusBotSubscribers(subscriberCount), isActivity: false, key: nil))
+                            subscriber.putNext(PeerInfoStatusData(text: strings.Conversation_StatusSubscribers(subscriberCount), isActivity: false, key: nil))
                         } else {
-                            subscriber.putNext(PeerInfoStatusData(text: strings.Bot_GenericBotStatus, isActivity: false, key: nil))
+                            subscriber.putNext(PeerInfoStatusData(text: "", isActivity: false, key: nil))
                         }
                     case .support:
-                        subscriber.putNext(PeerInfoStatusData(text: strings.Bot_GenericSupportStatus, isActivity: false, key: nil))
+                        subscriber.putNext(PeerInfoStatusData(text: "", isActivity: false, key: nil))
                     default:
                         var presence: TelegramUserPresence?
                         if case let .presence(value) = inputData {
@@ -950,8 +938,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
             |> distinctUntilChanged
             
 //            
-//            let storyListContext = PeerStoryListContext(account: context.account, peerId: peerId, isArchived: false)
-//            let hasStories: Signal<Bool?, NoError> = storyListContext.state
 //            |> map { state -> Bool? in
 //                if !state.hasCache {
 //                    return nil
@@ -960,12 +946,7 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
 //            }
 //            |> distinctUntilChanged
 //            
-//            let hasStoryArchive: Signal<Bool?, NoError>
-//            var storyArchiveListContext: StoryListContext?
 //            if isMyProfile {
-//                let storyArchiveListContextValue = PeerStoryListContext(account: context.account, peerId: peerId, isArchived: true)
-//                storyArchiveListContext = storyArchiveListContextValue
-//                hasStoryArchive = storyArchiveListContextValue.state
 //                |> map { state -> Bool? in
 //                    if !state.hasCache {
 //                        return nil
@@ -974,7 +955,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
 //                }
 //                |> distinctUntilChanged
 //            } else {
-//                hasStoryArchive = .single(false)
 //            }
 //            
             let accountIsPremium = context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
@@ -1101,12 +1081,9 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
 //                var availablePanes = availablePanes
 //                if isMyProfile {
 //                    availablePanes?.insert(.stories, at: 0)
-//                    if let hasStoryArchive, hasStoryArchive {
-//                        availablePanes?.insert(.storyArchive, at: 1)
 //                    }
 //                    if availablePanes != nil, profileGiftsContext != nil, let cachedData = peerView.cachedData as? CachedUserData {
 //                        if let starGiftsCount = cachedData.starGiftsCount, starGiftsCount > 0 {
-//                            availablePanes?.insert(.gifts, at: hasStoryArchive == true ? 2 : 1)
 //                        }
 //                    }
 //                } else if let hasStories {
@@ -1196,8 +1173,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     groupsInCommon: groupsInCommon,
                     linkedDiscussionPeer: nil,
                     members: nil,
-//                    storyListContext: storyListContext,
-//                    storyArchiveListContext: storyArchiveListContext,
                     globalSettings: globalSettings,
                     invitations: nil,
                     requests: nil,
@@ -1232,8 +1207,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
             let requestsContextPromise = Promise<PeerInvitationImportersContext?>(nil)
             let requestsStatePromise = Promise<PeerInvitationImportersState?>(nil)
 //            
-//            let storyListContext = PeerStoryListContext(account: context.account, peerId: peerId, isArchived: false)
-//            let hasStories: Signal<Bool?, NoError> = storyListContext.state
 //            |> map { state -> Bool? in
 //                if !state.hasCache {
 //                    return nil
@@ -1387,8 +1360,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     groupsInCommon: nil,
                     linkedDiscussionPeer: discussionPeer,
                     members: nil,
-//                    storyListContext: storyListContext,
-//                    storyArchiveListContext: nil,
                     globalSettings: nil,
                     invitations: invitations,
                     requests: requests,
@@ -1510,11 +1481,8 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
             let requestsContextPromise = Promise<PeerInvitationImportersContext?>(nil)
             let requestsStatePromise = Promise<PeerInvitationImportersState?>(nil)
 //            
-//            let storyListContext: StoryListContext?
 //            let hasStories: Signal<Bool?, NoError>
 //            if peerId.namespace == Namespaces.Peer.CloudChannel {
-//                storyListContext = PeerStoryListContext(account: context.account, peerId: peerId, isArchived: false)
-//                hasStories = storyListContext!.state
 //                |> map { state -> Bool? in
 //                    if !state.hasCache {
 //                        return nil
@@ -1523,7 +1491,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
 //                }
 //                |> distinctUntilChanged
 //            } else {
-//                storyListContext = nil
 //                hasStories = .single(false)
 //            }
 //            
@@ -1683,8 +1650,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     groupsInCommon: nil,
                     linkedDiscussionPeer: discussionPeer,
                     members: membersData,
-//                    storyListContext: storyListContext,
-//                    storyArchiveListContext: nil,
                     globalSettings: nil,
                     invitations: invitations,
                     requests: requests,
@@ -1862,7 +1827,7 @@ func peerInfoHeaderActionButtons(peer: Peer?, isContact: Bool) -> [PeerInfoHeade
     return result
 }
 
-func peerInfoHeaderButtons(peer: Peer?, cachedData: CachedPeerData?, isOpenedFromChat: Bool, isExpanded: Bool, videoCallsEnabled: Bool, isContact: Bool, threadInfo: EngineMessageHistoryThread.Info?) -> [PeerInfoHeaderButtonKey] {
+func peerInfoHeaderButtons(peer: Peer?, cachedData: CachedPeerData?, isOpenedFromChat: Bool, isExpanded: Bool, isContact: Bool, threadInfo: EngineMessageHistoryThread.Info?) -> [PeerInfoHeaderButtonKey] {
     var result: [PeerInfoHeaderButtonKey] = []
     if let user = peer as? TelegramUser {
         if !isOpenedFromChat {

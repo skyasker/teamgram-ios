@@ -454,6 +454,8 @@ public extension Api.messages {
                         item.serialize(buffer, true)
                     }
                     break
+                @unknown default:
+                    break
     }
     }
     
@@ -461,6 +463,8 @@ public extension Api.messages {
         switch self {
                 case .chatFull(let fullChat, let chats, let users):
                 return ("chatFull", [("fullChat", fullChat as Any), ("chats", chats as Any), ("users", users as Any)])
+                @unknown default:
+                return ("chatFull", [])
     }
     }
     

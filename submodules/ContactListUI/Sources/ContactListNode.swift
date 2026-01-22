@@ -148,7 +148,7 @@ private enum ContactListNodeEntry: Comparable, Identifiable {
                     height = .tall
                 }
                 return ContactListActionItem(presentationData: ItemListPresentationData(presentationData), title: option.title, subtitle: option.subtitle, icon: option.icon, style: style, height: height, clearHighlightAutomatically: option.clearHighlightAutomatically, header: header, action: option.action)
-            case let .peer(_, peer, presence, header, selection, _, strings, dateTimeFormat, nameSortOrder, nameDisplayOrder, displayCallIcons, hasMoreButton, enabled, requiresPremiumForMessaging, customSubtitle):
+            case let .peer(_, peer, presence, header, selection, _, strings, dateTimeFormat, nameSortOrder, nameDisplayOrder, _, hasMoreButton, enabled, requiresPremiumForMessaging, customSubtitle):
                 Logger.shared.log("ContactsListNode", "创建联系人条")
                 var status: ContactsPeerItemStatus
                 let itemPeer: ContactsPeerItemPeer
@@ -209,12 +209,6 @@ private enum ContactListNodeEntry: Comparable, Identifiable {
                 if hasMoreButton {
                     additionalActions = [ContactsPeerItemAction(icon: .more, action: { _, sourceNode, gesture in
                         interaction.openPeer(peer, .more, sourceNode, gesture)
-                    })]
-                } else if displayCallIcons {
-                    additionalActions = [ContactsPeerItemAction(icon: .voiceCall, action: { _, sourceNode, gesture  in
-                        interaction.openPeer(peer, .voiceCall, sourceNode, gesture)
-                    }), ContactsPeerItemAction(icon: .videoCall, action: { _, sourceNode, gesture in
-                        interaction.openPeer(peer, .videoCall, sourceNode, gesture)
                     })]
                 }
                 

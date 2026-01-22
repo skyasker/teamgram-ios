@@ -39,7 +39,6 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen {
         isOpenedFromChat: Bool,
         nearbyPeerDistance: Int32?,
         reactionSourceMessageId: MessageId?,
-        callMessages: [Message],
         isSettings: Bool = false,
         isMyProfile: Bool = false,
         hintGroupInCommon: PeerId? = nil,
@@ -53,7 +52,6 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen {
         let _ = isOpenedFromChat
         let _ = nearbyPeerDistance
         let _ = reactionSourceMessageId
-        let _ = callMessages
         let _ = isSettings
         let _ = isMyProfile
         let _ = hintGroupInCommon

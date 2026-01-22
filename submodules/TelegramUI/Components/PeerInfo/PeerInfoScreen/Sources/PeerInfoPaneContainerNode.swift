@@ -1139,7 +1139,7 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
             case .similarChannels:
                 title = presentationData.strings.PeerInfo_PaneRecommended
             case .similarBots:
-                title = presentationData.strings.PeerInfo_PaneRecommendedBots
+                title = presentationData.strings.PeerInfo_PaneRecommended
             case .savedMessagesChats:
                 title = presentationData.strings.DialogList_TabTitle
             case .savedMessages:

@@ -279,13 +279,8 @@ private enum ChannelMembersEntry: ItemListNodeEntry {
                 return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
             case let .contactsTitle(_, text), let .peersTitle(_, text):
                 return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
-            case let .peerItem(_, _, strings, dateTimeFormat, nameDisplayOrder, participant, editing, enabled, _):
-                let text: ItemListPeerItemText
-                if let user = participant.peer as? TelegramUser, let _ = user.botInfo {
-                    text = .text(strings.Bot_GenericBotStatus, .secondary)
-                } else {
-                    text = .presence
-                }
+            case let .peerItem(_, _, _, dateTimeFormat, nameDisplayOrder, participant, editing, enabled, _):
+                let text: ItemListPeerItemText = .presence
                 return ItemListPeerItem(presentationData: presentationData, dateTimeFormat: dateTimeFormat, nameDisplayOrder: nameDisplayOrder, context: arguments.context, peer: EnginePeer(participant.peer), presence: participant.presences[participant.peer.id].flatMap(EnginePeer.Presence.init), text: text, label: .none, editing: editing, switchValue: nil, enabled: enabled, selectable: participant.peer.id != arguments.context.account.peerId, sectionId: self.section, action: {
                     arguments.openPeer(EnginePeer(participant.peer))
                 }, setPeerIdWithRevealedOptions: { previousId, id in
@@ -592,31 +587,12 @@ public func channelMembersController(context: AccountContext, updatedPresentatio
                             } else {
                                 text = presentationData.strings.GroupInfo_AddUserLeftError
                             }
-                        case let .bot(memberId):
-                            guard case let .channel(peer) = peer else {
-                                presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Login_UnknownError, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
-                                contactsController?.dismiss()
-                                return
-                            }
-                            
-                            if peer.hasPermission(.addAdmins) {
-                                contactsController?.displayProgress = false
-                                presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Channel_AddBotErrorHaveRights, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .defaultAction, title: presentationData.strings.Channel_AddBotAsAdmin, action: {
-                                    contactsController?.dismiss()
-                                    
-                                    pushControllerImpl?(channelAdminController(context: context, updatedPresentationData: updatedPresentationData, peerId: peerId, adminId: memberId, initialParticipant: nil, updated: { _ in
-                                    }, upgradedToSupergroup: { _, f in f () }, transferedOwnership: { _ in }))
-                                })]), nil)
-                            } else {
-                                presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Channel_AddBotErrorHaveRights, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
-                            }
-                            
-                            contactsController?.dismiss()
-                            return
+                        case .bot:
+                            text = presentationData.strings.Login_UnknownError
                         case .botDoesntSupportGroups:
-                            text = presentationData.strings.Channel_BotDoesntSupportGroups
+                            text = presentationData.strings.Login_UnknownError
                         case .tooMuchBots:
-                            text = presentationData.strings.Channel_TooMuchBots
+                            text = presentationData.strings.Login_UnknownError
                         case .kicked:
                             text = presentationData.strings.Channel_AddUserKickedError
                         }
@@ -678,7 +654,7 @@ public func channelMembersController(context: AccountContext, updatedPresentatio
     var currentPeers: [RenderedChannelParticipant]?
     
     let presentationData = updatedPresentationData?.signal ?? context.sharedContext.presentationData
-    let signal = combineLatest(queue: .mainQueue(), presentationData, statePromise.get(), peerView, contactsPromise.get(), peersPromise.get())
+    let signal: Signal<(ItemListControllerState, (ItemListNodeState, Any)), NoError> = combineLatest(queue: .mainQueue(), presentationData, statePromise.get(), peerView, contactsPromise.get(), peersPromise.get())
     |> deliverOnMainQueue
     |> map { presentationData, state, view, contacts, peers -> (ItemListControllerState, (ItemListNodeState, Any)) in
         var isGroup = true
@@ -810,7 +786,7 @@ public func channelMembersController(context: AccountContext, updatedPresentatio
     getControllerImpl =  { [weak controller] in
         return controller
     }
-    controller.visibleBottomContentOffsetChanged = { offset in
+    controller.visibleBottomContentOffsetChanged = { (offset: ListViewVisibleContentOffset) in
         if let loadMoreControl = loadMoreControl, case let .known(value) = offset, value < 40.0 {
             context.peerChannelMemberCategoriesContextsManager.loadMore(peerId: peerId, control: loadMoreControl)
         }

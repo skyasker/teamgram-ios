@@ -52,7 +52,6 @@ func handleTextLinkActionImpl(context: AccountContext, peerId: EnginePeer.Id?, n
         sendSticker: nil,
         sendEmoji: nil,
         requestMessageActionUrlAuth: nil,
-        joinVoiceChat: nil,
         present: presentImpl, dismissInput: {}, contentContext: nil, progress: nil, completion: nil)
     }
     
@@ -86,11 +85,11 @@ func handleTextLinkActionImpl(context: AccountContext, peerId: EnginePeer.Id?, n
                         let sourceLocation = InstantPageSourceLocation(userLocation: peerId.flatMap(MediaResourceUserLocation.peer) ?? .other, peerType: .group)
                         let browserController = context.sharedContext.makeInstantPageController(context: context, webPage: webPage, anchor: anchor, sourceLocation: sourceLocation)
                         (controller.navigationController as? NavigationController)?.pushViewController(browserController, animated: true)
-                    case .boost, .chatFolder, .join, .invoice:
+                    case .boost, .chatFolder, .join:
                         if let navigationController = controller.navigationController as? NavigationController {
                             openResolvedUrlImpl(result, context: context, urlContext: peerId.flatMap { .chat(peerId: $0, message: nil, updatedPresentationData: nil) } ?? .generic, navigationController: navigationController, forceExternal: false, forceUpdate: false, openPeer: { peer, navigateToPeer in
                                 openResolvedPeerImpl(peer, navigateToPeer)
-                            }, sendFile: nil, sendSticker: nil, sendEmoji: nil, joinVoiceChat: nil, present: { c, a in
+                            }, sendFile: nil, sendSticker: nil, sendEmoji: nil, present: { c, a in
                                 controller.present(c, in: .window(.root), with: a)
                             }, dismissInput: {}, contentContext: nil, progress: Promise(), completion: nil)
                         }

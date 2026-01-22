@@ -62,7 +62,7 @@ final class ChatListInputActivitiesNode: ASDisplayNode {
                                 text = strings.Activity_ChoosingSticker
                             case let .interactingWithEmoji(emoticon, _, _):
                                 text = strings.Activity_TappingInteractiveEmoji(emoticon).string
-                            case .speakingInGroupCall, .seeingEmojiInteraction:
+                            case .seeingEmojiInteraction:
                                 text = ""
                         }
                         let string = NSAttributedString(string: text, font: textFont, textColor: color)
@@ -78,8 +78,6 @@ final class ChatListInputActivitiesNode: ASDisplayNode {
                                 state = .uploading(string, lightColor)
                             case .playingGame:
                                 state = .playingGame(string, lightColor)
-                            case .speakingInGroupCall:
-                                state = .typingText(string, lightColor)
                             case .choosingSticker:
                                 state = .choosingSticker(string, lightColor)
                             case .interactingWithEmoji:
@@ -110,7 +108,7 @@ final class ChatListInputActivitiesNode: ASDisplayNode {
                                     text = strings.DialogList_SingleTypingSuffix(peerTitle).string
                                 case .choosingSticker:
                                     text = strings.DialogList_SingleChoosingStickerSuffix(peerTitle).string
-                                case .speakingInGroupCall, .seeingEmojiInteraction, .interactingWithEmoji:
+                                case .seeingEmojiInteraction, .interactingWithEmoji:
                                     text = ""
                             }
                         } else {
@@ -129,8 +127,6 @@ final class ChatListInputActivitiesNode: ASDisplayNode {
                                 state = .uploading(string, lightColor)
                             case .playingGame:
                                 state = .playingGame(string, lightColor)
-                            case .speakingInGroupCall:
-                                state = .typingText(string, lightColor)
                             case .choosingSticker:
                                 state = .choosingSticker(string, lightColor)
                             case .seeingEmojiInteraction, .interactingWithEmoji:

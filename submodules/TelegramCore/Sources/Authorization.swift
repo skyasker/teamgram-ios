@@ -173,7 +173,6 @@ public func sendAuthorizationCode(accountManager: AccountManager<TelegramAccount
 #endif
         
         var flags: Int32 = 0
-        flags |= 1 << 5 //allowMissedCall
         flags |= 1 << 6 //tokens
         
         var token: String?

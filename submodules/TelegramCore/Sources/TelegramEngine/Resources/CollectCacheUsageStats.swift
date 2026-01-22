@@ -62,7 +62,6 @@ public final class StorageUsageStats {
         case stickers
         case avatars
         case misc
-        case stories
     }
     
     public struct CategoryData {
@@ -128,8 +127,6 @@ private extension StorageUsageStats {
                 mappedCategory = .misc
             case MediaResourceUserContentType.audioVideoMessage.rawValue:
                 mappedCategory = .misc
-            case MediaResourceUserContentType.story.rawValue:
-                mappedCategory = .stories
             default:
                 mappedCategory = .misc
             }
@@ -370,8 +367,6 @@ func _internal_clearStorage(account: Account, peerId: EnginePeer.Id?, categories
                 
                 // Legacy value for Gif
                 mappedContentTypes.append(5)
-            case .stories:
-                mappedContentTypes.append(MediaResourceUserContentType.story.rawValue)
             }
         }
         

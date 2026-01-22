@@ -680,12 +680,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                             messageMediaFileCancelInteractiveFetch(context: context, messageId: message.id, file: media)
                         } else if let media = media as? TelegramMediaImage, let resource = largestImageRepresentation(media.representations)?.resource {
                             messageMediaImageCancelInteractiveFetch(context: context, messageId: message.id, image: media, resource: resource)
-                        } else if let invoice = media as? TelegramMediaInvoice, let extendedMedia = invoice.extendedMedia, case let .full(media) = extendedMedia {
-                            if let media = media as? TelegramMediaFile {
-                                messageMediaFileCancelInteractiveFetch(context: context, messageId: message.id, file: media)
-                            } else if let media = media as? TelegramMediaImage, let resource = largestImageRepresentation(media.representations)?.resource {
-                                messageMediaImageCancelInteractiveFetch(context: context, messageId: message.id, image: media, resource: resource)
-                            }
                         }
                     }
                     if let cancel = self.fetchControls.with({ return $0?.cancel }) {
@@ -716,19 +710,9 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
             } else if let fetchStatus = self.fetchStatus, case .Local = fetchStatus {
                 var videoContentMatch = true
                 if let content = self.videoContent as? NativeVideoContent, case let .message(stableId, mediaId) = content.nativeId {
-                    var media = self.media
-                    if let invoice = media as? TelegramMediaInvoice, let extendedMedia = invoice.extendedMedia, case let .full(fullMedia) = extendedMedia {
-                        media = fullMedia
-                    }
-                    
-                    videoContentMatch = self.message?.stableId == stableId && media?.id == mediaId
+                    videoContentMatch = self.message?.stableId == stableId && self.media?.id == mediaId
                 } else if let content = self.videoContent as? PlatformVideoContent, case let .message(_, stableId, mediaId) = content.nativeId {
-                    var media = self.media
-                    if let invoice = media as? TelegramMediaInvoice, let extendedMedia = invoice.extendedMedia, case let .full(fullMedia) = extendedMedia {
-                        media = fullMedia
-                    }
-                    
-                    videoContentMatch = self.message?.stableId == stableId && media?.id == mediaId
+                    videoContentMatch = self.message?.stableId == stableId && self.media?.id == mediaId
                 }
                 self.activateLocalContent((self.automaticPlayback ?? false) && videoContentMatch ? .automaticPlayback : .default)
             } else {
@@ -737,13 +721,7 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                         self.progressPressed(canActivate: true)
                     }
                 } else {
-                    if let invoice = self.media as? TelegramMediaInvoice, let _ = invoice.extendedMedia {
-                        self.activateLocalContent(.default)
-                    } else if let _ = self.media as? TelegramMediaPaidContent {
-                        self.activateLocalContent(.default)
-                    } else {
-                        self.progressPressed(canActivate: true)
-                    }
+                    self.progressPressed(canActivate: true)
                 }
             }
         }
@@ -883,7 +861,7 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
             }
             
             let hasSpoiler = message.attributes.contains(where: { $0 is MediaSpoilerMessageAttribute })
-            var isExtendedMediaPreview = false
+            let isExtendedMediaPreview = false
             var isInlinePlayableVideo = false
             var isSticker = false
             var maxDimensions = layoutConstants.image.maxDimensions
@@ -950,54 +928,7 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                         unboundSize = CGSize(width: 128.0, height: 128.0)
                 }
             } else {
-                var extendedMedia: TelegramExtendedMedia?
-                if let invoice = media as? TelegramMediaInvoice, let selectedMedia = invoice.extendedMedia {
-                    extendedMedia = selectedMedia
-                } else if let paidContent = media as? TelegramMediaPaidContent {
-                    let selectedMediaIndex = mediaIndex ?? 0
-                    if selectedMediaIndex < paidContent.extendedMedia.count {
-                        extendedMedia = paidContent.extendedMedia[selectedMediaIndex]
-                    }
-                }
-                if let extendedMedia {
-                    switch extendedMedia {
-                    case let .preview(dimensions, _, _):
-                        if let dimensions = dimensions {
-                            unboundSize = CGSize(width: max(10.0, floor(dimensions.cgSize.width * 0.5)), height: max(10.0, floor(dimensions.cgSize.height * 0.5)))
-                        } else {
-                            unboundSize =  CGSize(width: 200.0, height: 100.0)
-                        }
-                        isExtendedMediaPreview = true
-                    case let .full(media):
-                        if let image = media as? TelegramMediaImage, let dimensions = largestImageRepresentation(image.representations)?.dimensions {
-                            unboundSize = CGSize(width: max(10.0, floor(dimensions.cgSize.width * 0.5)), height: max(10.0, floor(dimensions.cgSize.height * 0.5)))
-                        } else if let file = media as? TelegramMediaFile, var dimensions = file.dimensions {
-                            if let thumbnail = file.previewRepresentations.first {
-                                let dimensionsVertical = dimensions.width < dimensions.height
-                                let thumbnailVertical = thumbnail.dimensions.width < thumbnail.dimensions.height
-                                if dimensionsVertical != thumbnailVertical {
-                                    dimensions = PixelDimensions(CGSize(width: dimensions.cgSize.height, height: dimensions.cgSize.width))
-                                }
-                            }
-                            unboundSize = CGSize(width: floor(dimensions.cgSize.width * 0.5), height: floor(dimensions.cgSize.height * 0.5))
-                            if file.isAnimated {
-                                unboundSize = unboundSize.aspectFilled(CGSize(width: 480.0, height: 480.0))
-                            } else if file.isVideo && !file.isAnimated, case let .constrained(constrainedSize) = sizeCalculation {
-                                if unboundSize.width > unboundSize.height {
-                                    maxDimensions = CGSize(width: constrainedSize.width, height: layoutConstants.video.maxHorizontalHeight)
-                                } else {
-                                    maxDimensions = CGSize(width: constrainedSize.width, height: layoutConstants.video.maxVerticalHeight)
-                                }
-                                maxHeight = maxDimensions.height
-                            }
-                            isInlinePlayableVideo = file.isVideo && !isSecretMedia
-                        } else {
-                            unboundSize = CGSize(width: 54.0, height: 54.0)
-                        }
-                    }
-                } else {
-                    unboundSize = CGSize(width: 54.0, height: 54.0)
-                }
+                unboundSize = CGSize(width: 54.0, height: 54.0)
             }
             
             switch sizeCalculation {
@@ -1201,36 +1132,7 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                     
                     let reloadMedia = mediaUpdated || isSendingUpdated || automaticPlaybackUpdated
                     if mediaUpdated || isSendingUpdated || automaticPlaybackUpdated || inlinePlaybackRangeUpdated {
-                        var media = media
-                        var extendedMedia: TelegramExtendedMedia?
-                        if let invoice = media as? TelegramMediaInvoice, let selectedMedia = invoice.extendedMedia {
-                            extendedMedia = selectedMedia
-                        } else if let paidContent = media as? TelegramMediaPaidContent {
-                            let selectedMediaIndex = mediaIndex ?? 0
-                            if selectedMediaIndex < paidContent.extendedMedia.count {
-                                extendedMedia = paidContent.extendedMedia[selectedMediaIndex]
-                            }
-                        }
-                        
-                        if let extendedMedia {
-                            switch extendedMedia {
-                            case let .preview(_, immediateThumbnailData, _):
-                                let thumbnailMedia = TelegramMediaImage(imageId: MediaId(namespace: 0, id: 0), representations: [], immediateThumbnailData: immediateThumbnailData, reference: nil, partialReference: nil, flags: [])
-                                media = thumbnailMedia
-                            case let .full(fullMedia):
-                                if presentationData.isPreview {
-                                    if let image = fullMedia as? TelegramMediaImage {
-                                        let thumbnailMedia = TelegramMediaImage(imageId: MediaId(namespace: 0, id: 0), representations: [], immediateThumbnailData: image.immediateThumbnailData, reference: nil, partialReference: nil, flags: [])
-                                        media = thumbnailMedia
-                                    } else if let video = fullMedia as? TelegramMediaFile {
-                                        let thumbnailMedia = TelegramMediaImage(imageId: MediaId(namespace: 0, id: 0), representations: [], immediateThumbnailData: video.immediateThumbnailData, reference: nil, partialReference: nil, flags: [])
-                                        media = thumbnailMedia
-                                    }
-                                } else {
-                                    media = fullMedia
-                                }
-                            }
-                        }
+                        let media = media
                         if let image = media as? TelegramMediaImage {
                             if hasCurrentVideoNode {
                                 replaceVideoNode = true
@@ -1445,22 +1347,9 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                         print("reload media")
                     }
                     
-                    var isExtendedMedia = false
+                    let isExtendedMedia = false
                     if statusUpdated {
-                        var media = media
-                        var extendedMedia: TelegramExtendedMedia?
-                        if let invoice = media as? TelegramMediaInvoice, let selectedMedia = invoice.extendedMedia {
-                            extendedMedia = selectedMedia
-                        } else if let paidContent = media as? TelegramMediaPaidContent {
-                            let selectedMediaIndex = mediaIndex ?? 0
-                            if selectedMediaIndex < paidContent.extendedMedia.count {
-                                extendedMedia = paidContent.extendedMedia[selectedMediaIndex]
-                            }
-                        }
-                        if let extendedMedia, case let .full(fullMedia) = extendedMedia, !presentationData.isPreview {
-                            isExtendedMedia = true
-                            media = fullMedia
-                        }
+                        let media = media
                         if let image = media as? TelegramMediaImage {
                             if message.flags.isSending {
                                 updatedStatusSignal = combineLatest(chatMessagePhotoStatus(context: context, messageId: message.id, photoReference: .message(message: MessageReference(message), media: image)), context.account.pendingMessageManager.pendingMessageStatus(message.id) |> map { $0.0 })
@@ -1976,19 +1865,7 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                             if let updatedFetchControls = updatedFetchControls {
                                 let _ = strongSelf.fetchControls.swap(updatedFetchControls)
                                 
-                                var media = media
-                                var extendedMedia: TelegramExtendedMedia?
-                                if let invoice = media as? TelegramMediaInvoice, let selectedMedia = invoice.extendedMedia {
-                                    extendedMedia = selectedMedia
-                                } else if let paidContent = media as? TelegramMediaPaidContent {
-                                    let selectedMediaIndex = mediaIndex ?? 0
-                                    if selectedMediaIndex < paidContent.extendedMedia.count {
-                                        extendedMedia = paidContent.extendedMedia[selectedMediaIndex]
-                                    }
-                                }
-                                if let extendedMedia, case let .full(fullMedia) = extendedMedia {
-                                    media = fullMedia
-                                }
+                                let media = media
                                 if automaticDownload != .none, let file = media as? TelegramMediaFile, NativeVideoContent.isHLSVideo(file: file) {
                                     let postbox = context.account.postbox
                                     let fetchSignal = HLSVideoContent.minimizedHLSQualityPreloadData(postbox: context.account.postbox, file: .message(message: MessageReference(message), media: file), userLocation: .peer(message.id.peerId), prefixSeconds: 10, autofetchPlaylist: true, codecConfiguration: HLSCodecConfiguration(context: context))
@@ -2141,15 +2018,9 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
         
         var game: TelegramMediaGame?
         var webpage: TelegramMediaWebpage?
-        var invoice: TelegramMediaInvoice?
-        var paidContent: TelegramMediaPaidContent?
         for media in message.media {
             if let media = media as? TelegramMediaWebpage {
                 webpage = media
-            } else if let media = media as? TelegramMediaInvoice {
-                invoice = media
-            } else if let media = media as? TelegramMediaPaidContent {
-                paidContent = media
             } else if let media = media as? TelegramMediaGame {
                 game = media
             }
@@ -2227,32 +2098,6 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
             backgroundColor = messageTheme.mediaDateAndStatusFillColor
         }
         
-        if let invoice = invoice, invoice.currency != "XTR" {
-            if let extendedMedia = invoice.extendedMedia {
-                if case let .preview(_, _, maybeVideoDuration) = extendedMedia, let videoDuration = maybeVideoDuration {
-                    badgeContent = .text(inset: 0.0, backgroundColor: messageTheme.mediaDateAndStatusFillColor, foregroundColor: messageTheme.mediaDateAndStatusTextColor, text: NSAttributedString(string: stringForDuration(videoDuration, position: nil)), iconName: nil)
-                }
-            } else {
-                let string = NSMutableAttributedString()
-                if invoice.receiptMessageId != nil {
-                    var title = strings.Checkout_Receipt_Title.uppercased()
-                    if invoice.flags.contains(.isTest) {
-                        title += " (Test)"
-                    }
-                    string.append(NSAttributedString(string: title))
-                } else {
-                    string.append(NSAttributedString(string: "\(formatCurrencyAmount(invoice.totalAmount, currency: invoice.currency)) ", attributes: [ChatTextInputAttributes.bold: true as NSNumber]))
-                    
-                    var title = strings.Message_InvoiceLabel
-                    if invoice.flags.contains(.isTest) {
-                        title += " (Test)"
-                    }
-                    string.append(NSAttributedString(string: title))
-                }
-                badgeContent = .text(inset: 0.0, backgroundColor: messageTheme.mediaDateAndStatusFillColor, foregroundColor: messageTheme.mediaDateAndStatusTextColor, text: string, iconName: nil)
-            }
-        }
-        
         let gifTitle = game != nil ? strings.Message_Game.uppercased() : strings.Message_Animation.uppercased()
         
         var animated = animated
@@ -2315,19 +2160,7 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                         
             let formatting = DataSizeStringFormatting(strings: strings, decimalSeparator: decimalSeparator)
             
-            var media = self.media
-            var extendedMedia: TelegramExtendedMedia?
-            if let invoice = media as? TelegramMediaInvoice, let selectedMedia = invoice.extendedMedia {
-                extendedMedia = selectedMedia
-            } else if let paidContent = media as? TelegramMediaPaidContent {
-                let selectedMediaIndex = self.mediaIndex ?? 0
-                if selectedMediaIndex < paidContent.extendedMedia.count {
-                    extendedMedia = paidContent.extendedMedia[selectedMediaIndex]
-                }
-            }
-            if let extendedMedia, case let .full(fullMedia) = extendedMedia {
-                media = fullMedia
-            }
+            let media = self.media
             switch fetchStatus {
                 case let .Fetching(_, progress):
                     let adjustedProgress = max(progress, 0.027)
@@ -2591,25 +2424,11 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
         var icon: ExtendedMediaOverlayNode.Icon?
         var displaySpoiler = false
         
-        var extendedMedia: TelegramExtendedMedia?
-        if let invoice, let selectedMedia = invoice.extendedMedia {
-            extendedMedia = selectedMedia
-        } else if let paidContent {
-            let selectedMediaIndex = self.mediaIndex ?? 0
-            if selectedMediaIndex < paidContent.extendedMedia.count {
-                extendedMedia = paidContent.extendedMedia[selectedMediaIndex]
-            }
-        }
+        let extendedMedia: TelegramExtendedMedia? = nil
         
         if let extendedMedia, case .preview = extendedMedia {
-            if let invoice, invoice.currency != "XTR" {
-                icon = .lock
-            }
             displaySpoiler = true
         } else if let _ = extendedMedia, isPreview {
-            if let invoice, invoice.currency != "XTR" {
-                icon = .lock
-            }
             displaySpoiler = true
         } else if message.attributes.contains(where: { $0 is MediaSpoilerMessageAttribute }) {
             displaySpoiler = true

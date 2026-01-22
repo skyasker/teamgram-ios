@@ -38,13 +38,6 @@ public extension WidgetDataPeer.Message {
                         break
                     }
                 }
-            case let action as TelegramMediaAction:
-                switch action.action {
-                case let .phoneCall(_, _, _, isVideo):
-                    content = .call(WidgetDataPeer.Message.Content.Call(isVideo: isVideo))
-                default:
-                    break
-                }
             case _ as TelegramMediaMap:
                 content = .mapLocation(WidgetDataPeer.Message.Content.MapLocation())
             default:

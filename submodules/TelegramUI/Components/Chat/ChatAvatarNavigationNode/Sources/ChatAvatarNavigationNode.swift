@@ -28,8 +28,7 @@ public final class ChatAvatarNavigationNode: ASDisplayNode {
     public let avatarNode: AvatarNode
     private var avatarVideoNode: AvatarVideoNode?
     
-    public private(set) var avatarStoryView: ComponentView<Empty>?
-    public var storyData: (hasUnseen: Bool, hasUnseenCloseFriends: Bool)?
+    
     
     public let statusView: ComponentView<Empty>
     private var starView: StarView?
@@ -219,10 +218,7 @@ public final class ChatAvatarNavigationNode: ASDisplayNode {
     }
     
     public func updateStoryView(transition: ContainedViewLayoutTransition, theme: PresentationTheme) {
-        if let avatarStoryView = self.avatarStoryView {
-            self.avatarStoryView = nil
-            avatarStoryView.view?.removeFromSuperview()
-        }
+        return
     }
     
     override public func calculateSizeThatFits(_ constrainedSize: CGSize) -> CGSize {

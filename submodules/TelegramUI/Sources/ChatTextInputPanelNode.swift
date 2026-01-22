@@ -530,8 +530,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
     private let menuButtonIconNode: MenuIconNode
     private let menuButtonTextNode: ImmediateTextNode
     
-    private let startButton: SolidRoundedButtonNode
-    
     let sendAsAvatarButtonNode: HighlightableButtonNode
     let sendAsAvatarReferenceNode: ContextReferenceContentNode
     let sendAsAvatarContainerNode: ContextControllerSourceNode
@@ -625,7 +623,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         return self.actionButtons.micButton
     }
     
-    private let startingBotDisposable = MetaDisposable()
     private let statusDisposable = MetaDisposable()
     override var interfaceInteraction: ChatPanelInterfaceInteraction? {
         didSet {
@@ -636,25 +633,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                     self?.updateIsProcessingInlineRequest(value)
                 }).strict())
             }
-            if let startingBot = self.interfaceInteraction?.statuses?.startingBot {
-                self.startingBotDisposable.set((startingBot |> deliverOnMainQueue).startStrict(next: { [weak self] value in
-                    if let strongSelf = self {
-                        strongSelf.startingBotProgress = value
-                    }
-                }).strict())
-            }
-        }
-    }
-    
-    private var startingBotProgress = false {
-        didSet {
-//            if self.startingBotProgress != oldValue {
-//                if self.startingBotProgress {
-//                    self.startButton.transitionToProgress()
-//                } else {
-//                    self.startButton.transitionFromProgress()
-//                }
-//            }
         }
     }
         
@@ -763,7 +741,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
     
     private var spoilersRevealed = false
     
-    private var animatingTransition = false
     var finishedTransitionToPreview: Bool?
     
     private var touchDownGestureRecognizer: TouchDownGestureRecognizer?
@@ -824,10 +801,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         self.menuButtonIconNode.isUserInteractionEnabled = false
         self.menuButtonIconNode.customColor = presentationInterfaceState.theme.chat.inputPanel.actionControlForegroundColor
         self.menuButtonTextNode = ImmediateTextNode()
-        
-        self.startButton = SolidRoundedButtonNode(title: presentationInterfaceState.strings.Bot_Start, theme: SolidRoundedButtonTheme(theme: presentationInterfaceState.theme), height: 50.0, cornerRadius: 11.0, gloss: true)
-        self.startButton.progressType = .embedded
-        self.startButton.isHidden = true
         
         self.sendAsAvatarButtonNode = HighlightableButtonNode()
         self.sendAsAvatarReferenceNode = ContextReferenceContentNode()
@@ -918,22 +891,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                     let transition: ContainedViewLayoutTransition = .animated(duration: 0.5, curve: .spring)
                     transition.updateTransformScale(node: strongSelf.menuButton, scale: 1.0)
                 }
-            }
-        }
-        
-        self.startButton.pressed = { [weak self] in
-            guard let self, let presentationInterfaceState = self.presentationInterfaceState else {
-                return
-            }
-            if presentationInterfaceState.peerIsBlocked {
-                self.interfaceInteraction?.unblockPeer()
-            } else {
-                self.interfaceInteraction?.sendBotStart(presentationInterfaceState.botStartPayload)
-            }
-            
-            if let tooltipController = self.tooltipController {
-                self.tooltipController = nil
-                tooltipController.dismiss()
             }
         }
         
@@ -1042,8 +999,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         self.clippingNode.addSubnode(self.attachmentButton)
         self.clippingNode.addSubnode(self.attachmentButtonDisabledNode)
         
-        self.clippingNode.addSubnode(self.startButton)
-          
         self.clippingNode.addSubnode(self.actionButtons)
         self.clippingNode.addSubnode(self.counterTextNode)
         
@@ -1100,7 +1055,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
     
     deinit {
         self.statusDisposable.dispose()
-        self.startingBotDisposable.dispose()
         self.tooltipController?.dismiss()
         self.currentEmojiSuggestion?.disposable.dispose()
     }
@@ -1364,109 +1318,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         return minimalHeight
     }
 
-    private func animateBotButtonInFromMenu(transition: ContainedViewLayoutTransition) {
-        guard !self.animatingTransition else {
-            return
-        }
-        guard let menuIconSnapshotView = self.menuButtonIconNode.view.snapshotView(afterScreenUpdates: false), let menuTextSnapshotView = self.menuButtonTextNode.view.snapshotView(afterScreenUpdates: false) else {
-            self.startButton.highlightEnabled = true
-            self.menuButton.isHidden = true
-            return
-        }
-        if transition.isAnimated {
-            self.animatingTransition = true
-            self.startButton.highlightEnabled = false
-        }
-                
-        self.menuButton.isHidden = true
-        
-        transition.animateFrame(layer: self.startButton.layer, from: self.menuButton.frame)
-        transition.animateFrame(layer: self.startButton.buttonBackgroundNode.layer, from: CGRect(origin: .zero, size: self.menuButton.frame.size))
-        transition.animatePosition(node: self.startButton.titleNode, from: CGPoint(x: self.menuButton.frame.width / 2.0, y: self.menuButton.frame.height / 2.0))
-        
-        let targetButtonCornerRadius = self.startButton.buttonCornerRadius
-        self.startButton.buttonBackgroundNode.cornerRadius = self.menuButton.cornerRadius
-        transition.updateCornerRadius(node: self.startButton.buttonBackgroundNode, cornerRadius: targetButtonCornerRadius)
-        transition.animateTransformScale(node: self.startButton.titleNode, from: 0.4)
-        self.startButton.titleNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
-        
-        let menuContentDelta = (self.startButton.frame.width - self.menuButton.frame.width) / 2.0
-        menuIconSnapshotView.frame = self.menuButtonIconNode.frame.offsetBy(dx: self.menuButton.frame.minX, dy: self.menuButton.frame.minY)
-        self.view.addSubview(menuIconSnapshotView)
-        menuIconSnapshotView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak menuIconSnapshotView] _ in
-            menuIconSnapshotView?.removeFromSuperview()
-        })
-        transition.updatePosition(layer: menuIconSnapshotView.layer, position: CGPoint(x: menuIconSnapshotView.center.x + menuContentDelta, y: self.startButton.position.y))
-        
-        menuTextSnapshotView.frame = self.menuButtonTextNode.frame.offsetBy(dx: self.menuButton.frame.minX + 19.0, dy: self.menuButton.frame.minY)
-        self.view.addSubview(menuTextSnapshotView)
-        menuTextSnapshotView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak menuTextSnapshotView, weak self] _ in
-            menuTextSnapshotView?.removeFromSuperview()
-            self?.animatingTransition = false
-            self?.startButton.highlightEnabled = true
-        })
-        transition.updatePosition(layer: menuTextSnapshotView.layer, position: CGPoint(x: menuTextSnapshotView.center.x + menuContentDelta, y: self.startButton.position.y))
-    }
-    
-    func animateBotButtonOutToMenu(transition: ContainedViewLayoutTransition) {
-        guard !self.animatingTransition else {
-            return
-        }
-        
-        guard let menuIconSnapshotView = self.menuButtonIconNode.view.snapshotView(afterScreenUpdates: false), let menuTextSnapshotView = self.menuButtonTextNode.view.snapshotView(afterScreenUpdates: false) else {
-            self.startButton.highlightEnabled = true
-            self.menuButton.isHidden = false
-            return
-        }
-        
-        if transition.isAnimated {
-            self.animatingTransition = true
-            self.startButton.highlightEnabled = false
-        }
-        
-        let sourceButtonFrame = self.startButton.frame
-        transition.updateFrame(node: self.startButton, frame: self.menuButton.frame)
-        transition.updateFrame(node: self.startButton.buttonBackgroundNode, frame: CGRect(origin: .zero, size: self.menuButton.frame.size))
-        let sourceButtonTextPosition = self.startButton.titleNode.position
-        transition.updatePosition(node: self.startButton.titleNode, position: CGPoint(x: self.menuButton.frame.width / 2.0, y: self.menuButton.frame.height / 2.0))
-        
-        let sourceButtonCornerRadius = self.startButton.buttonCornerRadius
-        transition.updateCornerRadius(node: self.startButton.buttonBackgroundNode, cornerRadius: self.menuButton.cornerRadius)
-        transition.animateTransformScale(layer: self.startButton.titleNode.layer, from: CGPoint(x: 1.0, y: 1.0), to: CGPoint(x: 0.4, y: 0.4))
-        Queue.mainQueue().justDispatch {
-            self.startButton.titleNode.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false)
-        }
-        
-        let menuContentDelta = (sourceButtonFrame.width - self.menuButton.frame.width) / 2.0
-        var menuIconSnapshotViewFrame = self.menuButtonIconNode.frame.offsetBy(dx: self.menuButton.frame.minX + menuContentDelta, dy: self.menuButton.frame.minY)
-        menuIconSnapshotViewFrame.origin.y = self.startButton.position.y - menuIconSnapshotViewFrame.height / 2.0
-        menuIconSnapshotView.frame = menuIconSnapshotViewFrame
-        self.view.addSubview(menuIconSnapshotView)
-        menuIconSnapshotView.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
-        transition.updatePosition(layer: menuIconSnapshotView.layer, position: CGPoint(x: menuIconSnapshotView.center.x - menuContentDelta, y: self.menuButton.position.y))
-        
-        var menuTextSnapshotViewFrame = self.menuButtonTextNode.frame.offsetBy(dx: self.menuButton.frame.minX + 19.0 + menuContentDelta, dy: self.menuButton.frame.minY)
-        menuTextSnapshotViewFrame.origin.y = self.startButton.position.y - menuTextSnapshotViewFrame.height / 2.0
-        menuTextSnapshotView.frame = menuTextSnapshotViewFrame
-        self.view.addSubview(menuTextSnapshotView)
-        menuTextSnapshotView.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
-        transition.updatePosition(layer: menuTextSnapshotView.layer, position: CGPoint(x: menuTextSnapshotView.center.x - menuContentDelta, y: self.menuButton.position.y), completion: { [weak self, weak menuIconSnapshotView, weak menuTextSnapshotView] _ in
-            self?.animatingTransition = false
-            
-            menuIconSnapshotView?.removeFromSuperview()
-            menuTextSnapshotView?.removeFromSuperview()
-            
-            self?.menuButton.isHidden = false
-            self?.startButton.isHidden = true
-            self?.startButton.frame = sourceButtonFrame
-            self?.startButton.buttonBackgroundNode.frame = CGRect(origin: .zero, size: sourceButtonFrame.size)
-            self?.startButton.titleNode.position = sourceButtonTextPosition
-            self?.startButton.titleNode.layer.removeAllAnimations()
-            self?.startButton.buttonBackgroundNode.cornerRadius = sourceButtonCornerRadius
-            self?.startButton.highlightEnabled = true
-        })
-    }
-    
     private var absoluteRect: (CGRect, CGSize)?
     override func updateAbsoluteRect(_ rect: CGRect, within containerSize: CGSize, transition: ContainedViewLayoutTransition) {
         self.absoluteRect = (rect, containerSize)
@@ -1475,12 +1326,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             self.actionButtons.updateAbsoluteRect(CGRect(origin: rect.origin.offsetBy(dx: self.actionButtons.frame.minX, dy: self.actionButtons.frame.minY), size: self.actionButtons.frame.size), within: containerSize, transition: transition)
         }
         
-        let absoluteFrame = self.startButton.view.convert(self.startButton.bounds, to: nil)
-        let location = CGRect(origin: CGPoint(x: absoluteFrame.midX, y: absoluteFrame.minY - 1.0), size: CGSize())
-            
-        if let tooltipController = self.tooltipController, self.view.window != nil {
-            tooltipController.location = .point(location, .bottom)
-        }
     }
     
     func requestLayout(transition: ContainedViewLayoutTransition = .immediate) {
@@ -1579,8 +1424,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         
         self.textInputNode?.isUserInteractionEnabled = !sendingTextDisabled
         
-        let displayBotStartButton = false
-        
         var inputHasText = false
         if let textInputNode = self.textInputNode, let attributedText = textInputNode.attributedText, attributedText.length != 0 {
             inputHasText = true
@@ -1611,72 +1454,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             hasMenuButton = false
         }
         
-        let buttonInset: CGFloat = max(leftInset, 16.0)
-        let maximumButtonWidth: CGFloat = min(430.0, width)
-        let buttonHeight = self.startButton.updateLayout(width: maximumButtonWidth - buttonInset * 2.0, transition: transition)
-        let buttonSize = CGSize(width: maximumButtonWidth - buttonInset * 2.0, height: buttonHeight)
-        self.startButton.frame = CGRect(origin: CGPoint(x: leftInset + floor((width - leftInset - rightInset - buttonSize.width) / 2.0), y: 6.0), size: buttonSize)
-        
-        var hideOffset: CGPoint = .zero
-        if displayBotStartButton {
-            if hasMenuButton {
-                hideOffset = CGPoint(x: width, y: 0.0)
-            } else {
-                hideOffset = CGPoint(x: 0.0, y: 80.0)
-            }
-            if self.startButton.isHidden {
-                self.startButton.isHidden = false
-                if hasMenuButton {
-                    self.animateBotButtonInFromMenu(transition: transition)
-                } else {
-                    transition.animatePosition(layer: self.startButton.layer, from: CGPoint(x: 0.0, y: 80.0), to: CGPoint(), additive: true)
-                }
-                if let context = self.context {
-                    let parentFrame = self.view.convert(self.bounds, to: nil)
-                    let absoluteFrame = self.startButton.view.convert(self.startButton.bounds, to: nil).offsetBy(dx: -parentFrame.minX, dy: 0.0)
-                    let location = CGRect(origin: CGPoint(x: absoluteFrame.midX, y: absoluteFrame.minY - 1.0), size: CGSize())
-                    
-                    if let tooltipController = self.tooltipController {
-                        if self.view.window != nil {
-                            tooltipController.location = .point(location, .bottom)
-                        }
-                    } else {
-                        let controller = TooltipScreen(account: context.account, sharedContext: context.sharedContext, text: .plain(text: interfaceState.strings.Bot_TapToUse), icon: .downArrows, location: .point(location, .bottom), displayDuration: .infinite, shouldDismissOnTouch: { _, _ in
-                            return .ignore
-                        })
-                        controller.alwaysVisible = true
-                        self.tooltipController = controller
-                        
-                        let delay: Double
-                        if case .regular = metrics.widthClass {
-                            delay = 0.1
-                        } else {
-                            delay = 0.35
-                        }
-                        Queue.mainQueue().after(delay, {
-                            let parentFrame = self.view.convert(self.bounds, to: nil)
-                            let absoluteFrame = self.startButton.view.convert(self.startButton.bounds, to: nil).offsetBy(dx: -parentFrame.minX, dy: 0.0)
-                            let location = CGRect(origin: CGPoint(x: absoluteFrame.midX, y: absoluteFrame.minY - 1.0), size: CGSize())
-                            controller.location = .point(location, .bottom)
-                            self.interfaceInteraction?.presentControllerInCurrent(controller, nil)
-                        })
-                    }
-                }
-            } else {
-                if hasMenuButton && !self.animatingTransition {
-                    self.menuButton.isHidden = true
-                }
-            }
-        } else if !self.startButton.isHidden {
-            if hasMenuButton {
-                self.animateBotButtonOutToMenu(transition: transition)
-            } else {
-                transition.animatePosition(node: self.startButton, to: CGPoint(x: 0.0, y: 80.0), removeOnCompletion: false, additive: true, completion: { _ in
-                    self.startButton.isHidden = true
-                    self.startButton.layer.removeAllAnimations()
-                })
-            }
-        }
+        let hideOffset: CGPoint = .zero
         
         var updatedPlaceholder: String?
         let themeUpdated = self.presentationInterfaceState?.theme !== interfaceState.theme
@@ -1687,12 +1465,8 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             let previousState = self.presentationInterfaceState
             self.presentationInterfaceState = interfaceState
             
-            if case .commands = interfaceState.botMenuButton, self.menuButtonIconNode.iconState == .app {
-                self.menuButtonIconNode.enqueueState(.menu, animated: false)
-            }
             if themeUpdated {
                 self.menuButtonIconNode.customColor = interfaceState.theme.chat.inputPanel.actionControlForegroundColor
-                self.startButton.updateTheme(SolidRoundedButtonTheme(theme: interfaceState.theme))
             }
             if let sendAsPeers = interfaceState.sendAsPeers, !sendAsPeers.isEmpty {
                 self.menuButtonIconNode.enqueueState(.close, animated: false)
@@ -2037,6 +1811,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             textInputBackgroundWidthOffset += inputFieldAdditionalWidth
         }
         
+        let displayBotStartButton = false
         let baseWidth = width - leftInset - leftMenuInset - rightInset - rightSlowModeInset
         let (accessoryButtonsWidth, textFieldHeight) = self.calculateTextFieldMetrics(width: baseWidth, maxHeight: maxHeight, metrics: metrics)
         var panelHeight = self.panelHeight(textFieldHeight: textFieldHeight, metrics: metrics)

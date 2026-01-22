@@ -16,7 +16,6 @@ public enum MessageContentKindKey {
     case animation
     case file
     case contact
-    case game
     case location
     case liveLocation
     case expiredImage
@@ -27,7 +26,6 @@ public enum MessageContentKindKey {
     case restricted
     case dice
     case invoice
-    case story
     case giveaway
     case paidContent
 }
@@ -42,7 +40,6 @@ public enum MessageContentKind: Equatable {
     case animation
     case file(String)
     case contact
-    case game(String)
     case location
     case liveLocation
     case expiredImage
@@ -53,7 +50,6 @@ public enum MessageContentKind: Equatable {
     case restricted(String)
     case dice(String)
     case invoice(String)
-    case story
     case giveaway
     
     public func isSemanticallyEqual(to other: MessageContentKind) -> Bool {
@@ -108,12 +104,6 @@ public enum MessageContentKind: Equatable {
             }
         case .contact:
             if case .contact = other {
-                return true
-            } else {
-                return false
-            }
-        case .game:
-            if case .game = other {
                 return true
             } else {
                 return false
@@ -178,12 +168,6 @@ public enum MessageContentKind: Equatable {
             } else {
                 return false
             }
-        case .story:
-            if case .story = other {
-                return true
-            } else {
-                return false
-            }
         case .giveaway:
             if case .giveaway = other {
                 return true
@@ -213,8 +197,6 @@ public enum MessageContentKind: Equatable {
             return .file
         case .contact:
             return .contact
-        case .game:
-            return .game
         case .location:
             return .location
         case .liveLocation:
@@ -235,8 +217,6 @@ public enum MessageContentKind: Equatable {
             return .dice
         case .invoice:
             return .invoice
-        case .story:
-            return .story
         case .giveaway:
             return .giveaway
         }
@@ -353,8 +333,6 @@ public func mediaContentKind(_ media: EngineMedia, message: EngineMessage? = nil
         return .file(fileName)
     case .contact:
         return .contact
-    case let .game(game):
-        return .game(game.title)
     case let .geo(location):
         if location.liveBroadcastingTimeout != nil {
             return .liveLocation
@@ -371,37 +349,10 @@ public func mediaContentKind(_ media: EngineMedia, message: EngineMessage? = nil
         return .poll(poll.text)
     case let .dice(dice):
         return .dice(dice.emoji)
-    case let .invoice(invoice):
-        if !invoice.description.isEmpty {
-            return .invoice(invoice.description)
-        } else {
-            return .invoice(invoice.title)
-        }
-    case .giveaway, .giveawayResults:
-        return .giveaway
     case let .webpage(webpage):
         if let message, message.text.isEmpty, case let .Loaded(content) = webpage.content {
             return .text(NSAttributedString(string: content.displayUrl))
         } else {
-            return nil
-        }
-    case let .paidContent(paidContent):
-        switch paidContent.extendedMedia.first {
-        case let .preview(_, _, videoDuration):
-            if let _ = videoDuration {
-                return .video
-            } else {
-                return .image
-            }
-        case let .full(media):
-            if media is TelegramMediaImage {
-                return .image
-            } else if media is TelegramMediaFile {
-                return .video
-            } else {
-                return nil
-            }
-        default:
             return nil
         }
     default:
@@ -437,8 +388,6 @@ public func stringForMediaKind(_ kind: MessageContentKind, strings: Presentation
         }
     case .contact:
         return (NSAttributedString(string: strings.Message_Contact), true)
-    case let .game(text):
-        return (NSAttributedString(string: text), true)
     case .location:
         return (NSAttributedString(string: strings.Message_Location), true)
     case .liveLocation:
@@ -459,8 +408,6 @@ public func stringForMediaKind(_ kind: MessageContentKind, strings: Presentation
         return (NSAttributedString(string: emoji), true)
     case let .invoice(text):
         return (NSAttributedString(string: text), true)
-    case .story:
-        return (NSAttributedString(string: strings.Message_Story), true)
     case .giveaway:
         return (NSAttributedString(string: strings.Message_Giveaway), true)
     }

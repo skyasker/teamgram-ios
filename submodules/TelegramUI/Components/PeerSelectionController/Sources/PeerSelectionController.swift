@@ -123,7 +123,7 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
                 switch peerType {
                 case let .user(user):
                     if let isBot = user.isBot, isBot {
-                        self.customTitle = self.presentationData.strings.RequestPeer_ChooseBotTitle
+                        self.customTitle = self.presentationData.strings.RequestPeer_ChooseUserTitle
                     } else {
                         self.customTitle = self.presentationData.strings.RequestPeer_ChooseUserTitle
                     }

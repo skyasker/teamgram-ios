@@ -59,7 +59,6 @@ func openResolvedUrlImpl(
     sendSticker: ((FileMediaReference, UIView, CGRect) -> Bool)?,
     sendEmoji: ((String, ChatTextInputTextCustomEmojiAttribute) -> Void)?,
     requestMessageActionUrlAuth: ((MessageActionUrlSubject) -> Void)? = nil,
-    joinVoiceChat: ((PeerId, String?, CachedChannelData.ActiveCall) -> Void)?,
     present: @escaping (ViewController, Any?) -> Void,
     dismissInput: @escaping () -> Void,
     contentContext: Any?,
@@ -569,9 +568,6 @@ func openResolvedUrlImpl(
         case .premiumMultiGift:
             dismissInput()
             showUnsupported()
-        case .joinVoiceChat:
-            dismissInput()
-            showUnsupported()
         case .importStickers:
             dismissInput()
             if let navigationController = navigationController, let data = UIPasteboard.general.data(forPasteboardType: "org.telegram.third-party.stickerset"), let stickerPack = ImportStickerPack(data: data), !stickerPack.stickers.isEmpty {
@@ -586,9 +582,6 @@ func openResolvedUrlImpl(
                 }
             }
         case .startAttach:
-            dismissInput()
-            showUnsupported()
-        case .invoice:
             dismissInput()
             showUnsupported()
         case let .chatFolder(slug):

@@ -391,8 +391,6 @@ final class DataCategoryItemComponent: Component {
                     imageName = "Settings/Menu/DataStickers"
                 case .voiceMessages:
                     imageName = "Settings/Menu/DataVoice"
-                case .calls:
-                    imageName = "Settings/Menu/DataCalls"
                 case .totalIn:
                     imageName = "Settings/Menu/DataIn"
                 case .totalOut:

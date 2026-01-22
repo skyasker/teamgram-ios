@@ -42,7 +42,7 @@ public class LanguageSelectionScreen: ViewController {
         self.statusBar.statusBarStyle = self.presentationData.theme.rootController.statusBarStyle.style
         self.navigationPresentation = .modal
         
-        self.title = self.presentationData.strings.BotPreviews_SelectLanguage_Title
+        self.title = self.presentationData.strings.Settings_AppLanguage
         
         self.navigationItem.backBarButtonItem = UIBarButtonItem(title: self.presentationData.strings.Common_Back, style: .plain, target: nil, action: nil)
         

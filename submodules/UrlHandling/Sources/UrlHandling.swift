@@ -68,7 +68,6 @@ public enum ParsedInternalPeerUrlParameter {
     case replyThread(Int32, Int32)
     case voiceChat(String?)
     case appStart(String, String?, ResolvedStartAppMode)
-    case story(Int32)
     case boost
     case text(String)
     case profile
@@ -314,10 +313,6 @@ public func parseInternalUrl(sharedContext: SharedAccountContext, context: Accou
                                          }
                                      }
                                      return .peer(.name(peerName), .appStart("", queryItem.value, mode))
-                                 } else if queryItem.name == "story" {
-                                    if let id = Int32(value) {
-                                        return .peer(.name(peerName), .story(id))
-                                    }
                                  } else if queryItem.name == "ref", let referrer = queryItem.value {
                                      return .peer(.name(peerName), .referrer(referrer))
                                  }
@@ -544,12 +539,6 @@ public func parseInternalUrl(sharedContext: SharedAccountContext, context: Accou
                             }
                         }
                         return .privateMessage(messageId: MessageId(peerId: PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId)), namespace: Namespaces.Message.Cloud, id: messageId), threadId: threadId, timecode: timecode)
-                    } else {
-                        return nil
-                    }
-                } else if pathComponents.count >= 3 && pathComponents[1] == "s" {
-                    if let storyId = Int32(pathComponents[2]) {
-                        return .peer(.name(pathComponents[0]), .story(storyId))
                     } else {
                         return nil
                     }
@@ -798,10 +787,7 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
                                         return .result(.replyThreadMessage(replyThreadMessage: result, messageId: MessageId(peerId: result.peerId, namespace: Namespaces.Message.Cloud, id: replyId)))
                                     })
                                 }
-                            case let .voiceChat(invite):
-                                return .single(.result(.joinVoiceChat(peer.id, invite)))
-                            case let .story(id):
-                                let _ = id
+                            case .voiceChat:
                                 return .single(.result(.peer(peer._asPeer(), .chat(textInputState: nil, subject: nil, peekData: nil))))
                             case .boost:
                                 return .single(.progress) 
@@ -940,8 +926,8 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
             return .single(.result(.stickerPack(name: name, type: type)))
         case let .chatFolder(slug):
             return .single(.result(.chatFolder(slug: slug)))
-        case let .invoice(slug):
-            return .single(.result(.invoice(slug: slug, invoice: nil)))
+        case .invoice:
+            return .single(.result(nil))
         case let .join(link):
             return .single(.result(.join(link)))
         case let .localization(identifier):

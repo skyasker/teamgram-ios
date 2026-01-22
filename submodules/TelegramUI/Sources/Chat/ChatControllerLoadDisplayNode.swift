@@ -353,9 +353,6 @@ extension ChatControllerImpl {
 
                 var pinnedMessageId: MessageId?
                 var peerIsBlocked: Bool = false
-                var callsAvailable: Bool = true
-                var callsPrivate: Bool = false
-                var activeGroupCallInfo: ChatActiveGroupCallInfo?
                 var slowmodeState: ChatSlowmodeState?
                 if let cachedData = combinedInitialData.cachedData as? CachedChannelData {
                     pinnedMessageId = cachedData.pinnedMessageId
@@ -369,25 +366,12 @@ extension ChatControllerImpl {
                             slowmodeState = ChatSlowmodeState(timeout: timeout, variant: .timestamp(slowmodeUntilTimestamp))
                         }
                     }
-                    if let activeCall = cachedData.activeCall {
-                        activeGroupCallInfo = ChatActiveGroupCallInfo(activeCall: activeCall)
-                    }
                 } else if let cachedData = combinedInitialData.cachedData as? CachedUserData {
                     peerIsBlocked = cachedData.isBlocked
-                    callsAvailable = cachedData.voiceCallsAvailable
-                    callsPrivate = cachedData.callsPrivate
                     pinnedMessageId = cachedData.pinnedMessageId
                 } else if let cachedData = combinedInitialData.cachedData as? CachedGroupData {
                     pinnedMessageId = cachedData.pinnedMessageId
-                    if let activeCall = cachedData.activeCall {
-                        activeGroupCallInfo = ChatActiveGroupCallInfo(activeCall: activeCall)
-                    }
                 }
-                
-                // Calls are removed; avoid exposing call UI states.
-                callsAvailable = false
-                callsPrivate = false
-                activeGroupCallInfo = nil
                 
                 if let channel = combinedInitialData.initialData?.peer as? TelegramChannel {
                     if channel.hasBannedPermission(.banSendVoice) != nil && channel.hasBannedPermission(.banSendInstantVideos) != nil {
@@ -446,9 +430,6 @@ extension ChatControllerImpl {
                     updated = updated.updatedPinnedMessageId(pinnedMessageId)
                     updated = updated.updatedPinnedMessage(pinnedMessage)
                     updated = updated.updatedPeerIsBlocked(peerIsBlocked)
-                    updated = updated.updatedCallsAvailable(callsAvailable)
-                    updated = updated.updatedCallsPrivate(callsPrivate)
-                    updated = updated.updatedActiveGroupCallInfo(activeGroupCallInfo)
                     updated = updated.updatedTitlePanelContext({ context in
                         if pinnedMessageId != nil {
                             if !context.contains(where: {
@@ -701,11 +682,8 @@ extension ChatControllerImpl {
                     
                     var pinnedMessageId: MessageId?
                     var peerIsBlocked: Bool = false
-                    var callsAvailable: Bool = false
-                    var callsPrivate: Bool = false
                     var voiceMessagesAvailable: Bool = true
                     var slowmodeState: ChatSlowmodeState?
-                    var activeGroupCallInfo: ChatActiveGroupCallInfo?
                     var inviteRequestsPending: Int32?
                     if let cachedData = cachedData as? CachedChannelData {
                         pinnedMessageId = cachedData.pinnedMessageId
@@ -718,21 +696,13 @@ extension ChatControllerImpl {
                                 }
                             }
                         }
-                        if let activeCall = cachedData.activeCall {
-                            activeGroupCallInfo = ChatActiveGroupCallInfo(activeCall: activeCall)
-                        }
                         inviteRequestsPending = cachedData.inviteRequestsPending
                     } else if let cachedData = cachedData as? CachedUserData {
                         peerIsBlocked = cachedData.isBlocked
-                        callsAvailable = cachedData.voiceCallsAvailable
-                        callsPrivate = cachedData.callsPrivate
                         pinnedMessageId = cachedData.pinnedMessageId
                         voiceMessagesAvailable = cachedData.voiceMessagesAvailable
                     } else if let cachedData = cachedData as? CachedGroupData {
                         pinnedMessageId = cachedData.pinnedMessageId
-                        if let activeCall = cachedData.activeCall {
-                            activeGroupCallInfo = ChatActiveGroupCallInfo(activeCall: activeCall)
-                        }
                         inviteRequestsPending = cachedData.inviteRequestsPending
                     }
                     
@@ -771,8 +741,6 @@ extension ChatControllerImpl {
                         pinnedMessageUpdated = true
                     }
                     
-                    let callsDataUpdated = strongSelf.presentationInterfaceState.callsAvailable != callsAvailable || strongSelf.presentationInterfaceState.callsPrivate != callsPrivate
-                
                     let voiceMessagesAvailableUpdated = strongSelf.presentationInterfaceState.voiceMessagesAvailable != voiceMessagesAvailable
                     
                     var canManageInvitations = false
@@ -857,15 +825,12 @@ extension ChatControllerImpl {
                         }
                     }
                 
-                    if strongSelf.presentationInterfaceState.pinnedMessageId != pinnedMessageId || strongSelf.presentationInterfaceState.pinnedMessage != pinnedMessage || strongSelf.presentationInterfaceState.peerIsBlocked != peerIsBlocked || pinnedMessageUpdated || callsDataUpdated || voiceMessagesAvailableUpdated || strongSelf.presentationInterfaceState.slowmodeState != slowmodeState || strongSelf.presentationInterfaceState.activeGroupCallInfo != activeGroupCallInfo || customEmojiAvailable != strongSelf.presentationInterfaceState.customEmojiAvailable || threadData != strongSelf.presentationInterfaceState.threadData || forumTopicData != strongSelf.presentationInterfaceState.forumTopicData {
+                    if strongSelf.presentationInterfaceState.pinnedMessageId != pinnedMessageId || strongSelf.presentationInterfaceState.pinnedMessage != pinnedMessage || strongSelf.presentationInterfaceState.peerIsBlocked != peerIsBlocked || pinnedMessageUpdated || voiceMessagesAvailableUpdated || strongSelf.presentationInterfaceState.slowmodeState != slowmodeState || customEmojiAvailable != strongSelf.presentationInterfaceState.customEmojiAvailable || threadData != strongSelf.presentationInterfaceState.threadData || forumTopicData != strongSelf.presentationInterfaceState.forumTopicData {
                         strongSelf.updateChatPresentationInterfaceState(animated: strongSelf.willAppear, interactive: strongSelf.willAppear, { state in
                             return state
                             .updatedPinnedMessageId(pinnedMessageId)
-                            .updatedActiveGroupCallInfo(activeGroupCallInfo)
                             .updatedPinnedMessage(pinnedMessage)
                             .updatedPeerIsBlocked(peerIsBlocked)
-                            .updatedCallsAvailable(callsAvailable)
-                            .updatedCallsPrivate(callsPrivate)
                             .updatedVoiceMessagesAvailable(voiceMessagesAvailable)
                             .updatedCustomEmojiAvailable(customEmojiAvailable)
                             .updatedThreadData(threadData)
@@ -1415,9 +1380,6 @@ extension ChatControllerImpl {
         self.chatDisplayNode.displayAttachmentMenu = { [weak self] in
             guard let strongSelf = self else {
                 return
-            }
-            strongSelf.interfaceInteraction?.updateShowWebView { _ in
-                return false
             }
             if strongSelf.presentationInterfaceState.interfaceState.editMessage == nil, let _ = strongSelf.presentationInterfaceState.slowmodeState, strongSelf.presentationInterfaceState.subject != .scheduledMessages {
                 if let rect = strongSelf.chatDisplayNode.frameForAttachmentButton() {
@@ -2617,10 +2579,6 @@ extension ChatControllerImpl {
             strongSelf.dismissAllTooltips()
             
             strongSelf.mediaRecordingModeTooltipController?.dismiss()
-            strongSelf.interfaceInteraction?.updateShowWebView { _ in
-                return false
-            }
-            
             var bannedMediaInput = false
             if let peer = strongSelf.presentationInterfaceState.renderedPeer?.peer {
                 if let channel = peer as? TelegramChannel {
@@ -2669,24 +2627,11 @@ extension ChatControllerImpl {
                 }) else {
                     return
                 }
-                let hasOngoingCall: Signal<Bool, NoError> = strongSelf.context.sharedContext.hasOngoingCall.get()
-                let _ = (hasOngoingCall
-                |> take(1)
-                |> deliverOnMainQueue).startStandalone(next: { hasOngoingCall in
-                    guard let strongSelf = self, strongSelf.beginMediaRecordingRequestId == requestId else {
-                        return
-                    }
-                    if hasOngoingCall {
-                        strongSelf.present(textAlertController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, title: strongSelf.presentationData.strings.Call_CallInProgressTitle, text: strongSelf.presentationData.strings.Call_RecordingDisabledMessage, actions: [TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {
-                        })]), in: .window(.root))
-                    } else {
-                        if isVideo {
-                            strongSelf.requestVideoRecorder()
-                        } else {
-                            strongSelf.requestAudioRecorder(beginWithTone: false)
-                        }
-                    }
-                })
+                if isVideo {
+                    strongSelf.requestVideoRecorder()
+                } else {
+                    strongSelf.requestAudioRecorder(beginWithTone: false)
+                }
             }
                         
             DeviceAccess.authorizeAccess(to: .microphone(isVideo ? .video : .audio), presentationData: strongSelf.presentationData, present: { c, a in
@@ -2877,31 +2822,6 @@ extension ChatControllerImpl {
                         }
                     case .alert:
                         strongSelf.present(textAlertController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})]), in: .window(.root))
-                }
-            } else if case .mediaRecording = subject, strongSelf.presentationInterfaceState.hasActiveGroupCall {
-                let rect = strongSelf.chatDisplayNode.frameForInputActionButton()
-                if let rect = rect {
-                    strongSelf.mediaRestrictedTooltipController?.dismiss()
-                    let text: String
-                    if let channel = strongSelf.presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, case .broadcast = channel.info {
-                        text = strongSelf.presentationInterfaceState.strings.Conversation_LiveStreamMediaRecordingRestricted
-                    } else {
-                        text = strongSelf.presentationInterfaceState.strings.Conversation_VoiceChatMediaRecordingRestricted
-                    }
-                    let tooltipController = TooltipController(content: .text(text), baseFontSize: strongSelf.presentationData.listsFontSize.baseDisplaySize)
-                    strongSelf.mediaRestrictedTooltipController = tooltipController
-                    strongSelf.mediaRestrictedTooltipControllerMode = false
-                    tooltipController.dismissed = { [weak tooltipController] _ in
-                        if let strongSelf = self, let tooltipController = tooltipController, strongSelf.mediaRestrictedTooltipController === tooltipController {
-                            strongSelf.mediaRestrictedTooltipController = nil
-                        }
-                    }
-                    strongSelf.present(tooltipController, in: .window(.root), with: TooltipControllerPresentationArguments(sourceNodeAndRect: {
-                        if let strongSelf = self {
-                            return (strongSelf.chatDisplayNode, rect)
-                        }
-                        return nil
-                    }))
                 }
             }
         }, displayVideoUnmuteTip: { [weak self] location in
@@ -3377,13 +3297,6 @@ extension ChatControllerImpl {
             self?.dismissPeerContactOptions()
         }, deleteChat: { [weak self] in
             self?.deleteChat(reportChatSpam: false)
-        }, beginCall: { [weak self] _ in
-            if let strongSelf = self {
-                let controller = textAlertController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, title: nil, text: strongSelf.presentationData.strings.Theme_Unsupported, actions: [
-                    TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})
-                ])
-                strongSelf.present(controller, in: .window(.root))
-            }
         }, toggleMessageStickerStarred: { [weak self] messageId in
             if let strongSelf = self, let message = strongSelf.chatDisplayNode.historyNode.messageInCurrentHistoryView(messageId) {
                 var stickerFile: TelegramMediaFile?
@@ -3839,13 +3752,6 @@ extension ChatControllerImpl {
             
             let contextController = ContextController(presentationData: strongSelf.presentationData, source: .controller(ChatContextControllerContentSourceImpl(controller: chatController, sourceNode: node, passthroughTouches: true)), items: .single(ContextController.Items(content: .list(items))), gesture: gesture)
             strongSelf.presentInGlobalOverlay(contextController)
-        }, joinGroupCall: { [weak self] _ in
-            if let strongSelf = self {
-                let controller = textAlertController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, title: nil, text: strongSelf.presentationData.strings.Theme_Unsupported, actions: [
-                    TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})
-                ])
-                strongSelf.present(controller, in: .window(.root))
-            }
         }, presentInviteMembers: { [weak self] in
             guard let strongSelf = self, let peer = strongSelf.presentationInterfaceState.renderedPeer?.peer else {
                 return
@@ -3976,16 +3882,8 @@ extension ChatControllerImpl {
                     }))
                 })
            }
-        }, openWebView: { [weak self] buttonText, url, simple, source in
-            if let strongSelf = self {
-                strongSelf.controllerInteraction?.openWebView(buttonText, url, simple, source)
-            }
-        }, updateShowWebView: { [weak self] f in
-            if let strongSelf = self {
-                strongSelf.updateChatPresentationInterfaceState(interactive: true, {
-                    return $0.updatedShowWebView(f($0.showWebView))
-                })
-            }
+        }, openWebView: { _, _, _, _ in
+        }, updateShowWebView: { _ in
         }, insertText: { [weak self] text in
             guard let strongSelf = self, let interfaceInteraction = strongSelf.interfaceInteraction else {
                 return
@@ -4329,7 +4227,7 @@ extension ChatControllerImpl {
                         if let strongSelf = self {
                             let displayActivities = activities.filter({
                                 switch $0.1 {
-                                    case .speakingInGroupCall, .interactingWithEmoji:
+                                    case .interactingWithEmoji:
                                         return false
                                     default:
                                         return true

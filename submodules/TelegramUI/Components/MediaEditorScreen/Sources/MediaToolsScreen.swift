@@ -583,7 +583,7 @@ private final class MediaToolsScreenComponent: Component {
                 var tools: [AdjustmentTool] = [
                     AdjustmentTool(
                         key: .enhance,
-                        title: presentationData.strings.Story_Editor_Tool_Enhance,
+                        title: "Enhance",
                         value: mediaEditor?.getToolValue(.enhance) as? Float ?? 0.0,
                         minValue: 0.0,
                         maxValue: 1.0,
@@ -591,7 +591,7 @@ private final class MediaToolsScreenComponent: Component {
                     ),
                     AdjustmentTool(
                         key: .brightness,
-                        title: presentationData.strings.Story_Editor_Tool_Brightness,
+                        title: "Brightness",
                         value: mediaEditor?.getToolValue(.brightness) as? Float ?? 0.0,
                         minValue: -1.0,
                         maxValue: 1.0,
@@ -599,7 +599,7 @@ private final class MediaToolsScreenComponent: Component {
                     ),
                     AdjustmentTool(
                         key: .contrast,
-                        title: presentationData.strings.Story_Editor_Tool_Contrast,
+                        title: "Contrast",
                         value: mediaEditor?.getToolValue(.contrast) as? Float ?? 0.0,
                         minValue: -1.0,
                         maxValue: 1.0,
@@ -607,7 +607,7 @@ private final class MediaToolsScreenComponent: Component {
                     ),
                     AdjustmentTool(
                         key: .saturation,
-                        title: presentationData.strings.Story_Editor_Tool_Saturation,
+                        title: "Saturation",
                         value: mediaEditor?.getToolValue(.saturation) as? Float ?? 0.0,
                         minValue: -1.0,
                         maxValue: 1.0,
@@ -615,7 +615,7 @@ private final class MediaToolsScreenComponent: Component {
                     ),
                     AdjustmentTool(
                         key: .warmth,
-                        title: presentationData.strings.Story_Editor_Tool_Warmth,
+                        title: "Warmth",
                         value: mediaEditor?.getToolValue(.warmth) as? Float ?? 0.0,
                         minValue: -1.0,
                         maxValue: 1.0,
@@ -623,7 +623,7 @@ private final class MediaToolsScreenComponent: Component {
                     ),
                     AdjustmentTool(
                         key: .fade,
-                        title: presentationData.strings.Story_Editor_Tool_Fade,
+                        title: "Fade",
                         value: mediaEditor?.getToolValue(.fade) as? Float ?? 0.0,
                         minValue: 0.0,
                         maxValue: 1.0,
@@ -631,7 +631,7 @@ private final class MediaToolsScreenComponent: Component {
                     ),
                     AdjustmentTool(
                         key: .highlights,
-                        title: presentationData.strings.Story_Editor_Tool_Highlights,
+                        title: "Highlights",
                         value: mediaEditor?.getToolValue(.highlights) as? Float ?? 0.0,
                         minValue: -1.0,
                         maxValue: 1.0,
@@ -639,7 +639,7 @@ private final class MediaToolsScreenComponent: Component {
                     ),
                     AdjustmentTool(
                         key: .shadows,
-                        title: presentationData.strings.Story_Editor_Tool_Shadows,
+                        title: "Shadows",
                         value: mediaEditor?.getToolValue(.shadows) as? Float ?? 0.0,
                         minValue: -1.0,
                         maxValue: 1.0,
@@ -647,7 +647,7 @@ private final class MediaToolsScreenComponent: Component {
                     ),
                     AdjustmentTool(
                         key: .vignette,
-                        title: presentationData.strings.Story_Editor_Tool_Vignette,
+                        title: "Vignette",
                         value: mediaEditor?.getToolValue(.vignette) as? Float ?? 0.0,
                         minValue: 0.0,
                         maxValue: 1.0,
@@ -668,7 +668,7 @@ private final class MediaToolsScreenComponent: Component {
                 if !component.mediaEditor.sourceIsVideo && !component.hiddenTools.contains(.grain) {
                     tools.insert(AdjustmentTool(
                         key: .grain,
-                        title: presentationData.strings.Story_Editor_Tool_Grain,
+                        title: "Grain",
                         value: mediaEditor?.getToolValue(.grain) as? Float ?? 0.0,
                         minValue: 0.0,
                         maxValue: 1.0,

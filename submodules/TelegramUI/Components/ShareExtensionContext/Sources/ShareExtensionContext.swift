@@ -387,8 +387,6 @@ public class ShareRootControllerImpl {
                 apiHash: initializationData.apiHash,
                 languagesCategory: initializationData.languagesCategory,
                 appVersion: initializationData.appVersion,
-                voipMaxLayer: 0,
-                voipVersions: [],
                 appData: .single(nil),
                 externalRequestVerificationStream: .never(),
                 externalRecaptchaRequestVerification: { _, _ in return .never() },

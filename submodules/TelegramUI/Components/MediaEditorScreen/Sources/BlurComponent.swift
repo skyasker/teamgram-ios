@@ -197,7 +197,7 @@ final class BlurComponent: Component {
                 transition: transition,
                 component: AnyComponent(
                     Text(
-                        text: component.strings.Story_Editor_Blur_Title,
+                        text: "Blur",
                         font: Font.regular(14.0),
                         color: UIColor(rgb: 0x808080)
                     )
@@ -219,7 +219,7 @@ final class BlurComponent: Component {
                     Button(
                         content: AnyComponent(
                             BlurModeComponent(
-                                title: component.strings.Story_Editor_Blur_Off,
+                                title: "Off",
                                 icon: self.offImage,
                                 isSelected: state.value.mode == .off
                             )
@@ -240,7 +240,7 @@ final class BlurComponent: Component {
                     Button(
                         content: AnyComponent(
                             BlurModeComponent(
-                                title: component.strings.Story_Editor_Blur_Radial,
+                                title: "Radial",
                                 icon: self.radialImage,
                                 isSelected: state.value.mode == .radial
                             )
@@ -261,7 +261,7 @@ final class BlurComponent: Component {
                     Button(
                         content: AnyComponent(
                             BlurModeComponent(
-                                title: component.strings.Story_Editor_Blur_Linear,
+                                title: "Linear",
                                 icon: self.linearImage,
                                 isSelected: state.value.mode == .linear
                             )
@@ -282,7 +282,7 @@ final class BlurComponent: Component {
                     Button(
                         content: AnyComponent(
                             BlurModeComponent(
-                                title: component.strings.Story_Editor_Blur_Portrait,
+                                title: "Portrait",
                                 icon: self.portraitImage,
                                 isSelected: state.value.mode == .portrait
                             )

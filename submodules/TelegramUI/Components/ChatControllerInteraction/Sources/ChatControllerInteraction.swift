@@ -207,7 +207,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public let navigationController: () -> NavigationController?
     public let chatControllerNode: () -> ASDisplayNode?
     public let presentGlobalOverlayController: (ViewController, Any?) -> Void
-    public let callPeer: (PeerId, Bool) -> Void
     public let longTap: (ChatControllerInteractionLongTapAction, LongTapParams?) -> Void
     public let openCheckoutOrReceipt: (MessageId, OpenMessageParams?) -> Void
     public let openSearch: () -> Void
@@ -217,7 +216,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public let navigateToFirstDateMessage: (Int32, Bool) -> Void
     public let requestRedeliveryOfFailedMessages: (MessageId) -> Void
     public let addContact: (String) -> Void
-    public let rateCall: (Message, CallId, Bool) -> Void
     public let requestSelectMessagePollOptions: (MessageId, [Data]) -> Void
     public let requestOpenMessagePollResults: (MessageId, MediaId) -> Void
     public let openAppStorePage: () -> Void
@@ -365,7 +363,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         navigationController: @escaping () -> NavigationController?,
         chatControllerNode: @escaping () -> ASDisplayNode?,
         presentGlobalOverlayController: @escaping (ViewController, Any?) -> Void,
-        callPeer: @escaping (PeerId, Bool) -> Void,
         longTap: @escaping (ChatControllerInteractionLongTapAction, LongTapParams?) -> Void,
         openCheckoutOrReceipt: @escaping (MessageId, OpenMessageParams?) -> Void,
         openSearch: @escaping () -> Void,
@@ -375,7 +372,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         navigateToFirstDateMessage: @escaping(Int32, Bool) ->Void,
         requestRedeliveryOfFailedMessages: @escaping (MessageId) -> Void,
         addContact: @escaping (String) -> Void,
-        rateCall: @escaping (Message, CallId, Bool) -> Void,
         requestSelectMessagePollOptions: @escaping (MessageId, [Data]) -> Void,
         requestOpenMessagePollResults: @escaping (MessageId, MediaId) -> Void,
         openAppStorePage: @escaping () -> Void,
@@ -479,7 +475,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         self.navigationController = navigationController
         self.chatControllerNode = chatControllerNode
         self.presentGlobalOverlayController = presentGlobalOverlayController
-        self.callPeer = callPeer
         self.longTap = longTap
         self.openCheckoutOrReceipt = openCheckoutOrReceipt
         self.openSearch = openSearch
@@ -489,7 +484,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         self.navigateToFirstDateMessage = navigateToFirstDateMessage
         self.requestRedeliveryOfFailedMessages = requestRedeliveryOfFailedMessages
         self.addContact = addContact
-        self.rateCall = rateCall
         self.requestSelectMessagePollOptions = requestSelectMessagePollOptions
         self.requestOpenMessagePollResults = requestOpenMessagePollResults
         self.openPollCreation = openPollCreation

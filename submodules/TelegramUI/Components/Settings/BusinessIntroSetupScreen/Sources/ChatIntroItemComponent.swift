@@ -123,8 +123,6 @@ final class ChatIntroItemComponent: Component {
                 peerNearbyData: nil,
                 greetingData: nil,
                 pendingUnpinnedAllMessages: false,
-                activeGroupCallInfo: nil,
-                hasActiveGroupCall: false,
                 importState: nil,
                 threadData: nil,
                 isGeneralThreadClosed: nil,

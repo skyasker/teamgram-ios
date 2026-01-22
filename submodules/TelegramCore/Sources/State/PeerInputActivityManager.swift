@@ -330,7 +330,7 @@ final class PeerInputActivityManager {
             switch activity {
             case .interactingWithEmoji:
                 timeout = 2.0
-            case .speakingInGroupCall, .seeingEmojiInteraction:
+            case .seeingEmojiInteraction:
                 timeout = 3.0
             default:
                 timeout = 8.0
@@ -393,12 +393,7 @@ final class PeerInputActivityManager {
             }
             
             let timeout: Double
-            switch activity {
-            case .speakingInGroupCall:
-                timeout = 2.0
-            default:
-                timeout = 5.0
-            }
+            timeout = 5.0
             
             let timer = SignalKitTimer(timeout: timeout, repeat: true, completion: {
                 update()

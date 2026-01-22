@@ -11,9 +11,6 @@ import LottieComponent
 enum PeerInfoHeaderButtonKey: Hashable {
     case message
     case discussion
-    case call
-    case videoCall
-    case voiceChat
     case mute
     case more
     case addMember
@@ -25,9 +22,6 @@ enum PeerInfoHeaderButtonKey: Hashable {
 
 enum PeerInfoHeaderButtonIcon {
     case message
-    case call
-    case videoCall
-    case voiceChat
     case mute
     case unmute
     case more
@@ -117,7 +111,7 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
     
     @objc private func buttonPressed() {
         switch self.icon {
-        case .voiceChat, .more, .leave:
+        case .more, .leave:
             if let animatedIconView = self.animatedIcon?.view as? LottieComponent.View {
                 animatedIconView.playOnce()
             }
@@ -141,7 +135,7 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
             self.icon = icon
             
             var isGestureEnabled = false
-            if [.mute, .voiceChat, .more].contains(icon) {
+            if [.mute, .more].contains(icon) {
                 isGestureEnabled = true
             }
             self.containerNode.isGestureEnabled = isGestureEnabled
@@ -155,12 +149,6 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
                 switch icon {
                 case .message:
                     imageName = "Peer Info/ButtonMessage"
-                case .call:
-                    imageName = "Peer Info/ButtonCall"
-                case .videoCall:
-                    imageName = "Peer Info/ButtonVideo"
-                case .voiceChat:
-                    imageName = nil
                 case .mute:
                     imageName = nil
                 case .unmute:
@@ -188,8 +176,6 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
         var playOnce = false
         var seekToEnd = false
         switch icon {
-        case .voiceChat:
-            animationName = "anim_profilevc"
         case .mute:
             animationName = "anim_profileunmute"
             if previousIcon == .unmute {

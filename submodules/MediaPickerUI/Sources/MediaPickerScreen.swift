@@ -158,7 +158,6 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         public enum AssetsMode: Equatable {
             case `default`
             case wallpaper
-            case story
             case addImage
             case cover
             case createSticker
@@ -335,7 +334,6 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             super.init()
             
             if case .assets(nil, .default) = controller.subject {
-            } else if case .assets(nil, .story) = controller.subject, (savedStoriesContentOffset ?? 0.0).isZero {
             } else {
                 self.preloadPromise.set(false)
             }
@@ -351,13 +349,8 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             let preloadPromise = self.preloadPromise
             let updatedState: Signal<State, NoError>
             switch controller.subject {
-            case let .assets(collection, mode):
-                let drafts: Signal<[MediaEditorDraft], NoError>
-                if mode == .story {
-                    drafts = storyDrafts(engine: controller.context.engine)
-                } else {
-                    drafts = .single([])
-                }
+            case let .assets(collection, _):
+                let drafts: Signal<[MediaEditorDraft], NoError> = .single([])
                 updatedState = combineLatest(mediaAssetsContext.mediaAccess(), mediaAssetsContext.cameraAccess())
                 |> mapToSignal { mediaAccess, cameraAccess -> Signal<State, NoError> in
                     if case .notDetermined = mediaAccess {
@@ -524,7 +517,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             self.gridNode.scrollView.alwaysBounceVertical = true
             self.gridNode.scrollView.showsVerticalScrollIndicator = false
             
-            if case let .assets(_, mode) = controller.subject, [.wallpaper, .story, .addImage, .cover, .createSticker, .createAvatar].contains(mode) {
+            if case let .assets(_, mode) = controller.subject, [.wallpaper, .addImage, .cover, .createSticker, .createAvatar].contains(mode) {
                 
             } else {
                 let selectionGesture = MediaPickerGridSelectionGesture<TGMediaSelectableItem>()
@@ -822,13 +815,10 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             
             var updateLayout = false
             
-            var stories = false
             var selectable = true
+            let stories = false
             if case let .assets(_, mode) = controller.subject, mode != .default {
                 selectable = controller.explicitMultipleSelection
-                if mode == .story {
-                    stories = true
-                }
             }
             
             switch state {
@@ -1461,13 +1451,6 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             let transaction = self.enqueuedTransactions.removeFirst()
             self.gridNode.transaction(GridNodeTransaction(deleteItems: transaction.deletions, insertItems: transaction.insertions, updateItems: transaction.updates, scrollToItem: transaction.scrollToItem, updateLayout: nil, itemTransition: .immediate, stationaryItems: .none, updateFirstIndexInSectionOffset: nil), completion: { _ in })
             
-            if let subject = self.controller?.subject, case .assets(_, .story) = subject, let contentOffset = savedStoriesContentOffset, !self.didRestoreContentOffset {
-                if contentOffset > 64.0 {
-                    self.gridNode.scrollView.setContentOffset(CGPoint(x: 0.0, y: contentOffset), animated: false)
-                    self.controller?.requestAttachmentMenuExpansion()
-                }
-                self.didRestoreContentOffset = true
-            }
         }
         
         func scrollToTop(animated: Bool = false) {
@@ -1659,10 +1642,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 cutoutRects.append(CGRect(x: cameraRect != nil ? cameraRect!.maxX + itemSpacing : layout.safeInsets.left, y: 0.0, width: itemWidth, height: itemWidth))
             }
             
-            var itemHeight = itemWidth
-            if case let .assets(_, mode) = controller.subject, case .story = mode {
-                itemHeight = floor(itemWidth * 1.227)
-            }
+            let itemHeight = itemWidth
             let preloadSize: CGFloat = itemHeight// * 3.0
             self.gridNode.transaction(GridNodeTransaction(deleteItems: [], insertItems: [], updateItems: [], scrollToItem: nil, updateLayout: GridNodeUpdateLayout(layout: GridNodeLayout(size: bounds.size, insets: gridInsets, scrollIndicatorInsets: nil, preloadSize: preloadSize, type: .fixed(itemSize: CGSize(width: itemWidth, height: itemHeight), fillWidth: true, lineSpacing: itemSpacing, itemSpacing: itemSpacing), cutouts: cutoutRects), transition: transition), itemTransition: .immediate, stationaryItems: .none, updateFirstIndexInSectionOffset: nil, updateOpaqueState: nil, synchronousLoads: false), completion: { [weak self] _ in
                 guard let strongSelf = self else {
@@ -1750,13 +1730,8 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                         
             if case let .noAccess(cameraAccess) = self.state {
                 var hasCamera = cameraAccess == .authorized
-                var story = false
                 if let subject = self.controller?.subject {
-                    if case .assets(_, .story) = subject {
-                        hasCamera = false
-                        story = true
-                        self.controller?.navigationItem.rightBarButtonItem = nil
-                    } else if case .assets(_, .createSticker) = subject {
+                    if case .assets(_, .createSticker) = subject {
                         hasCamera = false
                     } else if case .assets(_, .createAvatar) = subject {
                         hasCamera = false
@@ -1768,7 +1743,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 if let current = self.placeholderNode {
                     placeholderNode = current
                 } else {
-                    placeholderNode = MediaPickerPlaceholderNode(content: .intro(story: story))
+                    placeholderNode = MediaPickerPlaceholderNode(content: .intro)
                     placeholderNode.settingsPressed = { [weak self] in
                         self?.controller?.context.sharedContext.applicationBindings.openSettings()
                     }
@@ -1883,9 +1858,6 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 case .createAvatar:
                     self.titleView.title = presentationData.strings.MediaPicker_Recents
                     self.titleView.subtitle = presentationData.strings.MediaPicker_SetNewPhoto
-                    self.titleView.isEnabled = true
-                case .story:
-                    self.titleView.title = presentationData.strings.MediaPicker_Recents
                     self.titleView.isEnabled = true
                 case .wallpaper:
                     self.titleView.title = presentationData.strings.Conversation_Theme_ChooseWallpaperTitle
@@ -2333,7 +2305,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
     
         let transition = ContainedViewLayoutTransition.animated(duration: 0.25, curve: .easeInOut)
         var moreIsVisible = false
-        if case let .assets(_, mode) = self.subject, [.story, .createSticker].contains(mode) {
+        if case let .assets(_, mode) = self.subject, [.createSticker].contains(mode) {
             moreIsVisible = true
         } else if case let .media(media) = self.subject {
             self.titleView.title = media.count == 1 ? self.presentationData.strings.Attachment_Pasteboard : self.presentationData.strings.Attachment_SelectedMedia(count)
@@ -2449,13 +2421,6 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
     public override func dismiss(completion: (() -> Void)? = nil) {
         self.controllerNode.cancelAssetDownloads()
         
-        if case .assets(_, .story) = self.subject {
-            let contentOffset = self.controllerNode.gridNode.scrollView.contentOffset.y
-            if contentOffset > 100.0 || savedStoriesContentOffset != nil {
-                savedStoriesContentOffset = contentOffset
-            }
-        }
-        
         if let camera = self.controllerNode.modernCamera {
             if let cameraView = self.controllerNode.modernCameraView {
                 cameraView.isEnabled = false
@@ -2495,10 +2460,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         
         self.requestAttachmentMenuExpansion()
         
-        var embedded = true
-        if case .story = mode {
-            embedded = false
-        }
+        let embedded = true
         
         var updateNavigationStackImpl: ((AttachmentContainable) -> Void)?
         let groupsController = MediaGroupsScreen(context: self.context, updatedPresentationData: self.updatedPresentationData, mediaAssetsContext: self.controllerNode.mediaAssetsContext, embedded: embedded, openGroup: { [weak self] collection in
@@ -2521,25 +2483,13 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             }
         })
         groupsController.updateNavigationStack = self.updateNavigationStack
-        if !embedded {
-            groupsController._presentedInModal = true
-        }
-        
-        updateNavigationStackImpl = { [weak self, weak groupsController] c in
+        updateNavigationStackImpl = { [weak self] c in
             if let self {
-                if case .story = mode, let groupsController {
-                    self.updateNavigationStack({ _ in return ([self, groupsController, c], self.mediaPickerContext)})
-                } else {
-                    self.updateNavigationStack({ _ in return ([self, c], self.mediaPickerContext)})
-                }
+                self.updateNavigationStack({ _ in return ([self, c], self.mediaPickerContext)})
             }
         }
-        
-        if case .story = mode {
-            self.updateNavigationStack({ _ in return ([self, groupsController], self.mediaPickerContext)})
-        } else {
-            self.presentWebSearch(groupsController, activateOnDisplay)
-        }
+
+        self.presentWebSearch(groupsController, activateOnDisplay)
         self.groupsController = groupsController
     }
     
@@ -3077,120 +3027,6 @@ public func mediaPickerController(
     return controller
 }
 
-public func storyMediaPickerController(
-    context: AccountContext,
-    isDark: Bool,
-    forCollage: Bool,
-    selectionLimit: Int?,
-    getSourceRect: @escaping () -> CGRect,
-    completion: @escaping (Any, UIView, CGRect, UIImage?, @escaping (Bool?) -> (UIView, CGRect)?, @escaping () -> Void) -> Void,
-    multipleCompletion: @escaping ([Any]) -> Void,
-    dismissed: @escaping () -> Void,
-    groupsPresented: @escaping () -> Void
-) -> ViewController {
-    var presentationData = context.sharedContext.currentPresentationData.with({ $0 })
-    if isDark {
-        presentationData = presentationData.withUpdated(theme: defaultDarkColorPresentationTheme)
-    }
-    let updatedPresentationData: (PresentationData, Signal<PresentationData, NoError>) = (presentationData, .single(presentationData))
-   
-    var selectionContext: TGMediaSelectionContext?
-    if let selectionLimit {
-        selectionContext = TGMediaSelectionContext()
-        selectionContext?.selectionLimit = Int32(selectionLimit)
-        selectionContext?.selectionLimitExceeded = {
-            HapticFeedback().error()
-        }
-    }
-    
-    let controller = AttachmentController(context: context, updatedPresentationData: updatedPresentationData, chatLocation: nil, buttons: [.standalone], initialButton: .standalone, fromMenu: false, hasTextInput: false, makeEntityInputView: {
-        return nil
-    })
-    controller.forceSourceRect = true
-    controller.getSourceRect = getSourceRect
-    controller.requestController = { _, present in
-        let mediaPickerController = MediaPickerScreenImpl(
-            context: context,
-            updatedPresentationData: updatedPresentationData,
-            peer: nil,
-            threadTitle: nil,
-            chatLocation: nil,
-            bannedSendPhotos: nil,
-            bannedSendVideos: nil,
-            subject: .assets(nil, .story),
-            forCollage: forCollage,
-            selectionContext: selectionContext,
-            mainButtonState: nil,
-            mainButtonAction: { [weak selectionContext] in
-                if let selectionContext, let selectedItems = selectionContext.selectedItems() {
-                    var results: [Any] = []
-                    for item in selectedItems {
-                        if let item = item as? TGMediaAsset, let asset = item.backingAsset {
-                            results.append(asset)
-                        }
-                    }
-                    multipleCompletion(results)
-                }
-            }
-        )
-        mediaPickerController.groupsPresented = groupsPresented
-        mediaPickerController.customSelection = { controller, result in
-            if let result = result as? MediaEditorDraft {
-                controller.updateHiddenMediaId(result.path)
-                if let transitionView = controller.transitionView(for: result.path, snapshot: false) {
-                    let transitionOut: (Bool?) -> (UIView, CGRect)? = { isNew in
-                        if let isNew {
-                            controller.updateHiddenMediaId(result.path)
-                            if isNew {
-                                if let transitionView = controller.defaultTransitionView() {
-                                    return (transitionView, transitionView.bounds)
-                                }
-                            } else {
-                                if let transitionView = controller.transitionView(for: result.path, snapshot: false) {
-                                    return (transitionView, transitionView.bounds)
-                                }
-                            }
-                        }
-                        return nil
-                    }
-                    completion(result, transitionView, transitionView.bounds, controller.transitionImage(for: result.path), transitionOut, { [weak controller] in
-                        controller?.updateHiddenMediaId(nil)
-                    })
-                }
-            } else if let result = result as? PHAsset {
-                if !forCollage {
-                    controller.updateHiddenMediaId(result.localIdentifier)
-                }
-                if let transitionView = controller.transitionView(for: result.localIdentifier, snapshot: false) {
-                    let transitionOut: (Bool?) -> (UIView, CGRect)? = { isNew in
-                        if let isNew {
-                            if isNew {
-                                controller.updateHiddenMediaId(nil)
-                                if let transitionView = controller.defaultTransitionView() {
-                                    return (transitionView, transitionView.bounds)
-                                }
-                            } else if let transitionView = controller.transitionView(for: result.localIdentifier, snapshot: false) {
-                                return (transitionView, transitionView.bounds)
-                            }
-                        }
-                        return nil
-                    }
-                    completion(result, transitionView, transitionView.bounds, controller.transitionImage(for: result.localIdentifier), transitionOut, { [weak controller] in
-                        controller?.updateHiddenMediaId(nil)
-                    })
-                }
-            }
-        }
-        present(mediaPickerController, mediaPickerController.mediaPickerContext)
-    }
-    controller.willDismiss = { [weak selectionContext] in
-        dismissed()
-        selectionContext?.clear()
-    }
-    controller.navigationPresentation = .flatModal
-    controller.supportedOrientations = ViewControllerSupportedOrientations(regularSize: .all, compactSize: .portrait)
-    return controller
-}
 
 public func stickerMediaPickerController(
     context: AccountContext,

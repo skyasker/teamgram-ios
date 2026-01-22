@@ -26,10 +26,9 @@ public class StatsMessageItem: ListViewItem, ItemListItem {
     public let sectionId: ItemListSectionId
     let style: ItemListStyle
     let action: (() -> Void)?
-    let openStory: (UIView) -> Void
     let contextAction: ((ASDisplayNode, ContextGesture?) -> Void)?
     
-    init(context: AccountContext, presentationData: ItemListPresentationData, peer: Peer, item: StatsPostItem, views: Int32, reactions: Int32, forwards: Int32, isPeer: Bool = false, sectionId: ItemListSectionId, style: ItemListStyle, action: (() -> Void)?, openStory: @escaping (UIView) -> Void, contextAction: ((ASDisplayNode, ContextGesture?) -> Void)?) {
+    init(context: AccountContext, presentationData: ItemListPresentationData, peer: Peer, item: StatsPostItem, views: Int32, reactions: Int32, forwards: Int32, isPeer: Bool = false, sectionId: ItemListSectionId, style: ItemListStyle, action: (() -> Void)?, contextAction: ((ASDisplayNode, ContextGesture?) -> Void)?) {
         self.context = context
         self.presentationData = presentationData
         self.peer = peer
@@ -41,7 +40,6 @@ public class StatsMessageItem: ListViewItem, ItemListItem {
         self.sectionId = sectionId
         self.style = style
         self.action = action
-        self.openStory = openStory
         self.contextAction = contextAction
     }
     
@@ -314,16 +312,6 @@ final class StatsMessageItemNode: ListViewItemNode, ItemListItemNode {
                     }
                 }
                 timestamp = message.timestamp
-            case let .story(_, story):
-                text = item.presentationData.strings.Message_Story
-                timestamp = story.timestamp
-                if let image = story.media._asMedia() as? TelegramMediaImage {
-                    contentImageMedia = image
-                    break
-                } else if let file = story.media._asMedia() as? TelegramMediaFile {
-                    contentImageMedia = file
-                    break
-                }
             }
             
             if item.isPeer {
@@ -346,14 +334,6 @@ final class StatsMessageItemNode: ListViewItemNode, ItemListItemNode {
                             updateImageSignal = mediaGridMessagePhoto(account: item.context.account, userLocation: .peer(message.id.peerId), photoReference: .message(message: MessageReference(message), media: image))
                         } else if let file = contentImageMedia as? TelegramMediaFile {
                             updateImageSignal = mediaGridMessageVideo(postbox: item.context.account.postbox, userLocation: .peer(message.id.peerId), videoReference: .message(message: MessageReference(message), media: file), autoFetchFullSizeThumbnail: true)
-                        }
-                    case let .story(_, story):
-                        if let peerReference = PeerReference(item.peer) {
-                            if let image = contentImageMedia as? TelegramMediaImage {
-                                updateImageSignal = mediaGridMessagePhoto(account: item.context.account, userLocation: .peer(item.peer.id), photoReference: .story(peer: peerReference, id: story.id, media: image))
-                            } else if let file = contentImageMedia as? TelegramMediaFile {
-                                updateImageSignal = mediaGridMessageVideo(postbox: item.context.account.postbox, userLocation: .peer(item.peer.id), videoReference: .story(peer: peerReference, id: story.id, media: file), autoFetchFullSizeThumbnail: true)
-                            }
                         }
                     }
                 }
@@ -454,10 +434,6 @@ final class StatsMessageItemNode: ListViewItemNode, ItemListItemNode {
                         }
                         avatarNode.setPeer(context: item.context, theme: item.presentationData.theme, peer: EnginePeer(item.peer))
                         
-                        if case .story = item.item {
-                            contentImageInset += 3.0
-                            contentImageSize = CGSize(width: 34.0, height: 34.0)
-                        }
                     } else {
                         strongSelf.avatarNode?.removeFromSupernode()
                         strongSelf.avatarNode = nil
@@ -472,14 +448,7 @@ final class StatsMessageItemNode: ListViewItemNode, ItemListItemNode {
                     if let dimensions = dimensions {
                         let makeImageLayout = strongSelf.contentImageNode.asyncLayout()
                         
-                        let cornerRadius: CGFloat
-                        if case .story = item.item {
-                            contentImageInset += 3.0
-                            contentImageSize = CGSize(width: 34.0, height: 34.0)
-                            cornerRadius = contentImageSize.width / 2.0
-                        } else {
-                            cornerRadius = 6.0
-                        }
+                        let cornerRadius: CGFloat = 6.0
                         
                         let applyImageLayout = makeImageLayout(TransformImageArguments(corners: ImageCorners(radius: cornerRadius), imageSize: dimensions.aspectFilled(contentImageSize), boundingSize: contentImageSize, intrinsicInsets: UIEdgeInsets()))
                         applyImageLayout()

@@ -678,29 +678,7 @@ public class MinimizedContainerImpl: ASDisplayNode, MinimizedContainer, ASScroll
     }
     
     private func displayDismissConfirmation(completion: @escaping (Bool) -> Void) {
-        let actionSheet = ActionSheetController(presentationData: self.presentationData)
-        actionSheet.setItemGroups([
-            ActionSheetItemGroup(items: [
-                ActionSheetTextItem(title: self.presentationData.strings.WebApp_CloseConfirmation),
-                ActionSheetButtonItem(title: self.presentationData.strings.WebApp_CloseAnyway, color: .destructive, action: { [weak actionSheet] in
-                    actionSheet?.dismissAnimated()
-                    completion(true)
-                })
-            ]),
-            ActionSheetItemGroup(items: [
-                ActionSheetButtonItem(title: self.presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
-                    actionSheet?.dismissAnimated()
-                    completion(false)
-                })
-            ])
-        ])
-        actionSheet.dismissed = { cancelled in
-            guard cancelled else {
-                return
-            }
-            completion(false)
-        }
-        self.navigationController?.presentOverlay(controller: actionSheet, inGlobal: false, blockInteraction: false)
+        completion(true)
     }
     
     private func requestUpdate(transition: ContainedViewLayoutTransition, completion: @escaping (Transition) -> Void = { _ in }) {
@@ -827,23 +805,7 @@ public class MinimizedContainerImpl: ASDisplayNode, MinimizedContainer, ASScroll
                     }
                 } else {
                     if self.items.count > 1 {
-                        let actionSheet = ActionSheetController(presentationData: self.presentationData)
-                        actionSheet.setItemGroups([
-                            ActionSheetItemGroup(items: [
-                                ActionSheetTextItem(title: self.presentationData.strings.WebApp_Minimized_CloseAllTitle),
-                                ActionSheetButtonItem(title: self.presentationData.strings.WebApp_Minimized_CloseAll(Int32(self.items.count)), color: .destructive, action: { [weak self, weak actionSheet] in
-                                    actionSheet?.dismissAnimated()
-                                    
-                                    self?.navigationController?.dismissMinimizedControllers(animated: true)
-                                })
-                            ]),
-                            ActionSheetItemGroup(items: [
-                                ActionSheetButtonItem(title: self.presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
-                                    actionSheet?.dismissAnimated()
-                                })
-                            ])
-                        ])
-                        self.navigationController?.presentOverlay(controller: actionSheet, inGlobal: false, blockInteraction: false)
+                        self.navigationController?.dismissMinimizedControllers(animated: true)
                     } else if let item = self.items.first {
                         if !item.controller.shouldDismissImmediately() {
                             self.displayDismissConfirmation(completion: { [weak self] commit in

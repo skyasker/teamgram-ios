@@ -324,8 +324,6 @@ public func storageUsageExceptionsScreen(
                 filter.insert(.onlyPrivateChats)
             case .channels:
                 filter.insert(.onlyChannels)
-            case .stories:
-                filter.insert(.onlyPrivateChats)
             }
             let controller = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: filter, hasContactSelector: false, title: presentationData.strings.Notifications_AddExceptionTitle))
             controller.peerSelected = { [weak controller] peer, _ in
@@ -440,13 +438,13 @@ public func storageUsageExceptionsScreen(
     
     var dismissImpl: (() -> Void)?
     
-    let signal = combineLatest(queue: .mainQueue(),
+    let signal: Signal<(ItemListControllerState, (ItemListNodeState, StorageUsageExceptionsScreenArguments)), NoError> = combineLatest(queue: .mainQueue(),
         context.sharedContext.presentationData,
         peerExceptions,
         statePromise.get()
     )
     |> deliverOnMainQueue
-    |> map { presentationData, peerExceptions, state -> (ItemListControllerState, (ItemListNodeState, Any)) in
+    |> map { presentationData, peerExceptions, state -> (ItemListControllerState, (ItemListNodeState, StorageUsageExceptionsScreenArguments)) in
         let leftNavigationButton = isModal ? ItemListNavigationButton(content: .text(presentationData.strings.Common_Cancel), style: .regular, enabled: true, action: {
             dismissImpl?()
         }) : nil
@@ -472,7 +470,7 @@ public func storageUsageExceptionsScreen(
         controller?.push(c)
     }
     presentInGlobalOverlay = { [weak controller] c in
-        controller?.presentInGlobalOverlay(c, with: nil)
+        controller?.presentInGlobalOverlay(c, with: nil as Any?)
     }
     findPeerReferenceNode = { [weak controller] peerId in
         guard let controller else {

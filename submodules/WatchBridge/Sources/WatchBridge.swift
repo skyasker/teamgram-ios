@@ -199,7 +199,7 @@ func makeBridgeMedia(message: Message, strings: PresentationStrings, chatPeer: P
             }
         } else if let action = m as? TelegramMediaAction {
             var bridgeAction: TGBridgeActionMediaAttachment? = nil
-            var consumed = false
+            let consumed = false
             switch action.action {
                 case let .groupCreated(title):
                     bridgeAction = TGBridgeActionMediaAttachment()
@@ -214,32 +214,6 @@ func makeBridgeMedia(message: Message, strings: PresentationStrings, chatPeer: P
                             bridgeAction?.actionType = .channelCreated
                         }
                     }
-                case let .phoneCall(_, discardReason, _, _):
-                    let bridgeAttachment = TGBridgeUnsupportedMediaAttachment()
-                    let incoming = message.flags.contains(.Incoming)
-                    var compactTitle: String = ""
-                    var subTitle: String = ""
-                    if let discardReason = discardReason {
-                        switch discardReason {
-                            case .busy, .disconnect:
-                                compactTitle = strings.Notification_CallCanceled
-                                subTitle = strings.Notification_CallCanceledShort
-                            case .missed:
-                                compactTitle = incoming ? strings.Notification_CallMissed : strings.Notification_CallCanceled
-                                subTitle = incoming ? strings.Notification_CallMissedShort : strings.Notification_CallCanceledShort
-                            case .hangup:
-                                break
-                        }
-                    }
-                    if compactTitle.isEmpty {
-                        compactTitle = incoming ? strings.Notification_CallIncoming : strings.Notification_CallOutgoing
-                        subTitle = incoming ? strings.Notification_CallIncomingShort : strings.Notification_CallOutgoingShort
-                    }
-                    bridgeAttachment.compactTitle = compactTitle
-                    bridgeAttachment.title = strings.Watch_Message_Call
-                    bridgeAttachment.subtitle = subTitle
-                    bridgeMedia.append(bridgeAttachment)
-                    consumed = true
                 default:
                     break
             }
@@ -303,12 +277,6 @@ func makeBridgeMedia(message: Message, strings: PresentationStrings, chatPeer: P
             bridgeAttachment.compactTitle = game.title
             bridgeAttachment.title = strings.Watch_Message_Game
             bridgeAttachment.subtitle = game.title
-            bridgeMedia.append(bridgeAttachment)
-        } else if let invoice = m as? TelegramMediaInvoice {
-            let bridgeAttachment = TGBridgeUnsupportedMediaAttachment()
-            bridgeAttachment.compactTitle = invoice.title
-            bridgeAttachment.title = strings.Watch_Message_Invoice
-            bridgeAttachment.subtitle = invoice.title
             bridgeMedia.append(bridgeAttachment)
         } else if let _ = m as? TelegramMediaUnsupported {
             let bridgeAttachment = TGBridgeUnsupportedMediaAttachment()

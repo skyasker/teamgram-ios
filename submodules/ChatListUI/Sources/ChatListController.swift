@@ -215,23 +215,12 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         self.animationCache = context.animationCache
         self.animationRenderer = context.animationRenderer
         
-        // 是个枚举
-        let groupCallPanelSource: GroupCallPanelSource
-        switch self.location {
-        case .chatList:
-            groupCallPanelSource = .all
-        case let .forum(peerId):
-            groupCallPanelSource = .peer(peerId)
-        case .savedMessagesChats:
-            groupCallPanelSource = .none
-        }
-        
         self.tabsNode = SparseNode()
         self.tabContainerNode = ChatListFilterTabContainerNode(context: context)
         self.tabsNode.addSubnode(self.tabContainerNode)
                 
         // 这个是初始化 TelegramBaseController
-        super.init(context: context, navigationBarPresentationData: nil, mediaAccessoryPanelVisibility: .always, locationBroadcastPanelSource: .summary, groupCallPanelSource: groupCallPanelSource)
+        super.init(context: context, navigationBarPresentationData: nil, mediaAccessoryPanelVisibility: .always, locationBroadcastPanelSource: .summary)
         // TelegramBaseController的属性
         self.accessoryPanelContainer = ASDisplayNode()
         
@@ -4039,22 +4028,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 } else {
                     items.append(DeleteChatPeerActionSheetItem(context: strongSelf.context, peer: mainPeer, chatPeer: chatPeer, action: .delete, strings: strongSelf.presentationData.strings, nameDisplayOrder: strongSelf.presentationData.nameDisplayOrder))
                     
-                    if canStop {
-                        items.append(ActionSheetButtonItem(title: strongSelf.presentationData.strings.DialogList_DeleteBotConversationConfirmation, color: .destructive, action: { [weak actionSheet] in
-                            actionSheet?.dismissAnimated()
-                            
-                            if let strongSelf = self {
-                                strongSelf.maybeAskForPeerChatRemoval(peer: peer, completion: { _ in
-                                }, removed: {
-                                    guard let strongSelf = self else {
-                                        return
-                                    }
-                                    let _ = strongSelf.context.engine.privacy.requestUpdatePeerIsBlocked(peerId: peer.peerId, isBlocked: true).startStandalone()
-                                })
-                            }
-                        }))
-                    }
-                    
                     if canClear {
                         let beginClear: (InteractiveHistoryClearingType) -> Void = { type in
                             guard let strongSelf = self else {
@@ -4100,7 +4073,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                             }), in: .current)
                         }
                         
-                        items.append(ActionSheetButtonItem(title: canStop ? strongSelf.presentationData.strings.DialogList_DeleteBotClearHistory : strongSelf.presentationData.strings.DialogList_ClearHistoryConfirmation, color: .accent, action: { [weak actionSheet] in
+                        items.append(ActionSheetButtonItem(title: strongSelf.presentationData.strings.DialogList_ClearHistoryConfirmation, color: .accent, action: { [weak actionSheet] in
                             actionSheet?.dismissAnimated()
                             
                             guard let strongSelf = self else {
@@ -5025,9 +4998,6 @@ private final class ChatListLocationContext {
         if let rightButton = self.rightButton {
             result.append(rightButton)
         }
-        // if let storyButton = self.storyButton {
-        //     result.append(storyButton)
-        // }
         if let proxyButton = self.proxyButton {
             result.append(proxyButton)
         }

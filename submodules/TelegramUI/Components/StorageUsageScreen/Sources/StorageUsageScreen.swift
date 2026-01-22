@@ -106,8 +106,6 @@ private extension StorageUsageScreenComponent.Category {
             self = .avatars
         case .misc:
             self = .misc
-        case .stories:
-            self = .other
         }
     }
 }
@@ -2775,9 +2773,6 @@ final class StorageUsageScreenComponent: Component {
                         return
                     }
                     let _ = self
-                },
-                callPeer: { _, _ in
-                    //self?.controllerInteraction?.callPeer(peerId)
                 },
                 enqueueMessage: { _ in
                 },

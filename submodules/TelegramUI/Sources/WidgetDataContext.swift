@@ -276,8 +276,6 @@ final class WidgetDataContext {
                 messageVoice: presentationData.strings.Message_Audio,
                 messageVideoMessage: presentationData.strings.Message_VideoMessage,
                 messageSticker: presentationData.strings.Message_Sticker,
-                messageVoiceCall: presentationData.strings.Watch_Message_Call,
-                messageVideoCall: presentationData.strings.Watch_Message_Call,
                 messageLocation: presentationData.strings.Message_Location,
                 autodeleteTimerUpdated: presentationData.strings.Widget_MessageAutoremoveTimerUpdated,
                 autodeleteTimerRemoved: presentationData.strings.Widget_MessageAutoremoveTimerRemoved,
@@ -303,14 +301,8 @@ final class WidgetDataContext {
         
         self.notificationPresentationDataDisposable = (presentationData
         |> map { presentationData -> NotificationsPresentationData in
-            var incomingCallString = presentationData.strings.PUSH_PHONE_CALL_REQUEST("").string
-            if let range = incomingCallString.range(of: "|") {
-                incomingCallString = String(incomingCallString[range.upperBound...])
-            }
-            
             return NotificationsPresentationData(
-                applicationLockedMessageString: presentationData.strings.PUSH_LOCKED_MESSAGE("").string,
-                incomingCallString: incomingCallString
+                applicationLockedMessageString: presentationData.strings.PUSH_LOCKED_MESSAGE("").string
             )
         }
         |> distinctUntilChanged).startStrict(next: { value in

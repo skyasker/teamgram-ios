@@ -995,9 +995,6 @@ extension PresentationThemeChatList: Codable {
         case pinnedArchiveAvatar
         case unpinnedArchiveAvatar
         case onlineDot
-        case storyUnseen
-        case storyUnseenPrivate
-        case storySeen
     }
     
     public convenience init(from decoder: Decoder) throws {
@@ -1038,10 +1035,7 @@ extension PresentationThemeChatList: Codable {
             secretIconColor: try decodeColor(values, .secretIcon),
             pinnedArchiveAvatarColor: try values.decode(PresentationThemeArchiveAvatarColors.self, forKey: .pinnedArchiveAvatar),
             unpinnedArchiveAvatarColor: try values.decode(PresentationThemeArchiveAvatarColors.self, forKey: .unpinnedArchiveAvatar),
-            onlineDotColor: try decodeColor(values, .onlineDot),
-            storyUnseenColors: (try? values.decode(PresentationThemeGradientColors.self, forKey: .storyUnseen)) ?? PresentationThemeGradientColors(topColor: UIColor(rgb: 0x34C76F), bottomColor: UIColor(rgb: 0x3DA1FD)),
-            storyUnseenPrivateColors: (try? values.decode(PresentationThemeGradientColors.self, forKey: .storyUnseenPrivate)) ?? PresentationThemeGradientColors(topColor: UIColor(rgb: 0x7CD636), bottomColor: UIColor(rgb: 0x26B470)),
-            storySeenColors: (try? values.decode(PresentationThemeGradientColors.self, forKey: .storySeen)) ?? PresentationThemeGradientColors(topColor: UIColor(rgb: 0xD8D8E1), bottomColor: UIColor(rgb: 0xD8D8E1))
+            onlineDotColor: try decodeColor(values, .onlineDot)
         )
     }
     
@@ -1082,9 +1076,6 @@ extension PresentationThemeChatList: Codable {
         try values.encode(self.pinnedArchiveAvatarColor, forKey: .pinnedArchiveAvatar)
         try values.encode(self.unpinnedArchiveAvatarColor, forKey: .unpinnedArchiveAvatar)
         try encodeColor(&values, self.onlineDotColor, .onlineDot)
-        try values.encode(self.storyUnseenColors, forKey: .storyUnseen)
-        try values.encode(self.storyUnseenPrivateColors, forKey: .storyUnseenPrivate)
-        try values.encode(self.storySeenColors, forKey: .storySeen)
     }
 }
 

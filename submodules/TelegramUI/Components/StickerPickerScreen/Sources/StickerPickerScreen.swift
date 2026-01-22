@@ -508,7 +508,6 @@ public class StickerPickerScreen: ViewController {
             }
         }
         
-        private var storyStickersContentView: StoryStickersContentView?
                 
         init(context: AccountContext, controller: StickerPickerScreen, theme: PresentationTheme) {
             self.presentationData = context.sharedContext.currentPresentationData.with { $0 }
@@ -535,35 +534,6 @@ public class StickerPickerScreen: ViewController {
             self.view.addSubview(self.wrappingView)
             self.wrappingView.addSubview(self.containerView)
             self.containerView.addSubview(self.hostView)
-            
-            if controller.hasInteractiveStickers {
-                self.storyStickersContentView = StoryStickersContentView(
-                    context: context,
-                    weather: controller.weather
-                )
-                self.storyStickersContentView?.locationAction = { [weak self] in
-                    self?.controller?.presentLocationPicker()
-                }
-                self.storyStickersContentView?.audioAction = { [weak self] in
-                    self?.controller?.presentAudioPicker()
-                }
-                self.storyStickersContentView?.reactionAction = { [weak self] in
-                    self?.controller?.addReaction()
-                }
-                self.storyStickersContentView?.linkAction = { [weak self] in
-                    guard let self, let controller = self.controller else {
-                        return
-                    }
-                    if controller.context.isPremium {
-                        controller.addLink()
-                    } else {
-                        self.presentLinkPremiumSuggestion()
-                    }
-                }
-                self.storyStickersContentView?.weatherAction = { [weak self] in
-                    self?.controller?.addWeather()
-                }
-            }
             
             let gifItems: Signal<EntityKeyboardGifContent?, NoError>
             if controller.hasGifs {
@@ -1551,7 +1521,7 @@ public class StickerPickerScreen: ViewController {
                 customLayout: nil,
                 externalBackground: nil,
                 externalExpansionView: nil,
-                customContentView: self.storyStickersContentView,
+                customContentView: nil,
                 useOpaqueTheme: false,
                 hideBackground: true,
                 stateContext: nil,
@@ -1660,7 +1630,7 @@ public class StickerPickerScreen: ViewController {
                 presentationData: self.presentationData,
                 content: .linkCopied(
                     title: nil,
-                    text: self.presentationData.strings.Story_Editor_TooltipLinkPremium
+                    text: self.presentationData.strings.Theme_Unsupported
                 ),
                 elevatedLayout: true,
                 position: .top,
@@ -2619,243 +2589,6 @@ final class ItemStack<ChildEnvironment: Equatable>: CombinedComponent {
 
             return size
         }
-    }
-}
-
-final class StoryStickersContentView: UIView, EmojiCustomContentView {
-    private let context: AccountContext
-    
-    let tintContainerView = UIView()
-    private let container = ComponentView<Empty>()
-        
-    private var weatherDisposable: Disposable?
-    private var weather: StickerPickerScreen.Weather = .none
-    
-    var locationAction: () -> Void = {}
-    var audioAction: () -> Void = {}
-    var reactionAction: () -> Void = {}
-    var linkAction: () -> Void = {}
-    var weatherAction: () -> Void = {}
-        
-    private var params: (theme: PresentationTheme, strings: PresentationStrings, useOpaqueTheme: Bool, availableSize: CGSize)?
-    
-    init(context: AccountContext, weather: Signal<StickerPickerScreen.Weather, NoError>) {
-        self.context = context
-        
-        super.init(frame: .zero)
-                
-        self.weatherDisposable = (weather
-        |> deliverOnMainQueue).start(next: { [weak self] weather in
-            guard let self else {
-                return
-            }
-            self.weather = weather
-            if let (theme, strings, useOpaqueTheme, availableSize) = self.params {
-                let _ = self.update(theme: theme, strings: strings, useOpaqueTheme: useOpaqueTheme, availableSize: availableSize, transition: .easeInOut(duration: 0.25))
-            }
-        })
-    }
-    
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-    
-    deinit {
-        self.weatherDisposable?.dispose()
-    }
-    
-    func update(theme: PresentationTheme, strings: PresentationStrings, useOpaqueTheme: Bool, availableSize: CGSize, transition: ComponentTransition) -> CGSize {
-        self.params = (theme, strings, useOpaqueTheme, availableSize)
-        
-        let padding: CGFloat = 22.0
-        var maxHorizontalItems = 2
-        var items: [AnyComponentWithIdentity<Empty>] = []
-        items.append(
-            AnyComponentWithIdentity(
-                id: "link",
-                component: AnyComponent(
-                    CameraButton(
-                        content: AnyComponentWithIdentity(
-                            id: "content",
-                            component: AnyComponent(
-                                InteractiveStickerButtonContent(
-                                    context: self.context,
-                                    theme: theme,
-                                    title: strings.MediaEditor_AddLink,
-                                    iconName: self.context.isPremium ? "Media Editor/Link" : "Media Editor/LinkLocked",
-                                    useOpaqueTheme: useOpaqueTheme,
-                                    tintContainerView: self.tintContainerView
-                                )
-                            )
-                        ),
-                        action: { [weak self] in
-                            if let self {
-                                self.linkAction()
-                            }
-                        })
-                )
-            )
-        )
-        items.append(
-            AnyComponentWithIdentity(
-                id: "location",
-                component: AnyComponent(
-                    CameraButton(
-                        content: AnyComponentWithIdentity(
-                            id: "content",
-                            component: AnyComponent(
-                                InteractiveStickerButtonContent(
-                                    context: self.context,
-                                    theme: theme,
-                                    title: strings.MediaEditor_AddLocationShort,
-                                    iconName: "Chat/Attach Menu/Location",
-                                    useOpaqueTheme: useOpaqueTheme,
-                                    tintContainerView: self.tintContainerView
-                                )
-                            )
-                        ),
-                        action: { [weak self] in
-                            if let self {
-                                self.locationAction()
-                            }
-                        })
-                )
-            )
-        )
-        
-        if case .none = self.weather {
-            
-        } else {
-            maxHorizontalItems = 3
-            
-            let weatherButtonContent: AnyComponent<Empty>
-            switch self.weather {
-            case .notAllowed, .notDetermined, .notPreloaded:
-                weatherButtonContent = AnyComponent(
-                    InteractiveStickerButtonContent(
-                        context: self.context,
-                        theme: theme,
-                        title: stringForTemperature(24),
-                        iconName: "☀️",
-                        iconFile: self.context.animatedEmojiStickersValue["☀️"]?.first?.file._parse(),
-                        useOpaqueTheme: useOpaqueTheme,
-                        tintContainerView: self.tintContainerView
-                    )
-                )
-            case let .loaded(weather):
-                weatherButtonContent = AnyComponent(
-                    InteractiveStickerButtonContent(
-                        context: self.context,
-                        theme: theme,
-                        title: stringForTemperature(weather.temperature),
-                        iconName: weather.emoji,
-                        iconFile: weather.emojiFile,
-                        useOpaqueTheme: useOpaqueTheme,
-                        tintContainerView: self.tintContainerView
-                    )
-                )
-            case .fetching:
-                weatherButtonContent = AnyComponent(
-                    InteractiveStickerButtonContent(
-                        context: self.context,
-                        theme: theme,
-                        title: nil,
-                        iconName: nil,
-                        useOpaqueTheme: useOpaqueTheme,
-                        tintContainerView: self.tintContainerView
-                    )
-                )
-            default:
-                fatalError()
-            }
-            items.append(
-                AnyComponentWithIdentity(
-                    id: "weather",
-                    component: AnyComponent(
-                        CameraButton(
-                            content: AnyComponentWithIdentity(
-                                id: "weather",
-                                component: weatherButtonContent
-                            ),
-                            action: { [weak self] in
-                                if let self {
-                                    self.weatherAction()
-                                }
-                            })
-                    )
-                )
-            )
-        }
-        
-        items.append(
-            AnyComponentWithIdentity(
-                id: "audio",
-                component: AnyComponent(
-                    CameraButton(
-                        content: AnyComponentWithIdentity(
-                            id: "audio",
-                            component: AnyComponent(
-                                InteractiveStickerButtonContent(
-                                    context: self.context,
-                                    theme: theme,
-                                    title: strings.MediaEditor_AddAudio,
-                                    iconName: "Media Editor/Audio",
-                                    useOpaqueTheme: useOpaqueTheme,
-                                    tintContainerView: self.tintContainerView
-                                )
-                            )
-                        ),
-                        action: { [weak self] in
-                            if let self {
-                                self.audioAction()
-                            }
-                        })
-                )
-            )
-        )
-        
-        items.append(
-            AnyComponentWithIdentity(
-                id: "reaction",
-                component: AnyComponent(
-                    CameraButton(
-                        content: AnyComponentWithIdentity(
-                            id: "reaction",
-                            component: AnyComponent(
-                                InteractiveReactionButtonContent(theme: theme)
-                            )
-                        ),
-                        action: { [weak self] in
-                            if let self {
-                                self.reactionAction()
-                            }
-                        })
-                )
-            )
-        )
-        
-        let size = self.container.update(
-            transition: transition,
-            component: AnyComponent(
-                ItemStack(
-                    items,
-                    padding: 18.0,
-                    minSpacing: 8.0,
-                    verticalSpacing: 12.0,
-                    maxHorizontalItems: maxHorizontalItems
-                )
-            ),
-            environment: {},
-            containerSize: availableSize
-        )
-        if let view = self.container.view {
-            if view.superview == nil {
-                self.addSubview(view)
-            }
-            view.frame = CGRect(origin: CGPoint(x: 0.0, y: padding), size: size)
-        }
-        
-        return CGSize(width: size.width, height: size.height + padding * 2.0 - 12.0)
     }
 }
 

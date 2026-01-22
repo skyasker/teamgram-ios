@@ -39,7 +39,6 @@ public enum RequestChangeAccountPhoneNumberVerificationError {
 func _internal_requestChangeAccountPhoneNumberVerification(account: Account, apiId: Int32, apiHash: String, phoneNumber: String, pushNotificationConfiguration: AuthorizationCodePushNotificationConfiguration?, firebaseSecretStream: Signal<[String: String], NoError>) -> Signal<ChangeAccountPhoneNumberData, RequestChangeAccountPhoneNumberVerificationError> {
     var flags: Int32 = 0
     
-    flags |= 1 << 5 //allowMissedCall
     
     var token: String?
     var appSandbox: Api.Bool?

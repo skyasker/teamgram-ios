@@ -916,10 +916,6 @@ public func deviceContactInfoController(context: ShareControllerAccountContext, 
                 }
                 controller.setItemGroups([
                     ActionSheetItemGroup(items: [
-                        ActionSheetButtonItem(title: presentationData.strings.UserInfo_TelegramCall, action: {
-                            dismissAction()
-                            context.requestCall(peerId: user.id, isVideo: false, completion: {})
-                        }),
                         ActionSheetButtonItem(title: presentationData.strings.UserInfo_PhoneCall, action: {
                             dismissAction()
                             context.sharedContext.applicationBindings.openUrl("tel:\(formatPhoneNumber(number).replacingOccurrences(of: " ", with: ""))")

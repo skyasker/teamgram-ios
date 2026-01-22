@@ -271,22 +271,14 @@
 
 "PUSH_CHAT_REQ_JOINED" = "%2$@|%1$@ was accepted into the group";
 
-"PUSH_STORY_NOTEXT" = "%1$@|posted a story";
-"PUSH_MESSAGE_STORY" = "%1$@|shared a story with you";
-"PUSH_MESSAGE_STORY_MENTION" = "%1$@|mentioned you in a story";
-"PUSH_CHANNEL_MESSAGE_STORY" = "%1$@|shared a story";
-"PUSH_CHAT_MESSAGE_STORY" = "%2$@|%1$@ shared a story to the group";
 
 "PUSH_REACT_HIDDEN" = "New reaction to your message";
-"PUSH_REACT_STORY" = "%1$@|%2$@ to your story";
-"PUSH_REACT_STORY_HIDDEN" = "New reaction to your story";
 
 
 "LOCAL_MESSAGE_FWDS" = "%1$@ forwarded you %2$d messages";
 "LOCAL_CHANNEL_MESSAGE_FWDS" = "%1$@ posted %2$d forwarded messages";
 "LOCAL_CHAT_MESSAGE_FWDS" = "%1$@ forwarded %2$d messages";
 
-"PUSH_STORY_HIDDEN_AUTHOR" = "New story was posted";
 "PUSH_MESSAGE_STARGIFT" = "%1$@|sent you a Gift worth of %2$@ stars";
 
 // Common
@@ -1518,21 +1510,10 @@
 
 "MediaPicker.Nof" = "%@ of";
 
-"UserInfo.ShareBot" = "Share";
-"UserInfo.InviteBotToGroup" = "Add To Group";
-"Profile.BotInfo" = "about";
 
 "Target.SelectGroup" = "Choose Group";
 "Target.InviteToGroupConfirmation" = "Add the bot to \"%@\"?";
 "Target.InviteToGroupErrorAlreadyInvited" = "The bot is already a member of the group.";
-"Bot.GenericBotStatus" = "bot";
-"Bot.GenericSupportStatus" = "support";
-"Bot.DescriptionTitle" = "What can this bot do?";
-"Bot.GroupStatusReadsHistory" = "has access to messages";
-"Bot.GroupStatusDoesNotReadHistory" = "has no access to messages";
-"Bot.Start" = "Start";
-"UserInfo.BotSettings" = "Settings";
-"UserInfo.BotHelp" = "Help";
 
 "Contacts.SearchLabel" = "Search for contacts or usernames";
 "ChatSearch.SearchPlaceholder" = "Search";
@@ -1549,10 +1530,6 @@
 
 "DialogList.SearchSectionRecent" = "Recent";
 
-"DialogList.DeleteBotConfirmation" = "Delete";
-"DialogList.DeleteBotConversationConfirmation" = "Delete and Stop";
-"Bot.Stop" = "Stop Bot";
-"Bot.Unblock" = "Restart Bot";
 
 "Login.PhoneNumberHelp" = "Help";
 "Login.EmailPhoneSubject" = "Invalid number %@";
@@ -1725,7 +1702,6 @@
 
 "Notification.RenamedGroup" = "Group renamed";
 
-"Group.ErrorAddTooMuchBots" = "Sorry, you've reached the maximum number of bots for this group.";
 "Group.ErrorAddTooMuchAdmins" = "Sorry, you've reached the maximum number of admins for this group.";
 "Group.ErrorAddBlocked" = "Sorry, you can't add this user to groups.";
 "Group.ErrorNotMutualContact" = "Sorry, you can only add mutual contacts to groups at the moment.";
@@ -1769,7 +1745,6 @@
 "Watch.Conversation.Unblock" = "Unblock";
 "Watch.Conversation.UserInfo" = "Info";
 "Watch.Conversation.GroupInfo" = "Group Info";
-"Watch.Bot.Restart" = "Restart";
 
 "Watch.UserInfo.Title" = "Info";
 "Watch.UserInfo.Service" = "service notifications";
@@ -2070,13 +2045,8 @@
 "Preview.DeleteGif" = "Delete GIF";
 "Preview.CopyAddress" = "Copy Address";
 
-"Conversation.ShareBotLocationConfirmationTitle" = "Share Your Location?";
-"Conversation.ShareBotLocationConfirmation" = "This will send your current location to the bot.";
 
-"Conversation.ShareBotContactConfirmationTitle" = "Share Your Phone Number?";
-"Conversation.ShareBotContactConfirmation" = "The bot will know your phone number. This can be useful for integration with other services.";
 
-"Conversation.ShareInlineBotLocationConfirmation" = "This bot would like to know your location each time you send it a request. This can be used to provide location-specific results.";
 
 "StickerPack.ErrorNotFound" = "Sorry, this sticker set doesn't seem to exist.";
 
@@ -2230,7 +2200,6 @@
 "StickerPack.RemoveMaskCount_many" = "Remove %@ Masks";
 "StickerPack.RemoveMaskCount_0" = "Remove %@ Masks";
 
-"Conversation.BotInteractiveUrlAlert" = "Allow %@ to pass your Teamgram name and id (not your phone number) to pages you open with this bot?";
 "StickerPacksSettings.ArchivedMasks" = "Archived Masks";
 "StickerSettings.MaskContextInfo" = "If you archive a set of masks, you can quickly restore it later from the Archived Masks section.";
 "StickerPacksSettings.ArchivedMasks.Info" = "You can have up to 200 sets of masks.
@@ -2779,7 +2748,6 @@ Unused sets are archived when you add more.";
 
 "Conversation.ViewChannel" = "VIEW CHANNEL";
 "Conversation.ViewGroup" = "VIEW GROUP";
-"Conversation.ViewBot" = "VIEW BOT";
 
 "GroupInfo.ActionPromote" = "Promote";
 "GroupInfo.ActionRestrict" = "Restrict";
@@ -2836,7 +2804,6 @@ Unused sets are archived when you add more.";
 
 "Channel.Members.AddBannedErrorAdmin" = "Sorry, you can't ban this user because they are an admin in this group and you are not allowed to demote them.";
 
-"Group.Members.AddMemberBotErrorNotAllowed" = "Sorry, you don't have the necessary permissions to add bots to this group.";
 
 "Privacy.Calls.P2P" = "Peer-to-Peer";
 "Privacy.Calls.P2PHelp" = "Disabling peer-to-peer will relay all calls through Teamgram servers to avoid revealing your IP address, but will slightly decrease audio quality.";
@@ -3289,11 +3256,9 @@ Unused sets are archived when you add more.";
 "Login.TermsOfServiceDecline" = "Decline";
 "Login.TermsOfServiceAgree" = "Agree & Continue";
 
-"Login.TermsOfService.ProceedBot" = "Please agree and proceed to %@.";
 
 "Login.TermsOfServiceSignupDecline" = "We're very sorry, but this means you can't sign up for Teamgram.\n\nUnlike others, we don't use your data for ad targeting or other commercial purposes. Teamgram only stores the information it needs to function as a feature-rich cloud service. You can adjust how we use your data (e.g., delete synced contacts) in Privacy & Security settings.\n\nBut if you're generally not OK with Teamgram's modest needs, it won't be possible for us to provide this service.";
 
-"UserInfo.BotPrivacy" = "Privacy Policy";
 
 "PrivacyPolicy.Title" = "Privacy Policy and Terms of Service";
 "PrivacyPolicy.Decline" = "Decline";
@@ -4086,7 +4051,6 @@ Unused sets are archived when you add more.";
 "Undo.Undo" = "Undo";
 "Undo.ChatDeleted" = "Chat deleted";
 "Undo.ChatCleared" = "Chat cleared";
-"Undo.ChatClearedForBothSides" = "Chat cleared for both sides";
 "Undo.ChatClearedForEveryone" = "Chat cleared for everyone";
 "Undo.LeftChannel" = "Left channel";
 "Undo.LeftGroup" = "Left group";
@@ -4396,7 +4360,6 @@ Unused sets are archived when you add more.";
 "Settings.ChangePhoneNumber" = "Change Number";
 "Settings.CheckPhoneNumberFAQAnchor" = "q-i-have-a-new-phone-number-what-do-i-do";
 
-"Undo.ChatDeletedForBothSides" = "Chat deleted for both sides";
 
 "AppUpgrade.Running" = "Optimizing Teamgram...
 This may take a while, depending on the size of the database. Please keep the app open until the process is finished.
@@ -4410,7 +4373,6 @@ Sorry for the inconvenience.";
 "Call.End" = "end";
 "Call.Speaker" = "speaker";
 
-"MemberSearch.BotSection" = "BOTS";
 
 "Conversation.PrivateMessageLinkCopied" = "This link will only work for members of this chat.";
 "Conversation.ErrorInaccessibleMessage" = "Unfortunately, you can't access this message. You are not a member of the chat where it was posted.";
@@ -4456,7 +4418,6 @@ Sorry for the inconvenience.";
 "ArchivedChats.IntroText3" = "You can pin up to 100 archived chats to the top.";
 
 "UserInfo.ScamUserWarning" = "⚠️ Warning: Many users reported this user as a scam. Please be careful, especially if it asks you for money.";
-"UserInfo.ScamBotWarning" = "⚠️ Warning: Many users reported this user as a scam. Please be careful, especially if it asks you for money.";
 "ChannelInfo.ScamChannelWarning" = "⚠️ Warning: Many users reported this channel as a scam. Please be careful, especially if it asks you for money.";
 "GroupInfo.ScamGroupWarning" = "⚠️ Warning: Many users reported this group as a scam. Please be careful, especially if it asks you for money.";
 
@@ -4507,11 +4468,6 @@ Sorry for the inconvenience.";
 "Channel.AdminLog.MessageChangedUnlinkedGroup" = "%1$@ removed the discussion group %2$@";
 "Channel.AdminLog.MessageChangedUnlinkedChannel" = "%1$@ unlinked this group from %2$@";
 
-"Conversation.OpenBotLinkTitle" = "Open Link";
-"Conversation.OpenBotLinkText" = "Do you want to open\n**%@**?";
-"Conversation.OpenBotLinkLogin" = "Log in to **%1$@** as %2$@";
-"Conversation.OpenBotLinkAllowMessages" = "Allow **%@** to send me messages";
-"Conversation.OpenBotLinkOpen" = "Open";
 
 "TextFormat.Link" = "Link";
 "TextFormat.Strikethrough" = "Strikethrough";
@@ -4521,9 +4477,6 @@ Sorry for the inconvenience.";
 "TextFormat.AddLinkText" = "The link will be displayed as \"%@\".";
 "TextFormat.AddLinkPlaceholder" = "URL";
 
-"Channel.AddBotErrorHaveRights" = "Bots can only be added as administrators.";
-"Channel.AddBotAsAdmin" = "Make Admin";
-"Channel.AddBotErrorNoRights" = "Sorry, bots can only be added to channels as administrators.";
 
 "Appearance.AppIcon" = "App Icon";
 "Appearance.AppIconDefault" = "Default";
@@ -4657,8 +4610,6 @@ Sorry for the inconvenience.";
 
 "Contacts.DeselectAll" = "Deselect All";
 
-"Channel.TooMuchBots" = "Sorry, there are already too many bots in this group. Please remove some of the bots you're not using first.";
-"Channel.BotDoesntSupportGroups" = "Sorry, this bot is telling us it doesn't want to be added to groups. You can't add this bot unless its developers change their mind.";
 
 "StickerPacksSettings.AnimatedStickers" = "Loop Animated Stickers";
 "StickerPacksSettings.AnimatedStickersInfo" = "Animated stickers will play in chat continuously.";
@@ -4790,8 +4741,6 @@ Sorry for the inconvenience.";
 "VoiceOver.Keyboard" = "Keyboard";
 "VoiceOver.Stickers" = "Stickers";
 "VoiceOver.ScheduledMessages" = "Scheduled Messages";
-"VoiceOver.BotCommands" = "Bot Commands";
-"VoiceOver.BotKeyboard" = "Bot Keyboard";
 "VoiceOver.SilentPostOn" = "Silent Broadcast On";
 "VoiceOver.SilentPostOff" = "Silent Broadcast Off";
 "VoiceOver.SelfDestructTimerOn" = "Self-destruct Timer: %@";
@@ -4820,7 +4769,6 @@ Sorry for the inconvenience.";
 "ScheduledMessages.Delete" = "Delete Scheduled Message";
 "ScheduledMessages.DeleteMany" = "Delete Scheduled Messages";
 "ScheduledMessages.EmptyPlaceholder" = "No scheduled messages here yet...";
-"ScheduledMessages.BotActionUnavailable" = "This action will become available after the message is published.";
 "ScheduledMessages.PollUnavailable" = "Voting will become available after the message is published.";
 "ScheduledMessages.ReminderNotification" = "📅 Reminder";
 
@@ -5336,7 +5284,6 @@ Sorry for the inconvenience.";
 "ChatList.ChatTypesSection" = "CHAT TYPES";
 "ChatList.PeerTypeNonContact" = "user";
 "ChatList.PeerTypeContact" = "contact";
-"ChatList.PeerTypeBot" = "bot";
 "ChatList.PeerTypeGroup" = "group";
 "ChatList.PeerTypeChannel" = "channel";
 "ChatListFolderSettings.Info" = "Create folders for different groups of chats and\nquickly switch between them.";
@@ -5352,7 +5299,6 @@ Sorry for the inconvenience.";
 "ChatListFolder.TitleEdit" = "Edit Folder";
 "ChatListFolder.CategoryContacts" = "Contacts";
 "ChatListFolder.CategoryNonContacts" = "Non-Contacts";
-"ChatListFolder.CategoryBots" = "Bots";
 "ChatListFolder.CategoryGroups" = "Groups";
 "ChatListFolder.CategoryChannels" = "Channels";
 "ChatListFolder.CategoryMuted" = "Muted";
@@ -5370,7 +5316,6 @@ Sorry for the inconvenience.";
 "ChatListFolder.NameChannels" = "Channels";
 "ChatListFolder.NameContacts" = "Contacts";
 "ChatListFolder.NameNonContacts" = "Non-Contacts";
-"ChatListFolder.NameBots" = "Bots";
 "ChatListFolder.NameGroups" = "Groups";
 "ChatListFolder.DiscardConfirmation" = "You have changed the filter. Discard changes?";
 "ChatListFolder.DiscardDiscard" = "Discard";
@@ -6099,7 +6044,6 @@ Sorry for the inconvenience.";
 "Common.Save" = "Save";
 
 "UserInfo.FakeUserWarning" = "⚠️ Warning: Many users reported that this account impersonates a famous person or organization.";
-"UserInfo.FakeBotWarning" = "⚠️ Warning: Many users reported that this account impersonates a famous person or organization.";
 "GroupInfo.FakeGroupWarning" = "⚠️ Warning: Many users reported that this account impersonates a famous person or organization.";
 "ChannelInfo.FakeChannelWarning" = "⚠️ Warning: Many users reported that this account impersonates a famous person or organization.";
 
@@ -7210,8 +7154,6 @@ Sorry for the inconvenience.";
 "MessageCalendar.EmptySelectionTooltip" = "Please select one or more days first.";
 "Chat.MessageRangeDeleted.ForMe_1" = "Messages for 1 day deleted.";
 "Chat.MessageRangeDeleted.ForMe_any" = "Messages for %@ days deleted.";
-"Chat.MessageRangeDeleted.ForBothSides_1" = "Messages for 1 day deleted for both sides.";
-"Chat.MessageRangeDeleted.ForBothSides_any" = "Messages for %@ days deleted for both sides.";
 
 "ForcedPasswordSetup.Intro.Title" = "Set a Password";
 "ForcedPasswordSetup.Intro.Text" = "If you want to log into your account frequently, please choose a password.";
@@ -7319,8 +7261,6 @@ Sorry for the inconvenience.";
 
 "Conversation.UserSendMessage" = "SEND MESSAGE";
 
-"Conversation.CopyProtectionForwardingDisabledBot" = "Forwards from this bot are restricted";
-"Conversation.CopyProtectionSavingDisabledBot" = "Saving from this bot is restricted";
 
 "Channel.ChannelSubscribersHeader" = "CHANNEL SUBSCRIBERS";
 
@@ -7377,7 +7317,6 @@ Sorry for the inconvenience.";
 
 "Attachment.MediaAccessTitle" = "Access Your Photos and Videos";
 "Attachment.MediaAccessText" = "Share an unlimited number of photos and videos of up to 2 GB each.";
-"Attachment.MediaAccessStoryText" = "Share an unlimited number of photos and videos of up to 2 GB each.";
 
 "Attachment.LimitedMediaAccessText" = "You have limited Teamgram from accessing all of your photos.";
 "Attachment.CameraAccessText" = "Teamgram needs camera access so that you can take photos and videos.";
@@ -7457,49 +7396,19 @@ Sorry for the inconvenience.";
 "Translate.Languages.Original" = "Original";
 "Translate.Languages.Translation" = "Translation";
 
-"Bot.AddToChat" = "Add to Group or Channel";
-"Bot.AddToChatInfo" = "This bot is able to manage a group or channel.";
 
-"Bot.AddToChat.Title" = "Add to Group or Channel";
-"Bot.AddToChat.MyChannels" = "CHANNELS I MANAGE";
-"Bot.AddToChat.MyGroups" = "GROUPS I MANAGE";
-"Bot.AddToChat.OtherGroups" = "GROUPS";
 
-"Bot.AddToChat.Add.Title" = "Add Bot";
-"Bot.AddToChat.Add.AdminRights" = "Admin Rights";
-"Bot.AddToChat.Add.AddAsAdmin" = "Add Bot as Admin";
-"Bot.AddToChat.Add.AddAsMember" = "Add Bot as Member";
 
-"Bot.AddToChat.Add.AdminAlertTitle" = "Add Bot as Admin?";
-"Bot.AddToChat.Add.AdminAlertTextGroup" = "Are you sure you want to add the bot as an admin in **%@**?";
-"Bot.AddToChat.Add.AdminAlertTextChannel" = "Are you sure you want to add the bot as an admin in **%@**?";
-"Bot.AddToChat.Add.AdminAlertAdd" = "Add as Admin";
 
-"Bot.AddToChat.Add.MemberAlertTitle" = "Add Bot as Member?";
-"Bot.AddToChat.Add.MemberAlertTextGroup" = "Are you sure you want to add the bot as a member in **%@**?";
-"Bot.AddToChat.Add.MemberAlertTextChannel" = "Are you sure you want to add the bot as a member in **%@**?";
-"Bot.AddToChat.Add.MemberAlertAdd" = "Add as Member";
 
 "PeerInfo.ButtonStop" = "Stop";
 
 "Localization.ShowTranslateInfoExtended" = "Show a 'Translate' button in the message context menu.\n\nGoogle may have access to message text you translate.";
 
-"WebApp.OpenBot" = "Open Bot";
-"WebApp.ReloadPage" = "Reload Page";
-"WebApp.RemoveBot" = "Remove Bot";
 
-"WebApp.AddToAttachmentText" = "%@ requests your permission to be added as an option to your attachments menu, so you can access it from any chat.";
-"WebApp.AddToAttachmentAdd" = "Add";
 
-"WebApp.AddToAttachmentUnavailableError" = "This bot can't be added to the attachment menu.";
-"WebApp.AddToAttachmentAlreadyAddedError" = "This bot is already added to your attachment menu.";
-"WebApp.AddToAttachmentSucceeded" = "**%@** has been added to your attachment menu.";
 
-"WebApp.OpenWebViewAlertTitle" = "Open Web App";
-"WebApp.OpenWebViewAlertText" = "**%@** would like to open its web app to proceed.\n\nIt will be able to access your **IP address** and basic device info.";
 
-"WebApp.RemoveConfirmationTitle" = "Remove Bot";
-"WebApp.RemoveConfirmationText" = "Remove **%@** from the attachment menu?";
 
 "Notifications.SystemTones" = "SYSTEM TONES";
 "Notifications.TelegramTones" = "TEAMGRAM TONES";
@@ -7507,7 +7416,6 @@ Sorry for the inconvenience.";
 "Notifications.UploadSound" = "Upload Sound";
 "Notifications.MessageSoundInfo" = "Press and hold a short voice note or mp3 file in any chat and select \"Save for Notifications\". It will appear here.";
 
-"Notification.WebAppSentData" = "You have successfully transferred data from the \"%@\" button to the bot.";
 
 "Notifications.UploadError.TooLarge.Title" = "Audio is too large";
 "Notifications.UploadError.TooLarge.Text" = "File is over %@.";
@@ -7759,17 +7667,13 @@ Sorry for the inconvenience.";
 "Premium.Limits.ChatsPerFolderInfo" = "Add up to 200 chats into each of your folders";
 "Premium.Limits.AccountsInfo" = "Connect 4 accounts with different mobile numbers";
 
-"WebApp.Settings" = "Settings";
 
-"Bot.AccepRecurrentInfo" = "I accept the [Terms of Service]() of **%1$@**";
-"Bot.AcceptTermsInfo" = "I accept the [Terms of Service]() of **%1$@**";
 
 "Chat.AudioTranscriptionRateAction" = "Rate Transcription";
 "Chat.AudioTranscriptionFeedbackTip" = "Thank you for your feedback.";
 "Message.AudioTranscription.ErrorEmpty" = "No speech detected";
 "Message.AudioTranscription.ErrorTooLong" = "This voice message is too long to transcribe";
 
-"WebApp.SelectChat" = "Select Chat";
 
 "Premium.Purchase.ErrorUnknown" = "An error occurred. Please try again.";
 "Premium.Purchase.ErrorNetwork" = "Please check your internet connection and try again.";
@@ -7907,8 +7811,6 @@ Sorry for the inconvenience.";
 "Gallery.AirPlay" = "AirPlay";
 "Gallery.AirPlayPlaceholder" = "This video is playing on the TV using AirPlay";
 
-"WebApp.CloseConfirmation" = "Changes that you made may not be saved.";
-"WebApp.CloseAnyway" = "Close Anyway";
 
 "Privacy.VoiceMessages" = "Voice Messages";
 
@@ -7957,8 +7859,6 @@ Sorry for the inconvenience.";
 "MaskPackActionInfo.ArchivedTitle" = "Masks Archived";
 "MaskPackActionInfo.RemovedText" = "%@ is no longer in your masks.";
 
-"WebApp.ShareMyPhoneNumber" = "Share My Phone Number";
-"WebApp.ShareMyPhoneNumberConfirmation" = "Are you sure you want to share your phone number **%1$@** with **%2$@**?";
 
 "Conversation.VoiceMessagesRestricted" = "%@ doesn't accept voice and video messages";
 
@@ -8025,7 +7925,6 @@ Sorry for the inconvenience.";
 "Login.Edit" = "Edit";
 "Login.Yes" = "Yes";
 
-"Checkout.PaymentLiabilityBothAlert" = "Teamgram will not have access to your credit card information. Credit card details will be handled only by the payment system, {target}.\n\nPayments will go directly to the developer of {target}. Teamgram cannot provide any guarantees, so proceed at your own risk. In case of problems, please contact the developer of {target} or your bank.";
 
 "Settings.ChangeProfilePhoto" = "Change Profile Photo";
 
@@ -8520,7 +8419,6 @@ Sorry for the inconvenience.";
 "PhotoEditor.SetAsMyPhoto" = "Set as My Photo";
 "PhotoEditor.SetAsMyVideo" = "Set as My Video";
 
-"Notification.BotWriteAllowed" = "You allowed this bot to message you when you added to your attachment menu.";
 
 "Privacy.ProfilePhoto.SetPublicPhoto" = "Set Public Photo";
 "Privacy.ProfilePhoto.UpdatePublicPhoto" = "Update Public Photo";
@@ -8532,9 +8430,7 @@ Sorry for the inconvenience.";
 
 "Privacy.ProfilePhoto.CustomOverrideInfo" = "You can add users or entire groups that will not see your profile photo.";
 "Privacy.ProfilePhoto.CustomOverrideAddInfo" = "Add users or entire groups that will still see your profile photo.";
-"Privacy.ProfilePhoto.CustomOverrideBothInfo" = "You can add users or entire groups as exceptions that will override the settings above.";
 
-"WebApp.AddToAttachmentAllowMessages" = "Allow **%@** to send me messages";
 
 "Common.Paste" = "Paste";
 
@@ -8635,7 +8531,6 @@ Sorry for the inconvenience.";
 "ChatListFilter.AddChatsSearchPlaceholder" = "Search Chats";
 
 "RequestPeer.ChooseUserTitle" = "Choose User";
-"RequestPeer.ChooseBotTitle" = "Choose Bot";
 "RequestPeer.ChooseGroupTitle" = "Choose Group";
 "RequestPeer.ChooseChannelTitle" = "Choose Channel";
 "RequestPeer.Requirements" = "Requirements:";
@@ -8645,7 +8540,6 @@ Sorry for the inconvenience.";
 
 "RequestPeer.UsersEmpty" = "You don't have users that meet the following requirements:";
 "RequestPeer.UsersAllEmpty" = "You don't have any users.";
-"RequestPeer.BotsAllEmpty" = "You don't have any bots.";
 "RequestPeer.GroupsEmpty" = "You don't have groups that meet the following requirements:";
 "RequestPeer.GroupsAllEmpty" = "You don't have any groups.";
 "RequestPeer.ChannelsEmpty" = "You don't have channels that meet the following requirements:";
@@ -9045,8 +8939,6 @@ Sorry for the inconvenience.";
 "Settings.PowerSavingOn" = "On";
 "Settings.PowerSavingOff" = "Off";
 
-"Conversation.BotApp" = "Bot Application";
-"Conversation.OpenBotApp" = "OPEN APP";
 
 "Attachment.Gift" = "Gift";
 
@@ -9084,10 +8976,6 @@ Sorry for the inconvenience.";
 
 "Conversation.SendWhenOnlineTooltip" = "Long tap to send the message later.";
 
-"Bot.Active" = "bot is active now";
-"Bot.Inactive" = "bot is not active";
-"Bot.Slow" = "bot replies slowly";
-"Bot.TapToUse" = "Tap here to use this bot";
 
 "CreateGroup.PeersTitleDelimeter" = ", ";
 "CreateGroup.PeersTitleLastDelimeter" = " and ";
@@ -9101,12 +8989,9 @@ Sorry for the inconvenience.";
 
 "StickerPacksSettings.SuggestAnimatedEmojiInfo" = "Each time you enter an emoji you can replace it with an animated emoji.";
 
-"DialogList.DeleteBotClearHistory" = "Clear Chat History";
 
 "TextFormat.EditLinkTitle" = "Edit Link";
 
-"PeerInfo.BotLinks" = "Public Links";
-"Username.BotLinksOrderInfo" = "Drag and drop links to change the order in which they will be displayed on the bot info page.";
 
 "Wallpaper.ApplyForAll" = "Apply For All Chats";
 "Wallpaper.ApplyForChat" = "Apply For This Chat";
@@ -9137,17 +9022,8 @@ Sorry for the inconvenience.";
 "Premium.MaxChannelsNoPremiumText" = "You can only join **%1$@** groups and channels. We are working to let you increase this limit in the future.";
 "Premium.MaxChannelsFinalText" = "Sorry, you can only join **%1$@** groups and channels";
 
-"Username.BotLinkHint" = "This username cannot be edited.";
-"Username.BotLinkHintExtended" = "This username cannot be edited. You can acquire additional usernames on [Fragment]().";
 
-"Username.BotActivateAlertText" = "Do you want to show this link on the bot's info page?";
-"Username.BotDeactivateAlertText" = "Do you want to hide this link from the bot's info page?";
-"Username.BotActiveLimitReachedError" = "Sorry, you have too many active public links already. Please hide one of the bot's active public links first.";
 
-"PeerInfo.Bot.EditIntro" = "Edit Intro";
-"PeerInfo.Bot.EditCommands" = "Edit Commands";
-"PeerInfo.Bot.ChangeSettings" = "Change Bot Settings";
-"PeerInfo.Bot.BotFatherInfo" = "Use [@BotFather]() to manage this bot.";
 
 "WallpaperPreview.NotAppliedInfo" = "**%@** will be able to apply this wallpaper";
 "WallpaperPreview.ChatTopText" = "Apply the wallpaper in this chat.";
@@ -9165,17 +9041,10 @@ Sorry for the inconvenience.";
 "Appearance.ShowNextMediaOnTap" = "Show Next Media on Tap";
 "Appearance.ShowNextMediaOnTapInfo" = "Tap near the edge of the screen while viewing media to navigate between photos.";
 
-"WebApp.LaunchMoreInfo" = "More about this bot";
-"WebApp.LaunchConfirmation" = "To launch this web app, you will connect to its website.";
-"WebApp.LaunchTermsConfirmation" = "By launching this mini app, you agree to the [Terms of Service for Mini Apps]().";
-"WebApp.LaunchTermsConfirmation_URL" = "https://teamgram.net/tos/mini-apps";
-"WebApp.LaunchOpenApp" = "Open App";
 
 "WallpaperPreview.PreviewInNightMode" = "Preview this wallpaper in night mode.";
 "WallpaperPreview.PreviewInDayMode" = "Preview this wallpaper in day mode.";
 
-"PeerInfo.BotBlockedTitle" = "Bot Blocked";
-"PeerInfo.BotBlockedText" = "This bot will not be able to message you.";
 
 "ChatList.ContextMuteAll" = "Mute All";
 "ChatList.ContextUnmuteAll" = "Unmute All";
@@ -9210,8 +9079,6 @@ Sorry for the inconvenience.";
 
 "FolderLinkScreen.LabelCanInvite" = "you can invite others here";
 
-"FolderLinkScreen.LabelUnavailableBot" = "you can't share chats with bots";
-"FolderLinkScreen.AlertTextUnavailableBot" = "You can't share chats with bots";
 
 "FolderLinkScreen.LabelUnavailableUser" = "you can't share private chats";
 "FolderLinkScreen.AlertTextUnavailableUser" = "You can't share private chats";
@@ -9336,18 +9203,15 @@ Sorry for the inconvenience.";
 "ChatList.EmptyListContactsHeaderHide" = "hide";
 "ChatList.EmptyListTooltip" = "Send a message or\nstart a group here.";
 
-"Username.BotTitle" = "Public Links";
 
 "Notification.LockScreenReactionPlaceholder" = "Reaction";
 
-"UserInfo.BotNamePlaceholder" = "Bot Name";
 
 "ChatList.PremiumRestoreDiscountTitle" = "Get Premium back with up to %@ off";
 "ChatList.PremiumRestoreDiscountText" = "Your Teamgram Premium has recently expired. Tap here to extend it.";
 
 "Notification.LockScreenReactionPlaceholder" = "Reaction";
 
-"UserInfo.BotNamePlaceholder" = "Bot Name";
 
 "ChatList.PremiumRestoreDiscountTitle" = "Get Premium back with up to %@ off";
 "ChatList.PremiumRestoreDiscountText" = "Your Teamgram Premium has recently expired. Tap here to extend it.";
@@ -9366,54 +9230,19 @@ Sorry for the inconvenience.";
 
 "Paint.Flip" = "Flip";
 
-"Message.ForwardedStoryShort" = "Forwarded Story\nFrom: %@";
-"Message.ForwardedExpiredStoryShort" = "Expired Story\nFrom: %@";
 
-"Conversation.StoryForwardTooltip.Chat.One" = "Story forwarded to **%@**";
-"Conversation.StoryForwardTooltip.TwoChats.One" = "Story forwarded to to **%@** and **%@**";
-"Conversation.StoryForwardTooltip.ManyChats.One" = "Story forwarded to to **%@** and %@ others";
-"Conversation.StoryForwardTooltip.SavedMessages.One" = "Story forwarded to to **Saved Messages**";
 
-"Conversation.StoryMentionTextOutgoing" = "You mentioned %@\nin a story";
-"Conversation.StoryMentionTextIncoming" = "%@ mentioned you\nin a story";
-"Conversation.StoryExpiredMentionTextOutgoing" = "The story where you mentioned %@\n is no longer available";
-"Conversation.StoryExpiredMentionTextIncoming" = "The story you were mentioned in\nis no longer available";
 
-"ChatList.ArchiveStoryCount_1" = "1 story";
-"ChatList.ArchiveStoryCount_any" = "%d stories";
 
-"Notification.Story" = "Story";
 
-"StoryFeed.ContextAddStory" = "Add Story";
-"StoryFeed.ContextSavedStories" = "Saved Stories";
-"StoryFeed.ContextArchivedStories" = "Archived Stories";
-"StoryFeed.ContextOpenChat" = "Send Message";
-"StoryFeed.ContextOpenProfile" = "Open Profile";
-"StoryFeed.ContextNotifyOn" = "Notify About Stories";
-"StoryFeed.ContextNotifyOff" = "Do Not Notify About Stories";
-"StoryFeed.ContextArchive" = "Hide Stories";
-"StoryFeed.ContextUnarchive" = "Unhide Stories";
 
-"StoryFeed.TooltipNotifyOn" = "You will now get a notification whenever **%@** posts a story.";
-"StoryFeed.TooltipNotifyOff" = "You will no longer receive a notification when **%@** posts a story.";
-"StoryFeed.TooltipArchive" = "Stories from **%@** will now be shown in Archived Chats.";
-"StoryFeed.TooltipUnarchive" = "Stories from **%@** will now be shown in Chats.";
 
 "ChatList.Archive.ContextSettings" = "Archive Settings";
 "ChatList.Archive.ContextInfo" = "How Does It Work?";
 "ChatList.ContextSelectChats" = "Select Chats";
 
-"StoryFeed.TooltipPremiumPosting" = "Posting stories is currently available only\nto subscribers of [Teamgram Premium]().";
-"StoryFeed.TooltipPremiumPostingLimited" = "This month, posting stories is only available to subscribers of [Teamgram Premium]().";
-"StoryFeed.TooltipStoryLimitValue_1" = "1 story";
-"StoryFeed.TooltipStoryLimitValue_any" = "%d stories";
-"StoryFeed.TooltipStoryLimit" = "You can't post more than **%@** stories in **24 hours**.";
 
-"StoryFeed.TooltipPostingDuringCall" = "You can't post stories during a call.";
-"StoryFeed.TooltipPostingDuringGroupCall" = "You can't post stories during a video chat.";
 
-"StoryFeed.MyStory" = "My Story";
-"StoryFeed.MyUploading" = "Uploading...";
 
 "MediaPicker.AddImage" = "Add Image";
 
@@ -9455,7 +9284,6 @@ Sorry for the inconvenience.";
 
 "Notifications.StoriesTitle" = "Stories";
 
-"Message.Story" = "Story";
 
 "Notification.Exceptions.StoriesHeader" = "STORY NOTIFICATIONS";
 "Notification.Exceptions.StoriesDisplayAuthorName" = "DISPLAY AUTHOR NAME";
@@ -9464,45 +9292,17 @@ Sorry for the inconvenience.";
 
 "PeerInfo.PaneStories" = "Stories";
 
-"Story.TooltipExpired" = "This story is no longer available";
 
-"Chat.ReplyExpiredStory" = "Expired story";
-"Chat.ReplyStory" = "Story";
 
-"Chat.StoryMentionAction" = "View Story";
 
-"StoryList.ContextSaveToGallery" = "Save to Gallery";
-"StoryList.ContextShowArchive" = "Show Archive";
 
-"StoryList.TooltipStoriesDeleted_1" = "1 story deleted.";
-"StoryList.TooltipStoriesDeleted_any" = "%d stories deleted.";
 
-"Story.TooltipSaving" = "Saving";
-"Story.TooltipSaved" = "Saved";
 
-"StoryList.SaveToProfile" = "Save to Profile";
-"StoryList.TooltipStoriesSavedToProfile_1" = "Story saved to your profile";
-"StoryList.TooltipStoriesSavedToProfile_any" = "%d stories saved to your profile.";
-"StoryList.TooltipStoriesSavedToProfileText" = "Saved stories can be viewed by others on your profile until you remove them.";
 
-"StoryList.TitleSaved" = "My Stories";
-"StoryList.TitleArchive" = "Stories Archive";
-"StoryList.SubtitleSelected_1" = "1 story selected";
-"StoryList.SubtitleSelected_any" = "%d stories selected";
 
-"StoryList.SubtitleSaved_1" = "1 saved story";
-"StoryList.SubtitleSaved_any" = "%d saved stories";
 
-"StoryList.SubtitleCount_1" = "1 story";
-"StoryList.SubtitleCount_any" = "%d stories";
 
-"StoryList.ArchiveDescription" = "Only you can see archived stories unless you choose to save them to your profile.";
 
-"StoryList.SavedEmptyState.Title" = "No saved stories";
-"StoryList.SavedEmptyState.Text" = "Open the Archive to select stories you\nwant to be displayed in your profile.";
-"StoryList.ArchivedEmptyState.Title" = "No Archived Stories";
-"StoryList.ArchivedEmptyState.Text" = "Upload a new story to view it here";
-"StoryList.SavedEmptyAction" = "Open Archive";
 
 "ArchiveInfo.Title" = "This is Your Archive";
 
@@ -9517,234 +9317,67 @@ Sorry for the inconvenience.";
 "ArchiveInfo.StoriesText" = "Archive Stories from your contacts separately from chats with them.";
 "ArchiveInfo.CloseAction" = "Got it";
 
-"Story.HeaderYourStory" = "Your story";
-"Story.HeaderEdited" = "edited";
-"Story.CaptionShowMore" = "Show more";
 
-"Story.UnsupportedText" = "This story is not supported by\nyour version of Teamgram.";
-"Story.UnsupportedAction" = "Update Teamgram";
 
-"Story.ScreenshotBlockedTitle" = "Screenshot Blocked";
-"Story.ScreenshotBlockedText" = "The story you tried to take a\nscreenshot of is protected from\ncopying by its creator.";
 
-"Story.Footer.NoViews" = "No views";
-"Story.Footer.Views_1" = "1 view";
-"Story.Footer.Views_any" = "%d views";
 
-"Story.Footer.Uploading" = "Uploading...";
 
-"Story.FooterReplyUnavailable" = "You can't reply to this story";
-"Story.InputPlaceholderReplyPrivately" = "Reply Privately...";
 
-"Story.ContextDeleteStory" = "Delete Story";
 
-"Story.TooltipPrivacyContacts" = "Only **%@'s** contacts can view this story.";
-"Story.TooltipPrivacySelectedContacts" = "Only some contacts **%@** selected can view this story.";
-"Story.ToastViewInChat" = "View in Chat";
-"Story.ToastReactionSent" = "Reaction Sent.";
 
-"Story.PrivacyTooltipContacts" = "This story is shown to all your contacts.";
-"Story.PrivacyTooltipCloseFriends" = "This story is shown to your close friends.";
-"Story.PrivacyTooltipSelectedContacts" = "This story is shown to selected contacts.";
-"Story.PrivacyTooltipSelectedContactsCount" = "This story is now shown to %@.";
-"Story.PrivacyTooltipNobody" = "This story is shown only to you.";
-"Story.PrivacyTooltipEveryone" = "This story is shown to everyone.";
 
-"Story.ContextPrivacy.LabelCloseFriends" = "Close Friends";
-"Story.ContextPrivacy.LabelContactsExcept" = "Contacts (-%@)";
-"Story.ContextPrivacy.LabelContacts" = "Contacts";
-"Story.ContextPrivacy.LabelOnlySelected_1" = "1 Person";
-"Story.ContextPrivacy.LabelOnlySelected_any" = "%d People";
-"Story.ContextPrivacy.LabelOnlyMe" = "Only Me";
-"Story.ContextPrivacy.LabelEveryone" = "Everyone";
-"Story.Context.Privacy" = "Who Can See";
-"Story.Context.Edit" = "Edit Story";
-"Story.Context.EditCover" = "Edit Cover";
-"Story.Context.SaveToProfile" = "Save to Profile";
-"Story.Context.RemoveFromProfile" = "Remove from Profile";
-"Story.ToastRemovedFromProfileText" = "Story removed from your profile";
-"Story.ToastSavedToProfileTitle" = "Story saved to your profile";
-"Story.ToastSavedToProfileText" = "Saved stories can be viewed by others on your profile until you remove them.";
-"Story.Context.SaveToGallery" = "Save to Gallery";
-"Story.Context.CopyLink" = "Copy Link";
-"Story.ToastLinkCopied" = "Link copied.";
-"Story.Context.Share" = "Share";
-"Story.Context.Report" = "Report";
 
-"Story.Context.EmbeddedStickersValue_1" = "1 pack";
-"Story.Context.EmbeddedStickersValue_any" = "%d packs";
-"Story.Context.EmbeddedStickers" = "This story contains stickers from [%@]().";
-"Story.Context.EmbeddedEmojiPack" = "This story contains\n#[%@]() emoji.";
-"Story.Context.EmbeddedStickerPack" = "This story contains\n#[%@]() stickers.";
 
-"Story.TooltipVideoHasNoSound" = "This video has no sound";
 
-"Story.TooltipMessageScheduled" = "Message Scheduled";
-"Story.TooltipMessageSent" = "Message Sent";
 
-"Profile.AvatarStoryCount_1" = "1 Story";
-"Profile.AvatarStoryCount_any" = "%d Stories";
 
-"Story.Camera.Photo" = "Photo";
-"Story.Camera.Video" = "Video";
 
-"Story.Camera.TooltipTakePhotos" = "Take photos or videos to share with all\nyour contacts or close friends at once.";
-"Story.Camera.TooltipDisableDual" = "Tap here to disable\nthe selfie camera";
-"Story.Camera.TooltipDraftSaved" = "Draft Saved";
 
-"Story.Camera.SwipeUpToZoom" = "Swipe up to zoom";
-"Story.Camera.SwipeLeftToLock" = "Swipe left to lock";
-"Story.Camera.SwipeLeftRelease" = "Release to lock";
-"Story.Camera.SwipeRightToFlip" = "Swipe right to flip";
 
-"Story.Camera.AccessPlaceholderTitle" = "Allow Teamgram to access your camera and microphone";
-"Story.Camera.AccessPlaceholderText" = "This lets you share photos and record videos.";
-"Story.Camera.AccessOpenSettings" = "Open Settings";
 
-"Story.Editor.Next" = "Next";
-"Story.Editor.Done" = "Done";
 
-"Story.Editor.DraftDiscardMedia" = "Discard Media?";
-"Story.Editor.DraftDiscardDraft" = "Discard Draft?";
-"Story.Editor.DraftKeepMedia" = "Save Draft";
-"Story.Editor.DraftKeepDraft" = "Keep Draft";
-"Story.Editor.DraftDiscaedText" = "If you go back now, you will lose any changes you made.";
-"Story.Editor.DraftDiscard" = "Discard";
 
-"Story.Editor.ExpirationText" = "Choose how long the story will be visible.";
-"Story.Editor.ExpirationValue_1" = "1 Hour";
-"Story.Editor.ExpirationValue_any" = "%d Hours";
 
-"Story.Editor.TooltipPremiumExpiration" = "Subscribe to [Teamgram Premium]() to make your stories disappear after 6, 12 or 48 hours.";
 
-"Story.Editor.InputPlaceholderAddCaption" = "Add a caption...";
 
-"Story.Editor.TooltipMuted" = "The story will have no sound";
-"Story.Editor.TooltipUnmuted" = "The story will have sound";
 
-"Story.Editor.PreparingVideo" = "Preparing Video...";
-"Story.Editor.TooltipImageSavedToPhotos" = "Image saved to Photos.";
-"Story.Editor.TooltipVideoSavedToPhotos" = "Video saved to Photos.";
 
-"Story.Editor.Uploading" = "Uploading...";
 
-"Story.Editor.Tool.Enhance" = "Enhance";
-"Story.Editor.Tool.Brightness" = "Brightness";
-"Story.Editor.Tool.Contrast" = "Contrast";
-"Story.Editor.Tool.Saturation" = "Saturation";
-"Story.Editor.Tool.Warmth" = "Warmth";
-"Story.Editor.Tool.Fade" = "Fade";
-"Story.Editor.Tool.Highlights" = "Highlights";
-"Story.Editor.Tool.Shadows" = "Shadows";
-"Story.Editor.Tool.Vignette" = "Vignette";
-"Story.Editor.Tool.Grain" = "Grain";
 
-"Story.Editor.Tint.Shadows" = "Shadows";
-"Story.Editor.Tint.Highlights" = "Highlights";
 
-"Story.Editor.Blur.Title" = "Blur";
-"Story.Editor.Blur.Off" = "Off";
-"Story.Editor.Blur.Radial" = "Radial";
-"Story.Editor.Blur.Linear" = "Linear";
-"Story.Editor.Blur.Portrait" = "Portrait";
 
-"Story.Editor.Curves.All" = "All";
-"Story.Editor.Curves.Red" = "Red";
-"Story.Editor.Curves.Green" = "Green";
-"Story.Editor.Curves.Blue" = "Blue";
 
-"Story.Privacy.AllowScreenshots" = "Allow Screenshots";
-"Story.Privacy.KeepOnMyPage" = "Keep on My Page";
-"Story.Privacy.KeepOnMyPageInfo" = "Keep this story on your page even after it expires in %@. Privacy settings will apply.";
 
-"Story.Privacy.KeepOnMyPageHours_1" = "1 hour";
-"Story.Privacy.KeepOnMyPageHours_any" = "%@ hours";
 
-"Story.Privacy.TooltipSharingEnabledPublic" = "Downloading, sharing and taking screenshots will be enabled for this story.";
-"Story.Privacy.TooltipSharingEnabled" = "Downloading and taking screenshots will be enabled for this story.";
 
-"Story.Privacy.TooltipSharingDisabledPublic" = "Downloading, sharing and taking screenshots will be disabled for this story.";
-"Story.Privacy.TooltipSharingDisabled" = "Downloading and taking screenshots will be disabled for this story.";
 
-"Story.Privacy.TooltipStoryArchived" = "Users allowed to view your story will see it on your page even after it expires.";
-"Story.Privacy.TooltipStoryExpires" = "The story will disappear after it expires.";
 
-"Story.Privacy.WhoCanViewHeader" = "WHO CAN VIEW THIS STORY";
-"Story.Privacy.ContactsHeader" = "CONTACTS";
 
-"Story.Privacy.SearchChats" = "Search Chats";
-"Story.Privacy.SearchContacts" = "Search Contacts";
 
-"Story.Privacy.MentionRestrictedTitle" = "Privacy Restrictions";
-"Story.Privacy.MentionRestrictedText" = "The privacy settings of your story will prevent some users you tagged (%@) from viewing it.";
-"Story.Privacy.MentionRestrictedProceed" = "Proceed Anyway";
 
-"Story.Privacy.CategoryEveryone" = "Everyone";
-"Story.Privacy.CategoryContacts" = "Contacts";
-"Story.Privacy.CategoryCloseFriends" = "Close Friends";
-"Story.Privacy.CategorySelectedContacts" = "Selected Contacts";
-"Story.Privacy.ExcludedPeople" = "Excluded People";
 
-"Story.Privacy.ExcludePeople" = "exclude people";
-"Story.Privacy.ExcludePeopleExceptNames" = "except %@";
-"Story.Privacy.ExcludePeopleExcept_1" = "except 1 person";
-"Story.Privacy.ExcludePeopleExcept_any" = "except %@ people";
 
-"Story.Privacy.EditList" = "edit list";
-"Story.Privacy.People_1" = "1 person";
-"Story.Privacy.People_any" = "%@ people";
 
-"Story.Privacy.Choose" = "choose";
 
-"Story.Privacy.EditStory" = "Edit Story";
-"Story.Privacy.ShareStory" = "Share Story";
 
-"Story.Privacy.SaveSettings" = "Save Settings";
-"Story.Privacy.PostStory" = "Post Story";
 
-"Story.Views.ViewsExpired" = "List of viewers becomes unavailable **24 hours** after the story expires.";
-"Story.Views.ViewsNotRecorded" = "Information about viewers wasn’t recorded.";
-"Story.Views.NoViews" = "Nobody has viewed\nyour story yet.";
-"Story.Views.NoReactions" = "Nobody has reacted to\nyour story yet.";
 
 "AutoDownloadSettings.Stories" = "Stories";
 "MediaEditor.Draft" = "Draft";
 
-"Notification.LockScreenStoryPlaceholder" = "New Story";
 
-"Chat.OpenStory" = "OPEN STORY";
 
-"Story.Editor.TooltipPremiumCaptionLimitTitle" = "Maximum Length Reached";
-"Story.Editor.TooltipPremiumCaptionLimitText" = "Increase this limit 10 times to 2048 symbols by subscribing to [Teamgram Premium]().";
 
-"Story.Editor.TooltipPremiumCaptionEntities" = "Subscribe to [Teamgram Premium]() to add links and formatting in captions to your stories.";
 
-"Story.Context.TooltipPremiumSaveStories" = "Subscribe to [Teamgram Premium]() to save other people's unprotected stories to your Gallery.";
 
-"Story.Privacy.GroupTooLarge" = "Group Too Large";
-"Story.Privacy.GroupParticipantsLimit" = "You can select groups that are up to 200 members.";
 
-"ChatList.StoryFeedTooltipUsers" = "Tap above to view stories from %@";
 
-"Story.TooltipPrivacyCloseFriends2" = "You are seeing this story because **%@** added you to their list of Close Friends.";
 
-"Story.Editor.VideoTooShort" = "A video must be at least 1 second long.";
 
-"Story.PrivacyTooltipSelectedContacts.Contacts_1" = "1 contact";
-"Story.PrivacyTooltipSelectedContacts.Contacts_any" = "%@ contacts";
-"Story.PrivacyTooltipSelectedContactsFull" = "This story is now shown to %@.";
 
-"Story.Privacy.GrayListSelect" = "[Select people]() who will never see any of your stories.";
-"Story.Privacy.GrayListSelected" = "[%@]() will never see any of your stories.";
-"Story.Privacy.GrayListPeople_1" = "1 person";
-"Story.Privacy.GrayListPeople_any" = "%@ people";
 
-"Story.Privacy.HideMyStoriesFrom" = "Hide My Stories From";
 
-"Story.Privacy.SaveList" = "Save List";
 
-"StoryList.TooltipStoriesSavedToProfile_1" = "Story archived";
-"StoryList.TooltipStoriesSavedToProfile_any" = "%d stories archived.";
 
 "Premium.New" = "NEW";
 
@@ -9790,56 +9423,9 @@ Sorry for the inconvenience.";
 
 "MediaPicker.Recents" = "Recents";
 
-"Story.LongTapForMoreReactions" = "Long tap for more reactions";
-"Story.StealthModeActivePlaceholder" = "Stealth Mode active – %@";
 
-"Story.ContextShowStoriesTo" = "Show My Stories To %@";
-"Story.ToastShowStoriesTo" = "**%@** will now see your stories.";
-"Story.ContextHideStoriesFrom" = "Hide My Stories From %@";
-"Story.ToastHideStoriesFrom" = "**%@** will not see your stories anymore.";
-"Story.ContextDeleteContact" = "Delete Contact";
-"Story.ToastDeletedContact" = "**%@** has been removed from your contacts.";
-"Story.ToastUserBlocked" = "**%@** has been blocked.";
-"Story.ToastPremiumSaveToGallery" = "Subscribe to [Teamgram Premium]() to save other people's unprotected stories to your Gallery.";
-"Story.PremiumUpgradeStoriesButton" = "Upgrade Stories";
-"Story.ContextStealthMode" = "Stealth Mode";
-"Story.AlertStealthModeActiveTitle" = "You are in Stealth Mode now";
-"Story.AlertStealthModeActiveText" = "If you send a reply or reaction, the creator of the story will also see you in the list of viewers.";
-"Story.AlertStealthModeActiveAction" = "Proceed";
-"Story.ToastStealthModeActiveTitle" = "You are in Stealth Mode now";
-"Story.ToastStealthModeActiveText" = "The creators of stories you will view in the next **%@** won't see you in the viewers' lists.";
-"Story.ToastStealthModeActivatedTitle" = "Stealth Mode On";
-"Story.ToastStealthModeActivatedText" = "The creators of stories you viewed in the last **%1$@** or will view in the next **%2$@** won’t see you in the viewers’ lists.";
 
-"Story.ViewList.PremiumUpgradeText" = "List of viewers isn't available after 24 hours of story expiration.\n\nTo unlock viewers' lists for expired and saved stories, subscribe to [Teamgram Premium]().";
-"Story.ViewList.PremiumUpgradeAction" = "Learn More";
-"Story.ViewList.PremiumUpgradeInlineText" = "To unlock viewers' lists for expired and saved stories, subscribe to [Teamgram Premium]().";
-"Story.ViewList.NotFullyRecorded" = "Information about the other viewers wasn’t recorded.";
-"Story.ViewList.EmptyTextSearch" = "No views found";
-"Story.ViewList.EmptyTextContacts" = "None of your contacts viewed this story.";
-"Story.ViewList.ContextSortReactions" = "Reactions First";
-"Story.ViewList.ContextSortRecent" = "Recent First";
-"Story.ViewList.ContextSortInfo" = "Choose the order for the list of viewers.";
-"Story.ViewList.TabTitleAll" = "All Viewers";
-"Story.ViewList.TabTitleContacts" = "Contacts";
-"Story.ViewList.TitleViewers" = "Viewers";
-"Story.ViewList.TitleEmpty" = "No Views";
-"Story.Footer.NoViews" = "No Views";
-"Story.Footer.ViewCount_1" = "|%d| View";
-"Story.Footer.ViewCount_any" = "|%d| Views";
-"Story.StealthMode.Title" = "Stealth Mode";
-"Story.StealthMode.ControlText" = "Turn Stealth Mode on to hide the fact that you viewed peoples' stories from them.";
-"Story.StealthMode.UpgradeText" = "Subscribe to Teamgram Premium to hide the fact that you viewed peoples' stories from them.";
-"Story.StealthMode.RecentTitle" = "Hide Recent Views";
-"Story.StealthMode.RecentText" = "Hide my views in the last **%@**.";
-"Story.StealthMode.NextTitle" = "Hide Next Views";
-"Story.StealthMode.NextText" = "Hide my views in the next **%@**.";
-"Story.StealthMode.ToastCooldownText" = "Please wait until the **Stealth Mode** is ready to use again";
-"Story.StealthMode.EnableAction" = "Enable Stealth Mode";
-"Story.StealthMode.CooldownAction" = "Available in %@";
-"Story.StealthMode.UpgradeAction" = "Unlock Stealth Mode";
 
-"Story.ViewLocation" = "View Location";
 
 "Location.AddThisLocation" = "Add This Location";
 "Location.AddMyLocation" = "Add My Current Location";
@@ -9847,24 +9433,12 @@ Sorry for the inconvenience.";
 "Location.TypeStreet" = "Street";
 "Location.TypeLocation" = "Location";
 
-"Story.ViewList.ViewerCount_1" = "1 Viewer";
-"Story.ViewList.ViewerCount_any" = "%d Viewers";
 
 "AuthSessions.MessageApp" = "You allowed this account to message you when you opened %@.";
-"Notification.BotWriteAllowedMenu" = "You allowed this bot to message you when you added it to your attachment menu.";
-"Notification.BotWriteAllowedRequest" = "You allowed this bot to message you in the app.";
 
-"Story.Privacy.PostStoryAs" = "Post Story As";
-"Story.Privacy.PostStoryAsHeader" = "POST STORY AS";
-"Story.Privacy.KeepOnChannelPage" = "Post to Channel Profile";
-"Story.Privacy.KeepOnChannelPageInfo" = "Keep this story on channel profile even after it expires in %@.";
 
-"Story.Editor.TooltipPremiumReaction" = "Subscribe to [Teamgram Premium]() to use this reaction.";
 
-"Story.Privacy.TooltipStoryArchivedChannel" = "Users will see this story on the channel page even after it expires.";
 
-"Story.Editor.TooltipMutedWithAudio" = "Original audio will be removed";
-"Story.Editor.TooltipUnmutedWithAudio" = "Original audio will be preserved";
 
 "SecretImage.ViewOnce.Title" = "Disappearing Photo";
 "SecretVideo.ViewOnce.Title" = "Disappearing Video";
@@ -9883,45 +9457,20 @@ Sorry for the inconvenience.";
 "MediaPicker.Timer.Video.TimerTooltip" = "Video will be deleted in\n%@ seconds after opening.";
 "MediaPicker.Timer.Video.KeepTooltip" = "Video will be kept in chat.";
 
-"WebApp.AllowWriteTitle" = "Allow Sending Messages?";
-"WebApp.AllowWriteConfirmation" = "This will allow the bot **%@** to message you on Teamgram.";
 
-"WebApp.SharePhoneTitle" = "Share Phone Number?";
-"WebApp.SharePhoneConfirmation" = "**%@** will know your phone number. This can be useful for integration with other services.";
-"WebApp.SharePhoneConfirmationUnblock" = "**%@** will know your phone number. This can be useful for integration with other services.\n\nThis will also unblock the bot.";
 
-"Story.Editor.TooltipPremiumReactionLimitValue_1" = "**%@** reaction tag";
-"Story.Editor.TooltipPremiumReactionLimitValue_any" = "**%@** reactions tags";
 
-"Story.Editor.TooltipPremiumReactionLimitTitle" = "Increase Limit";
-"Story.Editor.TooltipPremiumReactionLimitText" = "Upgrade to [Teamgram Premium]() to add up to %@ to a story.";
 
-"Story.Editor.TooltipReachedReactionLimitTitle" = "Limit Reached";
-"Story.Editor.TooltipReachedReactionLimitText" = "You can't add up more than %@ to a story.";
 
 "Gallery.ViewOncePhotoTooltip" = "This photo can only be viewed once.";
 "Gallery.ViewOnceVideoTooltip" = "This video can only be viewed once.";
 
-"WebApp.DisclaimerTitle" = "Terms of Use";
-"WebApp.DisclaimerText" = "You are about to use a mini app operated by an independent party not affiliated with Teamgram. You must agree to the Terms of Use of mini apps to continue.";
-"WebApp.DisclaimerAgree" = "I agree to the [Terms of Use]()";
-"WebApp.DisclaimerContinue" = "Continue";
-"WebApp.Disclaimer_URL" = "https://teamgram.net/tos/mini-apps";
 
-"WebApp.ShortcutsAdded" = "**%@** shortcut added in attachment menu.";
-"WebApp.ShortcutsSettingsAdded" = "**%@** shortcut added in attachment menu and Settings.";
 
-"WebApp.AllowWriteTitle" = "Allow Sending Messages?";
-"WebApp.AllowWriteConfirmation" = "This will allow the bot **%@** to message you on Teamgram.";
 
 "AuthSessions.MessageApp" = "You allowed this account to message you when you opened %@.";
 
-"Notification.BotWriteAllowedMenu" = "You allowed this bot to message you when you added it to your attachment menu.";
-"Notification.BotWriteAllowedRequest" = "You allowed this bot to message you in the app.";
 
-"WebApp.SharePhoneTitle" = "Share Phone Number?";
-"WebApp.SharePhoneConfirmation" = "**%@** will know your phone number. This can be useful for integration with other services.";
-"WebApp.SharePhoneConfirmationUnblock" = "**%@** will know your phone number. This can be useful for integration with other services.\n\nThis will also unblock the bot.";
 
 "SecretImage.ViewOnce.Title" = "Disappearing Photo";
 "SecretVideo.ViewOnce.Title" = "Disappearing Video";
@@ -9956,7 +9505,6 @@ Sorry for the inconvenience.";
 "SessionReview.Text" = "We have terminated the login attempt from **%1$@**, **%2$@**";
 "SessionReview.OkAction" = "Got it";
 
-"WebApp.RemoveAllConfirmationText" = "This will remove **%@** shortcuts from all menus.";
 
 
 "ChannelBoost.Level" = "Level %@";
@@ -9995,7 +9543,6 @@ Sorry for the inconvenience.";
 "ChannelBoost.CopyLink" = "Copy Link";
 "ChannelBoost.BoostChannel" = "Boost Channel";
 
-"Story.TooltipUnmuteVideoSound" = "Tap here to enable sound";
 
 "Conversation.BoostChannel" = "BOOST";
 
@@ -10036,21 +9583,10 @@ Sorry for the inconvenience.";
 
 "PeerInfo.Channel.ArchivedStories" = "Archived Stories";
 
-"Story.SendReactionAsMessage" = "Send reaction as a private message";
 
-"StoryList.TooltipStoriesSavedToChannel_1" = "Story saved to channel's profile";
-"StoryList.TooltipStoriesSavedToChannel_any" = "%d stories saved to channel's profile.";
-"Story.ToastRemovedFromChannelText" = "Story removed from the channel's profile";
-"Story.ToastSavedToChannelTitle" = "Story saved to the channel's profile";
-"Story.ToastSavedToChannelText" = "Saved stories can be viewed by others on the channel's profile until an admin removes them.";
 
-"Story.Context.SaveToChannel" = "Save to Posts";
-"Story.Context.RemoveFromChannel" = "Remove from Posts";
 
-"Story.StealthModePlaceholder" = "Stealth Mode active — {m}:{s}";
 
-"Chat.ReplyStoryPrivateChannel" = "Private story";
-"Message.ForwardedUnavailableStoryShort" = "Private Story\nFrom: %@";
 
 "ChannelBoost.ReplaceBoost" = "You currently boost **%1$@**. Do you want to boost **%2$@** instead?";
 "ChannelBoost.Replace" = "Replace";
@@ -10305,18 +9841,6 @@ Sorry for the inconvenience.";
 "Notification.PremiumPrize.View" = "Open Gift Link";
 "Notification.PremiumPrize.Unclaimed" = "Unclaimed Prize";
 
-"Story.SlideToSeek" = "Slide left or right to seek";
-"Story.Guide.Title" = "Watching Stories";
-"Story.Guide.Description" = "You can use these gestures to control playback.";
-"Story.Guide.ForwardTitle" = "Go forward";
-"Story.Guide.ForwardDescription" = "Tap the screen";
-"Story.Guide.PauseTitle" = "Pause and Seek";
-"Story.Guide.PauseDescription" = "Hold and move sideways";
-"Story.Guide.BackTitle" = "Go back";
-"Story.Guide.BackDescription" = "Tap the left edge";
-"Story.Guide.MoveTitle" = "Move between authors";
-"Story.Guide.MoveDescription" = "Swipe left or right";
-"Story.Guide.Proceed" = "Tap to keep watching";
 
 "Chat.Giveaway.Info.Title" = "About This Giveaway";
 "Chat.Giveaway.Info.EndedTitle" = "Giveaway Ended";
@@ -10493,17 +10017,13 @@ Sorry for the inconvenience.";
 "Chat.SimilarChannels.MoreChannels" = "More Channels";
 
 "Wallpaper.ApplyForMe" = "Apply for Me";
-"Wallpaper.ApplyForBoth" = "Apply for Me and %@";
 
 "Premium.VoiceToText.Proceed" = "About Teamgram Premium";
 "Premium.Wallpaper.Proceed" = "About Teamgram Premium";
 "Premium.Colors.Proceed" = "About Teamgram Premium";
 
-"Notification.YouChangedWallpaperBoth" = "You set a new wallpaper for %@ and you.";
 
 "Stats.ReactionsByEmotionTitle" = "REACTIONS BY EMOTION";
-"Stats.StoryInteractionsTitle" = "STORIES INTERACTIONS";
-"Stats.StoryReactionsByEmotionTitle" = "STORIES REACTIONS BY EMOTION";
 
 "Stats.MessageReactionsTitle" = "REACTIONS";
 
@@ -10515,17 +10035,13 @@ Sorry for the inconvenience.";
 "Message.AdRecommendedLabel" = "Recommended";
 "Message.AdWhatIsThis" = "what's this?";
 
-"Stats.StoryTitle" = "Story Statistics";
 
 "Channel.Info.Settings" = "Channel Settings";
 
-"Story.Context.ViewStats" = "View Statistics";
 
-"Share.RepostStory" = "Repost\nStory";
 
 "PeerInfo.PaneRecommended" = "Similar Channels";
 
-"Story.ViewList.ContextSortReposts" = "Reposts First";
 
 "ShortTime.JustNow" = "now";
 "ShortTime.MinutesAgo_1" = "%@m";
@@ -10537,9 +10053,6 @@ Sorry for the inconvenience.";
 
 "Stats.Message.Reactions" = "Reactions";
 "Stats.ReactionsPerPost" = "Reactions Per Post";
-"Stats.ViewsPerStory" = "Views Per Story";
-"Stats.SharesPerStory" = "Shares Per Story";
-"Stats.ReactionsPerStory" = "Reactions Per Story";
 
 "Channel.SimilarChannels.ShowMore" = "Show More Channels";
 "Channel.SimilarChannels.ShowMoreInfo" = "Subscribe to [Teamgram Premium]()\nto unlock up to **100** similar channels.";
@@ -10555,7 +10068,6 @@ Sorry for the inconvenience.";
 
 "Chat.ChannelRecommendation.PremiumTooltip" = "Subcribe to [Teamgram Premium]() to unlock up to **100** channels.";
 
-"Story.ForwardAuthorHiddenTooltip" = "The account was hidden by the user";
 
 "Premium.Limits.RecommendedChannels" = "Similar Channels";
 "Premium.Limits.RecommendedChannelsInfo" = "View up to 100 similar channels.";
@@ -10630,7 +10142,6 @@ Sorry for the inconvenience.";
 "BoostGift.Winners" = "Show Winners";
 "BoostGift.WinnersInfo" = "Choose whether to make the list of winners public when the giveaway ends.";
 
-"Story.ViewList.TitleReactions" = "Reactions";
 
 "Chat.Giveaway.Message.WinnersSelectedTitle.One" = "Winner Selected!";
 "Chat.Giveaway.Message.WinnersSelectedTitle.Many" = "Winners Selected!";
@@ -10648,7 +10159,6 @@ Sorry for the inconvenience.";
 
 "Settings.PremiumGift" = "Premium Gifting";
 
-"Story.ViewList.ContextSortChannelInfo" = "Choose the order for the list of reactions.";
 
 "Premium.Gift.MultipleDescription" = "Give %1$@%2$@ access to exclusive features with **Teamgram Premium**.";
 
@@ -10677,7 +10187,6 @@ Sorry for the inconvenience.";
 "Message.GiveawayEndedWinners_any" = "%@ winners of the giveaway was randomly selected by Teamgram";
 "Message.GiveawayEndedNoWinners" = "Due to the giveaway terms, no winners could be selected by Teamgram";
 
-"Story.ViewMessage" = "View Message";
 
 "Premium.Gift.Terms" = "By gifting Teamgram Premium, you agree to the Teamgram [Terms of Service](terms) and [Privacy Policy](privacy).";
 "Premium.Gift.Sent.One.Title" = "Gift Sent!";
@@ -10750,12 +10259,8 @@ Sorry for the inconvenience.";
 "Wallpaper.ApplyForChannel" = "Apply Wallpaper";
 "Notification.ChannelChangedWallpaper" = "Channel set a new wallpaper";
 
-"Story.MessageReposted.Personal" = "Message reposted to your stories.";
-"Story.MessageReposted.Channel" = "Message reposted to **%@**.";
 
-"Story.Views.Commented" = " • commented";
 
-"Share.RepostToStory" = "Repost\nto Story";
 
 "Conversation.ReadMore" = "Read More";
 
@@ -10922,8 +10427,6 @@ Sorry for the inconvenience.";
 "Chat.ToastMessagingRestrictedToPremium.Text" = "**%@** only accepts messages from contacts and **Premium** users.";
 "Chat.ToastMessagingRestrictedToPremium.Action" = "View";
 
-"Story.MessagingRestrictedPlaceholder" = "Only Premium users can message %@.";
-"Story.MessagingRestrictedPlaceholderAction" = "Learn more...";
 
 "Chat.ContextMenuTagsTitle" = "Tag the message with an emoji for quick access later";
 
@@ -11065,17 +10568,7 @@ Sorry for the inconvenience.";
 "Chat.SavedMessagesModeMenu.ViewAsChats" = "View as Chats";
 "Chat.SavedMessagesModeMenu.ViewAsMessages" = "View as Messages";
 
-"Story.ContextMenuHD" = "Increase Quality";
-"Story.ContextMenuSD" = "Decrease Quality";
-"Story.ToastQualitySD.Title" = "Quality Lowered";
-"Story.ToastQualitySD.Text" = "Stories will now download faster.";
-"Story.ToastQualityHD.Title" = "Quality Increased";
-"Story.ToastQualityHD.Text" = "You can lower the quality later for faster downloads.";
 
-"Story.UpgradeQuality.Title" = "High-Quality Stories";
-"Story.UpgradeQuality.Text" = "Subscribe to premium to view stories in higher resolution.";
-"Story.UpgradeQuality.Action" = "Increase Quality";
-"Story.UpgradeQuality.ActionSubtitle" = "Premium Required";
 
 "Chat.MessageContextMenu.NonPremiumTagsTitle" = "Organize your Saved Messages with tags for quicker access. [Learn more...]()";
 
@@ -11093,8 +10586,6 @@ Sorry for the inconvenience.";
 "Chat.BottomSearchPanel.MessageCount_1" = "message";
 "Chat.BottomSearchPanel.MessageCount_any" = "messages";
 
-"Chat.BottomSearchPanel.StoryCount_1" = "story";
-"Chat.BottomSearchPanel.StoryCount_any" = "stories";
 
 "Chat.BottomSearchPanel.DisplayModeFormat" = "Show as %@";
 "Chat.BottomSearchPanel.DisplayModeChat" = "Chat";
@@ -11254,9 +10745,6 @@ Sorry for the inconvenience.";
 "Chat.Giveaway.Message.Group.ParticipantsMany" = "All members of the groups below:";
 "Chat.Giveaway.Message.Group.ParticipantsNewMany" = "All users who join the groups below after this date:";
 
-"Story.Privacy.KeepOnGroupPage" = "Post to Group Page";
-"Story.Privacy.KeepOnGroupPageInfo" = "Keep this story on group page even after it expires in %@.";
-"Story.Privacy.TooltipStoryArchivedGroup" = "Users will see this story on the group page even after it expires.";
 
 "BoostGift.Members.Subtitle" = "select up to %@ members";
 "BoostGift.Members.SectionTitle" = "MEMBERS";
@@ -11288,23 +10776,14 @@ Sorry for the inconvenience.";
 
 "GroupBoost.BoostToUnrestrict" = "Boost the group %1$@ to remove messaging restrictions. Your boosts will help **%2$@** to unlock new features.";
 
-"Story.InputPlaceholderReplyInGroup" = "Comment Story...";
 
-"Story.SendReactionAsGroupMessage" = "Send reaction as a message";
 
-"StoryList.TooltipStoriesSavedToGroup_1" = "Story saved to groups's profile";
-"StoryList.TooltipStoriesSavedToGroup_any" = "%d stories saved to groups's profile.";
-"Story.ToastRemovedFromGroupText" = "Story removed from the group page";
-"Story.ToastSavedToGroupTitle" = "Story saved to the group page";
-"Story.ToastSavedToGroupText" = "Posted stories can be viewed by others on the group page until an admin removes them.";
 
 "Channel.AdminLog.MessageChangedGroupEmojiPack" = "%@ changed group emoji pack";
 "Channel.AdminLog.MessageRemovedGroupEmojiPack" = "%@ removed group emoji pack";
 
 "Attachment.BoostToUnlock" = "Boost to Unlock";
 
-"Story.GroupCommentingRestrictedPlaceholder" = "Comments restricted. Boost the group to unlock.";
-"Story.GroupCommentingRestrictedPlaceholderAction" = "Learn More...";
 
 "GroupBoost.Table.Group.VoiceToText" = "Voice-to-Text Conversion";
 "GroupBoost.Table.Group.EmojiPack" = "Custom Emojipack";
@@ -11385,9 +10864,6 @@ Sorry for the inconvenience.";
 "Business.AddPost" = "Add a Post";
 "Business.AddPostInfo" = "Publish photos and videos of your goods or services on your page.";
 
-"StoryList.SavedEmptyPosts.Title" = "No posts yet...";
-"StoryList.SavedEmptyPosts.Text" = "Publish photos and videos to display on your profile page.";
-"StoryList.SavedAddAction" = "Add a Post";
 
 "PeerInfo.Channel.Boost" = "Boost Channel";
 
@@ -11398,7 +10874,6 @@ Sorry for the inconvenience.";
 
 "Settings.Business" = "Teamgram Business";
 
-"Story.Editor.DiscardText" = "If you go back now, you will lose any changes you made.";
 
 "Premium.Business.Description" = "Turn your account to a business page with these additional features.";
 
@@ -11582,8 +11057,6 @@ Sorry for the inconvenience.";
 "ChatbotSetup.Text" = "Add a bot to your account to help you automatically process and respond to the messages you receive. [Learn More >]()";
 "ChatbotSetup.TextLink" = "https://teamgram.net";
 
-"ChatbotSetup.BotSearchPlaceholder" = "Bot Username";
-"ChatbotSetup.BotSectionFooter" = "Enter the username or URL of the Teamgram bot that you want to automatically process your chats.";
 
 "ChatbotSetup.RecipientsSectionHeader" = "CHATS ACCESSIBLE FOR THE BOT";
 
@@ -11594,8 +11067,6 @@ Sorry for the inconvenience.";
 "ChatbotSetup.PermissionsSectionFooter" = "The bot can only reply on your behalf in chats that were active during the last 24h.";
 "ChatbotSetup.Permission.ReplyToMessages" = "Reply to Messages";
 
-"ChatbotSetup.BotAddAction" = "ADD";
-"ChatbotSetup.BotNotFoundStatus" = "Chatbot not found";
 
 "Chat.QuickReply.ServiceHeader1" = "To edit or delete your quick reply, tap an hold on it.";
 "Chat.QuickReply.ServiceHeader2" = "To use this quick reply in a chat, type / and select the shortcut from the list.";
@@ -11620,8 +11091,6 @@ Sorry for the inconvenience.";
 "ChannelBoost.NoAds" = "Switch Off Ads";
 "ChannelBoost.EnableNoAdsLevelText" = "Your channel needs **Level %1$@** to switch off ads.";
 
-"WebApp.TermsOfUse" = "Terms of Use";
-"WebApp.TermsOfUse_URL" = "https://teamgram.net/tos/mini-apps";
 
 "Privacy.Birthday" = "Date of Birth";
 "Privacy.Birthday.WhoCanSeeMyBio" = "WHO CAN SEE MY DATE OF BIRTH";
@@ -11719,11 +11188,9 @@ Sorry for the inconvenience.";
 "Monetization.TransactionInfo.ViewInExplorer" = "View in Blockchain Explorer";
 
 "Monetization.Intro.Title" = "Earn From Your Channel";
-"Monetization.Intro.Bot.Title" = "Earn From Your Bot";
 
 "Monetization.Intro.Ads.Title" = "Teamgram Ads";
 "Monetization.Intro.Ads.Text" = "Teamgram can display ads in your channel.";
-"Monetization.Intro.Bot.Ads.Text" = "Teamgram can display ads in your bot.";
 
 "Monetization.Intro.Split.Title" = "50:50 Revenue Split";
 "Monetization.Intro.Split.Text" = "You receive 50% of the ad revenue in TON.";
@@ -11747,18 +11214,13 @@ Sorry for the inconvenience.";
 "AdsInfo.Info" = "Teamgram Ads are very different from ads on other platforms. Ads such as this one:";
 "AdsInfo.Respect.Title" = "Respect Your Privacy";
 "AdsInfo.Respect.Text" = "Ads on Teamgram do not use your personal information and are based on the channel in which you see them.";
-"AdsInfo.Bot.Respect.Text" = "Ads on Teamgram do not use your personal information and are based on the bot in which you see them.";
 "AdsInfo.Split.Title" = "Help the Channel Creator";
 "AdsInfo.Split.Text" = "50% of the revenue from Teamgram Ads goes to the owner of the channel where they are displayed.";
-"AdsInfo.Bot.Split.Title" = "Help the Bot Creator";
-"AdsInfo.Bot.Split.Text" = "50% of the revenue from Teamgram Ads goes to the owner of the bot where they are displayed.";
 "AdsInfo.Ads.Title" = "Can Be Removed";
 "AdsInfo.Ads.Text" = "You can turn off ads by subscribing to [Teamgram Premium](), and Level %@ channels can remove them for their subscribers.";
-"AdsInfo.Bot.Ads.Text" = "You can turn off ads by subscribing to [Teamgram Premium]().";
 
 "AdsInfo.Launch.Title" = "Can I Launch an Ad?";
 "AdsInfo.Launch.Text" = "Anyone can create ads to display in this channel – with minimal budgets. Check out the Teamgram Ad Platform for details. [Learn More >]()";
-"AdsInfo.Bot.Launch.Text" = "Anyone can create ads to display in this bot – with minimal budgets. Check out the Teamgram Ad Platform for details. [Learn More >]()";
 "AdsInfo.Launch.Text_URL" = "https://teamgram.net/promote";
 
 "AdsInfo.Understood" = "Understood";
@@ -11767,8 +11229,6 @@ Sorry for the inconvenience.";
 "Chat.ContextMenu.ReportAd" = "Report Ad";
 "Chat.ContextMenu.RemoveAd" = "Remove Ad";
 
-"Settings.BotListSettings" = "Bot Settings";
-"Settings.BotSettings.Biometry" = "Biometry";
 
 "PrivacySettings.ValueCloseFriendsAndPremium" = "Close Friends, Premium";
 "PrivacySettings.ValueCloseFriendsAndPremiumPlus" = "Close Friends, Premium +%@";
@@ -11859,7 +11319,6 @@ Sorry for the inconvenience.";
 "ChatbotSetup.Recipients.ExcludedListTitle" = "Excluded Chats";
 "ChatbotSetup.Recipients.IncludedListTitle" = "Included Chats";
 
-"ChatbotSetup.ErrorBotNotBusinessCapable" = "This bot doesn't support Teamgram Business yet.";
 
 "ChatbotSetup.RecipientSummary.ValueEmpty" = "Add";
 "ChatbotSetup.RecipientSummary.ValueItems_1" = "1 item";
@@ -11876,25 +11335,13 @@ Sorry for the inconvenience.";
 "Chat.SpeedLimitAlert.Upload.Title" = "Upload speed limited";
 "Chat.SpeedLimitAlert.Upload.Text" = "Subscribe to [Teamgram Premium]() and increase upload speeds %@ times.";
 
-"Chat.BusinessBotMessageTooltip" = "Only you can see that this\nmessage was sent by the bot.";
 
-"Chat.BusinessBotPanel.ActionStart" = "START";
-"Chat.BusinessBotPanel.ActionStop" = "STOP";
-"Chat.BusinessBotPanel.StatusPaused" = "bot paused";
-"Chat.BusinessBotPanel.StatusManages" = "bot manages this chat";
-"Chat.BusinessBotPanel.StatusHasAccess" = "bot has access to this chat";
-"Chat.BusinessBotPanel.Menu.RemoveBot" = "Remove bot from this chat";
-"Chat.BusinessBotPanel.Menu.ManageBot" = "Manage Bot";
 
 "Chat.Placeholder.BusinessLinkPreset" = "Add a preset message...";
 
 "BusinessLink.ErrorExpired" = "Link Expired";
 
-"WebApp.AlertBiometryAccessText" = "Do you want to allow %@ to use Face ID?";
-"WebApp.AlertBiometryAccessTouchIDText" = "Do you want to allow %@ to use Touch ID?";
 
-"StoryList.SubtitleArchived_1" = "1 archived post";
-"StoryList.SubtitleArchived_any" = "%d archived posts";
 
 "Business.AdsTitle" = "ADS IN CHANNELS";
 "Business.DontHideAds" = "Do Not Hide Ads";
@@ -11948,33 +11395,6 @@ Sorry for the inconvenience.";
 
 "PeerInfo.PaneArchivedStories" = "Archived Posts";
 
-"StoryList.ItemAction.Archive" = "Archive";
-"StoryList.ItemAction.Unarchive" = "Unarchive";
-"StoryList.ItemAction.Pin" = "Pin";
-"StoryList.ItemAction.Unpin" = "Unpin";
-"StoryList.ItemAction.Forward" = "Forward";
-"StoryList.ItemAction.Edit" = "Edit";
-"StoryList.ItemAction.Delete" = "Delete";
-"StoryList.ToastUnarchived.Text_1" = "Story unarchived.";
-"StoryList.ToastUnarchived.Text_any" = "%d stories unarchived.";
-"StoryList.ToastArchived.Text_1" = "Story archived.";
-"StoryList.ToastArchived.Text_any" = "%d stories archived.";
-"StoryList.ToastPinLimit.Text_1" = "You can't pin more than 1 post.";
-"StoryList.ToastPinLimit.Text_any" = "You can't pin more than %d posts.";
-"StoryList.ToastUnpinned.Text_1" = "Story unpinned.";
-"StoryList.ToastUnpinned.Text_any" = "%d stories unpinned.";
-"StoryList.ToastPinned.Title_1" = "Story pinned";
-"StoryList.ToastPinned.Title_any" = "%d stories pinned";
-"StoryList.ToastPinned.Text_1" = "Now it will always be shown on the top.";
-"StoryList.ToastPinned.Text_any" = "Now they will always be shown on the top.";
-"StoryList.DeleteConfirmation.Title_1" = "Delete 1 story?";
-"StoryList.DeleteConfirmation.Title_any" = "Delete %d stories?";
-"StoryList.DeleteConfirmation.Action" = "Delete";
-"StoryList.ActionPanel.Pin" = "Pin";
-"StoryList.ActionPanel.Unpin" = "Unpin";
-"StoryList.ActionPanel.Archive" = "Archive";
-"StoryList.ActionPanel.Unarchive" = "Unarchive";
-"StoryList.ActionPanel.Delete" = "Delete";
 
 "Settings.MyProfile" = "My Profile";
 
@@ -12110,7 +11530,6 @@ Sorry for the inconvenience.";
 "ReportPeer.ReportReaction.BanAndReport" = "Ban and Report";
 "ReportPeer.ReportReaction.Report" = "Report Reaction";
 
-"StoryFeed.ViewAnonymously" = "View Anonymously";
 
 "Channel.AdminLogFilter.EventsAdminRights" = "New Admin Rights";
 "Channel.AdminLogFilter.EventsExceptions" = "New Exceptions";
@@ -12131,7 +11550,6 @@ Sorry for the inconvenience.";
 
 "Premium.Gift.ContactSelection.AddBirthday" = "Add Your Birthday";
 
-"Story.StealthMode.EnableAndOpenAction" = "Enable and Open the Story";
 
 "Channel.AdminLog.ShowMoreMessages_1" = "Show %@ More Message";
 "Channel.AdminLog.ShowMoreMessages_any" = "Show %@ More Messages";
@@ -12168,9 +11586,6 @@ Sorry for the inconvenience.";
 "Chat.AdminAction.ToastRestrictedText_1" = "**1** user restricted.";
 "Chat.AdminAction.ToastRestrictedText_any" = "**%d** users restricted.";
 
-"Chat.MessageForwardInfo.StoryHeader" = "Forwarded story from";
-"Chat.MessageForwardInfo.ExpiredStoryHeader" = "Expired story from";
-"Chat.MessageForwardInfo.UnavailableStoryHeader" = "Expired story from";
 "Chat.MessageForwardInfo.MessageHeader" = "Forwarded from";
 
 "Chat.NavigationNoTopics" = "You have no unread topics";
@@ -12253,8 +11668,6 @@ Sorry for the inconvenience.";
 "Stars.Intro.Transaction.AppleTopUp.Subtitle" = "via App Store";
 "Stars.Intro.Transaction.GoogleTopUp.Title" = "Stars Top-Up";
 "Stars.Intro.Transaction.GoogleTopUp.Subtitle" = "via Play Market";
-"Stars.Intro.Transaction.PremiumBotTopUp.Title" = "Stars Top-Up";
-"Stars.Intro.Transaction.PremiumBotTopUp.Subtitle" = "via Premium Bot";
 "Stars.Intro.Transaction.FragmentTopUp.Title" = "Stars Top-Up";
 "Stars.Intro.Transaction.FragmentTopUp.Subtitle" = "via Fragment";
 "Stars.Intro.Transaction.FragmentWithdrawal.Title" = "Withdrawal";
@@ -12303,8 +11716,6 @@ Sorry for the inconvenience.";
 "Stars.Transaction.AppleTopUp.Subtitle" = "App Store";
 "Stars.Transaction.GoogleTopUp.Title" = "Stars Top-Up";
 "Stars.Transaction.GoogleTopUp.Subtitle" = "Play Market";
-"Stars.Transaction.PremiumBotTopUp.Title" = "Stars Top-Up";
-"Stars.Transaction.PremiumBotTopUp.Subtitle" = "Premium Bot";
 "Stars.Transaction.FragmentTopUp.Title" = "Stars Top-Up";
 "Stars.Transaction.FragmentTopUp.Subtitle" = "Fragment";
 "Stars.Transaction.FragmentWithdrawal.Title" = "Stars Withdrawal";
@@ -12333,7 +11744,6 @@ Sorry for the inconvenience.";
 "Stars.Transfer.Purchased.Stars_any" = "%@ Stars";
 "Stars.Transfer.UnlockedText" = "You unlocked media for **%1$@**.";
 "Stars.Transfer.UnlockInfo" = "Do you want to unlock %1$@ in **%2$@** for **%3$@**?";
-"Stars.Transfer.UnlockBotInfo" = "Do you want to unlock %1$@ from **%2$@** for **%3$@**?";
 
 "Stars.Transfer.Balance" = "Balance";
 
@@ -12359,12 +11769,7 @@ Sorry for the inconvenience.";
 
 "Chat.SendMessageMenu.EditMessage" = "Edit Message";
 
-"Story.ViewLink" = "Open Link";
 
-"PeerInfo.Bot.Username" = "Username";
-"PeerInfo.Bot.Balance" = "Balance";
-"PeerInfo.Bot.Balance.Stars_1" = "%@ Star";
-"PeerInfo.Bot.Balance.Stars_any" = "%@ Stars";
 
 "HashtagSearch.StoriesFound_1" = "%@ Story Found";
 "HashtagSearch.StoriesFound_any" = "%@ Stories Found";
@@ -12380,22 +11785,8 @@ Sorry for the inconvenience.";
 "HashtagSearch.FoundStories" = "stories";
 "HashtagSearch.FoundPosts" = "posts";
 
-"Stars.BotRevenue.Title" = "Stars Balance";
-"Stars.BotRevenue.Revenue.Title" = "Stars Received";
-"Stars.BotRevenue.Proceeds.Title" = "Rewards Overview";
-"Stars.BotRevenue.Proceeds.Available" = "Available Balance";
-"Stars.BotRevenue.Proceeds.Current" = "Total Balance";
-"Stars.BotRevenue.Proceeds.Total" = "Lifetime Proceeds";
-"Stars.BotRevenue.Proceeds.Info" = "Stars from your total balance can be used for ads or withdrawn as rewards 21 days after they are earned.";
 
-"Stars.BotRevenue.Withdraw.Balance" = "Available Balance";
-"Stars.BotRevenue.Withdraw.Withdraw" = "Withdraw via Fragment";
-"Stars.BotRevenue.Withdraw.WithdrawShort" = "Withdraw";
-"Stars.BotRevenue.Withdraw.BuyAds" = "Buy Ads";
-"Stars.BotRevenue.Withdraw.Info" = "You can collect rewards for Stars using Fragment, or use Stars to advertise your bot. [Learn More >]()";
-"Stars.BotRevenue.Withdraw.Info_URL" = "https://teamgram.net/tos/bot-developers#6-2-2-tpa-balance";
 
-"Stars.BotRevenue.Transactions.Title" = "Transaction History";
 
 "Stars.Withdraw.Title" = "Withdraw";
 "Stars.Withdraw.AmountTitle" = "ENTER AMOUNT TO WITHDRAW";
@@ -12424,17 +11815,10 @@ Sorry for the inconvenience.";
 "MediaEditor.Link.LinkName.Title" = "LINK NAME (OPTIONAL)";
 "MediaEditor.Link.LinkName.Placeholder" = "Enter a Name";
 
-"Story.Editor.TooltipLinkPremium" = "Subscribe to [Teamgram Premium]() to add links.";
 
-"Story.Editor.TooltipLinkLimitValue_1" = "**%@** link";
-"Story.Editor.TooltipLinkLimitValue_any" = "**%@** links";
-"Story.Editor.TooltipReachedLinkLimitText" = "You can't add more than %@ to a story.";
 
 "VoiceChat.ToastMicrophoneIsMuted" = "Your microphone is muted.";
 
-"StoryGridScreen.TitleLocationSearch" = "Location";
-"StoryList.GridHeaderLocationSearch_1" = "1 STORY FROM THIS LOCATION";
-"StoryList.GridHeaderLocationSearch_any" = "%d STORIES FROM THIS LOCATION";
 
 "Chat.MessagesDeletedToast.Text_1" = "Message Deleted";
 "Chat.MessagesDeletedToast.Text_any" = "%d Messages Deleted";
@@ -12471,13 +11855,7 @@ Sorry for the inconvenience.";
 "Attachment.Paid.EditPrice.Stars_any" = "%@ Stars";
 "Attachment.Paid.Create" = "Make This Content Paid";
 
-"WebApp.MinimizedTitleFormat" = "%1$@ & %2$@";
-"WebApp.MinimizedTitle.Others_1" = "%@ Other";
-"WebApp.MinimizedTitle.Others_any" = "%@ Others";
 
-"WebApp.Minimized.CloseAllTitle" = "Are you sure you want to close all open tabs?";
-"WebApp.Minimized.CloseAll_1" = "Close All %@ Tab";
-"WebApp.Minimized.CloseAll_any" = "Close All %@ Tabs";
 
 "Stars.SendStars.Title" = "Send Stars";
 "Stars.SendStars.AmountTitle" = "ENTER AMOUNT";
@@ -12489,8 +11867,6 @@ Sorry for the inconvenience.";
 "ChatList.DeleteForAllWhenPossible" = "Delete from both sides where possible";
 "ChatList.DeleteForAll" = "Delete from both sides";
 
-"WebApp.Miniapp" = "miniapp";
-"WebApp.Share" = "Share";
 
 "Stars.Purchase.GiftStars" = "Gift Stars";
 "Stars.Purchase.GiftInfo" = "With Stars, **%1$@** will be able to unlock content and services on Teamgram. [See Examples >]()";
@@ -12518,7 +11894,6 @@ Sorry for the inconvenience.";
 "Notification.StarsGift.SubtitleYou" = "With Stars, %@ will be able to unlock content and services on Teamgram.";
 "Notification.StarsGift.UnknownUser" = "Unknown user";
 
-"Bot.Settings" = "Bot Settings";
 
 "Browser.ErrorTitle" = "An Error Occurred";
 
@@ -12535,10 +11910,7 @@ Sorry for the inconvenience.";
 "Monetization.Proceeds.TonAndStars.Info" = "Stars and TON from your total balance can be used for ads or withdrawn as rewards 21 and 3 days respectively after they are earned.";
 
 "Stars.Transaction.FragmentUnknown_URL" = "https://fragment.com/stars";
-"Conversation.StatusBotSubscribers_1" = "1 user";
-"Conversation.StatusBotSubscribers_any" = "%d users";
 
-"Story.Editor.Add" = "Add";
 
 "WebBrowser.LinkForwardTooltip.Chat.One" = "Link forwarded to **%@**";
 "WebBrowser.LinkForwardTooltip.TwoChats.One" = "Link forwarded to **%@** and **%@**";
@@ -12605,17 +11977,12 @@ Sorry for the inconvenience.";
 
 "AccessDenied.LocationWeather" = "Teamgram needs access to your location so that you can add the weather widget to your stories.\n\nPlease go to Settings > Privacy > Location Services and set Teamgram to ON.";
 
-"Story.Editor.TooltipWeatherLimitText" = "You can't add more than one weather sticker to a story.";
 
 "WebBrowser.AddressPlaceholder" = "Enter URL";
 
 "WebBrowser.Bookmarks.Title" = "Bookmarks";
 "WebBrowser.Bookmarks.BookmarkCurrent" = "Bookmark Current Page";
 
-"Story.Privacy.ChooseCover" = "Choose Story Cover";
-"Story.Privacy.ChooseCoverInfo" = "Choose a frame from the story to show in your Profile.";
-"Story.Privacy.ChooseCoverChannelInfo" = "Choose a frame from the story to show in channel profile.";
-"Story.Privacy.ChooseCoverGroupInfo" = "Choose a frame from the story to show in group profile.";
 
 "ChatList.Search.FilterApps" = "Apps";
 "ChatList.Search.SectionPopularApps" = "POPULAR APPS";
@@ -12624,45 +11991,14 @@ Sorry for the inconvenience.";
 
 "VoiceChat.MicrophoneModes" = "Microphone Modes";
 
-"MiniAppList.Title" = "Examples";
-"MiniAppList.ListSectionHeader" = "APPS THAT ACCEPT STARS";
 
-"PeerInfo.PaneBotPreviews" = "Preview";
 "PeerInfo.OpenAppButton" = "Open App";
 "PeerInfo.AppFooterAdmin" = "By publishing this mini app, you agree to the [Teamgram Terms of Service for Developers](https://teamgram.net/privacy).";
 "PeerInfo.AppFooter" = "By launching this mini app, you agree to the [Terms of Service for Mini Apps](https://teamgram.net/privacy).";
-"BotPreviews.MenuAddPreview" = "Add Preview";
-"BotPreviews.MenuReorder" = "Reorder";
-"BotPreviews.MenuDeleteLanguage" = "Delete %@";
-"BotPreviews.SubtitleLoading" = "loading";
-"BotPreviews.SubtitleEmpty" = "no preview added";
-"BotPreviews.SubtitleCount_1" = "1 preview";
-"BotPreviews.SubtitleCount_any" = "%d previews";
-"BotPreviews.SheetDeleteTitle_1" = "Delete 1 Preview?";
-"BotPreviews.SheetDeleteTitle_any" = "Delete %d Previews?";
-"BotPreviews.LanguageTab.Main" = "Main";
-"BotPreviews.LanguageTab.Add" = "+ Add Language";
-"BotPreviews.Empty.Title" = "No Preview";
-"BotPreviews.Empty.Text_1" = "Upload up to 1 screenshot and video demos for your mini app.";
-"BotPreviews.Empty.Text_any" = "Upload up to %d screenshots and video demos for your mini app.";
-"BotPreviews.Empty.Add" = "Add Preview";
-"BotPreviews.Empty.AddTranslation" = "Create a Translation";
-"BotPreviews.Empty.DeleteTranslation" = "Delete this Translation";
-"BotPreviews.Empty.Separator" = "or";
-"BotPreviews.AlertTooManyPreviews_1" = "You can add at most 1 preview.";
-"BotPreviews.AlertTooManyPreviews_any" = "You can add at most 1 previews.";
-"BotPreviews.DeleteTranslationAlert.Title" = "Delete Translation";
-"BotPreviews.DeleteTranslationAlert.Text" = "Are you sure you want to delete this translation?";
-"BotPreviews.TranslationFooter.Text" = "This preview will be displayed for all users who have %@ set as their language.";
-"BotPreviews.DefaultFooter.Text" = "This preview will be shown by default. You can also add translations into specific languages.";
-"BotPreviews.SelectLanguage.Title" = "Add a Translation";
-"BotPreview.ViewContextDelete" = "Delete Preview";
 
 "WebBrowser.Download.Confirmation" = "Do you want to download \"%@\"?";
 "WebBrowser.Download.Download" = "Download";
 
-"Story.Cover" = "Story Cover";
-"Story.SaveCover" = "Save Cover";
 
 "WebBrowser.CopyLink" = "Copy Link";
 "WebBrowser.DeleteBookmark" = "Delete Bookmark";
@@ -12671,7 +12007,6 @@ Sorry for the inconvenience.";
 "Stars.Intro.Transaction.Gift.Title" = "Received Gift";
 "Stars.Intro.Transaction.Gift.UnknownUser" = "Unknown User";
 
-"WebApp.PrivacyPolicy" = "Privacy Policy";
 
 "Conversation.OpenProfile" = "OPEN PROFILE";
 
@@ -12775,7 +12110,6 @@ Sorry for the inconvenience.";
 "InviteLink.Create.FeeEditInfo" = "If you need to change the subscription fee, create a new invite link with a different price.";
 "InviteLink.Create.RequestApprovalFeeUnavailable" = "You can't enable admin approval for links that require a monthly fee.";
 
-"WebApp.PrivacyPolicy_URL" = "https://teamgram.net/privacy-tpa";
 
 "ChatList.SubscriptionsLowBalance.Stars_1" = "%@ Star needed";
 "ChatList.SubscriptionsLowBalance.Stars_any" = "%@ Stars needed";
@@ -12942,8 +12276,6 @@ Sorry for the inconvenience.";
 "Stars.Info.Description" = "Teamgram Stars allow users to:";
 "Stars.Info.Gift.Title" = "Send Gifts to Friends";
 "Stars.Info.Gift.Text" = "Give your friends gifts that can be kept on their profiles or converted to Stars.";
-"Stars.Info.Miniapp.Title" = "Use Stars in Miniapps";
-"Stars.Info.Miniapp.Text" = "Buy additional content and services in Teamgram miniapps. [See Examples >]()";
 "Stars.Info.Media.Title" = "Unlock Content in Channels";
 "Stars.Info.Media.Text" = "Get access to paid content and services in Teamgram channels.";
 "Stars.Info.Reaction.Title" = "Send Star Reactions";
@@ -13073,11 +12405,9 @@ Sorry for the inconvenience.";
 "Gift.PremiumOrStars.Title" = "Gift Premium or Stars";
 
 "Report.Title.Message" = "Report Message";
-"Report.Title.Story" = "Report Story";
 "Report.Title.User" = "Report User";
 "Report.Title.Group" = "Report Group";
 "Report.Title.Channel" = "Report Channel";
-"Report.Title.Bot" = "Report Bot";
 "Report.Comment.Placeholder" = "Add Comment";
 "Report.Comment.Placeholder.Optional" = "Add Comment (Optional)";
 "Report.Comment.Info" = "Please help us by telling what is wrong with the message you have selected.";
@@ -13114,33 +12444,15 @@ Sorry for the inconvenience.";
 "AttachmentMenu.AddPhotoOrVideo" = "Add Photo or Video";
 "AttachmentMenu.AddDocument" = "Add Document";
 
-"Chat.BotAd.Title" = "Ad";
-"Chat.BotAd.WhatIsThis" = "what's this?";
 
-"ChatList.Search.TopAppsInfo" = "Which apps are included here? [Learn >]()";
 
-"TopApps.Info.Title" = "Top Mini Apps";
-"TopApps.Info.Text" = "This catalogue ranks mini apps based on their daily revenue, measured in Stars. To be listed, developers must set their main mini app in [@botfather]() (as described [here](https://teamgram.net/core/bots/webapps#launching-the-main-mini-app)), have over **1,000** daily users, and earn a daily revenue above **1,000** Stars, based on weekly average.";
-"TopApps.Info.Done" = "Understood";
 
-"Stars.Intro.Transaction.TelegramBotApi.Title" = "Paid Broadcast";
-"Stars.Intro.Transaction.TelegramBotApi.Messages_1" = "%@ Message";
-"Stars.Intro.Transaction.TelegramBotApi.Messages_any" = "%@ Messages";
 
-"Stars.Transaction.TelegramBotApi.Title" = "Paid Broadcast";
-"Stars.Transaction.TelegramBotApi.Messages_1" = "%@ Message";
-"Stars.Transaction.TelegramBotApi.Messages_any" = "%@ Messages";
 
-"Monetization.Bot.Header" = "Teamgram shares 50% of the revenue from ads displayed in your bot. [Learn More >]()";
-"Monetization.Bot.BalanceTitle" = "AVAILABLE BALANCE";
 
 "Resolve.ChannelErrorNotFound" = "Sorry, this channel doesn't seem to exist.";
 
-"Stats.TonBotRevenue.Title" = "TON Balance";
 
-"PeerInfo.BotBalance.Title" = "BALANCE";
-"PeerInfo.BotBalance.Ton" = "Ton";
-"PeerInfo.BotBalance.Stars" = "Stars";
 
 "Gallery.ToastVideoSpeedSwipe" = "Swipe sideways to adjust speed.";
 "Gallery.VideoSettings.QualitySectionTitle" = "QUALITY";
@@ -13201,13 +12513,9 @@ Sorry for the inconvenience.";
 
 "Premium.EmojiStatus.Proceed" = "Unlock Emoji Statuses";
 
-"Stars.Transaction.Subscription.CancelledByBot" = "Your subscription was cancelled by the bot.";
 "Stars.Transaction.Subscription.CancelledByBusiness" = "Your subscription was cancelled by the business.";
 
-"Gift.View.BotDescription" = "You can keep this gift in your Profile or hide it.";
 
-"Notification.StarGift.Bot.Subtitle" = "Display this gift on your page.";
-"Notification.StarGift.Bot.Subtitle.Displaying" = "You are displaying this gift on your page.";
 
 "Privacy.Gifts" = "Gifts";
 "Privacy.Gifts.WhoCanSeeMyBio" = "WHO CAN DISPLAY GIFTS ON MY PROFILE";
@@ -13215,10 +12523,7 @@ Sorry for the inconvenience.";
 "Privacy.Gifts.AlwaysAllow.Title" = "Always Allow";
 "Privacy.Gifts.NeverAllow.Title" = "Never Allow";
 
-"PrivacySettings.ValueBots" = "Mini Apps";
-"PrivacySettings.ValueBotsPlus" = "Mini Apps +%@";
 
-"PrivacySettings.CategoryBots" = "Mini Apps";
 
 "PeerInfo.Permissions.Title" = "ALLOW ACCESS TO";
 "PeerInfo.Permissions.EmojiStatus" = "Emoji Status";
@@ -13226,46 +12531,17 @@ Sorry for the inconvenience.";
 "PeerInfo.Permissions.Biometry" = "Biometry";
 
 "Stars.Transaction.Subscription" = "Subscription";
-"Stars.Transaction.Subscription.Bot" = "Bot";
 "Stars.Transaction.Subscription.Business" = "Business";
 
-"Stars.Transfer.BotSubscribeInfo" = "Do you want to subscribe to **%1$@** in **%2$@** for **%3$@** per month?";
-"Stars.Transfer.BotSubscribeInfo.Stars_1" = "%@ Star";
-"Stars.Transfer.BotSubscribeInfo.Stars_any" = "%@ Stars";
 "Stars.Transfer.SubscribeFor" = "Subscribe for";
 "Stars.Transfer.SubscribePerMonth" = "/ month";
 
-"WebApp.AddToHomeScreen" = "Add to Home Screen";
 
-"WebApp.Emoji.Title" = "Set Emoji Status";
-"WebApp.Emoji.Text" = "Do you want to set this emoji status suggested by **%@**?";
-"WebApp.Emoji.DurationText" = "Do you want to set this emoji status suggested by **%1$@** for **%2$@**?";
-"WebApp.Emoji.Confirm" = "Confirm";
 
-"WebApp.Emoji.Succeed" = "Your emoji status updated.";
-"WebApp.Emoji.DurationSucceed" = "Your emoji status set for %@.";
 
-"WebApp.EmojiPermission.Text" = "**%1$@** requests access to set your **emoji status**. You will be able to revoke this access in the profile page of **%2$@**.";
-"WebApp.EmojiPermission.Allow" = "Allow";
-"WebApp.EmojiPermission.Decline" = "Decline";
-"WebApp.EmojiPermission.Succeed" = "**%@** can now set your emoji status anytime.";
-"WebApp.EmojiPermission.Undo" = "Undo";
 
-"WebApp.LocationPermission.Text" = "**%1$@** requests access to your **location**. You will be able to revoke this access in the profile page of **%2$@**.";
-"WebApp.LocationPermission.Allow" = "Allow";
-"WebApp.LocationPermission.Decline" = "Decline";
-"WebApp.LocationPermission.Succeed" = "**%@** can now have access to your location.";
-"WebApp.LocationPermission.Undo" = "Undo";
 
-"WebApp.Download.Photo" = "Download Photo";
-"WebApp.Download.Video" = "Download Video";
-"WebApp.Download.Document" = "Download Document";
-"WebApp.Download.Text" = "**%1$@** suggests you to download **%2$@**%3$@.";
-"WebApp.Download.Download" = "Download";
-"WebApp.Download.Cancel" = "Cancel";
 
-"WebApp.Download.SavedToPhotos" = "Saved to Photos.";
-"WebApp.Download.SavedToFiles" = "Saved to Files.";
 
 "MediaGallery.ToastVideoPip.Title" = "Video Minimized";
 "MediaGallery.ToastVideoPip.Text" = "Swipe down on a video to close it.";
@@ -13273,10 +12549,6 @@ Sorry for the inconvenience.";
 "Chat.ToastSubscribedToScheduledLiveStream.Text" = "You will be notified when the live stream starts.";
 "Chat.TitleVideochatPanel.NotifyScheduledButton" = "Notify Me";
 
-"WebApp.ShareMessage.Title" = "Share Message";
-"WebApp.ShareMessage.PreviewTitle" = "MESSAGE PREVIEW";
-"WebApp.ShareMessage.Info" = "%@ mini app suggests you to send this message to a chat you select.";
-"WebApp.ShareMessage.Share" = "Share With...";
 
 "Notification.Gift" = "Gift";
 
@@ -13295,132 +12567,42 @@ Sorry for the inconvenience.";
 "MediaPicker.InvertCaption.Updated.Down.Title" = "Caption moved down";
 "MediaPicker.InvertCaption.Updated.Down.Text" = "Text will be shown below the media.";
 
-"AffiliateSetup.AlertTerminate.Title" = "Warning";
-"AffiliateSetup.AlertTerminate.Text" = "If you end your affiliate program:\n\n• Any referral links already shared will be disabled in 24 hours.\n\n• All participating affiliates will be notified.\n\n• You will be able to start a new affiliate program only in 24 hours.";
-"AffiliateSetup.AlertTerminate.Action" = "End Anyway";
-"AffiliateSetup.AlertApply.Title" = "Warning";
-"AffiliateSetup.AlertApply.Text" = "Once you start the affiliate program, you won't be able to decrease its commission or duration. You can only increase these parameters or end the program, whuch will disable all previously distributed referral links.";
-"AffiliateSetup.AlertApply.SectionCommission" = "Commission";
-"AffiliateSetup.AlertApply.SectionDuration" = "Duration";
-"AffiliateSetup.AlertApply.Action" = "Start";
 
-"AffiliateSetup.ToastTerminated.Title" = "Affiliate Program Ended";
-"AffiliateSetup.ToastTerminated.Text" = "Participating affiliates have been notified. All referral links will be disabled in 24 hours.";
 
-"AffiliateSetup.SectionDuration" = "DURATION";
-"AffiliateSetup.SectionDurationFooter" = "Set the duration for which affiliates will earn commissions from referred users.";
 
-"AffiliateSetup.SectionCommission" = "COMMISSION";
-"AffiliateSetup.SectionCommissionFooter" = "Define the percentage of star revenue your affiliates earn for referring users to your bot.";
 
-"AffiliateSetup.ExistingPrograms.Action" = "View Existing Programs";
-"AffiliateSetup.ExistingPrograms.Footer" = "Explore what other mini apps offer.";
 
-"AffiliateSetup.EndAction" = "End Affiliate Program";
 
-"AffiliateSetup.StartTitle" = "Start Affiliate Program";
-"AffiliateSetup.UpdateTitle" = "Update Affiliate Program";
 
-"AffiliateSetup.TermsFooter" = "By creating an affiliate program, you afree to the [terms and conditions](https://teamgram.net/terms) of Affiliate Programs.";
 
-"AffiliateSetup.ProgramMenu.OpenBot" = "Open Bot";
-"AffiliateSetup.ProgramMenu.OpenApp" = "Open App";
-"AffiliateSetup.ProgramMenu.CopyLink" = "Copy Link";
-"AffiliateSetup.ProgramMenu.Leave" = "Leave";
-"AffiliateSetup.ProgramLeave" = "Leave";
 
-"AffiliateSetup.ConnectedSectionTitle" = "MY PROGRAMS";
-"AffiliateSetup.SuggestedSectionTitle" = "PROGRAMS";
-"AffiliateSetup.SuggestedSectionEmpty" = "No available programs yet.\nPlease check the page later.";
 
-"AffiliateSetup.TitleNew" = "Affiliate Program";
-"AffiliateSetup.TextNew" = "Affiliate Program";
-"AffiliateSetup.TitleJoin" = "Affiliate Programs";
-"AffiliateSetup.TextJoin" = "Earn a commission each time a user who first accessed a mini app through your referral link spends **Stars** within it.";
 
-"AffiliateSetup.IntroNew.Title1" = "Share revenue with affiliates";
-"AffiliateSetup.IntroNew.Text1" = "Set the commission for revenue generated by users referred to you.";
-"AffiliateSetup.IntroNew.Title2" = "Launch your affiliate program";
-"AffiliateSetup.IntroNew.Text2" = "Teamgram will feature your program for millions of potential affiliates.";
-"AffiliateSetup.IntroNew.Title3" = "Let affiliates promote you";
-"AffiliateSetup.IntroNew.Text3" = "Affiliates will share your referral link with their audience.";
 
-"AffiliateSetup.IntroJoin.Title1" = "Reliable";
-"AffiliateSetup.IntroJoin.Text1" = "Receive guaranteed commissions for spending by users you refer.";
-"AffiliateSetup.IntroJoin.Title2" = "Transparent";
-"AffiliateSetup.IntroJoin.Text2" = "Track your commissions from referred users in real time.";
-"AffiliateSetup.IntroJoin.Title3" = "Simple";
-"AffiliateSetup.IntroJoin.Text3" = "Choose a mini app below, get your referral link, and start earning Stars.";
 
-"AffiliateProgram.ToastLinkCopied.Title" = "Link copied to clipboard";
-"AffiliateProgram.ToastLinkCopied.Text" = "Share this link and earn **%1$@** of what people who use it spend in **%2$@!";
 
-"AffiliateProgram.DurationLifetime" = "Lifetime";
 
-"AffiliateProgram.SortSelectorProfitability" = "Profitability";
-"AffiliateProgram.SortSelectorRevenue" = "Revenue";
-"AffiliateProgram.SortSelectorDate" = "Date";
 
-"AffiliateProgram.ValueShortMonths_1" = "%@m";
-"AffiliateProgram.ValueShortMonths_any" = "%@m";
-"AffiliateProgram.ValueShortYears_1" = "%@y";
-"AffiliateProgram.ValueShortYears_any" = "%@y";
 
-"AffiliateProgram.ValueLongMonths_1" = "%@ MONTH";
-"AffiliateProgram.ValueLongMonths_any" = "%@ MONTHS";
-"AffiliateProgram.ValueLongYears_1" = "%@ YEAR";
-"AffiliateProgram.ValueLongYears_any" = "%@ YEARS";
 
-"AffiliateProgram.PeerTypeSelf" = "personal account";
 
-"AffiliateProgram.JoinTitle" = "Affiliate Program";
-"AffiliateProgram.JoinTerms" = "By joining this program, you afree to the [terms and conditions](https://teamgram.net/terms) of Affiliate Programs.";
-"AffiliateProgram.DailyRevenueText" = "The average daily revenue per user: #**%@**";
 
-"AffiliateProgram.LinkTitle" = "Referral Link";
-"AffiliateProgram.LinkSubtitleLifetime" = "Share this link with your users to earn a **{commission}** commission on their spending in **{bot}** **forever** after they follow your link.";
-"AffiliateProgram.LinkSubtitleMonths_1" = "Share this link with your users to earn a **{commission}** commission on their spending in **{bot}** for **1 month** after they follow your link.";
-"AffiliateProgram.LinkSubtitleMonths_any" = "Share this link with your users to earn a **{commission}** commission on their spending in **{bot}** for **%d months** after they follow your link.";
-"AffiliateProgram.LinkSubtitleYears_1" = "Share this link with your users to earn a **{commission}** commission on their spending in **{bot}** for **1 year** after they follow your link.";
-"AffiliateProgram.LinkSubtitleYears_any" = "Share this link with your users to earn a **{commission}** commission on their spending in **{bot}** for **%d years** after they follow your link.";
 
-"AffiliateProgram.JoinSubtitleLifetime" = "**{bot}** will share **{commission}** of the revenue from each user you refer to it **forever**.";
-"AffiliateProgram.JoinSubtitleMonths_1" = "**{bot}** will share **{commission}** of the revenue from each user you refer to it for **1 month.**";
-"AffiliateProgram.JoinSubtitleMonths_any" = "**{bot}** will share **{commission}** of the revenue from each user you refer to it for **%d months.**";
-"AffiliateProgram.JoinSubtitleYears_1" = "**{bot}** will share **{commission}** of the revenue from each user you refer to it for **1 month.**";
-"AffiliateProgram.JoinSubtitleYears_any" = "**{bot}** will share **{commission}** of the revenue from each user you refer to it for **%d months.**";
 
-"AffiliateProgram.CommistionDestinationText" = "Commission will be sent to:";
 
-"AffiliateProgram.ActionJoin" = "Join Program";
-"AffiliateProgram.ActionCopyLink" = "Copy Link";
 
-"AffiliateProgram.ToastJoined.Title" = "Program joined";
-"AffiliateProgram.ToastJoined.Text" = "You can now copy the referral link.";
 
-"AffiliateSetup.SortSectionHeader.Date" = "SORT BY [DATE]()";
-"AffiliateSetup.SortSectionHeader.Profitability" = "SORT BY [PROFITABILITY]()";
-"AffiliateSetup.SortSectionHeader.Revenue" = "SORT BY [REVENUE]()";
 
-"AffiliateProgram.UserCountFooter_0" = "No one opened {bot} through this link yet.";
-"AffiliateProgram.UserCountFooter_1" = "1 user opened {bot} through this link.";
-"AffiliateProgram.UserCountFooter_any" = "%d users opened {bot} through this link.";
 
 "ChatList.InlineButtonOpenApp" = "OPEN";
 
 "Monetization.EarnStarsInfo.Title" = "Earn Stars";
 "Monetization.EarnStarsInfo.Text" = "Distribute links to mini apps and earn a share of their revenue in Stars.";
 
-"PeerInfo.ItemAffiliateProgram.Title" = "Affiliate Program";
-"PeerInfo.ItemAffiliatePrograms.Title" = "Affiliate Programs";
-"PeerInfo.ItemAffiliateProgram.Footer" = "Share a link to %1$@ with your friends and and earn %2$@% of their spending there.";
-"PeerInfo.ItemAffiliateProgram.ValueOff" = "Off";
 
 "StarsTransaction.TitleCommission" = "%@% Commission";
 "StarsTransaction.StarRefReason.Title" = "Reason";
 "StarsTransaction.StarRefReason.Program" = "Affiliate Program";
-"StarsTransaction.StarRefReason.Miniapp" = "Mini App";
-"StarsTransaction.StarRefReason.Affiliate" = "Affiliate";
 "StarsTransaction.StarRefReason.Referred" = "Referred User";
 "StarsTransaction.StarRefReason.Commission" = "Commission";
 
@@ -13584,29 +12766,10 @@ Sorry for the inconvenience.";
 "Gift.View.Self.Title" = "Saved Gift";
 "Gift.View.Self.Description" = "You can display this gift on your page or turn it into a unique collectible and send to others.";
 
-"BotVerification.Verify.Placeholder" = "This page is verified by %@";
 
-"BotVerification.Verify.Channel.Title" = "Verify Channel";
-"BotVerification.Verify.Channel.Text" = "Do you want to verify this channel with your verification mark and description?";
-"BotVerification.Verify.Group.Title" = "Verify Group";
-"BotVerification.Verify.Group.Text" = "Do you want to verify this group with your verification mark and description?";
-"BotVerification.Verify.User.Title" = "Verify User";
-"BotVerification.Verify.User.Text" = "Do you want to verify this user with your verification mark and description?";
-"BotVerification.Verify.Bot.Title" = "Verify Bot";
-"BotVerification.Verify.Bot.Text" = "Do you want to verify this bot with your verification mark and description?";
 
-"BotVerification.Verify.Verify" = "Verify";
 
-"BotVerification.Remove.Title" = "Remove Verification";
-"BotVerification.Remove.Channel.Text" = "This channel is already verified by you. Do you want to remove verification?";
-"BotVerification.Remove.Group.Text" = "This group is already verified by you. Do you want to remove verification?";
-"BotVerification.Remove.User.Text" = "This user is already verified by you. Do you want to remove verification?";
-"BotVerification.Remove.Bot.Text" = "This bot is already verified by you. Do you want to remove verification?";
-"BotVerification.Remove.Remove" = "Remove";
 
-"BotVerification.ChooseChat" = "Choose Chat to Verify";
-"BotVerification.Added" = "**%@** has been notified and will receive your verification mark and description upon accepting.";
-"BotVerification.Removed" = "You have removed **%@'s** verification.";
 
 "Premium.Gift.ContactSelection.ThisIsYou" = "THIS IS YOU";
 "Premium.Gift.ContactSelection.BuySelf" = "buy yourself a gift";
@@ -13620,7 +12783,6 @@ Sorry for the inconvenience.";
 "ChatList.AddPhoto.Title" = "Add your photo! 📸";
 "ChatList.AddPhoto.Text" = "Help your friends spot you easily.";
 
-"Story.ViewGift" = "View Gift";
 
 "Camera.OpenChat" = "Open Chat";
 
@@ -13649,20 +12811,13 @@ Sorry for the inconvenience.";
 
 "Conversation.AddToContactsLong" = "Add to Contacts";
 
-"PeerInfo.PaneRecommendedBots" = "Similar Bots";
 
 "SharedMedia.SimilarChannelCount_1" = "%@ channel";
 "SharedMedia.SimilarChannelCount_any" = "%@ channels";
 "SharedMedia.SimilarChannel.Subscribers_1" = "%@ subscriber";
 "SharedMedia.SimilarChannel.Subscribers_any" = "%@ subscribers";
 
-"SharedMedia.SimilarBotCount_1" = "%@ bot";
-"SharedMedia.SimilarBotCount_any" = "%@ bots";
-"SharedMedia.SimilarBot.Users_1" = "%@ monthly user";
-"SharedMedia.SimilarBot.Users_any" = "%@ monthly users";
 
-"PeerInfo.SimilarBots.ShowMore" = "Show More Bots";
-"PeerInfo.SimilarBots.ShowMoreInfo" = "Subscribe to [Teamgram Premium]()\nto unlock up to **100** similar bots.";
 
 "PeerInfo.VerifyAccounts" = "Verify Accounts";
 
@@ -13746,7 +12901,6 @@ Sorry for the inconvenience.";
 
 "Gift.Upgrade.AddChannelName" = "Add channel name to the gift";
 
-"AffiliateProgram.OpenBot" = "View %@";
 
 "AvatarUpload.StatusUploading" = "Your photo is uploading.";
 "AvatarUpload.StatusDone" = "Your photo is now set.";
@@ -13973,3 +13127,13 @@ Sorry for the inconvenience.";
 
 "Stars.AccountRevenue.Proceeds.Info" = "Stars from your total balance can be withdrawn as rewards 21 days after they are earned.";
 "Stars.AccountRevenue.Withdraw.Info" = "You can collect rewards for Stars using Fragment. You cannot withdraw less than 1000 stars. [Learn More >]()";
+
+/* Restored non-bot keys containing "Both" */
+"Undo.ChatClearedForBothSides" = "Chat cleared for both sides";
+"Undo.ChatDeletedForBothSides" = "Chat deleted for both sides";
+"Chat.MessageRangeDeleted.ForBothSides_1" = "Messages for 1 day deleted for both sides.";
+"Chat.MessageRangeDeleted.ForBothSides_any" = "Messages for %@ days deleted for both sides.";
+"Checkout.PaymentLiabilityBothAlert" = "Teamgram will not have access to your credit card information. Credit card details will be handled only by the payment system, {target}.\n\nPayments will go directly to the developer of {target}. Teamgram cannot provide any guarantees, so proceed at your own risk. In case of problems, please contact the developer of {target} or your bank.";
+"Privacy.ProfilePhoto.CustomOverrideBothInfo" = "You can add users or entire groups as exceptions that will override the settings above.";
+"Wallpaper.ApplyForBoth" = "Apply for Me and %@";
+"Notification.YouChangedWallpaperBoth" = "You set a new wallpaper for %@ and you.";

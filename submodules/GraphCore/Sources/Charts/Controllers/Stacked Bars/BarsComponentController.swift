@@ -150,21 +150,7 @@ class BarsComponentController: GeneralChartComponentController {
     }
     
     func verticalLimitsLabels(verticalRange: ClosedRange<CGFloat>, secondary: Bool) -> (ClosedRange<CGFloat>, [LinesChartLabel]) {
-        var (range, labels) = super.verticalLimitsLabels(verticalRange: verticalRange)
-        if secondary {
-            var updatedLabels: [LinesChartLabel] = []
-            for label in labels {
-                let convertedValue = (self.verticalLimitsNumberFormatter.number(from: label.text) as? Double ?? 0.0) * self.conversionRate
-                let text: String
-                if convertedValue > 1.0 {
-                    text = String(format: "%0.1f", convertedValue)
-                } else {
-                    text = String(format: "%0.3f", convertedValue)
-                }
-                updatedLabels.append(LinesChartLabel(value: label.value, text: "≈$\(text)"))
-            }
-            labels = updatedLabels
-        }
+        let (range, labels) = super.verticalLimitsLabels(verticalRange: verticalRange)
         return (range, labels)
     }
     
@@ -222,8 +208,8 @@ class BarsComponentController: GeneralChartComponentController {
         return visibleCharts
     }
     
-    override func chartDetailsViewModel(closestDate: Date, pointIndex: Int, currency: GraphCurrency? = nil, rate: Double = 1.0) -> ChartDetailsViewModel {
-        var viewModel = super.chartDetailsViewModel(closestDate: closestDate, pointIndex: pointIndex, currency: currency, rate: rate)
+    override func chartDetailsViewModel(closestDate: Date, pointIndex: Int) -> ChartDetailsViewModel {
+        var viewModel = super.chartDetailsViewModel(closestDate: closestDate, pointIndex: pointIndex)
         let visibleChartValues = self.visibleChartValues
         let totalSumm: CGFloat = visibleChartValues.map { CGFloat($0.values[pointIndex]) }.reduce(0, +)
         viewModel.hideAction = { [weak self] in

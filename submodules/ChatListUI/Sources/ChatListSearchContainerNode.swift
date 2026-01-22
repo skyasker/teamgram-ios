@@ -208,8 +208,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
                 sendSticker: nil,
                 sendEmoji: nil,
                 requestMessageActionUrlAuth: nil,
-                joinVoiceChat: nil,
-                present: { c, a in
+                                present: { c, a in
                     present(c, a)
                 }, dismissInput: {
                     self?.dismissInput()

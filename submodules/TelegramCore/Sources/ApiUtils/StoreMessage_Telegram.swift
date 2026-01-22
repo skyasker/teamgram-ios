@@ -26,7 +26,7 @@ public func tagsForStoreMessage(incoming: Bool, attributes: [MessageAttribute], 
     }
     
     var tags = MessageTags()
-    var globalTags = GlobalMessageTags()
+    let globalTags = GlobalMessageTags()
     
     if isUnconsumedPersonalMention {
         tags.insert(.unseenPersonalMessage)
@@ -91,16 +91,6 @@ public func tagsForStoreMessage(incoming: Bool, attributes: [MessageAttribute], 
             }
         } else if let webpage = attachment as? TelegramMediaWebpage, case .Loaded = webpage.content {
             tags.insert(.webPage)
-        } else if let action = attachment as? TelegramMediaAction {
-            switch action.action {
-                case let .phoneCall(_, discardReason, _, _):
-                    globalTags.insert(.Calls)
-                    if incoming, let discardReason = discardReason, case .missed = discardReason {
-                        globalTags.insert(.MissedCalls)
-                    }
-                default:
-                    break
-            }
         } else if let location = attachment as? TelegramMediaMap, location.liveBroadcastingTimeout != nil {
             tags.insert(.liveLocation)
         }
@@ -227,8 +217,8 @@ func apiMessagePeerIds(_ message: Api.Message) -> [PeerId] {
             }
             
             switch action {
-            case .messageActionChannelCreate, .messageActionChatDeletePhoto, .messageActionChatEditPhoto, .messageActionChatEditTitle, .messageActionEmpty, .messageActionPinMessage, .messageActionHistoryClear, .messageActionGameScore, .messageActionPaymentSent, .messageActionPaymentSentMe, .messageActionPhoneCall, .messageActionScreenshotTaken, .messageActionCustomAction, .messageActionBotAllowed, .messageActionSecureValuesSent, .messageActionSecureValuesSentMe, .messageActionContactSignUp, .messageActionGroupCall, .messageActionSetMessagesTTL, .messageActionGroupCallScheduled, .messageActionSetChatTheme, .messageActionChatJoinedByRequest, .messageActionWebViewDataSent, .messageActionWebViewDataSentMe, .messageActionGiftPremium, .messageActionGiftStars, .messageActionTopicCreate, .messageActionTopicEdit, .messageActionSuggestProfilePhoto, .messageActionSetChatWallPaper, .messageActionGiveawayLaunch, .messageActionGiveawayResults, .messageActionBoostApply, .messageActionRequestedPeerSentMe, .messageActionStarGift, .messageActionStarGiftUnique:
-                    break
+            case .messageActionChannelCreate, .messageActionChatDeletePhoto, .messageActionChatEditPhoto, .messageActionChatEditTitle, .messageActionEmpty, .messageActionPinMessage, .messageActionHistoryClear, .messageActionScreenshotTaken, .messageActionCustomAction, .messageActionSecureValuesSent, .messageActionSecureValuesSentMe, .messageActionContactSignUp, .messageActionSetMessagesTTL, .messageActionSetChatTheme, .messageActionChatJoinedByRequest, .messageActionTopicCreate, .messageActionTopicEdit, .messageActionSuggestProfilePhoto, .messageActionSetChatWallPaper, .messageActionBoostApply, .messageActionRequestedPeerSentMe:
+                break
                 case let .messageActionChannelMigrateFrom(_, chatId):
                     result.append(PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(chatId)))
                 case let .messageActionChatAddUser(users):
@@ -248,20 +238,8 @@ func apiMessagePeerIds(_ message: Api.Message) -> [PeerId] {
                 case let .messageActionGeoProximityReached(fromId, toId, _):
                     result.append(fromId.peerId)
                     result.append(toId.peerId)
-                case let .messageActionInviteToGroupCall(_, userIds):
-                    for id in userIds {
-                        result.append(PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(id)))
-                    }
                 case let .messageActionRequestedPeer(_, peers):
                     result.append(contentsOf: peers.map(\.peerId))
-                case let .messageActionGiftCode(_, boostPeer, _, _, _, _, _, _, _):
-                    if let boostPeer = boostPeer {
-                        result.append(boostPeer.peerId)
-                    }
-                case let .messageActionPrizeStars(_, _, _, boostPeer, _):
-                    result.append(boostPeer.peerId)
-                case let .messageActionPaymentRefunded(_, peer, _, _, _, _):
-                    result.append(peer.peerId)
             }
         
             return result
@@ -387,15 +365,8 @@ func textMediaAndExpirationTimerFromApiMedia(_ media: Api.MessageMedia?, _ peerI
             break
         case let .messageMediaGame(game):
             return (TelegramMediaGame(apiGame: game), nil, nil, nil, nil, nil)
-        case let .messageMediaInvoice(flags, title, description, photo, receiptMsgId, currency, totalAmount, startParam, apiExtendedMedia):
-            var parsedFlags = TelegramMediaInvoiceFlags()
-            if (flags & (1 << 3)) != 0 {
-                parsedFlags.insert(.isTest)
-            }
-            if (flags & (1 << 1)) != 0 {
-                parsedFlags.insert(.shippingAddressRequested)
-            }
-            return (TelegramMediaInvoice(title: title, description: description, photo: photo.flatMap(TelegramMediaWebFile.init), receiptMessageId: receiptMsgId.flatMap { MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: $0) }, currency: currency, totalAmount: totalAmount, startParam: startParam, extendedMedia: apiExtendedMedia.flatMap({ TelegramExtendedMedia(apiExtendedMedia: $0, peerId: peerId) }), subscriptionPeriod: nil, flags: parsedFlags, version: TelegramMediaInvoice.lastVersion), nil, nil, nil, nil, nil)
+        case .messageMediaInvoice:
+            return (nil, nil, nil, nil, nil, nil)
         case let .messageMediaPoll(poll, results):
             switch poll {
             case let .poll(id, flags, question, answers, closePeriod, _):
@@ -426,39 +397,12 @@ func textMediaAndExpirationTimerFromApiMedia(_ media: Api.MessageMedia?, _ peerI
             return (TelegramMediaDice(emoji: emoticon, value: value), nil, nil, nil, nil, nil)
         case .messageMediaStory:
             return (nil, nil, nil, nil, nil, nil)
-        case let .messageMediaGiveaway(apiFlags, channels, countries, prizeDescription, quantity, months, stars, untilDate):
-            var flags: TelegramMediaGiveaway.Flags = []
-            if (apiFlags & (1 << 0)) != 0 {
-                flags.insert(.onlyNewSubscribers)
-            }
-            let prize: TelegramMediaGiveaway.Prize
-            if let months {
-                prize = .premium(months: months)
-            } else if let stars {
-                prize = .stars(amount: stars)
-            } else {
-                return (nil, nil, nil, nil, nil, nil)
-            }
-            return (TelegramMediaGiveaway(flags: flags, channelPeerIds: channels.map { PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value($0)) }, countries: countries ?? [], quantity: quantity, prize: prize, untilDate: untilDate, prizeDescription: prizeDescription), nil, nil, nil, nil, nil)
-        case let .messageMediaGiveawayResults(apiFlags, channelId, additionalPeersCount, launchMsgId, winnersCount, unclaimedCount, winners, months, stars, prizeDescription, untilDate):
-            var flags: TelegramMediaGiveawayResults.Flags = []
-            if (apiFlags & (1 << 0)) != 0 {
-                flags.insert(.onlyNewSubscribers)
-            }
-            if (apiFlags & (1 << 2)) != 0 {
-                flags.insert(.refunded)
-            }
-            let prize: TelegramMediaGiveawayResults.Prize
-            if let months {
-                prize = .premium(months: months)
-            } else if let stars {
-                prize = .stars(amount: stars)
-            } else {
-                return (nil, nil, nil, nil, nil, nil)
-            }
-            return (TelegramMediaGiveawayResults(flags: flags, launchMessageId: MessageId(peerId: PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId)), namespace: Namespaces.Message.Cloud, id: launchMsgId), additionalChannelsCount: additionalPeersCount ?? 0, winnersPeerIds: winners.map { PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value($0)) }, winnersCount: winnersCount, unclaimedCount: unclaimedCount, prize: prize, untilDate: untilDate, prizeDescription: prizeDescription), nil, nil, nil, nil, nil)
-        case let .messageMediaPaidMedia(starsAmount, apiExtendedMedia):
-            return (TelegramMediaPaidContent(amount: starsAmount, extendedMedia: apiExtendedMedia.compactMap({ TelegramExtendedMedia(apiExtendedMedia: $0, peerId: peerId) })), nil, nil, nil, nil, nil)
+        case .messageMediaGiveaway:
+            return (nil, nil, nil, nil, nil, nil)
+        case .messageMediaGiveawayResults:
+            return (nil, nil, nil, nil, nil, nil)
+        case .messageMediaPaidMedia:
+            return (nil, nil, nil, nil, nil, nil)
         }
     }
     

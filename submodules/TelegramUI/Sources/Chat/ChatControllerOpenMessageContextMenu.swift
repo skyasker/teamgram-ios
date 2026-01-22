@@ -310,13 +310,8 @@ extension ChatControllerImpl {
         
         var hideReactionPanelTail = false
         for media in message.media {
-            if let action = media as? TelegramMediaAction {
-                switch action.action {
-                case .phoneCall:
-                    break
-                default:
-                    hideReactionPanelTail = true
-                }
+            if media is TelegramMediaAction {
+                hideReactionPanelTail = true
             }
         }
         

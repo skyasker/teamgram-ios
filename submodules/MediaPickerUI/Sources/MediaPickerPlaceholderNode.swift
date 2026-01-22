@@ -10,7 +10,7 @@ import PresentationDataUtils
 
 final class MediaPickerPlaceholderNode: ASDisplayNode {
     enum Content {
-        case intro(story: Bool)
+        case intro
         case bannedSendMedia(text: String, canBoost: Bool)
     }
     
@@ -159,9 +159,9 @@ final class MediaPickerPlaceholderNode: ASDisplayNode {
         let title: String
         let text: String
         switch self.content {
-            case let .intro(story):
+            case .intro:
                 title = strings.Attachment_MediaAccessTitle
-                text = story ? strings.Attachment_MediaAccessStoryText : strings.Attachment_MediaAccessText
+                text = strings.Attachment_MediaAccessText
             case let .bannedSendMedia(banDescription, _):
                 title = ""
                 text = banDescription
@@ -199,5 +199,4 @@ final class MediaPickerPlaceholderNode: ASDisplayNode {
         transition.updateAlpha(node: self.cameraButtonNode, alpha: hasCamera ? 1.0 : 0.0)
     }
 }
-
 

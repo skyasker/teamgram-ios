@@ -166,16 +166,13 @@ final class VerticalListContextResultsChatInputContextPanelNode: ChatInputContex
     }
     
     func updateResults(_ results: ChatContextResultCollection) {
-        if self.currentExternalResults == results {
-            return
-        }
-        self.currentExternalResults = results
-        self.currentProcessedResults = results
-        
+        self.currentExternalResults = nil
+        self.currentProcessedResults = nil
+        self.currentEntries = nil
+        self.enqueuedTransitions.removeAll()
         self.isLoadingMore = false
         self.loadMoreDisposable.set(nil)
-        
-        self.updateInternalResults(results)
+        self.listView.isHidden = true
     }
         
     private func updateInternalResults(_ results: ChatContextResultCollection) {

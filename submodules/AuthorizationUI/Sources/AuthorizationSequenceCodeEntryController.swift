@@ -231,17 +231,13 @@ public final class AuthorizationSequenceCodeEntryController: ViewController {
                 minimalCodeLength = Int(length)
             case let .sms(length):
                 minimalCodeLength = Int(length)
-            case let .call(length):
-                minimalCodeLength = Int(length)
-            case let .missedCall(_, length):
-                minimalCodeLength = Int(length)
             case let .email(_, length, _, _, _, _):
                 minimalCodeLength = Int(length)
             case let .fragment(_, length):
                 minimalCodeLength = Int(length)
             case let .firebase(_, length):
                 minimalCodeLength = Int(length)
-            case .flashCall, .emailSetupRequired, .word, .phrase:
+            case .emailSetupRequired, .word, .phrase:
                 break
         }
         

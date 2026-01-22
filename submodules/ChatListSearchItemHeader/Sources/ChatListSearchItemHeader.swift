@@ -24,8 +24,6 @@ public enum ChatListSearchItemHeaderType {
     case faq
     case messages(location: String?)
     case groupMembers
-    case activeVoiceChats
-    case recentCalls
     case orImportIntoAnExistingGroup
     case subscribers
     case downloading
@@ -76,10 +74,6 @@ public enum ChatListSearchItemHeaderType {
                 }
             case .groupMembers:
                 return strings.Group_GroupMembersHeader
-            case .activeVoiceChats:
-                return strings.CallList_ActiveVoiceChatsHeader
-            case .recentCalls:
-                return strings.CallList_RecentCallsHeader
             case .orImportIntoAnExistingGroup:
                 return strings.ChatList_HeaderImportIntoAnExistingGroup
             case .subscribers:
@@ -139,10 +133,6 @@ public enum ChatListSearchItemHeaderType {
                 }
             case .groupMembers:
                 return .groupMembers
-            case .activeVoiceChats:
-                return .activeVoiceChats
-            case .recentCalls:
-                return .recentCalls
             case .orImportIntoAnExistingGroup:
                 return .orImportIntoAnExistingGroup
             case .subscribers:
@@ -165,7 +155,6 @@ private enum ChatListSearchItemHeaderId: Hashable {
     case localPeers
     case members
     case contacts
-    case bots
     case admins
     case globalPeers
     case deviceContacts
@@ -186,8 +175,6 @@ private enum ChatListSearchItemHeaderId: Hashable {
     case files
     case music
     case groupMembers
-    case activeVoiceChats
-    case recentCalls
     case orImportIntoAnExistingGroup
     case subscribers
     case downloading

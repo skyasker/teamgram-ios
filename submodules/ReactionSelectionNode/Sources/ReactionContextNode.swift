@@ -488,13 +488,19 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
     public init(context: AccountContext, animationCache: AnimationCache, presentationData: PresentationData, items: [ReactionContextItem], selectedItems: Set<AnyHashable>, title: String? = nil, reactionsLocked: Bool, alwaysAllowPremiumReactions: Bool, allPresetReactionsAreAvailable: Bool, getEmojiContent: ((AnimationCache, MultiAnimationRenderer) -> Signal<EmojiPagerContentComponent, NoError>)?, isExpandedUpdated: @escaping (ContainedViewLayoutTransition) -> Void, requestLayout: @escaping (ContainedViewLayoutTransition) -> Void, requestUpdateOverlayWantsToBeBelowKeyboard: @escaping (ContainedViewLayoutTransition) -> Void) {
         self.context = context
         self.presentationData = presentationData
-        self.items = items
+        self.items = items.filter { item in
+            if case .premium = item {
+                return false
+            }
+            return true
+        }
         self.selectedItems = selectedItems
         self.getEmojiContent = getEmojiContent
         self.isExpandedUpdated = isExpandedUpdated
         self.requestLayout = requestLayout
         self.requestUpdateOverlayWantsToBeBelowKeyboard = requestUpdateOverlayWantsToBeBelowKeyboard
-        self.reactionsLocked = reactionsLocked
+        self.reactionsLocked = false
+        let _ = reactionsLocked
         
         self.animationCache = animationCache
         self.animationRenderer = MultiAnimationRendererImpl()
@@ -597,15 +603,6 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
         self.addSubnode(self.contentContainer)
         self.addSubnode(self.previewingItemContainer)
         
-        if let titleLabelView = self.titleLabelView {
-            titleLabelView.action = { [weak self] in
-                guard let self else {
-                    return
-                }
-                self.premiumReactionsSelected?(nil)
-            }
-        }
-        
         self.availableReactionsDisposable = (context.engine.stickers.availableReactions()
         |> take(1)
         |> deliverOnMainQueue).start(next: { [weak self] availableReactions in
@@ -615,17 +612,7 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
             strongSelf.availableReactions = availableReactions
         })
         
-        if alwaysAllowPremiumReactions {
-            self.hasPremium = true
-        } else {
-            self.hasPremiumDisposable = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
-                                         |> deliverOnMainQueue).start(next: { [weak self] peer in
-                guard let strongSelf = self else {
-                    return
-                }
-                strongSelf.hasPremium = peer?.isPremium ?? false
-            })
-        }
+        self.hasPremium = true
         
         if let getEmojiContent = getEmojiContent, !self.reactionsLocked {
             let viewKey = PostboxViewKey.orderedItemList(id: Namespaces.OrderedItemList.CloudFeaturedEmojiPacks)
@@ -1055,13 +1042,7 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
                     
                     switch self.items[i] {
                     case let .reaction(item, icon):
-                        var isLocked = self.reactionsLocked
-                        switch icon {
-                        case .locked:
-                            isLocked = true
-                        default:
-                            break
-                        }
+                        let isLocked = false
                         
                         itemNode = ReactionNode(context: self.context, theme: self.presentationData.theme, item: item, icon: icon, animationCache: self.animationCache, animationRenderer: self.animationRenderer, loopIdle: loopIdle, isLocked: isLocked)
                         maskNode = nil
@@ -1677,14 +1658,8 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
                             isCustom: false
                         )
                         
-                        if case .locked = item.icon {
-                            strongSelf.premiumReactionsSelected?(reactionItem.stillAnimation._parse())
-                        } else if strongSelf.reactionsLocked {
-                            strongSelf.premiumReactionsSelected?(reactionItem.stillAnimation._parse())
-                        } else {
-                            strongSelf.customReactionSource = (sourceView, sourceRect, sourceLayer, reactionItem)
-                            strongSelf.reactionSelected?(updateReaction, isLongPress)
-                        }
+                        strongSelf.customReactionSource = (sourceView, sourceRect, sourceLayer, reactionItem)
+                        strongSelf.reactionSelected?(updateReaction, isLongPress)
                         
                         break
                     }
@@ -1701,13 +1676,7 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
                         isCustom: true
                     )
                     strongSelf.customReactionSource = (sourceView, sourceRect, sourceLayer, reactionItem)
-                    if case .locked = item.icon {
-                        strongSelf.premiumReactionsSelected?(reactionItem.stillAnimation._parse())
-                    } else if strongSelf.reactionsLocked {
-                        strongSelf.premiumReactionsSelected?(reactionItem.stillAnimation._parse())
-                    } else {
-                        strongSelf.reactionSelected?(reactionItem.updateMessageReaction, isLongPress)
-                    }
+                    strongSelf.reactionSelected?(reactionItem.updateMessageReaction, isLongPress)
                 }
             },
             deleteBackwards: {
@@ -1718,13 +1687,8 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
             },
             openSearch: {
             },
-            addGroupAction: { [weak self] groupId, isPremiumLocked, _ in
+            addGroupAction: { [weak self] groupId, _, _ in
                 guard let strongSelf = self, let collectionId = groupId.base as? ItemCollectionId else {
-                    return
-                }
-                
-                if isPremiumLocked {
-                    strongSelf.premiumReactionsSelected?(nil)
                     return
                 }
                 
@@ -1826,14 +1790,7 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
                             }
                         }
                     
-                        let hasPremium = context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
-                        |> map { peer -> Bool in
-                            guard case let .user(user) = peer else {
-                                return false
-                            }
-                            return user.isPremium
-                        }
-                        |> distinctUntilChanged
+                        let hasPremium = Signal<Bool, NoError>.single(true)
                         
                         let resultSignal: Signal<[EmojiPagerContentComponent.ItemGroup], NoError>
                         if self.isMessageEffects {
@@ -2193,14 +2150,7 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
                     let context = self.context
                     let resultSignal: Signal<(items: [EmojiPagerContentComponent.ItemGroup], isFinalResult: Bool), NoError>
                     if self.isMessageEffects {
-                        let hasPremium = context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
-                        |> map { peer -> Bool in
-                            guard case let .user(user) = peer else {
-                                return false
-                            }
-                            return user.isPremium
-                        }
-                        |> distinctUntilChanged
+                        let hasPremium = Signal<Bool, NoError>.single(true)
                         
                         let keywords: Signal<[String], NoError> = .single(value.identifiers)
                         resultSignal = keywords
@@ -3065,20 +3015,12 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
                 self.isExpandedUpdated(.animated(duration: 0.4, curve: .spring))
             } else if let reaction = self.reaction(at: point) {
                 switch reaction {
-                case let .reaction(reactionItem, icon):
-                    if case .custom = reactionItem.updateMessageReaction, let hasPremium = self.hasPremium, !hasPremium, !self.allPresetReactionsAreAvailable {
-                        self.premiumReactionsSelected?(reactionItem.stillAnimation._parse())
-                    } else if self.reactionsLocked {
-                        self.premiumReactionsSelected?(reactionItem.stillAnimation._parse())
-                    } else if case .locked = icon {
-                        self.premiumReactionsSelected?(reactionItem.stillAnimation._parse())
-                    } else {
-                        self.reactionSelected?(reactionItem.updateMessageReaction, false)
-                    }
+                case let .reaction(reactionItem, _):
+                    self.reactionSelected?(reactionItem.updateMessageReaction, false)
                 case let .staticEmoji(emoji):
                     self.emojiSelected?(emoji)
                 case .premium:
-                    self.premiumReactionsSelected?(nil)
+                    break
                 }
             }
         default:
@@ -3257,13 +3199,7 @@ public final class ReactionContextNode: ASDisplayNode, ASScrollViewDelegate {
     public func performReactionSelection(reaction: ReactionItem.Reaction, isLarge: Bool) {
         for (_, itemNode) in self.visibleItemNodes {
             if let itemNode = itemNode as? ReactionNode, itemNode.item.reaction == reaction {
-                if case .custom = itemNode.item.updateMessageReaction, let hasPremium = self.hasPremium, !hasPremium {
-                    self.premiumReactionsSelected?(itemNode.item.stillAnimation._parse())
-                } else if self.reactionsLocked {
-                    self.premiumReactionsSelected?(itemNode.item.stillAnimation._parse())
-                } else {
-                    self.reactionSelected?(itemNode.item.updateMessageReaction, isLarge)
-                }
+                self.reactionSelected?(itemNode.item.updateMessageReaction, isLarge)
                 break
             }
         }

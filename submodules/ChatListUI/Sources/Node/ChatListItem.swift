@@ -1656,11 +1656,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             enablePreview = false
         }
         
-        self.avatarNode.setStoryStats(storyStats: nil, presentationParams: AvatarNode.StoryPresentationParams(
-            colors: AvatarNode.Colors(theme: item.presentationData.theme),
-            lineWidth: 2.33,
-            inactiveLineWidth: 1.33
-        ), transition: .immediate)
         self.avatarNode.isUserInteractionEnabled = false
         
         if let peer = peer {
@@ -2613,36 +2608,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                                 }
                                 
                                 inner: for media in message.media {
-                                    if let paidContent = media as? TelegramMediaPaidContent {
-                                        let fitSize = contentImageSize
-                                        var index: Int64 = 0
-                                        for media in paidContent.extendedMedia.prefix(3) {
-                                            switch media {
-                                            case let .preview(dimensions, immediateThumbnailData, videoDuration):
-                                                if let immediateThumbnailData {
-                                                    if let videoDuration {
-                                                        let thumbnailMedia = TelegramMediaFile(fileId: MediaId(namespace: 0, id: index), partialReference: nil, resource: EmptyMediaResource(), previewRepresentations: [], videoThumbnails: [], immediateThumbnailData: immediateThumbnailData, mimeType: "video/mp4", size: nil, attributes: [.Video(duration: Double(videoDuration), size: dimensions ?? PixelDimensions(width: 1, height: 1), flags: [], preloadSize: nil, coverTime: nil, videoCodec: nil)], alternativeRepresentations: [])
-                                                        contentImageSpecs.append(ContentImageSpec(message: message, media:  .file(thumbnailMedia), size: fitSize))
-                                                    } else {
-                                                        let thumbnailMedia = TelegramMediaImage(imageId: MediaId(namespace: 0, id: index), representations: [], immediateThumbnailData: immediateThumbnailData, reference: nil, partialReference: nil, flags: [])
-                                                        contentImageSpecs.append(ContentImageSpec(message: message, media:  .image(thumbnailMedia), size: fitSize))
-                                                    }
-                                                    index += 1
-                                                }
-                                            case let .full(fullMedia):
-                                                if let image = fullMedia as? TelegramMediaImage {
-                                                    if let _ = largestImageRepresentation(image.representations) {
-                                                        contentImageSpecs.append(ContentImageSpec(message: message, media:  .image(image), size: fitSize))
-                                                    }
-                                                } else if let file = fullMedia as? TelegramMediaFile {
-                                                    if file.isVideo, !file.isVideoSticker, let _ = file.dimensions {
-                                                        contentImageSpecs.append(ContentImageSpec(message: message,  media: .file(file), size: fitSize))
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        break inner
-                                    } else if let image = media as? TelegramMediaImage {
+                                    if let image = media as? TelegramMediaImage {
                                         if let _ = largestImageRepresentation(image.representations) {
                                             let fitSize = contentImageSize
                                             contentImageSpecs.append(ContentImageSpec(message: message, media:  .image(image), size: fitSize))
@@ -4190,7 +4156,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     var animateInputActivitiesFrame = false
                     let inputActivities = inputActivities?.filter({
                         switch $0.1 {
-                            case .speakingInGroupCall, .seeingEmojiInteraction:
+                            case .seeingEmojiInteraction:
                                 return false
                             default:
                                 return true

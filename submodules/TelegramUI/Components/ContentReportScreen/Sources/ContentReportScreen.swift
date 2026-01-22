@@ -468,12 +468,8 @@ private final class SheetContent: CombinedComponent {
             switch component.subject {
             case .peer:
                 if let peer = state.peer {
-                    if case let .user(user) = peer {
-                        if let _ = user.botInfo {
-                            mainTitle = environment.strings.Report_Title_Bot
-                        } else {
-                            mainTitle = environment.strings.Report_Title_User
-                        }
+                    if case .user = peer {
+                        mainTitle = environment.strings.Report_Title_User
                     } else if case let .channel(channel) = peer, case .broadcast = channel.info {
                         mainTitle = environment.strings.Report_Title_Channel
                     } else {
@@ -485,7 +481,7 @@ private final class SheetContent: CombinedComponent {
             case .messages:
                 mainTitle = environment.strings.Report_Title_Message
             case .stories:
-                mainTitle = environment.strings.Report_Title_Story
+                mainTitle = environment.strings.Report_Title_Message
             }
             
             var items: [AnyComponentWithIdentity<EnvironmentType>] = []

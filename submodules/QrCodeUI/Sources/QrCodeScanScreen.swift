@@ -920,8 +920,7 @@ private final class QrCodeScanScreenNode: ViewControllerTracingNode, ASScrollVie
         sendSticker: nil,
         sendEmoji: nil,
         requestMessageActionUrlAuth: nil,
-        joinVoiceChat: { peerId, invite, call in
-        }, present: { [weak self] c, a in
+        present: { [weak self] c, a in
             self?.controller?.present(c, in: .window(.root), with: a)
         }, dismissInput: { [weak self] in
             self?.view.endEditing(true)
@@ -930,4 +929,3 @@ private final class QrCodeScanScreenNode: ViewControllerTracingNode, ASScrollVie
         return true
     }
 }
-

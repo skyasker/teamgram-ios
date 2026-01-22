@@ -49,8 +49,6 @@ func _internal_updateGlobalPrivacySettings(account: Account) -> Signal<Never, No
 func _internal_requestAccountPrivacySettings(account: Account) -> Signal<AccountPrivacySettings, NoError> {
     let lastSeenPrivacy = account.network.request(Api.functions.account.getPrivacy(key: .inputPrivacyKeyStatusTimestamp))
     let groupPrivacy = account.network.request(Api.functions.account.getPrivacy(key: .inputPrivacyKeyChatInvite))
-    let voiceCallPrivacy = account.network.request(Api.functions.account.getPrivacy(key: .inputPrivacyKeyPhoneCall))
-    let voiceCallP2P = account.network.request(Api.functions.account.getPrivacy(key: .inputPrivacyKeyPhoneP2P))
     let profilePhotoPrivacy = account.network.request(Api.functions.account.getPrivacy(key: .inputPrivacyKeyProfilePhoto))
     let forwardPrivacy = account.network.request(Api.functions.account.getPrivacy(key: .inputPrivacyKeyForwards))
     let phoneNumberPrivacy = account.network.request(Api.functions.account.getPrivacy(key: .inputPrivacyKeyPhoneNumber))
@@ -63,11 +61,11 @@ func _internal_requestAccountPrivacySettings(account: Account) -> Signal<Account
     let globalPrivacySettings = account.network.request(Api.functions.account.getGlobalPrivacySettings())
     let messageAutoremoveTimeout = account.network.request(Api.functions.messages.getDefaultHistoryTTL())
     
-    return combineLatest(lastSeenPrivacy, groupPrivacy, voiceCallPrivacy, voiceCallP2P, profilePhotoPrivacy, forwardPrivacy, phoneNumberPrivacy, phoneDiscoveryPrivacy, voiceMessagesPrivacy, bioPrivacy, birthdayPrivacy, autoremoveTimeout, globalPrivacySettings, messageAutoremoveTimeout)
+    return combineLatest(lastSeenPrivacy, groupPrivacy, profilePhotoPrivacy, forwardPrivacy, phoneNumberPrivacy, phoneDiscoveryPrivacy, voiceMessagesPrivacy, bioPrivacy, birthdayPrivacy, autoremoveTimeout, globalPrivacySettings, messageAutoremoveTimeout)
     |> `catch` { _ in
         return .complete()
     }
-    |> mapToSignal { lastSeenPrivacy, groupPrivacy, voiceCallPrivacy, voiceCallP2P, profilePhotoPrivacy, forwardPrivacy, phoneNumberPrivacy, phoneDiscoveryPrivacy, voiceMessagesPrivacy, bioPrivacy, birthdayPrivacy, autoremoveTimeout, globalPrivacySettings, messageAutoremoveTimeout -> Signal<AccountPrivacySettings, NoError> in
+    |> mapToSignal { lastSeenPrivacy, groupPrivacy, profilePhotoPrivacy, forwardPrivacy, phoneNumberPrivacy, phoneDiscoveryPrivacy, voiceMessagesPrivacy, bioPrivacy, birthdayPrivacy, autoremoveTimeout, globalPrivacySettings, messageAutoremoveTimeout -> Signal<AccountPrivacySettings, NoError> in
         let accountTimeoutSeconds: Int32
         switch autoremoveTimeout {
             case let .accountDaysTTL(days):
@@ -86,8 +84,6 @@ func _internal_requestAccountPrivacySettings(account: Account) -> Signal<Account
         
         let lastSeenRules: [Api.PrivacyRule]
         let groupRules: [Api.PrivacyRule]
-        let voiceRules: [Api.PrivacyRule]
-        let voiceP2PRules: [Api.PrivacyRule]
         let profilePhotoRules: [Api.PrivacyRule]
         let forwardRules: [Api.PrivacyRule]
         let phoneNumberRules: [Api.PrivacyRule]
@@ -109,20 +105,6 @@ func _internal_requestAccountPrivacySettings(account: Account) -> Signal<Account
                 apiUsers.append(contentsOf: users)
                 apiChats.append(contentsOf: chats)
                 groupRules = rules
-        }
-        
-        switch voiceCallPrivacy {
-            case let .privacyRules(rules, chats, users):
-                apiUsers.append(contentsOf: users)
-                apiChats.append(contentsOf: chats)
-                voiceRules = rules
-        }
-        
-        switch voiceCallP2P {
-            case let .privacyRules(rules, chats, users):
-                apiUsers.append(contentsOf: users)
-                apiChats.append(contentsOf: chats)
-                voiceP2PRules = rules
         }
         
         switch profilePhotoPrivacy {
@@ -244,8 +226,6 @@ func _internal_requestAccountPrivacySettings(account: Account) -> Signal<Account
             return AccountPrivacySettings(
                 presence: SelectivePrivacySettings(apiRules: lastSeenRules, peers: peerMap),
                 groupInvitations: SelectivePrivacySettings(apiRules: groupRules, peers: peerMap),
-                voiceCalls: SelectivePrivacySettings(apiRules: voiceRules, peers: peerMap),
-                voiceCallsP2P: SelectivePrivacySettings(apiRules: voiceP2PRules, peers: peerMap),
                 profilePhoto: SelectivePrivacySettings(apiRules: profilePhotoRules, peers: peerMap),
                 forwards: SelectivePrivacySettings(apiRules: forwardRules, peers: peerMap),
                 phoneNumber: SelectivePrivacySettings(apiRules: phoneNumberRules, peers: peerMap),
@@ -386,8 +366,6 @@ func _internal_updatePhoneNumberDiscovery(account: Account, value: Bool) -> Sign
 public enum UpdateSelectiveAccountPrivacySettingsType {
     case presence
     case groupInvitations
-    case voiceCalls
-    case voiceCallsP2P
     case profilePhoto
     case forwards
     case phoneNumber
@@ -401,10 +379,6 @@ public enum UpdateSelectiveAccountPrivacySettingsType {
                 return .inputPrivacyKeyStatusTimestamp
             case .groupInvitations:
                 return .inputPrivacyKeyChatInvite
-            case .voiceCalls:
-                return .inputPrivacyKeyPhoneCall
-            case .voiceCallsP2P:
-                return .inputPrivacyKeyPhoneP2P
             case .profilePhoto:
                 return .inputPrivacyKeyProfilePhoto
             case .forwards:

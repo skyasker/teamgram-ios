@@ -174,13 +174,6 @@ public extension TelegramEngine {
             return _internal_adminedPublicChannels(account: self.account, scope: scope)
         }
         
-        public func channelsForStories() -> Signal<[EnginePeer], NoError> {
-            return _internal_channelsForStories(account: self.account)
-            |> map { peers -> [EnginePeer] in
-                return peers.map(EnginePeer.init)
-            }
-        }
-        
         public func channelsForPublicReaction(useLocalCache: Bool) -> Signal<[EnginePeer], NoError> {
             return _internal_channelsForPublicReaction(account: self.account, useLocalCache: useLocalCache)
             |> map { peers -> [EnginePeer] in
@@ -355,11 +348,6 @@ public extension TelegramEngine {
             return _internal_togglePeerMuted(account: self.account, peerId: peerId, threadId: threadId)
         }
         
-        public func togglePeerStoriesMuted(peerId: EnginePeer.Id) -> Signal<Never, NoError> {
-            return _internal_togglePeerStoriesMuted(account: self.account, peerId: peerId)
-            |> ignoreValues
-        }
-
         public func updatePeerMuteSetting(peerId: PeerId, threadId: Int64?, muteInterval: Int32?) -> Signal<Void, NoError> {
             return _internal_updatePeerMuteSetting(account: self.account, peerId: peerId, threadId: threadId, muteInterval: muteInterval)
         }
@@ -377,22 +365,6 @@ public extension TelegramEngine {
             return _internal_updatePeerDisplayPreviewsSetting(account: self.account, peerId: peerId, threadId: threadId, displayPreviews: displayPreviews)
         }
         
-        public func updatePeerStoriesMutedSetting(peerId: PeerId, mute: PeerStoryNotificationSettings.Mute) -> Signal<Void, NoError> {
-            return _internal_updatePeerStoriesMutedSetting(account: self.account, peerId: peerId, mute: mute)
-        }
-        
-        public func updatePeerStoriesHideSenderSetting(peerId: PeerId, hideSender: PeerStoryNotificationSettings.HideSender) -> Signal<Void, NoError> {
-            return self.account.postbox.transaction { transaction -> Void in
-                _internal_updatePeerStoriesHideSenderSetting(account: self.account, transaction: transaction, peerId: peerId, hideSender: hideSender)
-            }
-        }
-        
-        public func updatePeerStorySoundInteractive(peerId: PeerId, sound: PeerMessageSound) -> Signal<Void, NoError> {
-            return self.account.postbox.transaction { transaction -> Void in
-                _internal_updatePeerStoryNotificationSoundInteractive(account: self.account, transaction: transaction, peerId: peerId, sound: sound)
-            }
-        }
-
         public func updatePeerNotificationSoundInteractive(peerId: PeerId, threadId: Int64?, sound: PeerMessageSound) -> Signal<Void, NoError> {
             return _internal_updatePeerNotificationSoundInteractive(account: self.account, peerId: peerId, threadId: threadId, sound: sound)
         }
@@ -419,17 +391,6 @@ public extension TelegramEngine {
             |> ignoreValues
         }
         
-        public func removeCustomStoryNotificationSettings(peerIds: [PeerId]) -> Signal<Never, NoError> {
-            return self.account.postbox.transaction { transaction -> Void in
-                for peerId in peerIds {
-                    _internal_updatePeerStoriesMutedSetting(account: self.account, transaction: transaction, peerId: peerId, mute: .default)
-                    _internal_updatePeerStoriesHideSenderSetting(account: self.account, transaction: transaction, peerId: peerId, hideSender: .default)
-                    _internal_updatePeerStoryNotificationSoundInteractive(account: self.account, transaction: transaction, peerId: peerId, sound: .default)
-                }
-            }
-            |> ignoreValues
-        }
-
         public func channelAdminEventLog(peerId: PeerId) -> ChannelAdminEventLogContext {
             return ChannelAdminEventLogContext(postbox: self.account.postbox, network: self.account.network, peerId: peerId, accountPeerId: self.account.peerId)
         }

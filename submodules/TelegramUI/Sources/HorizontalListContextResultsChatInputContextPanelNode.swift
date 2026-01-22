@@ -232,15 +232,14 @@ final class HorizontalListContextResultsChatInputContextPanelNode: ChatInputCont
     }
     
     func updateResults(_ results: ChatContextResultCollection) {
-        if self.currentExternalResults == results {
-            return
-        }
-        self.currentExternalResults = results
-        self.currentProcessedResults = results
-        
+        self.currentExternalResults = nil
+        self.currentProcessedResults = nil
+        self.currentEntries = nil
+        self.enqueuedTransitions.removeAll()
         self.isLoadingMore = false
         self.loadMoreDisposable.set(nil)
-        self.updateInternalResults(results)
+        self.listView.isHidden = true
+        self.separatorNode.isHidden = true
     }
     
     private func loadMore() {

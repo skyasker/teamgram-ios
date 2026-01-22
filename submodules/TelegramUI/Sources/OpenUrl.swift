@@ -171,10 +171,6 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
     guard var parsedUrl = parsedUrlValue else {
         return
     }
-    let showUnsupported: () -> Void = {
-        context.sharedContext.presentGlobalController(textAlertController(context: context, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
-    }
-    
     if let host = parsedUrl.host?.lowercased() {
         if host == "itunes.apple.com" {
             if context.sharedContext.applicationBindings.canOpenUrl(parsedUrl.absoluteString) {
@@ -220,9 +216,7 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                 sendSticker: nil,
                 sendEmoji: nil,
                 requestMessageActionUrlAuth: nil,
-                joinVoiceChat: { peerId, invite, call in
-                    
-                }, present: { c, a in
+                present: { c, a in
                     context.sharedContext.applicationBindings.dismissNativeController()
                     
                     c.presentationArguments = a
@@ -318,9 +312,6 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             convertedUrl = "https://teamgram.me/addemoji/\(set)"
                         }
                     }
-                } else if parsedUrl.host == "invoice" {
-                    showUnsupported()
-                    return
                 } else if parsedUrl.host == "setlanguage" {
                     if let components = URLComponents(string: "/?" + query) {
                         var lang: String?
@@ -917,24 +908,6 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                         }
                     }
                     handleResolvedUrl(.premiumMultiGift(reference: reference))
-                } else if parsedUrl.host == "stars_topup" {
-                    var amount: Int64?
-                    var purpose: String?
-                    if let components = URLComponents(string: "/?" + query) {
-                        if let queryItems = components.queryItems {
-                            for queryItem in queryItems {
-                                if let value = queryItem.value {
-                                    if queryItem.name == "balance", let amountValue = Int64(value), amountValue > 0 && amountValue < Int32.max {
-                                        amount = amountValue
-                                    } else if queryItem.name == "purpose" {
-                                        purpose = value
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    let _ = amount
-                    let _ = purpose
                 } else if parsedUrl.host == "addlist" {
                     if let components = URLComponents(string: "/?" + query) {
                         var slug: String?

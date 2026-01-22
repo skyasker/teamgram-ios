@@ -81,8 +81,7 @@ final class MinimizedHeaderNode: ASDisplayNode {
                             if trimmedTitle.count > 20 {
                                 trimmedTitle = "\(trimmedTitle.prefix(20).trimmingCharacters(in: .whitespacesAndNewlines))\u{2026}"
                             }
-                            let othersString = self.strings.WebApp_MinimizedTitle_Others(Int32(titles.count - 1))
-                            self.title = self.strings.WebApp_MinimizedTitleFormat(trimmedTitle, othersString).string
+                            self.title = "\(trimmedTitle) +\(titles.count - 1)"
                         } else {
                             self.title = nil
                         }

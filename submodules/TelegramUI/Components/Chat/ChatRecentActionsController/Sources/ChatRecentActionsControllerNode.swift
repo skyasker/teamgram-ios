@@ -260,7 +260,6 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
                     self?.openUrl(url)
                 }, openPeer: { peer, navigation in
                     self?.openPeer(peer: EnginePeer(peer))
-                }, callPeer: { _, _ in
                 }, enqueueMessage: { _ in
                 }, sendSticker: nil, sendEmoji: nil, setupTemporaryHiddenMedia: { _, _, _ in }, chatAvatarHiddenMedia: {  signal, media in
                     if let strongSelf = self {
@@ -369,7 +368,7 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
             return self?.getNavigationController()
         }, chatControllerNode: { [weak self] in
             return self
-        }, presentGlobalOverlayController: { _, _ in }, callPeer: { _, _ in }, longTap: { [weak self] action, params in
+        }, presentGlobalOverlayController: { _, _ in }, longTap: { [weak self] action, params in
             if let strongSelf = self {
                 switch action {
                     case let .url(url):
@@ -573,7 +572,6 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
         }, navigateToFirstDateMessage: { _, _ in
         }, requestRedeliveryOfFailedMessages: { _ in
         }, addContact: { _ in
-        }, rateCall: { _, _, _ in
         }, requestSelectMessagePollOptions: { _, _ in
         }, requestOpenMessagePollResults: { _, _ in
         }, openAppStorePage: { [weak self] in
@@ -1203,8 +1201,6 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
                         let _ = type
                         let packReference: StickerPackReference = .name(name)
                         strongSelf.presentController(StickerPackScreen(context: strongSelf.context, mainStickerPack: packReference, stickerPacks: [packReference], parentNavigationController: strongSelf.getNavigationController()), .window(.root), nil)
-                    case .invoice:
-                        break
                     case .chatFolder:
                         break
                     case let .instantView(webPage, anchor):
@@ -1272,7 +1268,6 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
                         sendSticker: nil,
                         sendEmoji: nil,
                         requestMessageActionUrlAuth: nil,
-                        joinVoiceChat: nil,
                         present: { c, a in
                             self?.presentController(c, .window(.root), a)
                         }, dismissInput: {
@@ -1285,9 +1280,6 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
                     case .settings:
                         break
                     case .premiumOffer:
-                        break
-                    case .joinVoiceChat:
-                        // Voice chat functionality removed
                         break
                     case .importStickers:
                         break

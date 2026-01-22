@@ -940,7 +940,7 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
             canEdit = false
         }
         
-        if message.isCopyProtected() || peerIsCopyProtected || message.paidContent != nil {
+        if message.isCopyProtected() || peerIsCopyProtected {
             canShare = false
             canEdit = false
         }
@@ -969,15 +969,11 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
         var hasCaption = false
         var mediaDuration: Double?
         for media in message.media {
-            if media is TelegramMediaPaidContent {
-                hasCaption = true
-            } else if media is TelegramMediaImage {
+            if media is TelegramMediaImage {
                 hasCaption = true
             } else if let file = media as? TelegramMediaFile {
                 hasCaption = file.mimeType.hasPrefix("image/") || file.mimeType.hasPrefix("video/")
                 mediaDuration = file.duration
-            } else if media is TelegramMediaInvoice {
-                hasCaption = true
             }
         }
         if hasCaption {
@@ -1729,17 +1725,7 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
                             }
                         }
                         
-                        var hasExternalShare = true
-                        for media in currentMessage.media {
-                            if let _ = media as? TelegramMediaPaidContent {
-                                hasExternalShare = false
-                                break
-                            } else if let invoice = media as? TelegramMediaInvoice, let _ = invoice.extendedMedia {
-                                hasExternalShare = false
-                                break
-                            }
-                        }
-                        
+                        let hasExternalShare = true
                         let shareController = ShareController(context: strongSelf.context, subject: subject, preferredAction: preferredAction, externalShare: hasExternalShare, forceTheme: forceTheme)
                         shareController.dismissed = { [weak self] _ in
                             self?.interacting?(false)

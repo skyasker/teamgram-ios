@@ -1041,31 +1041,8 @@ public final class AvatarNode: ASDisplayNode {
     }
     
     public let contentNode: ContentNode
-    private var storyIndicator: ComponentView<Empty>?
-    public private(set) var storyPresentationParams: StoryPresentationParams?
     
     private var loadingStatuses = Bag<Disposable>()
-    
-    public struct StoryStats: Equatable {
-        public var totalCount: Int
-        public var unseenCount: Int
-        public var hasUnseenCloseFriendsItems: Bool
-        public var progress: Float?
-        
-        public init(
-            totalCount: Int,
-            unseenCount: Int,
-            hasUnseenCloseFriendsItems: Bool,
-            progress: Float? = nil
-        ) {
-            self.totalCount = totalCount
-            self.unseenCount = unseenCount
-            self.hasUnseenCloseFriendsItems = hasUnseenCloseFriendsItems
-            self.progress = progress
-        }
-    }
-    
-    public private(set) var storyStats: StoryStats?
     
     public var font: UIFont {
         get {
@@ -1252,69 +1229,8 @@ public final class AvatarNode: ASDisplayNode {
         self.contentNode.setCustomLetters(letters, explicitColor: explicitColor, icon: icon)
     }
     
-    public func setStoryStats(storyStats: StoryStats?, presentationParams: StoryPresentationParams, transition: ComponentTransition) {
-        if self.storyStats != storyStats || self.storyPresentationParams != presentationParams {
-            self.storyStats = storyStats
-            self.storyPresentationParams = presentationParams
-            
-            self.updateStoryIndicator(transition: transition)
-        }
-    }
-    
-    public struct Colors: Equatable {
-        public var unseenColors: [UIColor]
-        public var unseenCloseFriendsColors: [UIColor]
-        public var seenColors: [UIColor]
-        
-        public init(
-            unseenColors: [UIColor],
-            unseenCloseFriendsColors: [UIColor],
-            seenColors: [UIColor]
-        ) {
-            self.unseenColors = unseenColors
-            self.unseenCloseFriendsColors = unseenCloseFriendsColors
-            self.seenColors = seenColors
-        }
-        
-        public init(theme: PresentationTheme) {
-            self.unseenColors = [theme.chatList.storyUnseenColors.topColor, theme.chatList.storyUnseenColors.bottomColor]
-            self.unseenCloseFriendsColors = [theme.chatList.storyUnseenPrivateColors.topColor, theme.chatList.storyUnseenPrivateColors.bottomColor]
-            self.seenColors = [theme.chatList.storySeenColors.topColor, theme.chatList.storySeenColors.bottomColor]
-        }
-    }
-    
-    public struct StoryPresentationParams: Equatable {
-        public var colors: Colors
-        public var lineWidth: CGFloat
-        public var inactiveLineWidth: CGFloat
-        public var forceRoundedRect: Bool
-        
-        public init(
-            colors: Colors,
-            lineWidth: CGFloat,
-            inactiveLineWidth: CGFloat,
-            forceRoundedRect: Bool =  false
-        ) {
-            self.colors = colors
-            self.lineWidth = lineWidth
-            self.inactiveLineWidth = inactiveLineWidth
-            self.forceRoundedRect = forceRoundedRect
-        }
-    }
-    
     private func updateStoryIndicator(transition: ComponentTransition) {
-        if !self.isNodeLoaded || self.bounds.isEmpty {
-            return
-        }
-        transition.setScale(view: self.contentNode.view, scale: 1.0)
-        if let storyIndicator = self.storyIndicator {
-            self.storyIndicator = nil
-            if let storyIndicatorView = storyIndicator.view {
-                transition.setAlpha(view: storyIndicatorView, alpha: 0.0, completion: { [weak storyIndicatorView] _ in
-                    storyIndicatorView?.removeFromSuperview()
-                })
-            }
-        }
+        return
     }
     
     public func cancelLoading() {

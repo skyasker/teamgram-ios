@@ -59,7 +59,6 @@ public extension Api {
         case sendMessageUploadPhotoAction(progress: Int32)
         case sendMessageUploadRoundAction(progress: Int32)
         case sendMessageUploadVideoAction(progress: Int32)
-        case speakingInGroupCallAction
     
     public func serialize(_ buffer: Buffer, _ boxed: Swift.Bool) {
     switch self {
@@ -167,12 +166,6 @@ public extension Api {
                     }
                     serializeInt32(progress, buffer: buffer, boxed: false)
                     break
-                case .speakingInGroupCallAction:
-                    if boxed {
-                        buffer.appendInt32(-651419003)
-                    }
-                    
-                    break
     }
     }
     
@@ -212,8 +205,6 @@ public extension Api {
                 return ("sendMessageUploadRoundAction", [("progress", progress as Any)])
                 case .sendMessageUploadVideoAction(let progress):
                 return ("sendMessageUploadVideoAction", [("progress", progress as Any)])
-                case .speakingInGroupCallAction:
-                return ("speakingInGroupCallAction", [])
     }
     }
     
@@ -339,9 +330,6 @@ public extension Api {
             else {
                 return nil
             }
-        }
-        public static func parse_speakingInGroupCallAction(_ reader: BufferReader) -> SendMessageAction? {
-            return Api.SendMessageAction.speakingInGroupCallAction
         }
     
     }

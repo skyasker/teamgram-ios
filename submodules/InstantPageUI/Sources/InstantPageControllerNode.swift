@@ -1380,8 +1380,7 @@ final class InstantPageControllerNode: ASDisplayNode, ASScrollViewDelegate {
                         sendSticker: nil,
                         sendEmoji: nil,
                         requestMessageActionUrlAuth: nil,
-                        joinVoiceChat: nil,
-                        present: { c, a in
+                                                present: { c, a in
                             self?.present(c, a)
                         }, dismissInput: {
                             self?.view.endEditing(true)

@@ -3,28 +3,6 @@ import AsyncDisplayKit
 import Display
 import UIKit
 
-public struct CallListSettings: Codable, Equatable {
-    public var showTab: Bool
-
-    public init(showTab: Bool = false) {
-        self.showTab = showTab
-    }
-
-    public static var defaultSettings: CallListSettings {
-        return CallListSettings()
-    }
-}
-
-public final class PresentationCall {
-    public init() {
-    }
-}
-
-public struct PresentationCurrentCall: Equatable {
-    public init() {
-    }
-}
-
 public struct PremiumGiveawayInfo {
     public init() {
     }

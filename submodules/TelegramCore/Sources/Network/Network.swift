@@ -188,8 +188,6 @@ private struct UsageCalculationTag {
                 return 3 * 4 + self.connection.rawValue * 2 + self.direction.rawValue * 1
             case .file:
                 return 4 * 4 + self.connection.rawValue * 2 + self.direction.rawValue * 1
-            case .call:
-                return 5 * 4 + self.connection.rawValue * 2 + self.direction.rawValue * 1
             case .stickers:
                 return 6 * 4 + self.connection.rawValue * 2 + self.direction.rawValue * 1
             case .voiceMessages:
@@ -247,7 +245,6 @@ public struct NetworkUsageStats: Equatable {
     public var video: NetworkUsageStatsConnectionsEntry
     public var audio: NetworkUsageStatsConnectionsEntry
     public var file: NetworkUsageStatsConnectionsEntry
-    public var call: NetworkUsageStatsConnectionsEntry
     public var sticker: NetworkUsageStatsConnectionsEntry
     public var voiceMessage: NetworkUsageStatsConnectionsEntry
     
@@ -315,11 +312,6 @@ func networkUsageStats(basePath: String, reset: ResetNetworkUsageStats) -> Signa
             UsageCalculationTag(connection: .cellular, direction: .outgoing, category: .file),
             UsageCalculationTag(connection: .wifi, direction: .incoming, category: .file),
             UsageCalculationTag(connection: .wifi, direction: .outgoing, category: .file),
-            
-            UsageCalculationTag(connection: .cellular, direction: .incoming, category: .call),
-            UsageCalculationTag(connection: .cellular, direction: .outgoing, category: .call),
-            UsageCalculationTag(connection: .wifi, direction: .incoming, category: .call),
-            UsageCalculationTag(connection: .wifi, direction: .outgoing, category: .call),
             
             UsageCalculationTag(connection: .cellular, direction: .incoming, category: .stickers),
             UsageCalculationTag(connection: .cellular, direction: .outgoing, category: .stickers),
@@ -395,13 +387,6 @@ func networkUsageStats(basePath: String, reset: ResetNetworkUsageStats) -> Signa
                     wifi: NetworkUsageStatsDirectionsEntry(
                         incoming: dict[UsageCalculationTag(connection: .wifi, direction: .incoming, category: .file).key]!,
                         outgoing: dict[UsageCalculationTag(connection: .wifi, direction: .outgoing, category: .file).key]!)),
-                call: NetworkUsageStatsConnectionsEntry(
-                    cellular: NetworkUsageStatsDirectionsEntry(
-                        incoming: dict[UsageCalculationTag(connection: .cellular, direction: .incoming, category: .call).key]!,
-                        outgoing: dict[UsageCalculationTag(connection: .cellular, direction: .outgoing, category: .call).key]!),
-                    wifi: NetworkUsageStatsDirectionsEntry(
-                        incoming: dict[UsageCalculationTag(connection: .wifi, direction: .incoming, category: .call).key]!,
-                        outgoing: dict[UsageCalculationTag(connection: .wifi, direction: .outgoing, category: .call).key]!)),
                 sticker: NetworkUsageStatsConnectionsEntry(
                     cellular: NetworkUsageStatsDirectionsEntry(
                         incoming: dict[UsageCalculationTag(connection: .cellular, direction: .incoming, category: .stickers).key]!,
@@ -431,7 +416,6 @@ public struct NetworkInitializationArguments {
     public let apiHash: String
     public let languagesCategory: String
     public let appVersion: String
-    public let voipMaxLayer: Int32
     public let appData: Signal<Data?, NoError>
     public let externalRequestVerificationStream: Signal<[String: String], NoError>
     public let externalRecaptchaRequestVerification: (String, String) -> Signal<String?, NoError>
@@ -441,12 +425,11 @@ public struct NetworkInitializationArguments {
     public let useBetaFeatures: Bool
     public let isICloudEnabled: Bool
     
-    public init(apiId: Int32, apiHash: String, languagesCategory: String, appVersion: String, voipMaxLayer: Int32, appData: Signal<Data?, NoError>, externalRequestVerificationStream: Signal<[String: String], NoError>, externalRecaptchaRequestVerification: @escaping (String, String) -> Signal<String?, NoError>, autolockDeadine: Signal<Int32?, NoError>, encryptionProvider: EncryptionProvider, deviceModelName: String?, useBetaFeatures: Bool, isICloudEnabled: Bool) {
+    public init(apiId: Int32, apiHash: String, languagesCategory: String, appVersion: String, appData: Signal<Data?, NoError>, externalRequestVerificationStream: Signal<[String: String], NoError>, externalRecaptchaRequestVerification: @escaping (String, String) -> Signal<String?, NoError>, autolockDeadine: Signal<Int32?, NoError>, encryptionProvider: EncryptionProvider, deviceModelName: String?, useBetaFeatures: Bool, isICloudEnabled: Bool) {
         self.apiId = apiId
         self.apiHash = apiHash
         self.languagesCategory = languagesCategory
         self.appVersion = appVersion
-        self.voipMaxLayer = voipMaxLayer
         self.appData = appData
         self.externalRequestVerificationStream = externalRequestVerificationStream
         self.externalRecaptchaRequestVerification = externalRecaptchaRequestVerification

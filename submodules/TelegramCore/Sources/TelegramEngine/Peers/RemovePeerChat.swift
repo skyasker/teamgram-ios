@@ -45,6 +45,5 @@ func _internal_removePeerChat(account: Account, transaction: Transaction, mediaB
     transaction.removeOrderedItemListItem(collectionId: Namespaces.OrderedItemList.RecentlySearchedPeerIds, itemId: RecentPeerItemId(peerId).rawValue)
     
     if peerId.namespace == Namespaces.Peer.CloudChannel {
-        transaction.clearItemCacheCollection(collectionId: Namespaces.CachedItemCollection.cachedGroupCallDisplayAsPeers)
     }
 }

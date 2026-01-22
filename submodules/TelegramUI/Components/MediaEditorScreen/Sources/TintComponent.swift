@@ -192,7 +192,7 @@ final class TintComponent: Component {
                     Button(
                         content: AnyComponent(
                             Text(
-                                text: component.strings.Story_Editor_Tint_Shadows,
+                                text: "Shadows",
                                 font: Font.regular(14.0),
                                 color: state.section == .shadows ? .white : UIColor(rgb: 0x808080)
                             )
@@ -220,7 +220,7 @@ final class TintComponent: Component {
                     Button(
                         content: AnyComponent(
                             Text(
-                                text: component.strings.Story_Editor_Tint_Highlights,
+                                text: "Highlights",
                                 font: Font.regular(14.0),
                                 color: state.section == .highlights ? .white : UIColor(rgb: 0x808080)
                             )
@@ -407,4 +407,3 @@ final class TintComponent: Component {
         return view.update(component: self, availableSize: availableSize, state: state, environment: environment, transition: transition)
     }
 }
-

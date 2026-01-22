@@ -64,17 +64,3 @@ func setAuthorizationTTL(account: Account, ttl: Int32) -> Signal<Void, UpadteAut
         return .single(Void())
     }
 }
-
-public enum UpdateSessionError {
-    case generic
-}
-
-func updateAccountSessionAcceptsIncomingCalls(account: Account, hash: Int64, accepts: Bool) -> Signal<Void, UpdateSessionError> {
-    return account.network.request(Api.functions.account.changeAuthorizationSettings(flags: 1 << 1, hash: hash, encryptedRequestsDisabled: nil, callRequestsDisabled: accepts ? .boolFalse : .boolTrue))
-    |> mapError { error -> UpdateSessionError in
-        return .generic
-    }
-    |> mapToSignal { _ -> Signal<Void, UpdateSessionError> in
-        return .single(Void())
-    }
-}

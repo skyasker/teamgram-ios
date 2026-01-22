@@ -91,7 +91,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     private let isOpenedFromChat: Bool
     private let isSettings: Bool
     private let isMyProfile: Bool
-    private let videoCallsEnabled: Bool
     private let forumTopicThreadId: Int64?
     private let chatLocation: ChatLocation
     
@@ -198,7 +197,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         self.isOpenedFromChat = isOpenedFromChat
         self.isSettings = isSettings
         self.isMyProfile = isMyProfile
-        self.videoCallsEnabled = true
         self.forumTopicThreadId = forumTopicThreadId
         self.chatLocation = chatLocation
         
@@ -1076,7 +1074,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         let expandedAvatarListSize = CGSize(width: width, height: expandedAvatarListHeight)
         
         let actionButtonKeys: [PeerInfoHeaderButtonKey] = (self.isSettings || self.isMyProfile) ? [] : peerInfoHeaderActionButtons(peer: peer, isContact: isContact)
-        let buttonKeys: [PeerInfoHeaderButtonKey] = (self.isSettings || self.isMyProfile) ? [] : peerInfoHeaderButtons(peer: peer, cachedData: cachedData, isOpenedFromChat: self.isOpenedFromChat, isExpanded: true, videoCallsEnabled: width > 320.0 && self.videoCallsEnabled, isContact: isContact, threadInfo: threadData?.info)
+        let buttonKeys: [PeerInfoHeaderButtonKey] = (self.isSettings || self.isMyProfile) ? [] : peerInfoHeaderButtons(peer: peer, cachedData: cachedData, isOpenedFromChat: self.isOpenedFromChat, isExpanded: true, isContact: isContact, threadInfo: threadData?.info)
         
         var isPremium = false
         var isVerified = false
@@ -2096,19 +2094,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             case .discussion:
                 buttonText = presentationData.strings.PeerInfo_ButtonDiscuss
                 buttonIcon = .message
-            case .call:
-                buttonText = presentationData.strings.PeerInfo_ButtonCall
-                buttonIcon = .call
-            case .videoCall:
-                buttonText = presentationData.strings.PeerInfo_ButtonVideoCall
-                buttonIcon = .videoCall
-            case .voiceChat:
-                if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                    buttonText = presentationData.strings.PeerInfo_ButtonLiveStream
-                } else {
-                    buttonText = presentationData.strings.PeerInfo_ButtonVoiceChat
-                }
-                buttonIcon = .voiceChat
             case .mute:
                 let chatIsMuted = peerInfoIsChatMuted(peer: peer, peerNotificationSettings: peerNotificationSettings, threadNotificationSettings: threadNotificationSettings, globalNotificationSettings: globalNotificationSettings)
                 if chatIsMuted {

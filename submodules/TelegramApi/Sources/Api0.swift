@@ -147,7 +147,6 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[771095562] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionDefaultBannedRights($0) }
     dict[1121994683] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionDeleteMessage($0) }
     dict[-1374254839] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionDeleteTopic($0) }
-    dict[-610299584] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionDiscardGroupCall($0) }
     dict[1889215493] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionEditMessage($0) }
     dict[-261103096] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionEditTopic($0) }
     dict[1515256996] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionExportedInviteDelete($0) }
@@ -158,19 +157,14 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[-23084712] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionParticipantJoinByInvite($0) }
     dict[-1347021750] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionParticipantJoinByRequest($0) }
     dict[-124291086] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionParticipantLeave($0) }
-    dict[-115071790] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionParticipantMute($0) }
     dict[1684286899] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionParticipantSubExtend($0) }
     dict[-714643696] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionParticipantToggleAdmin($0) }
     dict[-422036098] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionParticipantToggleBan($0) }
-    dict[-431740480] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionParticipantUnmute($0) }
-    dict[1048537159] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionParticipantVolume($0) }
     dict[1569535291] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionPinTopic($0) }
     dict[663693416] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionSendMessage($0) }
-    dict[589338437] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionStartGroupCall($0) }
     dict[-1895328189] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionStopPoll($0) }
     dict[1693675004] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionToggleAntiSpam($0) }
     dict[46949251] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionToggleForum($0) }
-    dict[1456906823] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionToggleGroupCallSetting($0) }
     dict[460916654] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionToggleInvites($0) }
     dict[-886388890] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionToggleNoForwards($0) }
     dict[1599903217] = { return Api.ChannelAdminLogEventAction.parse_channelAdminLogEventActionTogglePreHistoryHidden($0) }
@@ -299,12 +293,6 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[286776671] = { return Api.GeoPoint.parse_geoPointEmpty($0) }
     dict[-565420653] = { return Api.GeoPointAddress.parse_geoPointAddress($0) }
     dict[-908533988] = { return Api.GlobalPrivacySettings.parse_globalPrivacySettings($0) }
-    dict[-839330845] = { return Api.GroupCall.parse_groupCall($0) }
-    dict[2004925620] = { return Api.GroupCall.parse_groupCallDiscarded($0) }
-    dict[-341428482] = { return Api.GroupCallParticipant.parse_groupCallParticipant($0) }
-    dict[1735736008] = { return Api.GroupCallParticipantVideo.parse_groupCallParticipantVideo($0) }
-    dict[-592373577] = { return Api.GroupCallParticipantVideoSourceGroup.parse_groupCallParticipantVideoSourceGroup($0) }
-    dict[-2132064081] = { return Api.GroupCallStreamChannel.parse_groupCallStreamChannel($0) }
     dict[1940093419] = { return Api.HighScore.parse_highScore($0) }
     dict[-1052885936] = { return Api.ImportedContact.parse_importedContact($0) }
     dict[1008755359] = { return Api.InlineBotSwitchPM.parse_inlineBotSwitchPM($0) }
@@ -366,7 +354,6 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[-1160743548] = { return Api.InputFileLocation.parse_inputDocumentFileLocation($0) }
     dict[-182231723] = { return Api.InputFileLocation.parse_inputEncryptedFileLocation($0) }
     dict[-539317279] = { return Api.InputFileLocation.parse_inputFileLocation($0) }
-    dict[93890858] = { return Api.InputFileLocation.parse_inputGroupCallStream($0) }
     dict[925204121] = { return Api.InputFileLocation.parse_inputPeerPhotoFileLocation($0) }
     dict[1075322878] = { return Api.InputFileLocation.parse_inputPhotoFileLocation($0) }
     dict[-667654413] = { return Api.InputFileLocation.parse_inputPhotoLegacyFileLocation($0) }
@@ -378,7 +365,6 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[-1020139510] = { return Api.InputGame.parse_inputGameShortName($0) }
     dict[1210199983] = { return Api.InputGeoPoint.parse_inputGeoPoint($0) }
     dict[-457104426] = { return Api.InputGeoPoint.parse_inputGeoPointEmpty($0) }
-    dict[-659913713] = { return Api.InputGroupCall.parse_inputGroupCall($0) }
     dict[887591921] = { return Api.InputInvoice.parse_inputInvoiceChatInviteSubscription($0) }
     dict[-977967015] = { return Api.InputInvoice.parse_inputInvoiceMessage($0) }
     dict[-1734841331] = { return Api.InputInvoice.parse_inputInvoicePremiumGiftCode($0) }
@@ -427,7 +413,6 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[-571955892] = { return Api.InputPeer.parse_inputPeerUser($0) }
     dict[-1468331492] = { return Api.InputPeer.parse_inputPeerUserFromMessage($0) }
     dict[-892638494] = { return Api.InputPeerNotifySettings.parse_inputPeerNotifySettings($0) }
-    dict[506920429] = { return Api.InputPhoneCall.parse_inputPhoneCall($0) }
     dict[1001634122] = { return Api.InputPhoto.parse_inputPhoto($0) }
     dict[483901197] = { return Api.InputPhoto.parse_inputPhotoEmpty($0) }
     dict[941870144] = { return Api.InputPrivacyKey.parse_inputPrivacyKeyAbout($0) }
@@ -436,11 +421,8 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[-1107622874] = { return Api.InputPrivacyKey.parse_inputPrivacyKeyChatInvite($0) }
     dict[-1529000952] = { return Api.InputPrivacyKey.parse_inputPrivacyKeyForwards($0) }
     dict[-1111124044] = { return Api.InputPrivacyKey.parse_inputPrivacyKeyNoPaidMessages($0) }
-    dict[-88417185] = { return Api.InputPrivacyKey.parse_inputPrivacyKeyPhoneCall($0) }
     dict[55761658] = { return Api.InputPrivacyKey.parse_inputPrivacyKeyPhoneNumber($0) }
-    dict[-610373422] = { return Api.InputPrivacyKey.parse_inputPrivacyKeyPhoneP2P($0) }
     dict[1461304012] = { return Api.InputPrivacyKey.parse_inputPrivacyKeyProfilePhoto($0) }
-    dict[-512548031] = { return Api.InputPrivacyKey.parse_inputPrivacyKeyStarGiftsAutoSave($0) }
     dict[1335282456] = { return Api.InputPrivacyKey.parse_inputPrivacyKeyStatusTimestamp($0) }
     dict[-1360618136] = { return Api.InputPrivacyKey.parse_inputPrivacyKeyVoiceMessages($0) }
     dict[407582158] = { return Api.InputPrivacyRule.parse_inputPrivacyValueAllowAll($0) }
@@ -549,7 +531,6 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[-1868117372] = { return Api.Message.parse_messageEmpty($0) }
     dict[-741178048] = { return Api.Message.parse_messageService($0) }
     dict[-872240531] = { return Api.MessageAction.parse_messageActionBoostApply($0) }
-    dict[-988359047] = { return Api.MessageAction.parse_messageActionBotAllowed($0) }
     dict[-1781355374] = { return Api.MessageAction.parse_messageActionChannelCreate($0) }
     dict[-365344535] = { return Api.MessageAction.parse_messageActionChannelMigrateFrom($0) }
     dict[365886720] = { return Api.MessageAction.parse_messageActionChatAddUser($0) }
@@ -564,23 +545,9 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[-202219658] = { return Api.MessageAction.parse_messageActionContactSignUp($0) }
     dict[-85549226] = { return Api.MessageAction.parse_messageActionCustomAction($0) }
     dict[-1230047312] = { return Api.MessageAction.parse_messageActionEmpty($0) }
-    dict[-1834538890] = { return Api.MessageAction.parse_messageActionGameScore($0) }
     dict[-1730095465] = { return Api.MessageAction.parse_messageActionGeoProximityReached($0) }
-    dict[1456486804] = { return Api.MessageAction.parse_messageActionGiftCode($0) }
-    dict[1818391802] = { return Api.MessageAction.parse_messageActionGiftPremium($0) }
-    dict[1171632161] = { return Api.MessageAction.parse_messageActionGiftStars($0) }
-    dict[-1475391004] = { return Api.MessageAction.parse_messageActionGiveawayLaunch($0) }
-    dict[-2015170219] = { return Api.MessageAction.parse_messageActionGiveawayResults($0) }
-    dict[2047704898] = { return Api.MessageAction.parse_messageActionGroupCall($0) }
-    dict[-1281329567] = { return Api.MessageAction.parse_messageActionGroupCallScheduled($0) }
     dict[-1615153660] = { return Api.MessageAction.parse_messageActionHistoryClear($0) }
-    dict[1345295095] = { return Api.MessageAction.parse_messageActionInviteToGroupCall($0) }
-    dict[1102307842] = { return Api.MessageAction.parse_messageActionPaymentRefunded($0) }
-    dict[-970673810] = { return Api.MessageAction.parse_messageActionPaymentSent($0) }
-    dict[-6288180] = { return Api.MessageAction.parse_messageActionPaymentSentMe($0) }
-    dict[-2132731265] = { return Api.MessageAction.parse_messageActionPhoneCall($0) }
     dict[-1799538451] = { return Api.MessageAction.parse_messageActionPinMessage($0) }
-    dict[-1341372510] = { return Api.MessageAction.parse_messageActionPrizeStars($0) }
     dict[827428507] = { return Api.MessageAction.parse_messageActionRequestedPeer($0) }
     dict[-1816979384] = { return Api.MessageAction.parse_messageActionRequestedPeerSentMe($0) }
     dict[1200788123] = { return Api.MessageAction.parse_messageActionScreenshotTaken($0) }
@@ -589,13 +556,9 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[-1434950843] = { return Api.MessageAction.parse_messageActionSetChatTheme($0) }
     dict[1348510708] = { return Api.MessageAction.parse_messageActionSetChatWallPaper($0) }
     dict[1007897979] = { return Api.MessageAction.parse_messageActionSetMessagesTTL($0) }
-    dict[1192749220] = { return Api.MessageAction.parse_messageActionStarGift($0) }
-    dict[-1394619519] = { return Api.MessageAction.parse_messageActionStarGiftUnique($0) }
     dict[1474192222] = { return Api.MessageAction.parse_messageActionSuggestProfilePhoto($0) }
     dict[228168278] = { return Api.MessageAction.parse_messageActionTopicCreate($0) }
     dict[-1064024032] = { return Api.MessageAction.parse_messageActionTopicEdit($0) }
-    dict[-1262252875] = { return Api.MessageAction.parse_messageActionWebViewDataSent($0) }
-    dict[1205698681] = { return Api.MessageAction.parse_messageActionWebViewDataSentMe($0) }
     dict[546203849] = { return Api.MessageEntity.parse_inputMessageEntityMentionName($0) }
     dict[1981704948] = { return Api.MessageEntity.parse_messageEntityBankCard($0) }
     dict[-238245204] = { return Api.MessageEntity.parse_messageEntityBlockquote($0) }
@@ -657,7 +620,6 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[-3644025] = { return Api.MessagesFilter.parse_inputMessagesFilterGif($0) }
     dict[928101534] = { return Api.MessagesFilter.parse_inputMessagesFilterMusic($0) }
     dict[-1040652646] = { return Api.MessagesFilter.parse_inputMessagesFilterMyMentions($0) }
-    dict[-2134272152] = { return Api.MessagesFilter.parse_inputMessagesFilterPhoneCalls($0) }
     dict[1458172132] = { return Api.MessagesFilter.parse_inputMessagesFilterPhotoVideo($0) }
     dict[-1777752804] = { return Api.MessagesFilter.parse_inputMessagesFilterPhotos($0) }
     dict[464520273] = { return Api.MessagesFilter.parse_inputMessagesFilterPinned($0) }
@@ -736,20 +698,6 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[-1721619444] = { return Api.PeerNotifySettings.parse_peerNotifySettings($0) }
     dict[-193510921] = { return Api.PeerSettings.parse_peerSettings($0) }
     dict[-1707742823] = { return Api.PeerStories.parse_peerStories($0) }
-    dict[1000707084] = { return Api.PhoneCall.parse_phoneCall($0) }
-    dict[587035009] = { return Api.PhoneCall.parse_phoneCallAccepted($0) }
-    dict[-103656189] = { return Api.PhoneCall.parse_phoneCallDiscarded($0) }
-    dict[1399245077] = { return Api.PhoneCall.parse_phoneCallEmpty($0) }
-    dict[1161174115] = { return Api.PhoneCall.parse_phoneCallRequested($0) }
-    dict[-288085928] = { return Api.PhoneCall.parse_phoneCallWaiting($0) }
-    dict[-1344096199] = { return Api.PhoneCallDiscardReason.parse_phoneCallDiscardReasonAllowGroupCall($0) }
-    dict[-84416311] = { return Api.PhoneCallDiscardReason.parse_phoneCallDiscardReasonBusy($0) }
-    dict[-527056480] = { return Api.PhoneCallDiscardReason.parse_phoneCallDiscardReasonDisconnect($0) }
-    dict[1471006352] = { return Api.PhoneCallDiscardReason.parse_phoneCallDiscardReasonHangup($0) }
-    dict[-2048646399] = { return Api.PhoneCallDiscardReason.parse_phoneCallDiscardReasonMissed($0) }
-    dict[-58224696] = { return Api.PhoneCallProtocol.parse_phoneCallProtocol($0) }
-    dict[-1665063993] = { return Api.PhoneConnection.parse_phoneConnection($0) }
-    dict[1667228533] = { return Api.PhoneConnection.parse_phoneConnectionWebrtc($0) }
     dict[-82216347] = { return Api.Photo.parse_photo($0) }
     dict[590459437] = { return Api.Photo.parse_photoEmpty($0) }
     dict[35527382] = { return Api.PhotoSize.parse_photoCachedSize($0) }
@@ -776,11 +724,8 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[1343122938] = { return Api.PrivacyKey.parse_privacyKeyChatInvite($0) }
     dict[1777096355] = { return Api.PrivacyKey.parse_privacyKeyForwards($0) }
     dict[399722706] = { return Api.PrivacyKey.parse_privacyKeyNoPaidMessages($0) }
-    dict[1030105979] = { return Api.PrivacyKey.parse_privacyKeyPhoneCall($0) }
     dict[-778378131] = { return Api.PrivacyKey.parse_privacyKeyPhoneNumber($0) }
-    dict[961092808] = { return Api.PrivacyKey.parse_privacyKeyPhoneP2P($0) }
     dict[-1777000467] = { return Api.PrivacyKey.parse_privacyKeyProfilePhoto($0) }
-    dict[749010424] = { return Api.PrivacyKey.parse_privacyKeyStarGiftsAutoSave($0) }
     dict[-1137792208] = { return Api.PrivacyKey.parse_privacyKeyStatusTimestamp($0) }
     dict[110621716] = { return Api.PrivacyKey.parse_privacyKeyVoiceMessages($0) }
     dict[1698855810] = { return Api.PrivacyRule.parse_privacyValueAllowAll($0) }
@@ -916,7 +861,6 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[-774682074] = { return Api.SendMessageAction.parse_sendMessageUploadPhotoAction($0) }
     dict[608050278] = { return Api.SendMessageAction.parse_sendMessageUploadRoundAction($0) }
     dict[-378127636] = { return Api.SendMessageAction.parse_sendMessageUploadVideoAction($0) }
-    dict[-651419003] = { return Api.SendMessageAction.parse_speakingInGroupCallAction($0) }
     dict[-1239335713] = { return Api.ShippingOption.parse_shippingOption($0) }
     dict[-425595208] = { return Api.SmsJob.parse_smsJob($0) }
     dict[1301522832] = { return Api.SponsoredMessage.parse_sponsoredMessage($0) }
@@ -987,7 +931,6 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[-68239120] = { return Api.TopPeerCategory.parse_topPeerCategoryForwardChats($0) }
     dict[-1472172887] = { return Api.TopPeerCategory.parse_topPeerCategoryForwardUsers($0) }
     dict[-1122524854] = { return Api.TopPeerCategory.parse_topPeerCategoryGroups($0) }
-    dict[511092620] = { return Api.TopPeerCategory.parse_topPeerCategoryPhoneCalls($0) }
     dict[-75283823] = { return Api.TopPeerCategoryPeers.parse_topPeerCategoryPeers($0) }
     dict[397910539] = { return Api.Update.parse_updateAttachMenuBots($0) }
     dict[-335171433] = { return Api.Update.parse_updateAutoSaveSettings($0) }
@@ -1054,9 +997,6 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[-451831443] = { return Api.Update.parse_updateFavedStickers($0) }
     dict[422972864] = { return Api.Update.parse_updateFolderPeers($0) }
     dict[-2027964103] = { return Api.Update.parse_updateGeoLiveViewed($0) }
-    dict[-1747565759] = { return Api.Update.parse_updateGroupCall($0) }
-    dict[192428418] = { return Api.Update.parse_updateGroupCallConnection($0) }
-    dict[-219423922] = { return Api.Update.parse_updateGroupCallParticipants($0) }
     dict[1763610706] = { return Api.Update.parse_updateInlineBotCallbackQuery($0) }
     dict[1442983757] = { return Api.Update.parse_updateLangPack($0) }
     dict[1180041828] = { return Api.Update.parse_updateLangPackTooLong($0) }
@@ -1083,8 +1023,6 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[1786671974] = { return Api.Update.parse_updatePeerSettings($0) }
     dict[-1371598819] = { return Api.Update.parse_updatePeerWallpaper($0) }
     dict[1885586395] = { return Api.Update.parse_updatePendingJoinRequests($0) }
-    dict[-1425052898] = { return Api.Update.parse_updatePhoneCall($0) }
-    dict[643940105] = { return Api.Update.parse_updatePhoneCallSignalingData($0) }
     dict[1538885128] = { return Api.Update.parse_updatePinnedChannelMessages($0) }
     dict[-99664734] = { return Api.Update.parse_updatePinnedDialogs($0) }
     dict[-309990731] = { return Api.Update.parse_updatePinnedMessages($0) }
@@ -1205,10 +1143,7 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[-313079300] = { return Api.account.WebAuthorizations.parse_webAuthorizations($0) }
     dict[782418132] = { return Api.auth.Authorization.parse_authorization($0) }
     dict[1148485274] = { return Api.auth.Authorization.parse_authorizationSignUpRequired($0) }
-    dict[1948046307] = { return Api.auth.CodeType.parse_codeTypeCall($0) }
-    dict[577556219] = { return Api.auth.CodeType.parse_codeTypeFlashCall($0) }
     dict[116234636] = { return Api.auth.CodeType.parse_codeTypeFragmentSms($0) }
-    dict[-702884114] = { return Api.auth.CodeType.parse_codeTypeMissedCall($0) }
     dict[1923290508] = { return Api.auth.CodeType.parse_codeTypeSms($0) }
     dict[-1271602504] = { return Api.auth.ExportedAuthorization.parse_exportedAuthorization($0) }
     dict[-1012759713] = { return Api.auth.LoggedOut.parse_loggedOut($0) }
@@ -1219,12 +1154,9 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[1577067778] = { return Api.auth.SentCode.parse_sentCode($0) }
     dict[596704836] = { return Api.auth.SentCode.parse_sentCodeSuccess($0) }
     dict[1035688326] = { return Api.auth.SentCodeType.parse_sentCodeTypeApp($0) }
-    dict[1398007207] = { return Api.auth.SentCodeType.parse_sentCodeTypeCall($0) }
     dict[-196020837] = { return Api.auth.SentCodeType.parse_sentCodeTypeEmailCode($0) }
     dict[10475318] = { return Api.auth.SentCodeType.parse_sentCodeTypeFirebaseSms($0) }
-    dict[-1425815847] = { return Api.auth.SentCodeType.parse_sentCodeTypeFlashCall($0) }
     dict[-648651719] = { return Api.auth.SentCodeType.parse_sentCodeTypeFragmentSms($0) }
-    dict[-2113903484] = { return Api.auth.SentCodeType.parse_sentCodeTypeMissedCall($0) }
     dict[-1521934870] = { return Api.auth.SentCodeType.parse_sentCodeTypeSetUpEmailRequired($0) }
     dict[-1073693790] = { return Api.auth.SentCodeType.parse_sentCodeTypeSms($0) }
     dict[-1284008785] = { return Api.auth.SentCodeType.parse_sentCodeTypeSmsPhrase($0) }
@@ -1402,13 +1334,7 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[-1261053863] = { return Api.payments.SuggestedStarRefBots.parse_suggestedStarRefBots($0) }
     dict[-895289845] = { return Api.payments.UniqueStarGift.parse_uniqueStarGift($0) }
     dict[-784000893] = { return Api.payments.ValidatedRequestedInfo.parse_validatedRequestedInfo($0) }
-    dict[541839704] = { return Api.phone.ExportedGroupCallInvite.parse_exportedGroupCallInvite($0) }
-    dict[-1636664659] = { return Api.phone.GroupCall.parse_groupCall($0) }
-    dict[-790330702] = { return Api.phone.GroupCallStreamChannels.parse_groupCallStreamChannels($0) }
-    dict[767505458] = { return Api.phone.GroupCallStreamRtmpUrl.parse_groupCallStreamRtmpUrl($0) }
-    dict[-193506890] = { return Api.phone.GroupParticipants.parse_groupParticipants($0) }
     dict[-1343921601] = { return Api.phone.JoinAsPeers.parse_joinAsPeers($0) }
-    dict[-326966976] = { return Api.phone.PhoneCall.parse_phoneCall($0) }
     dict[539045032] = { return Api.photos.Photo.parse_photo($0) }
     dict[-1916114267] = { return Api.photos.Photos.parse_photos($0) }
     dict[352657236] = { return Api.photos.Photos.parse_photosSlice($0) }
@@ -1733,15 +1659,10 @@ public extension Api {
                 _1.serialize(buffer, boxed)
             case let _1 as Api.GlobalPrivacySettings:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.GroupCall:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.GroupCallParticipant:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.GroupCallParticipantVideo:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.GroupCallParticipantVideoSourceGroup:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.GroupCallStreamChannel:
                 _1.serialize(buffer, boxed)
             case let _1 as Api.HighScore:
                 _1.serialize(buffer, boxed)
@@ -1807,7 +1728,6 @@ public extension Api {
                 _1.serialize(buffer, boxed)
             case let _1 as Api.InputGeoPoint:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.InputGroupCall:
                 _1.serialize(buffer, boxed)
             case let _1 as Api.InputInvoice:
                 _1.serialize(buffer, boxed)
@@ -1823,7 +1743,6 @@ public extension Api {
                 _1.serialize(buffer, boxed)
             case let _1 as Api.InputPeerNotifySettings:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.InputPhoneCall:
                 _1.serialize(buffer, boxed)
             case let _1 as Api.InputPhoto:
                 _1.serialize(buffer, boxed)
@@ -1975,13 +1894,9 @@ public extension Api {
                 _1.serialize(buffer, boxed)
             case let _1 as Api.PeerStories:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.PhoneCall:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.PhoneCallDiscardReason:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.PhoneCallProtocol:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.PhoneConnection:
                 _1.serialize(buffer, boxed)
             case let _1 as Api.Photo:
                 _1.serialize(buffer, boxed)
@@ -2505,19 +2420,13 @@ public extension Api {
                 _1.serialize(buffer, boxed)
             case let _1 as Api.payments.ValidatedRequestedInfo:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.phone.ExportedGroupCallInvite:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.phone.GroupCall:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.phone.GroupCallStreamChannels:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.phone.GroupCallStreamRtmpUrl:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.phone.GroupParticipants:
                 _1.serialize(buffer, boxed)
             case let _1 as Api.phone.JoinAsPeers:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.phone.PhoneCall:
                 _1.serialize(buffer, boxed)
             case let _1 as Api.photos.Photo:
                 _1.serialize(buffer, boxed)

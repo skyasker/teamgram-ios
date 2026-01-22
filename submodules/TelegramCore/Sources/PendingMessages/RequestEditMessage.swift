@@ -237,11 +237,7 @@ private func requestEditMessageInternal(accountPeerId: PeerId, postbox: Postbox,
                                                     updatedFlags.remove(.Incoming)
                                                 }
                                                 
-                                                var updatedMedia = message.media
-                                                if let previousPaidContent = previousMessage.media.first(where: { $0 is TelegramMediaPaidContent }) as? TelegramMediaPaidContent, case .full = previousPaidContent.extendedMedia.first {
-                                                    updatedMedia = previousMessage.media
-                                                }
-                                                
+                                                let updatedMedia = message.media
                                                 return .update(message.withUpdatedLocalTags(updatedLocalTags).withUpdatedFlags(updatedFlags).withUpdatedMedia(updatedMedia))
                                             })
                                         }

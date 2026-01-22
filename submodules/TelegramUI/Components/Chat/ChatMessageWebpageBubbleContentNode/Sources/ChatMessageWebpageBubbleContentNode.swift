@@ -430,9 +430,6 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
                             title = item.presentationData.strings.Conversation_Theme
                             text = nil
                             actionTitle = item.presentationData.strings.Conversation_ViewTheme
-                        case "telegram_botapp":
-                            title = item.presentationData.strings.Conversation_BotApp
-                            actionTitle = item.presentationData.strings.Conversation_OpenBotApp
                         case "telegram_chatlist":
                             actionTitle = item.presentationData.strings.Conversation_OpenChatFolder
                         case "telegram_story":

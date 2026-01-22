@@ -63,20 +63,6 @@ private func messageGroupType(messages: [EngineMessage]) -> MessageGroupType {
     return currentType
 }
 
-private func paidContentGroupType(paidContent: TelegramMediaPaidContent) -> MessageGroupType {
-    if paidContent.extendedMedia.isEmpty {
-        return .generic
-    }
-    let currentType = singleExtendedMediaType(extendedMedia: paidContent.extendedMedia[0])
-    for i in 1 ..< paidContent.extendedMedia.count {
-        let nextType = singleExtendedMediaType(extendedMedia: paidContent.extendedMedia[i])
-        if nextType != currentType {
-            return .generic
-        }
-    }
-    return currentType
-}
-
 public func chatListItemStrings(strings: PresentationStrings, nameDisplayOrder: PresentationPersonNameOrder, dateTimeFormat: PresentationDateTimeFormat, contentSettings: ContentSettings, messages: [EngineMessage], chatPeer: EngineRenderedPeer, accountPeerId: EnginePeer.Id, enableMediaEmoji: Bool = true, isPeerGroup: Bool = false) -> (peer: EnginePeer?, hideAuthor: Bool, messageText: String, spoilers: [NSRange]?, customEmojiRanges: [(NSRange, ChatTextInputTextCustomEmojiAttribute)]?) {
     let peer: EnginePeer?
     
@@ -109,19 +95,12 @@ public func chatListItemStrings(strings: PresentationStrings, nameDisplayOrder: 
         }
         
         
-        let paidContent = message.media.first(where: { $0 is TelegramMediaPaidContent }) as? TelegramMediaPaidContent
-        
         var textIsReady = false
-        if messages.count > 1 || (paidContent != nil && (paidContent?.extendedMedia.count ?? 0) > 1) {
+        if messages.count > 1 {
             let groupType: MessageGroupType
             let count: Int32
-            if let paidContent {
-                groupType = paidContentGroupType(paidContent: paidContent)
-                count = Int32(paidContent.extendedMedia.count)
-            } else {
-                groupType = messageGroupType(messages: messages)
-                count = Int32(messages.count)
-            }
+            groupType = messageGroupType(messages: messages)
+            count = Int32(messages.count)
             switch groupType {
             case .photos:
                 if !messageText.isEmpty {
@@ -153,14 +132,8 @@ public func chatListItemStrings(strings: PresentationStrings, nameDisplayOrder: 
                 }
             case .generic:
                 var messageTypes = Set<MessageGroupType>()
-                if let paidContent {
-                    for extendedMedia in paidContent.extendedMedia {
-                        messageTypes.insert(singleExtendedMediaType(extendedMedia: extendedMedia))
-                    }
-                } else {
-                    for message in messages {
-                        messageTypes.insert(singleMessageType(message: message))
-                    }
+                for message in messages {
+                    messageTypes.insert(singleMessageType(message: message))
                 }
                 if messageTypes.count == 2 && messageTypes.contains(.photos) && messageTypes.contains(.videos) {
                     if !messageText.isEmpty {
@@ -173,26 +146,6 @@ public func chatListItemStrings(strings: PresentationStrings, nameDisplayOrder: 
         if !textIsReady {
             for media in message.media {
                 switch media {
-                    case let paidContent as TelegramMediaPaidContent:
-                        for extendedMedia in paidContent.extendedMedia {
-                            let type = singleExtendedMediaType(extendedMedia: extendedMedia)
-                            switch type {
-                            case .photos:
-                                if message.text.isEmpty {
-                                    messageText = strings.Message_Photo
-                                } else if enableMediaEmoji {
-                                    messageText = "🖼 \(messageText)"
-                                }
-                            case .videos:
-                                if message.text.isEmpty {
-                                    messageText = strings.Message_Video
-                                } else if enableMediaEmoji {
-                                    messageText = "📹 \(messageText)"
-                                }
-                            default:
-                                break
-                            }
-                        }
                     case _ as TelegramMediaImage:
                         if message.text.isEmpty {
                             messageText = strings.Message_Photo
@@ -294,67 +247,17 @@ public func chatListItemStrings(strings: PresentationStrings, nameDisplayOrder: 
                         messageText = strings.Message_Contact
                     case let game as TelegramMediaGame:
                         messageText = "🎮 \(game.title)"
-                    case let invoice as TelegramMediaInvoice:
-                        messageText = invoice.title
                     case let action as TelegramMediaAction:
                         switch action.action {
-                            case let .phoneCall(_, discardReason, _, isVideo):
-                                hideAuthor = !isPeerGroup
-                                let incoming = message.flags.contains(.Incoming)
-                                if let discardReason = discardReason {
-                                    switch discardReason {
-                                        case .disconnect:
-                                            if isVideo {
-                                                messageText = strings.Notification_VideoCallCanceled
-                                            } else {
-                                                messageText = strings.Notification_CallCanceled
-                                            }
-                                        case .missed, .busy:
-                                            if incoming {
-                                                if isVideo {
-                                                    messageText = strings.Notification_VideoCallMissed
-                                                } else {
-                                                    messageText = strings.Notification_CallMissed
-                                                }
-                                            } else {
-                                                if isVideo {
-                                                    messageText = strings.Notification_VideoCallCanceled
-                                                } else {
-                                                    messageText = strings.Notification_CallCanceled
-                                                }
-                                            }
-                                        case .hangup:
-                                            break
-                                    }
-                                }
-                                
-                                if messageText.isEmpty {
-                                    if incoming {
-                                        if isVideo {
-                                            messageText = strings.Notification_VideoCallIncoming
-                                        } else {
-                                            messageText = strings.Notification_CallIncoming
-                                        }
-                                    } else {
-                                        if isVideo {
-                                            messageText = strings.Notification_VideoCallOutgoing
-                                        } else {
-                                            messageText = strings.Notification_CallOutgoing
-                                        }
-                                    }
-                                }
-                            default:
-                                switch action.action {
-                                case .topicCreated, .topicEdited:
-                                    hideAuthor = false
-                                default:
-                                    hideAuthor = true
-                                }
-                                if let (text, textSpoilers, customEmojiRangesValue) = plainServiceMessageString(strings: strings, nameDisplayOrder: nameDisplayOrder, dateTimeFormat: dateTimeFormat, message: message, accountPeerId: accountPeerId, forChatList: true, forForumOverview: false) {
-                                    messageText = text
-                                    spoilers = textSpoilers
-                                    customEmojiRanges = customEmojiRangesValue
-                                }
+                        case .topicCreated, .topicEdited:
+                            hideAuthor = false
+                        default:
+                            hideAuthor = true
+                        }
+                        if let (text, textSpoilers, customEmojiRangesValue) = plainServiceMessageString(strings: strings, nameDisplayOrder: nameDisplayOrder, dateTimeFormat: dateTimeFormat, message: message, accountPeerId: accountPeerId, forChatList: true, forForumOverview: false) {
+                            messageText = text
+                            spoilers = textSpoilers
+                            customEmojiRanges = customEmojiRangesValue
                         }
                     case _ as TelegramMediaExpiredContent:
                         if let (text, _, _) = plainServiceMessageString(strings: strings, nameDisplayOrder: nameDisplayOrder, dateTimeFormat: dateTimeFormat, message: message, accountPeerId: accountPeerId, forChatList: true, forForumOverview: false) {
@@ -376,22 +279,6 @@ public func chatListItemStrings(strings: PresentationStrings, nameDisplayOrder: 
                         }
                     case let dice as TelegramMediaDice:
                         messageText = dice.emoji
-                    case _ as TelegramMediaGiveaway:
-                        if let forwardInfo = message.forwardInfo, let author = forwardInfo.author {
-                            messageText = strings.Message_GiveawayStartedOther(EnginePeer(author).compactDisplayTitle).string
-                        } else {
-                            if let author = message.author, case let .channel(channel) = author, case .group = channel.info {
-                                messageText = strings.Message_GiveawayStartedGroup
-                            } else {
-                                messageText = strings.Message_GiveawayStarted
-                            }
-                        }
-                    case let results as TelegramMediaGiveawayResults:
-                        if results.winnersCount == 0 {
-                            messageText = strings.Message_GiveawayEndedNoWinners
-                        } else {
-                            messageText = strings.Message_GiveawayEndedWinners(results.winnersCount)
-                        }
                     case let webpage as TelegramMediaWebpage:
                         if messageText.isEmpty, case let .Loaded(content) = webpage.content {
                             messageText = content.displayUrl

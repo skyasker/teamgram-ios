@@ -144,11 +144,6 @@ func _internal_outgoingMessageWithChatContextResult(to peerId: PeerId, threadId:
             attributes.append(replyMarkup)
         }
         return .message(text: "", attributes: attributes, inlineStickers: [:], mediaReference: .standalone(media: media), threadId: threadId, replyToMessageId: replyToMessageId, localGroupingKey: nil, correlationId: correlationId, bubbleUpEmojiOrStickersets: [])
-    case let .invoice(media, replyMarkup):
-        if let replyMarkup = replyMarkup {
-            attributes.append(replyMarkup)
-        }
-        return .message(text: "", attributes: attributes, inlineStickers: [:], mediaReference: .standalone(media: media), threadId: threadId, replyToMessageId: replyToMessageId, localGroupingKey: nil, correlationId: correlationId, bubbleUpEmojiOrStickersets: [])
     case let .webpage(text, entities, _, previewParameters, replyMarkup):
         if let entities = entities {
             attributes.append(entities)

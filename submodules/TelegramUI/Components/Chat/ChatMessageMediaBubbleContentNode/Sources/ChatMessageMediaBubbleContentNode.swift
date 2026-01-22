@@ -109,8 +109,8 @@ public class ChatMessageMediaBubbleContentNode: ChatMessageBubbleContentNode {
         
         return { item, layoutConstants, preparePosition, selection, constrainedSize, _ in
             var selectedMedia: Media?
-            var selectedMediaIndex: Int?
-            var extendedMedia: TelegramExtendedMedia?
+            let selectedMediaIndex: Int? = nil
+            let extendedMedia: TelegramExtendedMedia? = nil
             var automaticDownload: InteractiveMediaNodeAutodownloadMode = .none
             var automaticPlayback: Bool = false
             var contentMode: InteractiveMediaNodeContentMode = .aspectFit
@@ -153,17 +153,6 @@ public class ChatMessageMediaBubbleContentNode: ChatMessageBubbleContentNode {
                             }
                         }
                         contentMode = .aspectFill
-                    } else if let invoice = media as? TelegramMediaInvoice {
-                        selectedMedia = invoice
-                        extendedMedia = invoice.extendedMedia
-                    } else if let paidContent = media as? TelegramMediaPaidContent {
-                        selectedMedia = paidContent
-                        if case let .mosaic(_, _, index) = preparePosition, let index {
-                            extendedMedia = paidContent.extendedMedia[index]
-                            selectedMediaIndex = index
-                        } else {
-                            extendedMedia = paidContent.extendedMedia.first
-                        }
                     } else if let webFile = media as? TelegramMediaWebFile {
                         selectedMedia = webFile
                         if item.presentationData.isPreview {
@@ -402,13 +391,7 @@ public class ChatMessageMediaBubbleContentNode: ChatMessageBubbleContentNode {
     }
     
     override public func transitionNode(messageId: MessageId, media: Media, adjustRect: Bool) -> (ASDisplayNode, CGRect, () -> (UIView?, UIView?))? {
-        if self.item?.message.id == messageId, var currentMedia = self.media {
-            if let invoice = currentMedia as? TelegramMediaInvoice, let extendedMedia = invoice.extendedMedia, case let .full(fullMedia) = extendedMedia {
-                currentMedia = fullMedia
-            }
-            if let paidContent = currentMedia as? TelegramMediaPaidContent, case let .full(fullMedia) = paidContent.extendedMedia[self.mediaIndex ?? 0] {
-                currentMedia = fullMedia
-            }
+        if self.item?.message.id == messageId, let currentMedia = self.media {
             if currentMedia.isSemanticallyEqual(to: media) {
                 return self.interactiveImageNode.transitionNode(adjustRect: adjustRect)
             }
@@ -419,14 +402,7 @@ public class ChatMessageMediaBubbleContentNode: ChatMessageBubbleContentNode {
     override public func updateHiddenMedia(_ media: [Media]?) -> Bool {
         var mediaHidden = false
         
-        var currentMedia = self.media
-        if let invoice = currentMedia as? TelegramMediaInvoice, let extendedMedia = invoice.extendedMedia, case let .full(fullMedia) = extendedMedia {
-            currentMedia = fullMedia
-        }
-        if let paidContent = currentMedia as? TelegramMediaPaidContent, case let .full(fullMedia) = paidContent.extendedMedia[self.mediaIndex ?? 0] {
-            currentMedia = fullMedia
-        }
-        if let currentMedia = currentMedia, let media = media {
+        if let currentMedia = self.media, let media = media {
             for item in media {
                 if item.isSemanticallyEqual(to: currentMedia) {
                     mediaHidden = true

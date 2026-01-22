@@ -11,14 +11,10 @@ public enum EngineMedia: Equatable {
     case dice(TelegramMediaDice)
     case expiredContent(TelegramMediaExpiredContent)
     case game(TelegramMediaGame)
-    case invoice(TelegramMediaInvoice)
     case poll(TelegramMediaPoll)
     case unsupported(TelegramMediaUnsupported)
     case webFile(TelegramMediaWebFile)
     case webpage(TelegramMediaWebpage)
-    case giveaway(TelegramMediaGiveaway)
-    case giveawayResults(TelegramMediaGiveawayResults)
-    case paidContent(TelegramMediaPaidContent)
 }
 
 public extension EngineMedia {
@@ -40,8 +36,6 @@ public extension EngineMedia {
             return expiredContent.id
         case let .game(game):
             return game.id
-        case let .invoice(invoice):
-            return invoice.id
         case let .poll(poll):
             return poll.id
         case let .unsupported(unsupported):
@@ -50,12 +44,6 @@ public extension EngineMedia {
             return webFile.id
         case let .webpage(webpage):
             return webpage.id
-        case let .giveaway(giveaway):
-            return giveaway.id
-        case let .giveawayResults(giveawayResults):
-            return giveawayResults.id
-        case let .paidContent(paidContent):
-            return paidContent.id
         }
     }
 }
@@ -79,8 +67,6 @@ public extension EngineMedia {
             self = .expiredContent(expiredContent)
         case let game as TelegramMediaGame:
             self = .game(game)
-        case let invoice as TelegramMediaInvoice:
-            self = .invoice(invoice)
         case let poll as TelegramMediaPoll:
             self = .poll(poll)
         case let unsupported as TelegramMediaUnsupported:
@@ -89,12 +75,6 @@ public extension EngineMedia {
             self = .webFile(webFile)
         case let webpage as TelegramMediaWebpage:
             self = .webpage(webpage)
-        case let giveaway as TelegramMediaGiveaway:
-            self = .giveaway(giveaway)
-        case let giveawayResults as TelegramMediaGiveawayResults:
-            self = .giveawayResults(giveawayResults)
-        case let paidContent as TelegramMediaPaidContent:
-            self = .paidContent(paidContent)
         default:
             preconditionFailure()
         }
@@ -118,8 +98,6 @@ public extension EngineMedia {
             return expiredContent
         case let .game(game):
             return game
-        case let .invoice(invoice):
-            return invoice
         case let .poll(poll):
             return poll
         case let .unsupported(unsupported):
@@ -128,12 +106,6 @@ public extension EngineMedia {
             return webFile
         case let .webpage(webpage):
             return webpage
-        case let .giveaway(giveaway):
-            return giveaway
-        case let .giveawayResults(giveawayResults):
-            return giveawayResults
-        case let .paidContent(paidContent):
-            return paidContent
         }
     }
 }

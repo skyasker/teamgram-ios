@@ -1,13 +1,6 @@
 import Postbox
 import Foundation
 
-public enum PhoneCallDiscardReason: Int32 {
-    case missed = 0
-    case disconnect = 1
-    case hangup = 2
-    case busy = 3
-}
-
 public enum SentSecureValueType: Int32 {
     case personalDetails = 0
     case passport = 1
@@ -100,7 +93,6 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
     case historyScreenshot
     case messageAutoremoveTimeoutUpdated(period: Int32, autoSettingSource: PeerId?)
     case gameScore(gameId: Int64, score: Int32)
-    case phoneCall(callId: Int64, discardReason: PhoneCallDiscardReason?, duration: Int32?, isVideo: Bool)
     case paymentSent(currency: String, totalAmount: Int64, invoiceSlug: String?, isRecurringInit: Bool, isRecurringUsed: Bool)
     case customText(text: String, entities: [MessageTextEntity], additionalAttributes: CustomTextAttributes?)
     case botDomainAccessGranted(domain: String)
@@ -109,8 +101,6 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
     case peerJoined
     case phoneNumberRequest
     case geoProximityReached(from: PeerId, to: PeerId, distance: Int32)
-    case groupPhoneCall(callId: Int64, accessHash: Int64, scheduleDate: Int32?, duration: Int32?)
-    case inviteToGroupPhoneCall(callId: Int64, accessHash: Int64, peerIds: [PeerId])
     case setChatTheme(emoji: String)
     case joinedByRequest
     case webViewData(String)
@@ -160,14 +150,8 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
             self = .messageAutoremoveTimeoutUpdated(period: decoder.decodeInt32ForKey("t", orElse: 0), autoSettingSource: decoder.decodeOptionalInt64ForKey("src").flatMap(PeerId.init))
         case 13:
             self = .gameScore(gameId: decoder.decodeInt64ForKey("i", orElse: 0), score: decoder.decodeInt32ForKey("s", orElse: 0))
-        case 14:
-            var discardReason: PhoneCallDiscardReason?
-            if let value = decoder.decodeOptionalInt32ForKey("dr") {
-                discardReason = PhoneCallDiscardReason(rawValue: value)
-            }
-            self = .phoneCall(callId: decoder.decodeInt64ForKey("i", orElse: 0), discardReason: discardReason, duration: decoder.decodeInt32ForKey("d", orElse: 0), isVideo: decoder.decodeInt32ForKey("vc", orElse: 0) != 0)
         case 15:
-            self = .paymentSent(currency: decoder.decodeStringForKey("currency", orElse: ""), totalAmount: decoder.decodeInt64ForKey("ta", orElse: 0), invoiceSlug: decoder.decodeOptionalStringForKey("invoiceSlug"), isRecurringInit: decoder.decodeBoolForKey("isRecurringInit", orElse: false), isRecurringUsed: decoder.decodeBoolForKey("isRecurringUsed", orElse: false))
+            self = .unknown
         case 16:
             self = .customText(text: decoder.decodeStringForKey("text", orElse: ""), entities: decoder.decodeObjectArrayWithDecoderForKey("ent"), additionalAttributes: nil)
         case 17:
@@ -182,16 +166,6 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
             self = .phoneNumberRequest
         case 21:
             self = .geoProximityReached(from: PeerId(decoder.decodeInt64ForKey("fromId", orElse: 0)), to: PeerId(decoder.decodeInt64ForKey("toId", orElse: 0)), distance: (decoder.decodeInt32ForKey("dst", orElse: 0)))
-        case 22:
-            self = .groupPhoneCall(callId: decoder.decodeInt64ForKey("callId", orElse: 0), accessHash: decoder.decodeInt64ForKey("accessHash", orElse: 0), scheduleDate: decoder.decodeOptionalInt32ForKey("scheduleDate"), duration: decoder.decodeOptionalInt32ForKey("duration"))
-        case 23:
-            var peerIds: [PeerId] = []
-            if let peerId = decoder.decodeOptionalInt64ForKey("peerId") {
-                peerIds.append(PeerId(peerId))
-            } else {
-                peerIds = decoder.decodeInt64ArrayForKey("peerIds").map(PeerId.init)
-            }
-            self = .inviteToGroupPhoneCall(callId: decoder.decodeInt64ForKey("callId", orElse: 0), accessHash: decoder.decodeInt64ForKey("accessHash", orElse: 0), peerIds: peerIds)
         case 24:
             self = .setChatTheme(emoji: decoder.decodeStringForKey("emoji", orElse: ""))
         case 25:
@@ -199,7 +173,7 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
         case 26:
             self = .webViewData(decoder.decodeStringForKey("t", orElse: ""))
         case 27:
-            self = .giftPremium(currency: decoder.decodeStringForKey("currency", orElse: ""), amount: decoder.decodeInt64ForKey("amount", orElse: 0), months: decoder.decodeInt32ForKey("months", orElse: 0), cryptoCurrency: decoder.decodeOptionalStringForKey("cryptoCurrency"), cryptoAmount: decoder.decodeOptionalInt64ForKey("cryptoAmount"), text: decoder.decodeOptionalStringForKey("text"), entities: decoder.decodeOptionalObjectArrayWithDecoderForKey("entities"))
+            self = .unknown
         case 28:
             self = .topicCreated(title: decoder.decodeStringForKey("title", orElse: ""), iconColor: decoder.decodeInt32ForKey("iconColor", orElse: 0), iconFileId: decoder.decodeOptionalInt64ForKey("iconFileId"))
         case 29:
@@ -229,27 +203,21 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
         case 35:
             self = .botAppAccessGranted(appName: decoder.decodeOptionalStringForKey("app"), type: decoder.decodeOptionalInt32ForKey("atp").flatMap { BotSendMessageAccessGrantedType(rawValue: $0) })
         case 36:
-            self = .giftCode(slug: decoder.decodeStringForKey("slug", orElse: ""), fromGiveaway: decoder.decodeBoolForKey("give", orElse: false), isUnclaimed: decoder.decodeBoolForKey("unclaimed", orElse: false), boostPeerId: decoder.decodeOptionalInt64ForKey("pi").flatMap { PeerId($0) }, months: decoder.decodeInt32ForKey("months", orElse: 0), currency: decoder.decodeOptionalStringForKey("currency"), amount: decoder.decodeOptionalInt64ForKey("amount"), cryptoCurrency: decoder.decodeOptionalStringForKey("cryptoCurrency"), cryptoAmount: decoder.decodeOptionalInt64ForKey("cryptoAmount"), text: decoder.decodeOptionalStringForKey("text"), entities: decoder.decodeOptionalObjectArrayWithDecoderForKey("entities"))
+            self = .unknown
         case 37:
-            self = .giveawayLaunched(stars: decoder.decodeOptionalInt64ForKey("stars"))
+            self = .unknown
         case 38:
             self = .joinedChannel
         case 39:
-            self = .giveawayResults(winners: decoder.decodeInt32ForKey("winners", orElse: 0), unclaimed: decoder.decodeInt32ForKey("unclaimed", orElse: 0), stars: decoder.decodeBoolForKey("stars", orElse: false))
+            self = .unknown
         case 40:
             self = .boostsApplied(boosts: decoder.decodeInt32ForKey("boosts", orElse: 0))
         case 41:
-            self = .paymentRefunded(peerId: PeerId(decoder.decodeInt64ForKey("pi", orElse: 0)), currency: decoder.decodeStringForKey("currency", orElse: ""), totalAmount: decoder.decodeInt64ForKey("amount", orElse: 0), payload: decoder.decodeDataForKey("payload"), transactionId: decoder.decodeStringForKey("transactionId", orElse: ""))
+            self = .unknown
         case 42:
-            self = .giftStars(currency: decoder.decodeStringForKey("currency", orElse: ""), amount: decoder.decodeInt64ForKey("amount", orElse: 0), count: decoder.decodeInt64ForKey("count", orElse: 0), cryptoCurrency: decoder.decodeOptionalStringForKey("cryptoCurrency"), cryptoAmount: decoder.decodeOptionalInt64ForKey("cryptoAmount"), transactionId: decoder.decodeOptionalStringForKey("transactionId"))
+            self = .unknown
         case 43:
-            let boostPeerId = decoder.decodeOptionalInt64ForKey("pi").flatMap { PeerId($0) }
-            let giveawayMsgId = decoder.decodeOptionalInt32ForKey("giveawayMsgId")
-            var giveawayMessageId: MessageId?
-            if let boostPeerId, let giveawayMsgId {
-                giveawayMessageId = MessageId(peerId: boostPeerId, namespace: Namespaces.Message.Cloud, id: giveawayMsgId)
-            }
-            self = .prizeStars(amount: decoder.decodeInt64ForKey("amount", orElse: 0), isUnclaimed: decoder.decodeBoolForKey("unclaimed", orElse: false), boostPeerId: boostPeerId, transactionId: decoder.decodeOptionalStringForKey("transactionId"), giveawayMessageId: giveawayMessageId)
+            self = .unknown
         default:
             self = .unknown
         }
@@ -308,31 +276,8 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
             encoder.encodeInt32(13, forKey: "_rawValue")
             encoder.encodeInt64(gameId, forKey: "i")
             encoder.encodeInt32(score, forKey: "s")
-        case let .paymentSent(currency, totalAmount, invoiceSlug, isRecurringInit, isRecurringUsed):
-            encoder.encodeInt32(15, forKey: "_rawValue")
-            encoder.encodeString(currency, forKey: "currency")
-            encoder.encodeInt64(totalAmount, forKey: "ta")
-            if let invoiceSlug = invoiceSlug {
-                encoder.encodeString(invoiceSlug, forKey: "invoiceSlug")
-            } else {
-                encoder.encodeNil(forKey: "invoiceSlug")
-            }
-            encoder.encodeBool(isRecurringInit, forKey: "isRecurringInit")
-            encoder.encodeBool(isRecurringUsed, forKey: "isRecurringUsed")
-        case let .phoneCall(callId, discardReason, duration, isVideo):
-            encoder.encodeInt32(14, forKey: "_rawValue")
-            encoder.encodeInt64(callId, forKey: "i")
-            if let discardReason = discardReason {
-                encoder.encodeInt32(discardReason.rawValue, forKey: "dr")
-            } else {
-                encoder.encodeNil(forKey: "dr")
-            }
-            if let duration = duration {
-                encoder.encodeInt32(duration, forKey: "d")
-            } else {
-                encoder.encodeNil(forKey: "d")
-            }
-            encoder.encodeInt32(isVideo ? 1 : 0, forKey: "vc")
+        case .paymentSent:
+            break
         case let .customText(text, entities, _):
             encoder.encodeInt32(16, forKey: "_rawValue")
             encoder.encodeString(text, forKey: "text")
@@ -352,25 +297,6 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
             encoder.encodeInt64(from.toInt64(), forKey: "fromId")
             encoder.encodeInt64(to.toInt64(), forKey: "toId")
             encoder.encodeInt32(distance, forKey: "dst")
-        case let .groupPhoneCall(callId, accessHash, scheduleDate, duration):
-            encoder.encodeInt32(22, forKey: "_rawValue")
-            encoder.encodeInt64(callId, forKey: "callId")
-            encoder.encodeInt64(accessHash, forKey: "accessHash")
-            if let scheduleDate = scheduleDate {
-                encoder.encodeInt32(scheduleDate, forKey: "scheduleDate")
-            } else {
-                encoder.encodeNil(forKey: "scheduleDate")
-            }
-            if let duration = duration {
-                encoder.encodeInt32(duration, forKey: "duration")
-            } else {
-                encoder.encodeNil(forKey: "duration")
-            }
-        case let .inviteToGroupPhoneCall(callId, accessHash, peerIds):
-            encoder.encodeInt32(23, forKey: "_rawValue")
-            encoder.encodeInt64(callId, forKey: "callId")
-            encoder.encodeInt64(accessHash, forKey: "accessHash")
-            encoder.encodeInt64Array(peerIds.map { $0.toInt64() }, forKey: "peerIds")
         case let .setChatTheme(emoji):
             encoder.encodeInt32(24, forKey: "_rawValue")
             encoder.encodeString(emoji, forKey: "emoji")
@@ -379,25 +305,8 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
         case let .webViewData(text):
             encoder.encodeInt32(26, forKey: "_rawValue")
             encoder.encodeString(text, forKey: "t")
-        case let .giftPremium(currency, amount, months, cryptoCurrency, cryptoAmount, text, entities):
-            encoder.encodeInt32(27, forKey: "_rawValue")
-            encoder.encodeString(currency, forKey: "currency")
-            encoder.encodeInt64(amount, forKey: "amount")
-            encoder.encodeInt32(months, forKey: "months")
-            if let cryptoCurrency = cryptoCurrency, let cryptoAmount = cryptoAmount {
-                encoder.encodeString(cryptoCurrency, forKey: "cryptoCurrency")
-                encoder.encodeInt64(cryptoAmount, forKey: "cryptoAmount")
-            } else {
-                encoder.encodeNil(forKey: "cryptoCurrency")
-                encoder.encodeNil(forKey: "cryptoAmount")
-            }
-            if let text, let entities {
-                encoder.encodeString(text, forKey: "text")
-                encoder.encodeObjectArray(entities, forKey: "entities")
-            } else {
-                encoder.encodeNil(forKey: "text")
-                encoder.encodeNil(forKey: "entities")
-            }
+        case .giftPremium:
+            break
         case let .topicCreated(title, iconColor, iconFileId):
             encoder.encodeInt32(28, forKey: "_rawValue")
             encoder.encodeString(title, forKey: "title")
@@ -440,108 +349,18 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
             } else {
                 encoder.encodeNil(forKey: "atp")
             }
-        case let .giftCode(slug, fromGiveaway, unclaimed, boostPeerId, months, currency, amount, cryptoCurrency, cryptoAmount, text, entities):
-            encoder.encodeInt32(36, forKey: "_rawValue")
-            encoder.encodeString(slug, forKey: "slug")
-            encoder.encodeBool(fromGiveaway, forKey: "give")
-            encoder.encodeBool(unclaimed, forKey: "unclaimed")
-            if let boostPeerId = boostPeerId {
-                encoder.encodeInt64(boostPeerId.toInt64(), forKey: "pi")
-            } else {
-                encoder.encodeNil(forKey: "pi")
-            }
-            encoder.encodeInt32(months, forKey: "months")
-            if let currency = currency {
-                encoder.encodeString(currency, forKey: "currency")
-            } else {
-                encoder.encodeNil(forKey: "currency")
-            }
-            if let amount = amount {
-                encoder.encodeInt64(amount, forKey: "amount")
-            } else {
-                encoder.encodeNil(forKey: "amount")
-            }
-            if let cryptoCurrency = cryptoCurrency {
-                encoder.encodeString(cryptoCurrency, forKey: "cryptoCurrency")
-            } else {
-                encoder.encodeNil(forKey: "cryptoCurrency")
-            }
-            if let cryptoAmount = cryptoAmount {
-                encoder.encodeInt64(cryptoAmount, forKey: "cryptoAmount")
-            } else {
-                encoder.encodeNil(forKey: "cryptoAmount")
-            }
-            if let text, let entities {
-                encoder.encodeString(text, forKey: "text")
-                encoder.encodeObjectArray(entities, forKey: "entities")
-            } else {
-                encoder.encodeNil(forKey: "text")
-                encoder.encodeNil(forKey: "entities")
-            }
-        case let .giveawayLaunched(stars):
-            encoder.encodeInt32(37, forKey: "_rawValue")
-            if let stars = stars {
-                encoder.encodeInt64(stars, forKey: "stars")
-            } else {
-                encoder.encodeNil(forKey: "stars")
-            }
+        case .giftCode,
+             .giveawayLaunched,
+             .giveawayResults,
+             .paymentRefunded,
+             .giftStars,
+             .prizeStars:
+            break
         case .joinedChannel:
             encoder.encodeInt32(38, forKey: "_rawValue")
-        case let .giveawayResults(winners, unclaimed, stars):
-            encoder.encodeInt32(39, forKey: "_rawValue")
-            encoder.encodeInt32(winners, forKey: "winners")
-            encoder.encodeInt32(unclaimed, forKey: "unclaimed")
-            encoder.encodeBool(stars, forKey: "stars")
         case let .boostsApplied(boosts):
             encoder.encodeInt32(40, forKey: "_rawValue")
             encoder.encodeInt32(boosts, forKey: "boosts")
-        case let .paymentRefunded(peerId, currency, totalAmount, payload, transactionId):
-            encoder.encodeInt32(41, forKey: "_rawValue")
-            encoder.encodeInt64(peerId.toInt64(), forKey: "pi")
-            encoder.encodeString(currency, forKey: "currency")
-            encoder.encodeInt64(totalAmount, forKey: "amount")
-            if let payload {
-                encoder.encodeData(payload, forKey: "payload")
-            } else {
-                encoder.encodeNil(forKey: "payload")
-            }
-            encoder.encodeString(transactionId, forKey: "transactionId")
-        case let .giftStars(currency, amount, count, cryptoCurrency, cryptoAmount, transactionId):
-            encoder.encodeInt32(42, forKey: "_rawValue")
-            encoder.encodeString(currency, forKey: "currency")
-            encoder.encodeInt64(amount, forKey: "amount")
-            encoder.encodeInt64(count, forKey: "count")
-            if let cryptoCurrency = cryptoCurrency, let cryptoAmount = cryptoAmount {
-                encoder.encodeString(cryptoCurrency, forKey: "cryptoCurrency")
-                encoder.encodeInt64(cryptoAmount, forKey: "cryptoAmount")
-            } else {
-                encoder.encodeNil(forKey: "cryptoCurrency")
-                encoder.encodeNil(forKey: "cryptoAmount")
-            }
-            if let transactionId {
-                encoder.encodeString(transactionId, forKey: "transactionId")
-            } else {
-                encoder.encodeNil(forKey: "transactionId")
-            }
-        case let .prizeStars(amount, isUnclaimed, boostPeerId, transactionId, giveawayMessageId):
-            encoder.encodeInt32(43, forKey: "_rawValue")
-            encoder.encodeInt64(amount, forKey: "amount")
-            encoder.encodeBool(isUnclaimed, forKey: "unclaimed")
-            if let boostPeerId = boostPeerId {
-                encoder.encodeInt64(boostPeerId.toInt64(), forKey: "pi")
-            } else {
-                encoder.encodeNil(forKey: "pi")
-            }
-            if let transactionId {
-                encoder.encodeString(transactionId, forKey: "transactionId")
-            } else {
-                encoder.encodeNil(forKey: "transactionId")
-            }
-            if let giveawayMessageId {
-                encoder.encodeInt32(giveawayMessageId.id, forKey: "giveawayMsgId")
-            } else {
-                encoder.encodeNil(forKey: "giveawayMsgId")
-            }
         }
     }
     
@@ -559,16 +378,8 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
             return [channelId]
         case let .geoProximityReached(from, to, _):
             return [from, to]
-        case let .inviteToGroupPhoneCall(_, _, peerIds):
-            return peerIds
         case let .requestedPeer(_, peerIds):
             return peerIds
-        case let .giftCode(_, _, _, boostPeerId, _, _, _, _, _, _, _):
-            return boostPeerId.flatMap { [$0] } ?? []
-        case let .paymentRefunded(peerId, _, _, _, _):
-            return [peerId]
-        case let .prizeStars(_, _, boostPeerId, _, _):
-            return boostPeerId.flatMap { [$0] } ?? []
         default:
             return []
         }

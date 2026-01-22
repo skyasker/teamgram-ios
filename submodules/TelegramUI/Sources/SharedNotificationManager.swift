@@ -400,7 +400,4 @@ public final class SharedNotificationManager {
         }
     }
     
-    func setNotificationCall(_ call: PresentationCall?, strings: PresentationStrings) {
-        return
-    }
 }

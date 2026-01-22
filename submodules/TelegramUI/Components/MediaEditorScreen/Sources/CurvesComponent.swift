@@ -152,7 +152,7 @@ final class CurvesComponent: Component {
                     Button(
                         content: AnyComponent(
                             Text(
-                                text: component.strings.Story_Editor_Curves_All,
+                                text: "All",
                                 font: Font.regular(14.0),
                                 color: state.section == .all ? .white : UIColor(rgb: 0x808080)
                             )
@@ -180,7 +180,7 @@ final class CurvesComponent: Component {
                     Button(
                         content: AnyComponent(
                             Text(
-                                text: component.strings.Story_Editor_Curves_Red,
+                                text: "Red",
                                 font: Font.regular(14.0),
                                 color: state.section == .red ? .white : UIColor(rgb: 0x808080)
                             )
@@ -208,7 +208,7 @@ final class CurvesComponent: Component {
                     Button(
                         content: AnyComponent(
                             Text(
-                                text: component.strings.Story_Editor_Curves_Green,
+                                text: "Green",
                                 font: Font.regular(14.0),
                                 color: state.section == .green ? .white : UIColor(rgb: 0x808080)
                             )
@@ -236,7 +236,7 @@ final class CurvesComponent: Component {
                     Button(
                         content: AnyComponent(
                             Text(
-                                text: component.strings.Story_Editor_Curves_Blue,
+                                text: "Blue",
                                 font: Font.regular(14.0),
                                 color: state.section == .blue ? .white : UIColor(rgb: 0x808080)
                             )
@@ -734,4 +734,3 @@ final class CurvesScreenComponent: Component {
         return view.update(component: self, availableSize: availableSize, state: state, environment: environment, transition: transition)
     }
 }
-

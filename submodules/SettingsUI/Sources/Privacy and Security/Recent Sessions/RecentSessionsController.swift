@@ -655,9 +655,6 @@ public func recentSessionsController(context: AccountContext, activeSessionsCont
     let updateAuthorizationTTLDisposable = MetaDisposable()
     actionsDisposable.add(updateAuthorizationTTLDisposable)
     
-    let updateSessionDisposable = MetaDisposable()
-    actionsDisposable.add(updateSessionDisposable)
-    
     let arguments = RecentSessionsControllerArguments(context: context, setSessionIdWithRevealedOptions: { sessionId, fromSessionId in
         updateState { state in
             if (sessionId == nil && fromSessionId == state.sessionIdWithRevealedOptions) || (sessionId != nil && fromSessionId == nil) {
@@ -701,16 +698,14 @@ public func recentSessionsController(context: AccountContext, activeSessionsCont
             ])
         presentControllerImpl?(controller, ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
     }, openSession: { session in
-        let controller = RecentSessionScreen(context: context, subject: .session(session), updateAcceptIncomingCalls: { value in
-            updateSessionDisposable.set(activeSessionsContext.updateSessionAcceptsIncomingCalls(session, accepts: value).start())
-        }, remove: { completion in
+        let controller = RecentSessionScreen(context: context, subject: .session(session), remove: { completion in
             removeSessionImpl(session.hash, {
                 completion()
             })
         })
         presentControllerImpl?(controller, nil)
     }, openWebSession: { session, peer in
-        let controller = RecentSessionScreen(context: context, subject: .website(session, peer.flatMap(EnginePeer.init)), updateAcceptIncomingCalls: { _ in }, remove: { completion in
+        let controller = RecentSessionScreen(context: context, subject: .website(session, peer.flatMap(EnginePeer.init)), remove: { completion in
             removeWebSessionImpl(session.hash)
             completion()
         })

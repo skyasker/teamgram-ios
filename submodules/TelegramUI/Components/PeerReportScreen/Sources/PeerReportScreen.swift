@@ -19,7 +19,6 @@ public enum PeerReportSubject {
     case peer(EnginePeer.Id)
     case messages([EngineMessage.Id])
     case profilePhoto(EnginePeer.Id, Int64)
-    case story(EnginePeer.Id, Int32)
 }
 
 public enum PeerReportOption {
@@ -155,13 +154,7 @@ public func presentPeerReportOptions(
                                     displaySuccess()
                                     completion(nil, false)
                                 })
-                            case let .story(peerId, storyId):
-                                let _ = (context.engine.peers.reportPeerStory(peerId: peerId, storyId: storyId, reason: reportReason, message: "")
-                                |> deliverOnMainQueue).start(completed: {
-                                    displaySuccess()
-                                    completion(nil, false)
-                                })
-                            }
+                        }
                         }
                     }
                     
@@ -287,12 +280,6 @@ public func peerReportOptionsController(context: AccountContext, subject: PeerRe
                             })
                         case let .profilePhoto(peerId, _):
                             let _ = (context.engine.peers.reportPeerPhoto(peerId: peerId, reason: reportReason, message: message)
-                            |> deliverOnMainQueue).start(completed: {
-                                displaySuccess()
-                                completion(nil, true)
-                            })
-                        case let .story(peerId, storyId):
-                            let _ = (context.engine.peers.reportPeerStory(peerId: peerId, storyId: storyId, reason: reportReason, message: message)
                             |> deliverOnMainQueue).start(completed: {
                                 displaySuccess()
                                 completion(nil, true)

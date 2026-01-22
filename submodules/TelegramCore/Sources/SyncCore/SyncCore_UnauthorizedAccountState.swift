@@ -3,9 +3,6 @@ import Postbox
 private enum SentAuthorizationCodeTypeValue: Int32 {
     case otherSession = 0
     case sms = 1
-    case call = 2
-    case flashCall = 3
-    case missedCall = 4
     case email = 5
     case emailSetupRequired = 6
     case fragment = 7
@@ -17,9 +14,6 @@ private enum SentAuthorizationCodeTypeValue: Int32 {
 public enum SentAuthorizationCodeType: PostboxCoding, Equatable {
     case otherSession(length: Int32)
     case sms(length: Int32)
-    case call(length: Int32)
-    case flashCall(pattern: String)
-    case missedCall(numberPrefix: String, length: Int32)
     case email(emailPattern: String, length: Int32, resetAvailablePeriod: Int32?, resetPendingDate: Int32?, appleSignInAllowed: Bool, setup: Bool)
     case emailSetupRequired(appleSignInAllowed: Bool)
     case fragment(url: String, length: Int32)
@@ -33,12 +27,6 @@ public enum SentAuthorizationCodeType: PostboxCoding, Equatable {
                 self = .otherSession(length: decoder.decodeInt32ForKey("l", orElse: 0))
             case SentAuthorizationCodeTypeValue.sms.rawValue:
                 self = .sms(length: decoder.decodeInt32ForKey("l", orElse: 0))
-            case SentAuthorizationCodeTypeValue.call.rawValue:
-                self = .call(length: decoder.decodeInt32ForKey("l", orElse: 0))
-            case SentAuthorizationCodeTypeValue.flashCall.rawValue:
-                self = .flashCall(pattern: decoder.decodeStringForKey("p", orElse: ""))
-            case SentAuthorizationCodeTypeValue.missedCall.rawValue:
-                self = .missedCall(numberPrefix: decoder.decodeStringForKey("n", orElse: ""), length: decoder.decodeInt32ForKey("l", orElse: 0))
             case SentAuthorizationCodeTypeValue.email.rawValue:
                 self = .email(emailPattern: decoder.decodeStringForKey("e", orElse: ""), length: decoder.decodeInt32ForKey("l", orElse: 0), resetAvailablePeriod: decoder.decodeOptionalInt32ForKey("ra"), resetPendingDate: decoder.decodeOptionalInt32ForKey("rp"), appleSignInAllowed: decoder.decodeInt32ForKey("a", orElse: 0) != 0, setup: decoder.decodeInt32ForKey("s", orElse: 0) != 0)
             case SentAuthorizationCodeTypeValue.emailSetupRequired.rawValue:
@@ -52,7 +40,7 @@ public enum SentAuthorizationCodeType: PostboxCoding, Equatable {
             case SentAuthorizationCodeTypeValue.phrase.rawValue:
                 self = .phrase(startsWith: decoder.decodeOptionalStringForKey("ph"))
             default:
-                preconditionFailure()
+                self = .sms(length: decoder.decodeInt32ForKey("l", orElse: 0))
         }
     }
     
@@ -63,16 +51,6 @@ public enum SentAuthorizationCodeType: PostboxCoding, Equatable {
             encoder.encodeInt32(length, forKey: "l")
         case let .sms(length):
             encoder.encodeInt32(SentAuthorizationCodeTypeValue.sms.rawValue, forKey: "v")
-            encoder.encodeInt32(length, forKey: "l")
-        case let .call(length):
-            encoder.encodeInt32(SentAuthorizationCodeTypeValue.call.rawValue, forKey: "v")
-            encoder.encodeInt32(length, forKey: "l")
-        case let .flashCall(pattern):
-            encoder.encodeInt32(SentAuthorizationCodeTypeValue.flashCall.rawValue, forKey: "v")
-            encoder.encodeString(pattern, forKey: "p")
-        case let .missedCall(numberPrefix, length):
-            encoder.encodeInt32(SentAuthorizationCodeTypeValue.missedCall.rawValue, forKey: "v")
-            encoder.encodeString(numberPrefix, forKey: "n")
             encoder.encodeInt32(length, forKey: "l")
         case let .email(emailPattern, length, resetAvailablePeriod, resetPendingDate, appleSignInAllowed, setup):
             encoder.encodeInt32(SentAuthorizationCodeTypeValue.email.rawValue, forKey: "v")
@@ -125,9 +103,6 @@ public enum SentAuthorizationCodeType: PostboxCoding, Equatable {
 
 public enum AuthorizationCodeNextType: Int32 {
     case sms = 0
-    case call = 1
-    case flashCall = 2
-    case missedCall = 3
     case fragment = 4
 }
 
@@ -417,4 +392,3 @@ public final class UnauthorizedAccountState: AccountState {
         return true
     }
 }
-

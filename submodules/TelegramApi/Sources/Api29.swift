@@ -288,35 +288,14 @@ public extension Api.auth {
 }
 public extension Api.auth {
     enum CodeType: TypeConstructorDescription {
-        case codeTypeCall
-        case codeTypeFlashCall
         case codeTypeFragmentSms
-        case codeTypeMissedCall
         case codeTypeSms
     
     public func serialize(_ buffer: Buffer, _ boxed: Swift.Bool) {
     switch self {
-                case .codeTypeCall:
-                    if boxed {
-                        buffer.appendInt32(1948046307)
-                    }
-                    
-                    break
-                case .codeTypeFlashCall:
-                    if boxed {
-                        buffer.appendInt32(577556219)
-                    }
-                    
-                    break
                 case .codeTypeFragmentSms:
                     if boxed {
                         buffer.appendInt32(116234636)
-                    }
-                    
-                    break
-                case .codeTypeMissedCall:
-                    if boxed {
-                        buffer.appendInt32(-702884114)
                     }
                     
                     break
@@ -331,31 +310,17 @@ public extension Api.auth {
     
     public func descriptionFields() -> (String, [(String, Any)]) {
         switch self {
-                case .codeTypeCall:
-                return ("codeTypeCall", [])
-                case .codeTypeFlashCall:
-                return ("codeTypeFlashCall", [])
                 case .codeTypeFragmentSms:
                 return ("codeTypeFragmentSms", [])
-                case .codeTypeMissedCall:
-                return ("codeTypeMissedCall", [])
                 case .codeTypeSms:
                 return ("codeTypeSms", [])
     }
     }
-    
-        public static func parse_codeTypeCall(_ reader: BufferReader) -> CodeType? {
-            return Api.auth.CodeType.codeTypeCall
-        }
-        public static func parse_codeTypeFlashCall(_ reader: BufferReader) -> CodeType? {
-            return Api.auth.CodeType.codeTypeFlashCall
-        }
+
         public static func parse_codeTypeFragmentSms(_ reader: BufferReader) -> CodeType? {
             return Api.auth.CodeType.codeTypeFragmentSms
         }
-        public static func parse_codeTypeMissedCall(_ reader: BufferReader) -> CodeType? {
-            return Api.auth.CodeType.codeTypeMissedCall
-        }
+
         public static func parse_codeTypeSms(_ reader: BufferReader) -> CodeType? {
             return Api.auth.CodeType.codeTypeSms
         }
@@ -645,12 +610,9 @@ public extension Api.auth {
 public extension Api.auth {
     enum SentCodeType: TypeConstructorDescription {
         case sentCodeTypeApp(length: Int32)
-        case sentCodeTypeCall(length: Int32)
         case sentCodeTypeEmailCode(flags: Int32, emailPattern: String, length: Int32, resetAvailablePeriod: Int32?, resetPendingDate: Int32?)
         case sentCodeTypeFirebaseSms(flags: Int32, nonce: Buffer?, playIntegrityProjectId: Int64?, playIntegrityNonce: Buffer?, receipt: String?, pushTimeout: Int32?, length: Int32)
-        case sentCodeTypeFlashCall(pattern: String)
         case sentCodeTypeFragmentSms(url: String, length: Int32)
-        case sentCodeTypeMissedCall(prefix: String, length: Int32)
         case sentCodeTypeSetUpEmailRequired(flags: Int32)
         case sentCodeTypeSms(length: Int32)
         case sentCodeTypeSmsPhrase(flags: Int32, beginning: String?)
@@ -661,12 +623,6 @@ public extension Api.auth {
                 case .sentCodeTypeApp(let length):
                     if boxed {
                         buffer.appendInt32(1035688326)
-                    }
-                    serializeInt32(length, buffer: buffer, boxed: false)
-                    break
-                case .sentCodeTypeCall(let length):
-                    if boxed {
-                        buffer.appendInt32(1398007207)
                     }
                     serializeInt32(length, buffer: buffer, boxed: false)
                     break
@@ -692,24 +648,11 @@ public extension Api.auth {
                     if Int(flags) & Int(1 << 1) != 0 {serializeInt32(pushTimeout!, buffer: buffer, boxed: false)}
                     serializeInt32(length, buffer: buffer, boxed: false)
                     break
-                case .sentCodeTypeFlashCall(let pattern):
-                    if boxed {
-                        buffer.appendInt32(-1425815847)
-                    }
-                    serializeString(pattern, buffer: buffer, boxed: false)
-                    break
                 case .sentCodeTypeFragmentSms(let url, let length):
                     if boxed {
                         buffer.appendInt32(-648651719)
                     }
                     serializeString(url, buffer: buffer, boxed: false)
-                    serializeInt32(length, buffer: buffer, boxed: false)
-                    break
-                case .sentCodeTypeMissedCall(let prefix, let length):
-                    if boxed {
-                        buffer.appendInt32(-2113903484)
-                    }
-                    serializeString(prefix, buffer: buffer, boxed: false)
                     serializeInt32(length, buffer: buffer, boxed: false)
                     break
                 case .sentCodeTypeSetUpEmailRequired(let flags):
@@ -745,18 +688,12 @@ public extension Api.auth {
         switch self {
                 case .sentCodeTypeApp(let length):
                 return ("sentCodeTypeApp", [("length", length as Any)])
-                case .sentCodeTypeCall(let length):
-                return ("sentCodeTypeCall", [("length", length as Any)])
                 case .sentCodeTypeEmailCode(let flags, let emailPattern, let length, let resetAvailablePeriod, let resetPendingDate):
                 return ("sentCodeTypeEmailCode", [("flags", flags as Any), ("emailPattern", emailPattern as Any), ("length", length as Any), ("resetAvailablePeriod", resetAvailablePeriod as Any), ("resetPendingDate", resetPendingDate as Any)])
                 case .sentCodeTypeFirebaseSms(let flags, let nonce, let playIntegrityProjectId, let playIntegrityNonce, let receipt, let pushTimeout, let length):
                 return ("sentCodeTypeFirebaseSms", [("flags", flags as Any), ("nonce", nonce as Any), ("playIntegrityProjectId", playIntegrityProjectId as Any), ("playIntegrityNonce", playIntegrityNonce as Any), ("receipt", receipt as Any), ("pushTimeout", pushTimeout as Any), ("length", length as Any)])
-                case .sentCodeTypeFlashCall(let pattern):
-                return ("sentCodeTypeFlashCall", [("pattern", pattern as Any)])
                 case .sentCodeTypeFragmentSms(let url, let length):
                 return ("sentCodeTypeFragmentSms", [("url", url as Any), ("length", length as Any)])
-                case .sentCodeTypeMissedCall(let prefix, let length):
-                return ("sentCodeTypeMissedCall", [("prefix", prefix as Any), ("length", length as Any)])
                 case .sentCodeTypeSetUpEmailRequired(let flags):
                 return ("sentCodeTypeSetUpEmailRequired", [("flags", flags as Any)])
                 case .sentCodeTypeSms(let length):
@@ -779,17 +716,7 @@ public extension Api.auth {
                 return nil
             }
         }
-        public static func parse_sentCodeTypeCall(_ reader: BufferReader) -> SentCodeType? {
-            var _1: Int32?
-            _1 = reader.readInt32()
-            let _c1 = _1 != nil
-            if _c1 {
-                return Api.auth.SentCodeType.sentCodeTypeCall(length: _1!)
-            }
-            else {
-                return nil
-            }
-        }
+
         public static func parse_sentCodeTypeEmailCode(_ reader: BufferReader) -> SentCodeType? {
             var _1: Int32?
             _1 = reader.readInt32()
@@ -842,17 +769,7 @@ public extension Api.auth {
                 return nil
             }
         }
-        public static func parse_sentCodeTypeFlashCall(_ reader: BufferReader) -> SentCodeType? {
-            var _1: String?
-            _1 = parseString(reader)
-            let _c1 = _1 != nil
-            if _c1 {
-                return Api.auth.SentCodeType.sentCodeTypeFlashCall(pattern: _1!)
-            }
-            else {
-                return nil
-            }
-        }
+
         public static func parse_sentCodeTypeFragmentSms(_ reader: BufferReader) -> SentCodeType? {
             var _1: String?
             _1 = parseString(reader)
@@ -867,20 +784,7 @@ public extension Api.auth {
                 return nil
             }
         }
-        public static func parse_sentCodeTypeMissedCall(_ reader: BufferReader) -> SentCodeType? {
-            var _1: String?
-            _1 = parseString(reader)
-            var _2: Int32?
-            _2 = reader.readInt32()
-            let _c1 = _1 != nil
-            let _c2 = _2 != nil
-            if _c1 && _c2 {
-                return Api.auth.SentCodeType.sentCodeTypeMissedCall(prefix: _1!, length: _2!)
-            }
-            else {
-                return nil
-            }
-        }
+
         public static func parse_sentCodeTypeSetUpEmailRequired(_ reader: BufferReader) -> SentCodeType? {
             var _1: Int32?
             _1 = reader.readInt32()

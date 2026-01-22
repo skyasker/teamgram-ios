@@ -392,13 +392,7 @@ private final class NativeVideoContentNode: ASDisplayNode, UniversalVideoContent
         
         self.imageNode = TransformImageNode()
         
-        var userContentType = MediaResourceUserContentType(file: fileReference.media)
-        switch fileReference {
-        case .story:
-            userContentType = .story
-        default:
-            break
-        }
+        let userContentType = MediaResourceUserContentType(file: fileReference.media)
         
         let selectedFile = fileReference.media
         

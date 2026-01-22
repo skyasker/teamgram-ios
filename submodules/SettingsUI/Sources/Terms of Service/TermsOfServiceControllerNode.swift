@@ -138,7 +138,7 @@ final class TermsOfServiceControllerNode: ViewControllerTracingNode {
             }
             let actionSheet = ActionSheetController(presentationData: strongSelf.presentationData)
             actionSheet.setItemGroups([ActionSheetItemGroup(items: [
-                ActionSheetTextItem(title: strongSelf.presentationData.strings.Login_TermsOfService_ProceedBot(mention).string),
+                ActionSheetTextItem(title: strongSelf.presentationData.strings.Login_TermsOfServiceHeader),
                 ActionSheetButtonItem(title: strongSelf.presentationData.strings.PrivacyPolicy_Accept, color: .accent, action: { [weak actionSheet] in
                     actionSheet?.dismissAnimated()
                     setToProcceedBot(mention)

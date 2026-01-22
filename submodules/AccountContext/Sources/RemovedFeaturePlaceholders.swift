@@ -118,10 +118,6 @@ public struct StarGiftReference: Equatable {
     }
 }
 
-public struct EngineGroupCallDescription: Equatable {
-    public init() {
-    }
-}
 
 public final class InlineBotMessageAttribute: MessageAttribute {
     public let peerId: PeerId?
@@ -168,8 +164,6 @@ public struct EngineConnectedStarRefBotsContext {
     }
 }
 
-public protocol PresentationCallManager: AnyObject {
-}
 
 public final class SearchStoryListContext {
     public init() {
@@ -296,24 +290,6 @@ public extension TelegramEngine.Messages {
 public extension UpdateMessageReaction {
     static var stars: UpdateMessageReaction {
         return .builtin("\\u{2B50}")
-    }
-}
-
-public struct GroupCallStreamCredentials: Codable, Equatable {
-    public let url: String
-    public let streamKey: String
-    
-    public init(url: String = "", streamKey: String = "") {
-        self.url = url
-        self.streamKey = streamKey
-    }
-}
-
-public struct CallId: Codable, Hashable {
-    public let id: Int64
-    
-    public init(id: Int64 = 0) {
-        self.id = id
     }
 }
 

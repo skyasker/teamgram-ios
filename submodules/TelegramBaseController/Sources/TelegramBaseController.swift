@@ -16,7 +16,7 @@ import UndoUI
 // Stub for VoiceChatOverlayController (functionality removed)
 public class VoiceChatOverlayController: ViewController {
     public func updateVisibility() {
-        // Call functionality removed
+        // Feature removed.
     }
 }
 
@@ -36,52 +36,6 @@ public enum LocationBroadcastPanelSource {
     case peer(PeerId)
 }
 
-// Stub types for Group Call (functionality removed)
-public enum GroupCallPanelSource {
-    case none
-    case all
-    case peer(PeerId)
-}
-
-public struct GroupCallInfo {
-    public var id: Int64
-    public var accessHash: Int64
-    public var title: String?
-    public var scheduleTimestamp: Int32?
-    public var subscribedToScheduled: Bool
-    public var isStream: Bool
-
-    public init(id: Int64, accessHash: Int64, title: String?, scheduleTimestamp: Int32?, subscribedToScheduled: Bool, isStream: Bool) {
-        self.id = id
-        self.accessHash = accessHash
-        self.title = title
-        self.scheduleTimestamp = scheduleTimestamp
-        self.subscribedToScheduled = subscribedToScheduled
-        self.isStream = isStream
-    }
-}
-
-// GroupCallPanelData is no longer actively used - call functionality removed
-public struct GroupCallPanelData {
-    public var info: GroupCallInfo
-    public var participantCount: Int
-    public var scheduleTimestamp: Int32?
-    public var isStream: Bool
-
-    public init(info: GroupCallInfo, participantCount: Int, scheduleTimestamp: Int32?, isStream: Bool) {
-        self.info = info
-        self.participantCount = participantCount
-        self.scheduleTimestamp = scheduleTimestamp
-        self.isStream = isStream
-    }
-}
-
-public class GroupCallNavigationAccessoryPanel: ASDisplayNode {
-    public init(context: AccountContext, presentationData: PresentationData, tapAction: @escaping () -> Void) {
-        super.init()
-    }
-}
-
 private func presentLiveLocationController(context: AccountContext, peerId: PeerId, controller: ViewController) {
     let presentImpl: (EngineMessage?) -> Void = { [weak controller] message in
         if let message = message, let strongController = controller {
@@ -94,7 +48,6 @@ private func presentLiveLocationController(context: AccountContext, peerId: Peer
             }, addToTransitionSurface: { _ in
             }, openUrl: { _ in
             }, openPeer: { peer, navigation in
-            }, callPeer: { _, _ in
             }, enqueueMessage: { message in
                 let _ = enqueueMessages(account: context.account, peerId: peerId, messages: [message]).start()
             }, sendSticker: nil, sendEmoji: nil, setupTemporaryHiddenMedia: { _, _, _ in
@@ -124,11 +77,9 @@ open class TelegramBaseController: ViewController, KeyShortcutResponder {
     public var tempHideAccessoryPanels: Bool = false
     
     public let locationBroadcastPanelSource: LocationBroadcastPanelSource
-    public let groupCallPanelSource: GroupCallPanelSource
     
     private var mediaStatusDisposable: Disposable?
     private var locationBroadcastDisposable: Disposable?
-    private var currentGroupCallDisposable: Disposable?
     
     public private(set) var playlistStateAndType: (SharedMediaPlaylistItem, SharedMediaPlaylistItem?, SharedMediaPlaylistItem?, MusicPlaybackSettingsOrder, MediaManagerPlayerType, Account)?
     private var playlistLocation: SharedMediaPlaylistLocation?
@@ -144,8 +95,6 @@ open class TelegramBaseController: ViewController, KeyShortcutResponder {
     private var locationBroadcastMessages: [EngineMessage.Id: EngineMessage]?
     private var locationBroadcastAccessoryPanel: LocationBroadcastNavigationAccessoryPanel?
     
-    private var groupCallPanelData: GroupCallPanelData?
-    public private(set) var groupCallAccessoryPanel: GroupCallNavigationAccessoryPanel?
     
     private var dismissingPanel: ASDisplayNode?
     
@@ -158,9 +107,6 @@ open class TelegramBaseController: ViewController, KeyShortcutResponder {
     override open var additionalNavigationBarHeight: CGFloat {
         var height: CGFloat = 0.0
         if self.accessoryPanelContainer == nil {
-            if let _ = self.groupCallAccessoryPanel {
-                height += 50.0
-            }
             if let _ = self.mediaAccessoryPanel {
                 height += MediaNavigationAccessoryHeaderNode.minimizedHeight
             }
@@ -171,12 +117,11 @@ open class TelegramBaseController: ViewController, KeyShortcutResponder {
         return height
     }
     
-    public init(context: AccountContext, navigationBarPresentationData: NavigationBarPresentationData?, mediaAccessoryPanelVisibility: MediaAccessoryPanelVisibility, locationBroadcastPanelSource: LocationBroadcastPanelSource, groupCallPanelSource: GroupCallPanelSource) {
+    public init(context: AccountContext, navigationBarPresentationData: NavigationBarPresentationData?, mediaAccessoryPanelVisibility: MediaAccessoryPanelVisibility, locationBroadcastPanelSource: LocationBroadcastPanelSource) {
         self.context = context
         self.presentationData = context.sharedContext.currentPresentationData.with { $0 }
         self.mediaAccessoryPanelVisibility = mediaAccessoryPanelVisibility
         self.locationBroadcastPanelSource = locationBroadcastPanelSource
-        self.groupCallPanelSource = groupCallPanelSource
         
         super.init(navigationBarPresentationData: navigationBarPresentationData)
         
@@ -309,17 +254,6 @@ open class TelegramBaseController: ViewController, KeyShortcutResponder {
             }
         }
         
-        // 通话功能已移除，群组通话面板逻辑跳过
-        switch groupCallPanelSource {
-        case .none, .all:
-            break
-        case .peer:
-            // 通话功能已移除，不显示群组通话面板
-            break
-        }
-        // 群组通话面板已移除
-        self.groupCallPanelData = nil
-
         self.presentationDataDisposable = (self.updatedPresentationData.1
         |> deliverOnMainQueue).start(next: { [weak self] presentationData in
             if let strongSelf = self {
@@ -331,7 +265,6 @@ open class TelegramBaseController: ViewController, KeyShortcutResponder {
                 if previousTheme !== presentationData.theme || previousStrings !== presentationData.strings {
                     strongSelf.mediaAccessoryPanel?.0.containerNode.updatePresentationData(presentationData)
                     strongSelf.locationBroadcastAccessoryPanel?.updatePresentationData(presentationData)
-                    // groupCallAccessoryPanel has been removed
                 }
             }
         })
@@ -344,7 +277,6 @@ open class TelegramBaseController: ViewController, KeyShortcutResponder {
     deinit {
         self.mediaStatusDisposable?.dispose()
         self.locationBroadcastDisposable?.dispose()
-        self.currentGroupCallDisposable?.dispose()
         self.presentationDataDisposable?.dispose()
         self.playlistPreloadDisposable?.dispose()
     }
@@ -390,9 +322,6 @@ open class TelegramBaseController: ViewController, KeyShortcutResponder {
         var panelStartY: CGFloat = 0.0
         if self.accessoryPanelContainer == nil {
             var negativeHeight: CGFloat = 0.0
-            if let _ = self.groupCallPanelData {
-                negativeHeight += 50.0
-            }
             if let _ = self.locationBroadcastPeers, let _ = self.locationBroadcastMode {
                 negativeHeight += MediaNavigationAccessoryHeaderNode.minimizedHeight
             }
@@ -402,90 +331,6 @@ open class TelegramBaseController: ViewController, KeyShortcutResponder {
             panelStartY = navigationHeight.isZero ? (-negativeHeight) : (navigationHeight + additionalHeight + UIScreenPixel)
         }
         
-        // Group call panel code removed - call functionality has been removed
-        /*
-        if let groupCallPanelData = self.groupCallPanelData {
-            let panelHeight: CGFloat = 50.0
-            let panelFrame = CGRect(origin: CGPoint(x: 0.0, y: panelStartY), size: CGSize(width: layout.size.width, height: panelHeight))
-            additionalHeight += panelHeight
-            panelStartY += panelHeight
-
-            let groupCallAccessoryPanel: GroupCallNavigationAccessoryPanel
-            if let current = self.groupCallAccessoryPanel {
-                groupCallAccessoryPanel = current
-                transition.updateFrame(node: groupCallAccessoryPanel, frame: panelFrame)
-                groupCallAccessoryPanel.updateLayout(size: panelFrame.size, leftInset: layout.safeInsets.left, rightInset: layout.safeInsets.right, isHidden: !self.displayNavigationBar, transition: transition)
-            } else {
-                let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
-                groupCallAccessoryPanel = GroupCallNavigationAccessoryPanel(context: self.context, presentationData: presentationData, tapAction: { [weak self] in
-                    guard let strongSelf = self else {
-                        return
-                    }
-                    strongSelf.joinGroupCall(
-                        peerId: groupCallPanelData.peerId,
-                        invite: nil,
-                        activeCall: EngineGroupCallDescription(id: groupCallPanelData.info.id, accessHash: groupCallPanelData.info.accessHash, title: groupCallPanelData.info.title, scheduleTimestamp: groupCallPanelData.info.scheduleTimestamp, subscribedToScheduled: groupCallPanelData.info.subscribedToScheduled, isStream: groupCallPanelData.info.isStream)
-                    )
-                }, notifyScheduledTapAction: { [weak self] in
-                    guard let self, let groupCallPanelData = self.groupCallPanelData else {
-                        return
-                    }
-                    if groupCallPanelData.info.scheduleTimestamp != nil && !groupCallPanelData.info.subscribedToScheduled {
-                        let _ = self.context.engine.calls.toggleScheduledGroupCallSubscription(peerId: groupCallPanelData.peerId, callId: groupCallPanelData.info.id, accessHash: groupCallPanelData.info.accessHash, subscribe: true).startStandalone()
-
-                        let controller = UndoOverlayController(
-                            presentationData: presentationData,
-                            content: .universal(
-                                animation: "anim_set_notification",
-                                scale: 0.06,
-                                colors: [
-                                    "Middle.Group 1.Fill 1": UIColor.white,
-                                    "Top.Group 1.Fill 1": UIColor.white,
-                                    "Bottom.Group 1.Fill 1": UIColor.white,
-                                    "EXAMPLE.Group 1.Fill 1": UIColor.white,
-                                    "Line.Group 1.Stroke 1": UIColor.white
-                                ],
-                                title: nil,
-                                text: presentationData.strings.Chat_ToastSubscribedToScheduledLiveStream_Text,
-                                customUndoText: nil,
-                                timeout: nil
-                            ),
-                            elevatedLayout: false,
-                            animateInAsReplacement: false,
-                            action: { _ in
-                                return true
-                            }
-                        )
-                        self.audioRateTooltipController = controller
-                        self.present(controller, in: .current)
-                    }
-                })
-                if let accessoryPanelContainer = self.accessoryPanelContainer {
-                    accessoryPanelContainer.addSubnode(groupCallAccessoryPanel)
-                } else {
-                    self.navigationBar?.additionalContentNode.addSubnode(groupCallAccessoryPanel)
-                }
-                self.groupCallAccessoryPanel = groupCallAccessoryPanel
-                groupCallAccessoryPanel.frame = panelFrame
-
-                groupCallAccessoryPanel.update(data: groupCallPanelData)
-                groupCallAccessoryPanel.updateLayout(size: panelFrame.size, leftInset: layout.safeInsets.left, rightInset: layout.safeInsets.right, isHidden: !self.displayNavigationBar, transition: .immediate)
-                if transition.isAnimated {
-                    groupCallAccessoryPanel.animateIn(transition)
-                }
-            }
-        } else if let groupCallAccessoryPanel = self.groupCallAccessoryPanel {
-            self.groupCallAccessoryPanel = nil
-            if transition.isAnimated {
-                groupCallAccessoryPanel.animateOut(transition, completion: { [weak groupCallAccessoryPanel] in
-                    groupCallAccessoryPanel?.removeFromSupernode()
-                })
-            } else {
-                groupCallAccessoryPanel.removeFromSupernode()
-            }
-        }
-        */
-
         if let locationBroadcastPeers = self.locationBroadcastPeers, let locationBroadcastMode = self.locationBroadcastMode {
             let panelHeight = MediaNavigationAccessoryHeaderNode.minimizedHeight
             let panelFrame = CGRect(origin: CGPoint(x: 0.0, y: panelStartY), size: CGSize(width: layout.size.width, height: panelHeight))
@@ -948,8 +793,4 @@ open class TelegramBaseController: ViewController, KeyShortcutResponder {
         })]
     }
 
-    // 通话功能已移除，joinGroupCall 为空实现
-    open func joinGroupCall(peerId: PeerId, invite: String?, activeCall: EngineGroupCallDescription) {
-        // Call functionality removed
-    }
 }

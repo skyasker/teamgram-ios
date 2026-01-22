@@ -299,10 +299,7 @@ public final class StatsGraphItemNode: ListViewItemNode {
                             theme: ChartTheme(presentationTheme: updatedTheme),
                             strings: ChartStrings(
                                 zoomOut: item.presentationData.strings.Stats_ZoomOut,
-                                total: item.presentationData.strings.Stats_Total,
-                                revenueInTon: item.presentationData.strings.Stats_RevenueInTon,
-                                revenueInStars: item.presentationData.strings.Stats_RevenueInStars,
-                                revenueInUsd: item.presentationData.strings.Stats_RevenueInUsd
+                                total: item.presentationData.strings.Stats_Total
                             )
                         )
                     }
@@ -334,4 +331,3 @@ public final class StatsGraphItemNode: ListViewItemNode {
         self.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.15, removeOnCompletion: false)
     }
 }
-

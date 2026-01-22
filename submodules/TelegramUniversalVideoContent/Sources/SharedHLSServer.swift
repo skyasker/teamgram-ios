@@ -3,7 +3,7 @@ import SwiftSignalKit
 import Postbox
 import TelegramCore
 
-// Stub for SharedHLSServer from TelegramVoip (removed)
+// Stub for SharedHLSServer.
 public enum SharedHLSServer {
     public protocol Source: AnyObject {
         var id: String { get }

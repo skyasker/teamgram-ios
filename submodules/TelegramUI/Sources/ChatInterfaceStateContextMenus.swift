@@ -146,12 +146,6 @@ private func canEditMessage(accountPeerId: PeerId, limitsConfiguration: EngineCo
             } else if let _ = media as? TelegramMediaDice {
                 hasUneditableAttributes = true
                 break
-            } else if let _ = media as? TelegramMediaGiveaway {
-                hasUneditableAttributes = true
-                break
-            } else if let _ = media as? TelegramMediaGiveawayResults {
-                hasUneditableAttributes = true
-                break
             }
         }
         
@@ -334,17 +328,6 @@ func canReplyInChat(_ chatPresentationInterfaceState: ChatPresentationInterfaceS
         canReply = true
     }
     return canReply
-}
-
-enum ChatMessageContextMenuActionColor {
-    case accent
-    case destructive
-}
-
-struct ChatMessageContextMenuSheetAction {
-    let color: ChatMessageContextMenuActionColor
-    let title: String
-    let action: () -> Void
 }
 
 enum ChatMessageContextMenuAction {
@@ -636,7 +619,6 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
     var loadStickerSaveStatus: MediaId?
     var loadCopyMediaResource: MediaResource?
     var isAction = false
-    var isGiveawayServiceMessage = false
     var diceEmoji: String?
     if messages.count == 1 {
         for media in messages[0].media {
@@ -649,14 +631,6 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 }
             } else if media is TelegramMediaAction || media is TelegramMediaExpiredContent {
                 isAction = true
-                if let action = media as? TelegramMediaAction {
-                    switch action.action {
-                    case .giveawayLaunched, .giveawayResults:
-                        isGiveawayServiceMessage = true
-                    default:
-                        break
-                    }
-                }
             } else if let image = media as? TelegramMediaImage {
                 if !messages[0].containsSecretMedia {
                     loadCopyMediaResource = largestImageRepresentation(image.representations)?.resource
@@ -713,9 +687,6 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         canPin = false
     }
     
-    if isGiveawayServiceMessage {
-        canReply = false
-    }
     
     if let peer = messages[0].peers[messages[0].id.peerId] {
         if peer.isDeleted {
@@ -1577,7 +1548,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         
         if message.id.namespace == Namespaces.Message.Cloud, let channel = message.peers[message.id.peerId] as? TelegramChannel, case .broadcast = channel.info, canEditFactCheck(appConfig: appConfig) {
             var canAddFactCheck = true
-            if message.media.contains(where: { $0 is TelegramMediaAction || $0 is TelegramMediaGiveaway }) {
+            if message.media.contains(where: { $0 is TelegramMediaAction }) {
                 canAddFactCheck = false
             }
             

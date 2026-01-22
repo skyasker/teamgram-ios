@@ -62,20 +62,6 @@ private final class InfoButtonNode: HighlightableButtonNode {
 }
 
 public class ChatMessageForwardInfoNode: ASDisplayNode {
-    public enum StoryType {
-        case regular
-        case expired
-        case unavailable
-    }
-    
-    public struct StoryData: Equatable {
-        public var storyType: StoryType
-        
-        public init(storyType: StoryType) {
-            self.storyType = storyType
-        }
-    }
-    
     public private(set) var titleNode: TextNode?
     public private(set) var nameNode: TextNode?
     private var credibilityIconNode: ASImageNode?
@@ -278,13 +264,13 @@ public class ChatMessageForwardInfoNode: ASDisplayNode {
         }
     }
     
-    public static func asyncLayout(_ maybeNode: ChatMessageForwardInfoNode?) -> (_ context: AccountContext, _ presentationData: ChatPresentationData, _ strings: PresentationStrings, _ type: ChatMessageForwardInfoType, _ peer: Peer?, _ authorName: String?, _ psaType: String?, _ storyData: StoryData?, _ constrainedSize: CGSize) -> (CGSize, (CGFloat) -> ChatMessageForwardInfoNode) {
+    public static func asyncLayout(_ maybeNode: ChatMessageForwardInfoNode?) -> (_ context: AccountContext, _ presentationData: ChatPresentationData, _ strings: PresentationStrings, _ type: ChatMessageForwardInfoType, _ peer: Peer?, _ authorName: String?, _ psaType: String?, _ constrainedSize: CGSize) -> (CGSize, (CGFloat) -> ChatMessageForwardInfoNode) {
         let titleNodeLayout = TextNode.asyncLayout(maybeNode?.titleNode)
         let nameNodeLayout = TextNode.asyncLayout(maybeNode?.nameNode)
         
         let previousPeer = maybeNode?.previousPeer
         
-        return { context, presentationData, strings, type, peer, authorName, psaType, storyData, constrainedSize in
+        return { context, presentationData, strings, type, peer, authorName, psaType, constrainedSize in
             let originalPeer = peer
             let peer = peer ?? previousPeer
             
@@ -351,22 +337,8 @@ public class ChatMessageForwardInfoNode: ASDisplayNode {
                         titleColor = presentationData.theme.theme.chat.message.outgoing.accentTextColor
                     }
                     
-                    if let storyData = storyData {
-                        switch storyData.storyType {
-                        case .regular:
-                            titleString = PresentationStrings.FormattedString(string: presentationData.strings.Chat_MessageForwardInfo_StoryHeader, ranges: [])
-                            authorString = peerString
-                        case .expired:
-                            titleString = PresentationStrings.FormattedString(string: presentationData.strings.Chat_MessageForwardInfo_ExpiredStoryHeader, ranges: [])
-                            authorString = peerString
-                        case .unavailable:
-                            titleString = PresentationStrings.FormattedString(string: presentationData.strings.Chat_MessageForwardInfo_UnavailableStoryHeader, ranges: [])
-                            authorString = peerString
-                        }
-                    } else {
-                        titleString = PresentationStrings.FormattedString(string: presentationData.strings.Chat_MessageForwardInfo_MessageHeader, ranges: [])
-                        authorString = peerString
-                    }
+                    titleString = PresentationStrings.FormattedString(string: presentationData.strings.Chat_MessageForwardInfo_MessageHeader, ranges: [])
+                    authorString = peerString
                 }
             case .standalone:
                 let serviceColor = serviceMessageColorComponents(theme: presentationData.theme.theme, wallpaper: presentationData.theme.wallpaper)
@@ -450,17 +422,7 @@ public class ChatMessageForwardInfoNode: ASDisplayNode {
             let leftOffset: CGFloat = 0.0
             infoWidth += leftOffset
             
-            var cutout: TextNodeCutout?
-            if let storyData {
-                switch storyData.storyType {
-                case .regular, .unavailable:
-                    break
-                case .expired:
-                    cutout = TextNodeCutout(topLeft: CGSize(width: 16.0, height: 10.0))
-                }
-            }
-            
-            let (titleLayout, titleApply) = titleNodeLayout(TextNodeLayoutArguments(attributedString: string, backgroundColor: nil, maximumNumberOfLines: 2, truncationType: .end, constrainedSize: CGSize(width: constrainedSize.width - credibilityIconWidth - infoWidth, height: constrainedSize.height), alignment: .natural, cutout: cutout, insets: UIEdgeInsets()))
+            let (titleLayout, titleApply) = titleNodeLayout(TextNodeLayoutArguments(attributedString: string, backgroundColor: nil, maximumNumberOfLines: 2, truncationType: .end, constrainedSize: CGSize(width: constrainedSize.width - credibilityIconWidth - infoWidth, height: constrainedSize.height), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
             
             var authorAvatarInset: CGFloat = 0.0
             authorAvatarInset = 20.0

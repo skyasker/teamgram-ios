@@ -422,46 +422,20 @@ extension ChatControllerImpl {
                 }
                 contextItems.append(.action(ContextMenuActionItem(text: globalTitle, textColor: .destructive, icon: { _ in nil }, action: { [weak self] c, f in
                     if let strongSelf = self {
-                        var giveaway: TelegramMediaGiveaway?
-                        for messageId in messageIds {
-                            if let message = strongSelf.chatDisplayNode.historyNode.messageInCurrentHistoryView(messageId) {
-                                if let media = message.media.first(where: { $0 is TelegramMediaGiveaway }) as? TelegramMediaGiveaway {
-                                    giveaway = media
-                                    break
-                                }
-                            }
-                        }
                         let commit = {
                             strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: true, { $0.updatedInterfaceState { $0.withoutSelectionState() } })
                             
                             strongSelf.beginDeleteMessagesWithUndo(messageIds: messageIds, type: .forEveryone)
                         }
-                        if let giveaway {
-                            let currentTime = Int32(CFAbsoluteTimeGetCurrent() + kCFAbsoluteTimeIntervalSince1970)
-                            if currentTime < giveaway.untilDate {
-                                Queue.mainQueue().after(0.2) {
-                                    let dateString = stringForDate(timestamp: giveaway.untilDate, timeZone: .current, strings: strongSelf.presentationData.strings)
-                                    strongSelf.present(textAlertController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, title: strongSelf.presentationData.strings.Chat_Giveaway_DeleteConfirmation_Title, text: strongSelf.presentationData.strings.Chat_Giveaway_DeleteConfirmation_Text(dateString).string, actions: [TextAlertAction(type: .destructiveAction, title: strongSelf.presentationData.strings.Common_Delete, action: {
-                                        commit()
-                                    }), TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_Cancel, action: {
-                                    })], parseMarkdown: true), in: .window(.root))
-                                }
-                                f(.default)
-                            } else {
-                                f(.dismissWithoutContent)
-                                commit()
-                            }
+                        if "".isEmpty {
+                            f(.dismissWithoutContent)
+                            commit()
                         } else {
-                            if "".isEmpty {
-                                f(.dismissWithoutContent)
-                                commit()
-                            } else {
-                                c?.dismiss(completion: {
-                                    DispatchQueue.main.asyncAfter(deadline: DispatchTime.now() + 0.1, execute: {
-                                        commit()
-                                    })
+                            c?.dismiss(completion: {
+                                DispatchQueue.main.asyncAfter(deadline: DispatchTime.now() + 0.1, execute: {
+                                    commit()
                                 })
-                            }
+                            })
                         }
                     }
                 })))

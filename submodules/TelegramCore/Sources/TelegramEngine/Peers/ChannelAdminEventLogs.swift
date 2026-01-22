@@ -66,11 +66,6 @@ public enum AdminLogEventAction {
     case linkedPeerUpdated(previous: Peer?, updated: Peer?)
     case changeGeoLocation(previous: PeerGeoLocation?, updated: PeerGeoLocation?)
     case updateSlowmode(previous: Int32?, updated: Int32?)
-    case startGroupCall
-    case endGroupCall
-    case groupCallUpdateParticipantMuteStatus(peerId: PeerId, isMuted: Bool)
-    case updateGroupCallSettings(joinMuted: Bool)
-    case groupCallUpdateParticipantVolume(peerId: PeerId, volume: Int32)
     case deleteExportedInvitation(ExportedInvitation)
     case revokeExportedInvitation(ExportedInvitation)
     case editExportedInvitation(previous: ExportedInvitation, updated: ExportedInvitation)
@@ -124,16 +119,15 @@ public struct AdminLogEventsFlags: OptionSet {
     public static let pinnedMessages = AdminLogEventsFlags(rawValue: 1 << 11)
     public static let editMessages = AdminLogEventsFlags(rawValue: 1 << 12)
     public static let deleteMessages = AdminLogEventsFlags(rawValue: 1 << 13)
-    public static let calls = AdminLogEventsFlags(rawValue: 1 << 14)
     public static let invites = AdminLogEventsFlags(rawValue: 1 << 15)
     public static let sendMessages = AdminLogEventsFlags(rawValue: 1 << 16)
     public static let forums = AdminLogEventsFlags(rawValue: 1 << 17)
 
     public static var all: AdminLogEventsFlags {
-        return [.join, .leave, .invite, .ban, .unban, .kick, .unkick, .promote, .demote, .info, .settings, .sendMessages, .pinnedMessages, .editMessages, .deleteMessages, .calls, .invites, .forums]
+        return [.join, .leave, .invite, .ban, .unban, .kick, .unkick, .promote, .demote, .info, .settings, .sendMessages, .pinnedMessages, .editMessages, .deleteMessages, .invites, .forums]
     }
     public static var flags: AdminLogEventsFlags {
-        return [.join, .leave, .invite, .ban, .unban, .kick, .unkick, .promote, .demote, .info, .settings, .sendMessages, .pinnedMessages, .editMessages, .deleteMessages, .calls, .invites, .forums]
+        return [.join, .leave, .invite, .ban, .unban, .kick, .unkick, .promote, .demote, .info, .settings, .sendMessages, .pinnedMessages, .editMessages, .deleteMessages, .invites, .forums]
     }
 }
 
@@ -288,12 +282,6 @@ func channelAdminLogEvents(accountPeerId: PeerId, postbox: Postbox, network: Net
                                     action = .changeGeoLocation(previous: PeerGeoLocation(apiLocation: prevValue), updated: PeerGeoLocation(apiLocation: newValue))
                                 case let .channelAdminLogEventActionToggleSlowMode(prevValue, newValue):
                                     action = .updateSlowmode(previous: prevValue == 0 ? nil : prevValue, updated: newValue == 0 ? nil : newValue)
-                                case .channelAdminLogEventActionStartGroupCall,
-                                    .channelAdminLogEventActionDiscardGroupCall,
-                                    .channelAdminLogEventActionParticipantMute,
-                                    .channelAdminLogEventActionParticipantUnmute,
-                                    .channelAdminLogEventActionToggleGroupCallSetting:
-                                    break
                                 case let .channelAdminLogEventActionExportedInviteDelete(invite):
                                     action = .deleteExportedInvitation(ExportedInvitation(apiExportedInvite: invite))
                                 case let .channelAdminLogEventActionExportedInviteRevoke(invite):
@@ -302,8 +290,6 @@ func channelAdminLogEvents(accountPeerId: PeerId, postbox: Postbox, network: Net
                                     action = .editExportedInvitation(previous: ExportedInvitation(apiExportedInvite: prevInvite), updated: ExportedInvitation(apiExportedInvite: newInvite))
                                 case let .channelAdminLogEventActionParticipantJoinByInvite(flags, invite):
                                     action = .participantJoinedViaInvite(invitation: ExportedInvitation(apiExportedInvite: invite), joinedViaFolderLink: (flags & (1 << 0)) != 0)
-                                case .channelAdminLogEventActionParticipantVolume:
-                                    break
                                 case let .channelAdminLogEventActionChangeHistoryTTL(prevValue, newValue):
                                     action = .changeHistoryTTL(previousValue: prevValue, updatedValue: newValue)
                                 case let .channelAdminLogEventActionParticipantJoinByRequest(invite, approvedBy):

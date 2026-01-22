@@ -150,7 +150,6 @@ public struct ChatMessageBubbleContentTapAction {
         case instantPage
         case wallpaper
         case theme
-        case call(peerId: PeerId, isVideo: Bool)
         case openMessage
         case timecode(Double, String)
         case tooltip(String, ASDisplayNode?, CGRect?)

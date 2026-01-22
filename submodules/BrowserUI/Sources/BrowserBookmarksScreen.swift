@@ -98,7 +98,6 @@ public final class BrowserBookmarksScreen: ViewController {
             }, chatControllerNode: {
                 return nil
             }, presentGlobalOverlayController: { _, _ in
-            }, callPeer: { _, _ in
             }, longTap: { _, _ in
             }, openCheckoutOrReceipt: { _, _ in
             }, openSearch: {
@@ -110,7 +109,6 @@ public final class BrowserBookmarksScreen: ViewController {
             }, navigateToFirstDateMessage: { _, _ in
             }, requestRedeliveryOfFailedMessages: { _ in
             }, addContact: { _ in
-            }, rateCall: { _, _, _ in
             }, requestSelectMessagePollOptions: { _, _ in
             }, requestOpenMessagePollResults: { _, _ in
             }, openAppStorePage: {

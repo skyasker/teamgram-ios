@@ -371,23 +371,7 @@ private final class FetchImpl {
             self.updatedFileReference = Data()
             #endif*/
             
-            var isStory = false
-            if let info = parameters?.info as? TelegramCloudMediaResourceFetchInfo {
-                switch info.reference {
-                case let .media(media, _):
-                    if case .story = media {
-                        isStory = true
-                    }
-                default:
-                    break
-                }
-            }
-            
-            if isStory {
-                self.defaultPartSize = 512 * 1024
-            } else {
-                self.defaultPartSize = 128 * 1024
-            }
+            self.defaultPartSize = 128 * 1024
             self.cdnPartSize = 128 * 1024
             
             if let resource = resource as? TelegramCloudMediaResource {

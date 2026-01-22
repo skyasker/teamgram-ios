@@ -1097,15 +1097,7 @@ public class ItemListPeerItemNode: ItemListRevealOptionsItemNode, ItemListItemNo
             
             switch item.text {
             case .presence:
-                if case let .user(user) = item.peer, let botInfo = user.botInfo {
-                    let botStatus: String
-                    if botInfo.flags.contains(.hasAccessToChatHistory) {
-                        botStatus = item.presentationData.strings.Bot_GroupStatusReadsHistory
-                    } else {
-                        botStatus = item.presentationData.strings.Bot_GroupStatusDoesNotReadHistory
-                    }
-                    statusAttributedString = NSAttributedString(string: botStatus, font: statusFont, textColor: item.presentationData.theme.list.itemSecondaryTextColor)
-                } else if let presence = item.presence {
+                if let presence = item.presence {
                     let timestamp = CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970
                     let (string, activity) = stringAndActivityForUserPresence(strings: item.presentationData.strings, dateTimeFormat: item.dateTimeFormat, presence: presence, relativeTo: Int32(timestamp))
                     statusAttributedString = NSAttributedString(string: string, font: statusFont, textColor: activity ? item.presentationData.theme.list.itemAccentColor : item.presentationData.theme.list.itemSecondaryTextColor)

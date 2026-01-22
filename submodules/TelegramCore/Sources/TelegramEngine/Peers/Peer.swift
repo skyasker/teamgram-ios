@@ -79,23 +79,18 @@ public enum EnginePeer: Equatable {
             case hide
         }
         
-        public typealias StorySettigs = PeerStoryNotificationSettings
-
         public var muteState: MuteState
         public var messageSound: MessageSound
         public var displayPreviews: DisplayPreviews
-        public var storySettings: StorySettigs
 
         public init(
             muteState: MuteState,
             messageSound: MessageSound,
-            displayPreviews: DisplayPreviews,
-            storySettings: StorySettigs
+            displayPreviews: DisplayPreviews
         ) {
             self.muteState = muteState
             self.messageSound = messageSound
             self.displayPreviews = displayPreviews
-            self.storySettings = storySettings
         }
     }
     
@@ -208,25 +203,21 @@ public struct EngineGlobalNotificationSettings: Equatable {
         public var enabled: Bool
         public var displayPreviews: Bool
         public var sound: EnginePeer.NotificationSettings.MessageSound
-        public var storySettings: EnginePeer.NotificationSettings.StorySettigs
         
-        public init(enabled: Bool, displayPreviews: Bool, sound: EnginePeer.NotificationSettings.MessageSound, storySettings: EnginePeer.NotificationSettings.StorySettigs) {
+        public init(enabled: Bool, displayPreviews: Bool, sound: EnginePeer.NotificationSettings.MessageSound) {
             self.enabled = enabled
             self.displayPreviews = displayPreviews
             self.sound = sound
-            self.storySettings = storySettings
         }
     }
     
     public struct ReactionSettings: Equatable {
         public var messages: PeerReactionNotificationSettings.Sources
-        public var stories: PeerReactionNotificationSettings.Sources
         public var hideSender: PeerReactionNotificationSettings.HideSender
         public var sound: EnginePeer.NotificationSettings.MessageSound
         
-        public init(messages: PeerReactionNotificationSettings.Sources, stories: PeerReactionNotificationSettings.Sources, hideSender: PeerReactionNotificationSettings.HideSender, sound: EnginePeer.NotificationSettings.MessageSound) {
+        public init(messages: PeerReactionNotificationSettings.Sources, hideSender: PeerReactionNotificationSettings.HideSender, sound: EnginePeer.NotificationSettings.MessageSound) {
             self.messages = messages
-            self.stories = stories
             self.hideSender = hideSender
             self.sound = sound
         }
@@ -338,8 +329,7 @@ public extension EnginePeer.NotificationSettings {
         self.init(
             muteState: MuteState(notificationSettings.muteState),
             messageSound: MessageSound(notificationSettings.messageSound),
-            displayPreviews: DisplayPreviews(notificationSettings.displayPreviews),
-            storySettings: notificationSettings.storySettings
+            displayPreviews: DisplayPreviews(notificationSettings.displayPreviews)
         )
     }
 
@@ -347,8 +337,7 @@ public extension EnginePeer.NotificationSettings {
         return TelegramPeerNotificationSettings(
             muteState: self.muteState._asMuteState(),
             messageSound: self.messageSound._asMessageSound(),
-            displayPreviews: self.displayPreviews._asDisplayPreviews(),
-            storySettings: self.storySettings
+            displayPreviews: self.displayPreviews._asDisplayPreviews()
         )
     }
 }
@@ -638,8 +627,7 @@ public extension EngineGlobalNotificationSettings.CategorySettings {
         self.init(
             enabled: categorySettings.enabled,
             displayPreviews: categorySettings.displayPreviews,
-            sound: EnginePeer.NotificationSettings.MessageSound(categorySettings.sound),
-            storySettings: categorySettings.storySettings
+            sound: EnginePeer.NotificationSettings.MessageSound(categorySettings.sound)
         )
     }
     
@@ -647,8 +635,7 @@ public extension EngineGlobalNotificationSettings.CategorySettings {
         return MessageNotificationSettings(
             enabled: self.enabled,
             displayPreviews: self.displayPreviews,
-            sound: self.sound._asMessageSound(),
-            storySettings: self.storySettings
+            sound: self.sound._asMessageSound()
         )
     }
 }
@@ -657,7 +644,6 @@ public extension EngineGlobalNotificationSettings.ReactionSettings {
     init(_ reactionSettings: PeerReactionNotificationSettings) {
         self.init(
             messages: reactionSettings.messages,
-            stories: reactionSettings.stories,
             hideSender: reactionSettings.hideSender,
             sound: EnginePeer.NotificationSettings.MessageSound(reactionSettings.sound)
         )
@@ -666,7 +652,6 @@ public extension EngineGlobalNotificationSettings.ReactionSettings {
     func _asReactionSettings() -> PeerReactionNotificationSettings {
         return PeerReactionNotificationSettings(
             messages: self.messages,
-            stories: self.stories,
             hideSender: self.hideSender,
             sound: self.sound._asMessageSound()
         )

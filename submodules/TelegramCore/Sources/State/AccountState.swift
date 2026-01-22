@@ -24,12 +24,6 @@ extension SentAuthorizationCodeType {
                 self = .otherSession(length: length)
             case let .sentCodeTypeSms(length):
                 self = .sms(length: length)
-            case let .sentCodeTypeCall(length):
-                self = .call(length: length)
-            case let .sentCodeTypeFlashCall(pattern):
-                self = .flashCall(pattern: pattern)
-            case let .sentCodeTypeMissedCall(prefix, length):
-                self = .missedCall(numberPrefix: prefix, length: length)
             case let .sentCodeTypeEmailCode(flags, emailPattern, length, resetAvailablePeriod, resetPendingDate):
                 self = .email(emailPattern: emailPattern, length: length, resetAvailablePeriod: resetAvailablePeriod, resetPendingDate: resetPendingDate, appleSignInAllowed: (flags & (1 << 0)) != 0, setup: false)
             case let .sentCodeTypeSetUpEmailRequired(flags):
@@ -42,6 +36,8 @@ extension SentAuthorizationCodeType {
                 self = .word(startsWith: beginning)
             case let .sentCodeTypeSmsPhrase(_, beginning):
                 self = .phrase(startsWith: beginning)
+            @unknown default:
+                self = .sms(length: 0)
         }
     }
 }
@@ -51,14 +47,10 @@ extension AuthorizationCodeNextType {
         switch apiType {
             case .codeTypeSms:
                 self = .sms
-            case .codeTypeCall:
-                self = .call
-            case .codeTypeFlashCall:
-                self = .flashCall
-            case .codeTypeMissedCall:
-                self = .missedCall
             case .codeTypeFragmentSms:
                 self = .fragment
+            @unknown default:
+                self = .sms
         }
     }
 }

@@ -15,15 +15,10 @@ func contactContextMenuItems(context: AccountContext, peerId: EnginePeer.Id, con
     let strings = context.sharedContext.currentPresentationData.with({ $0 }).strings
     
     return context.engine.data.get(
-        TelegramEngine.EngineData.Item.Peer.Peer(id: peerId),
-        TelegramEngine.EngineData.Item.Peer.AreVoiceCallsAvailable(id: peerId),
-        TelegramEngine.EngineData.Item.Peer.AreVideoCallsAvailable(id: peerId),
-        TelegramEngine.EngineData.Item.Peer.NotificationSettings(id: peerId),
-        TelegramEngine.EngineData.Item.NotificationSettings.Global(),
-        TelegramEngine.EngineData.Item.Contacts.Top()
+        TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)
     )
-    |> map { [weak contactsController] peer, areVoiceCallsAvailable, areVideoCallsAvailable, notificationSettings, globalSettings, topSearchPeers -> [ContextMenuItem] in
-        guard let peer else {
+    |> map { [weak contactsController] peer -> [ContextMenuItem] in
+        guard peer != nil else {
             return []
         }
         
@@ -43,33 +38,6 @@ func contactContextMenuItems(context: AccountContext, peerId: EnginePeer.Id, con
                 f(.default)
             })
         })))
-        
-        var canCall = true
-        if case let .user(user) = peer, (user.flags.contains(.isSupport) || !areVoiceCallsAvailable) {
-            canCall = false
-        }
-        var canVideoCall = false
-        if canCall {
-            if areVideoCallsAvailable {
-                canVideoCall = true
-            }
-        }
-        
-        if canCall {
-            items.append(.action(ContextMenuActionItem(text: strings.ContactList_Context_Call, icon: { theme in
-                generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Call"), color: theme.contextMenu.primaryColor)
-            }, action: { _, f in
-                context.requestCall(peerId: peerId, isVideo: false, completion: {})
-                f(.default)
-            })))
-        }
-        if canVideoCall {
-            items.append(.action(ContextMenuActionItem(text: strings.ContactList_Context_VideoCall, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/VideoCall"), color: theme.contextMenu.primaryColor)
-            }, action: { _, f in
-                context.requestCall(peerId: peerId, isVideo: true, completion: {})
-                f(.default)
-            })))
-        }
         
         items.append(.action(ContextMenuActionItem(text: strings.ContactList_Context_Delete, textColor: .destructive, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.destructiveColor)
         }, action: { [weak contactsController] _, f in

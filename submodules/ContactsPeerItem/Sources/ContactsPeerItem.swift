@@ -96,8 +96,6 @@ public struct ContactsPeerItemBadge {
 public enum ContactsPeerItemActionIcon {
     case none
     case add
-    case voiceCall
-    case videoCall
     case more
 }
 
@@ -840,12 +838,8 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                             image = nil
                         case .add:
                             image = PresentationResourcesItemList.plusIconImage(theme)
-                        case .voiceCall:
-                            image = PresentationResourcesItemList.voiceCallIcon(theme)
-                        case .videoCall:
-                            image = PresentationResourcesItemList.videoCallIcon(theme)
                         case .more:
-                            image = PresentationResourcesItemList.videoCallIcon(theme)
+                            image = nil
                     }
                     self.type = icon
                     self.image = image
@@ -913,18 +907,10 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                     case .none:
                         break
                     case let .presence(presence, dateTimeFormat):
-                        if case let .peer(peer, _) = item.peer, let peer, case let .user(user) = peer, user.botInfo != nil {
-                            if let subscriberCount = user.subscriberCount {
-                                statusAttributedString = NSAttributedString(string: item.presentationData.strings.Conversation_StatusBotSubscribers(subscriberCount), font: statusFont, textColor: item.presentationData.theme.list.itemSecondaryTextColor)
-                            } else {
-                                statusAttributedString = NSAttributedString(string: item.presentationData.strings.Bot_GenericBotStatus, font: statusFont, textColor: item.presentationData.theme.list.itemSecondaryTextColor)
-                            }
-                        } else {
-                            userPresence = presence
-                            let timestamp = CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970
-                            let (string, activity) = stringAndActivityForUserPresence(strings: item.presentationData.strings, dateTimeFormat: dateTimeFormat, presence: presence, relativeTo: Int32(timestamp))
-                            statusAttributedString = NSAttributedString(string: string, font: statusFont, textColor: activity ? item.presentationData.theme.list.itemAccentColor : item.presentationData.theme.list.itemSecondaryTextColor)
-                        }
+                        userPresence = presence
+                        let timestamp = CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970
+                        let (string, activity) = stringAndActivityForUserPresence(strings: item.presentationData.strings, dateTimeFormat: dateTimeFormat, presence: presence, relativeTo: Int32(timestamp))
+                        statusAttributedString = NSAttributedString(string: string, font: statusFont, textColor: activity ? item.presentationData.theme.list.itemAccentColor : item.presentationData.theme.list.itemSecondaryTextColor)
                     case let .addressName(suffix):
                         var addressName = peer.addressName
                         if let currentAddressName = addressName, let searchQuery = item.searchQuery?.lowercased(), !peer.usernames.isEmpty && !currentAddressName.lowercased().contains(searchQuery) {

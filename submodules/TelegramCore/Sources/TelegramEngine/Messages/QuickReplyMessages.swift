@@ -103,312 +103,52 @@ public final class ShortcutMessageList: Equatable {
 }
 
 func _internal_quickReplyMessageShortcutsState(account: Account) -> Signal<QuickReplyMessageShortcutsState?, NoError> {
-    let viewKey: PostboxViewKey = .preferences(keys: Set([PreferencesKeys.shortcutMessages()]))
-    return account.postbox.combinedView(keys: [viewKey])
-    |> map { views -> QuickReplyMessageShortcutsState? in
-        guard let view = views.views[viewKey] as? PreferencesView else {
-            return nil
-        }
-        guard let value = view.values[PreferencesKeys.shortcutMessages()]?.get(QuickReplyMessageShortcutsState.self) else {
-            return nil
-        }
-        return value
-    }
+    let _ = account
+    return .single(QuickReplyMessageShortcutsState(shortcuts: []))
 }
 
 func _internal_keepShortcutMessagesUpdated(account: Account) -> Signal<Never, NoError> {
-    let updateSignal = _internal_shortcutMessageList(account: account, onlyRemote: true)
-    |> take(1)
-    |> mapToSignal { list -> Signal<Never, NoError> in
-        var acc: UInt64 = 0
-        for item in list.items {
-            guard let itemId = item.id else {
-                continue
-            }
-            combineInt64Hash(&acc, with: UInt64(itemId))
-            combineInt64Hash(&acc, with: md5StringHash(item.shortcut))
-            combineInt64Hash(&acc, with: UInt64(item.topMessage.id.id))
-
-            var editTimestamp: Int32 = 0
-            inner: for attribute in item.topMessage.attributes {
-                if let attribute = attribute as? EditedMessageAttribute {
-                    editTimestamp = attribute.date
-                    break inner
-                }
-            }
-            combineInt64Hash(&acc, with: UInt64(editTimestamp))
-        }
-        
-        return account.network.request(Api.functions.messages.getQuickReplies(hash: finalizeInt64Hash(acc)))
-        |> map(Optional.init)
-        |> `catch` { _ -> Signal<Api.messages.QuickReplies?, NoError> in
-            return .single(nil)
-        }
-        |> mapToSignal { result -> Signal<Never, NoError> in
-            guard let result else {
-                return .complete()
-            }
-            
-            return account.postbox.transaction { transaction in
-                var state = transaction.getPreferencesEntry(key: PreferencesKeys.shortcutMessages())?.get(QuickReplyMessageShortcutsState.self) ?? QuickReplyMessageShortcutsState(shortcuts: [])
-                switch result {
-                case let .quickReplies(quickReplies, messages, chats, users):
-                    let previousShortcuts = state.shortcuts
-                    state.shortcuts.removeAll()
-                    
-                    let parsedPeers = AccumulatedPeers(transaction: transaction, chats: chats, users: users)
-                    updatePeers(transaction: transaction, accountPeerId: account.peerId, peers: parsedPeers)
-                    
-                    var storeMessages: [StoreMessage] = []
-                    
-                    for message in messages {
-                        if let message = StoreMessage(apiMessage: message, accountPeerId: account.peerId, peerIsForum: false) {
-                            storeMessages.append(message)
-                        }
-                    }
-                    let _ = transaction.addMessages(storeMessages, location: .Random)
-                    var topMessageIds: [Int32: Int32] = [:]
-                    
-                    for quickReply in quickReplies {
-                        switch quickReply {
-                        case let .quickReply(shortcutId, shortcut, topMessage, _):
-                            state.shortcuts.append(QuickReplyMessageShortcut(
-                                id: shortcutId,
-                                shortcut: shortcut
-                            ))
-                            topMessageIds[shortcutId] = topMessage
-                        }
-                    }
-                    
-                    if previousShortcuts != state.shortcuts {
-                        for shortcut in previousShortcuts {
-                            if let topMessageId = topMessageIds[shortcut.id] {
-                                //TODO:remove earlier
-                                let _ = topMessageId
-                            } else {
-                                let existingCloudMessages = transaction.getMessagesWithThreadId(peerId: account.peerId, namespace: Namespaces.Message.QuickReplyCloud, threadId: Int64(shortcut.id), from: MessageIndex.lowerBound(peerId: account.peerId, namespace: Namespaces.Message.QuickReplyCloud), includeFrom: false, to: MessageIndex.upperBound(peerId: account.peerId, namespace: Namespaces.Message.QuickReplyCloud), limit: 1000)
-                                let existingLocalMessages = transaction.getMessagesWithThreadId(peerId: account.peerId, namespace: Namespaces.Message.QuickReplyLocal, threadId: Int64(shortcut.id), from: MessageIndex.lowerBound(peerId: account.peerId, namespace: Namespaces.Message.QuickReplyLocal), includeFrom: false, to: MessageIndex.upperBound(peerId: account.peerId, namespace: Namespaces.Message.QuickReplyLocal), limit: 1000)
-                                
-                                transaction.deleteMessages(existingCloudMessages.map(\.id), forEachMedia: nil)
-                                transaction.deleteMessages(existingLocalMessages.map(\.id), forEachMedia: nil)
-                            }
-                        }
-                    }
-                case .quickRepliesNotModified:
-                    break
-                }
-                
-                transaction.setPreferencesEntry(key: PreferencesKeys.shortcutMessages(), value: PreferencesEntry(state))
-            }
-            |> ignoreValues
-        }
-    }
-    
-    return updateSignal
+    let _ = account
+    return .complete()
 }
 
 func _internal_shortcutMessageList(account: Account, onlyRemote: Bool) -> Signal<ShortcutMessageList, NoError> {
-    let pendingShortcuts: Signal<[String: EngineMessage], NoError>
-    if onlyRemote {
-        pendingShortcuts = .single([:])
-    } else {
-        pendingShortcuts = account.postbox.aroundMessageHistoryViewForLocation(.peer(peerId: account.peerId, threadId: nil), anchor: .upperBound, ignoreMessagesInTimestampRange: nil, ignoreMessageIds: Set(), count: 100, fixedCombinedReadStates: nil, topTaggedMessageIdNamespaces: Set(), tag: nil, appendMessagesFromTheSameGroup: false, namespaces: .just(Set([Namespaces.Message.QuickReplyLocal])), orderStatistics: [])
-        |> map { view , _, _ -> [String: EngineMessage] in
-            var topMessages: [String: EngineMessage] = [:]
-            for entry in view.entries {
-                var shortcut: String?
-                inner: for attribute in entry.message.attributes {
-                    if let attribute = attribute as? OutgoingQuickReplyMessageAttribute {
-                        shortcut = attribute.shortcut
-                        break inner
-                    }
-                }
-                if let shortcut {
-                    if let currentTopMessage = topMessages[shortcut] {
-                        if entry.message.index < currentTopMessage.index {
-                            topMessages[shortcut] = EngineMessage(entry.message)
-                        }
-                    } else {
-                        topMessages[shortcut] = EngineMessage(entry.message)
-                    }
-                }
-            }
-            return topMessages
-        }
-        |> distinctUntilChanged
-    }
-        
-    return combineLatest(queue: .mainQueue(),
-        _internal_quickReplyMessageShortcutsState(account: account) |> distinctUntilChanged,
-        pendingShortcuts
-    )
-    |> mapToSignal { state, pendingShortcuts -> Signal<ShortcutMessageList, NoError> in
-        guard let state else {
-            return .single(ShortcutMessageList(items: [], isLoading: true))
-        }
-        
-        var keys: [PostboxViewKey] = []
-        var historyViewKeys: [Int32: PostboxViewKey] = [:]
-        var summaryKeys: [Int32: PostboxViewKey] = [:]
-        for shortcut in state.shortcuts {
-            let historyViewKey: PostboxViewKey = .historyView(PostboxViewKey.HistoryView(
-                peerId: account.peerId,
-                threadId: Int64(shortcut.id),
-                clipHoles: false,
-                trackHoles: false,
-                anchor: .lowerBound,
-                appendMessagesFromTheSameGroup: false,
-                namespaces: .just(Set([Namespaces.Message.QuickReplyCloud])),
-                count: 10
-            ))
-            historyViewKeys[shortcut.id] = historyViewKey
-            keys.append(historyViewKey)
-            
-            let summaryKey: PostboxViewKey = .historyTagSummaryView(tag: [], peerId: account.peerId, threadId: Int64(shortcut.id), namespace: Namespaces.Message.QuickReplyCloud, customTag: nil)
-            summaryKeys[shortcut.id] = summaryKey
-            keys.append(summaryKey)
-        }
-        return account.postbox.combinedView(
-            keys: keys
-        )
-        |> map { views -> ShortcutMessageList in
-            var items: [ShortcutMessageList.Item] = []
-            
-            for shortcut in state.shortcuts {
-                guard let historyViewKey = historyViewKeys[shortcut.id], let historyView = views.views[historyViewKey] as? MessageHistoryView else {
-                    continue
-                }
-                
-                var totalCount = 1
-                if let summaryKey = summaryKeys[shortcut.id], let summaryView = views.views[summaryKey] as? MessageHistoryTagSummaryView {
-                    if let count = summaryView.count {
-                        totalCount = max(1, Int(count))
-                    }
-                }
-                
-                if let entry = historyView.entries.first {
-                    items.append(ShortcutMessageList.Item(id: shortcut.id, shortcut: shortcut.shortcut, topMessage: EngineMessage(entry.message), totalCount: totalCount))
-                }
-            }
-            
-            for (shortcut, message) in pendingShortcuts.sorted(by: { $0.key < $1.key }) {
-                if !items.contains(where: { $0.shortcut == shortcut }) {
-                    items.append(ShortcutMessageList.Item(
-                        id: nil,
-                        shortcut: shortcut,
-                        topMessage: message,
-                        totalCount: 1
-                    ))
-                }
-            }
-            
-            return ShortcutMessageList(items: items, isLoading: false)
-        }
-        |> distinctUntilChanged
-    }
+    let _ = account
+    let _ = onlyRemote
+    return .single(ShortcutMessageList(items: [], isLoading: false))
 }
 
 func _internal_editMessageShortcut(account: Account, id: Int32, shortcut: String) -> Signal<Never, NoError> {
-    let remoteApply = account.network.request(Api.functions.messages.editQuickReplyShortcut(shortcutId: id, shortcut: shortcut))
-    |> `catch` { _ -> Signal<Api.Bool, NoError> in
-        return .single(.boolFalse)
-    }
-    |> mapToSignal { _ -> Signal<Never, NoError> in
-        return .complete()
-    }
-    
-    return account.postbox.transaction { transaction in
-        var state = transaction.getPreferencesEntry(key: PreferencesKeys.shortcutMessages())?.get(QuickReplyMessageShortcutsState.self) ?? QuickReplyMessageShortcutsState(shortcuts: [])
-        if let index = state.shortcuts.firstIndex(where: { $0.id == id }) {
-            state.shortcuts[index] = QuickReplyMessageShortcut(id: id, shortcut: shortcut)
-        }
-        transaction.setPreferencesEntry(key: PreferencesKeys.shortcutMessages(), value: PreferencesEntry(state))
-    }
-    |> ignoreValues
-    |> then(remoteApply)
+    let _ = account
+    let _ = id
+    let _ = shortcut
+    return .complete()
 }
 
 func _internal_deleteMessageShortcuts(account: Account, ids: [Int32]) -> Signal<Never, NoError> {
-    return account.postbox.transaction { transaction in
-        var state = transaction.getPreferencesEntry(key: PreferencesKeys.shortcutMessages())?.get(QuickReplyMessageShortcutsState.self) ?? QuickReplyMessageShortcutsState(shortcuts: [])
-        
-        for id in ids {
-            if let index = state.shortcuts.firstIndex(where: { $0.id == id }) {
-                state.shortcuts.remove(at: index)
-            }
-        }
-        transaction.setPreferencesEntry(key: PreferencesKeys.shortcutMessages(), value: PreferencesEntry(state))
-        
-        for id in ids {
-            cloudChatAddClearHistoryOperation(transaction: transaction, peerId: account.peerId, threadId: Int64(id), explicitTopMessageId: nil, minTimestamp: nil, maxTimestamp: nil, type: .quickReplyMessages)
-        }
-    }
-    |> ignoreValues
+    let _ = account
+    let _ = ids
+    return .complete()
 }
 
 func _internal_reorderMessageShortcuts(account: Account, ids: [Int32], localCompletion: @escaping () -> Void) -> Signal<Never, NoError> {
-    let remoteApply = account.network.request(Api.functions.messages.reorderQuickReplies(order: ids))
-    |> `catch` { _ -> Signal<Api.Bool, NoError> in
-        return .single(.boolFalse)
-    }
-    |> mapToSignal { _ -> Signal<Never, NoError> in
-        return .complete()
-    }
-    
-    return account.postbox.transaction { transaction in
-        var state = transaction.getPreferencesEntry(key: PreferencesKeys.shortcutMessages())?.get(QuickReplyMessageShortcutsState.self) ?? QuickReplyMessageShortcutsState(shortcuts: [])
-        
-        let previousShortcuts = state.shortcuts
-        state.shortcuts.removeAll()
-        for id in ids {
-            if let index = previousShortcuts.firstIndex(where: { $0.id == id }) {
-                state.shortcuts.append(previousShortcuts[index])
-            }
-        }
-        for shortcut in previousShortcuts {
-            if !state.shortcuts.contains(where: { $0.id == shortcut.id }) {
-                state.shortcuts.append(shortcut)
-            }
-        }
-        
-        transaction.setPreferencesEntry(key: PreferencesKeys.shortcutMessages(), value: PreferencesEntry(state))
-    }
-    |> ignoreValues
-    |> afterCompleted {
-        localCompletion()
-    }
-    |> then(remoteApply)
+    let _ = account
+    let _ = ids
+    localCompletion()
+    return .complete()
 }
 
 func _internal_sendMessageShortcut(account: Account, peerId: PeerId, id: Int32) -> Signal<Never, NoError> {
-    return account.postbox.transaction { transaction -> Peer? in
-        return transaction.getPeer(peerId)
-    }
-    |> mapToSignal { peer -> Signal<Never, NoError> in
-        guard let peer, let inputPeer = apiInputPeer(peer) else {
-            return .complete()
-        }
-        return account.network.request(Api.functions.messages.sendQuickReplyMessages(peer: inputPeer, shortcutId: id, id: [], randomId: []))
-        |> map(Optional.init)
-        |> `catch` { _ -> Signal<Api.Updates?, NoError> in
-            return .single(nil)
-        }
-        |> mapToSignal { result -> Signal<Never, NoError> in
-            if let result {
-                account.stateManager.addUpdates(result)
-            }
-            return .complete()
-        }
-    }
+    let _ = account
+    let _ = peerId
+    let _ = id
+    return .complete()
 }
 
 func _internal_applySentQuickReplyMessage(transaction: Transaction, shortcut: String, quickReplyId: Int32) {
-    var state = transaction.getPreferencesEntry(key: PreferencesKeys.shortcutMessages())?.get(QuickReplyMessageShortcutsState.self) ?? QuickReplyMessageShortcutsState(shortcuts: [])
-    
-    if !state.shortcuts.contains(where: { $0.id == quickReplyId }) {
-        state.shortcuts.append(QuickReplyMessageShortcut(id: quickReplyId, shortcut: shortcut))
-        transaction.setPreferencesEntry(key: PreferencesKeys.shortcutMessages(), value: PreferencesEntry(state))
-    }
+    let _ = transaction
+    let _ = shortcut
+    let _ = quickReplyId
 }
 
 public final class TelegramBusinessRecipients: Codable, Equatable {

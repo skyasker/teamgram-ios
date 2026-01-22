@@ -17,14 +17,6 @@ public func authorizationCurrentOptionText(_ type: SentAuthorizationCodeType, ph
         return parseMarkdownIntoAttributedString(strings.Login_EnterCodeSMSText(phoneNumber).string, attributes: attributes, textAlignment: .center)
     case .otherSession:
         return parseMarkdownIntoAttributedString(strings.Login_EnterCodeTelegramText(phoneNumber).string, attributes: attributes, textAlignment: .center)
-    case .missedCall:
-        let body = MarkdownAttributeSet(font: Font.regular(fontSize), textColor: primaryColor)
-        let bold = MarkdownAttributeSet(font: Font.semibold(fontSize), textColor: primaryColor)
-        return parseMarkdownIntoAttributedString(strings.Login_ShortCallTitle, attributes: MarkdownAttributes(body: body, bold: bold, link: body, linkAttribute: { _ in nil }), textAlignment: .center)
-    case .call:
-        return parseMarkdownIntoAttributedString(strings.Login_CodeSentCallText(phoneNumber).string, attributes: attributes, textAlignment: .center)
-    case .flashCall:
-        return parseMarkdownIntoAttributedString(strings.Login_CodeSentCallText(phoneNumber).string, attributes: attributes, textAlignment: .center)
     case .emailSetupRequired:
         return NSAttributedString(string: "", font: Font.regular(fontSize), textColor: primaryColor, paragraphAlignment: .center)
     case let .email(emailPattern, _, _, _, _, _):
@@ -81,18 +73,6 @@ public func authorizationNextOptionText(currentType: SentAuthorizationCodeType, 
                 let timeString = NSString(format: "%d:%.02d", Int(minutes), Int(seconds))
                 return (NSAttributedString(string: strings.Login_WillSendSms(timeString as String).string, font: font, textColor: primaryColor, paragraphAlignment: .center), false)
             }
-        case .call:
-            if timeout <= 0 {
-                return (NSAttributedString(string: strings.Login_CodeSentCall, font: font, textColor: primaryColor, paragraphAlignment: .center), false)
-            } else {
-                return (NSAttributedString(string: String(format: strings.ChangePhoneNumberCode_CallTimer(String(format: "%d:%.2d", minutes, seconds)).string, minutes, seconds), font: font, textColor: primaryColor, paragraphAlignment: .center), false)
-            }
-        case .flashCall, .missedCall:
-            if timeout <= 0 {
-                return (NSAttributedString(string: strings.ChangePhoneNumberCode_Called, font: font, textColor: primaryColor, paragraphAlignment: .center), false)
-            } else {
-                return (NSAttributedString(string: String(format: strings.ChangePhoneNumberCode_CallTimer(String(format: "%d:%.2d", minutes, seconds)).string, minutes, seconds), font: font, textColor: primaryColor, paragraphAlignment: .center), false)
-            }
         case .fragment:
             if timeout <= 0 {
                 return (NSAttributedString(string: strings.Login_CodeSentSms, font: font, textColor: primaryColor, paragraphAlignment: .center), false)
@@ -107,10 +87,6 @@ public func authorizationNextOptionText(currentType: SentAuthorizationCodeType, 
             switch nextType {
             case .sms:
                 return (NSAttributedString(string: strings.Login_SendCodeViaSms, font: font, textColor: accentColor, paragraphAlignment: .center), true)
-            case .call:
-                return (NSAttributedString(string: strings.Login_SendCodeViaCall, font: font, textColor: accentColor, paragraphAlignment: .center), true)
-            case .flashCall, .missedCall:
-                return (NSAttributedString(string: strings.Login_SendCodeViaFlashCall, font: font, textColor: accentColor, paragraphAlignment: .center), true)
             case .fragment:
                 return (NSAttributedString(string: strings.Login_GetCodeViaFragment, font: font, textColor: accentColor, paragraphAlignment: .center), true)
             case .none:
@@ -120,10 +96,6 @@ public func authorizationNextOptionText(currentType: SentAuthorizationCodeType, 
             switch nextType {
             case .sms:
                 return (NSAttributedString(string: strings.Login_SendCodeViaSms, font: font, textColor: accentColor, paragraphAlignment: .center), true)
-            case .call:
-                return (NSAttributedString(string: strings.Login_SendCodeViaCall, font: font, textColor: accentColor, paragraphAlignment: .center), true)
-            case .flashCall, .missedCall:
-                return (NSAttributedString(string: strings.Login_SendCodeViaFlashCall, font: font, textColor: accentColor, paragraphAlignment: .center), true)
             case .fragment:
                 return (NSAttributedString(string: strings.Login_GetCodeViaFragment, font: font, textColor: accentColor, paragraphAlignment: .center), true)
             case .none:

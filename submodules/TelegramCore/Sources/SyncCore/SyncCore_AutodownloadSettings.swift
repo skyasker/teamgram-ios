@@ -12,16 +12,14 @@ public struct AutodownloadPresetSettings: Codable {
     public let videoSizeMax: Int64
     public let fileSizeMax: Int64
     public let preloadLargeVideo: Bool
-    public let lessDataForPhoneCalls: Bool
     public let videoUploadMaxbitrate: Int32
     
-    public init(disabled: Bool, photoSizeMax: Int64, videoSizeMax: Int64, fileSizeMax: Int64, preloadLargeVideo: Bool, lessDataForPhoneCalls: Bool, videoUploadMaxbitrate: Int32) {
+    public init(disabled: Bool, photoSizeMax: Int64, videoSizeMax: Int64, fileSizeMax: Int64, preloadLargeVideo: Bool, videoUploadMaxbitrate: Int32) {
         self.disabled = disabled
         self.photoSizeMax = photoSizeMax
         self.videoSizeMax = videoSizeMax
         self.fileSizeMax = fileSizeMax
         self.preloadLargeVideo = preloadLargeVideo
-        self.lessDataForPhoneCalls = lessDataForPhoneCalls
         self.videoUploadMaxbitrate = videoUploadMaxbitrate
     }
     
@@ -46,7 +44,6 @@ public struct AutodownloadPresetSettings: Codable {
             self.fileSizeMax = Int64((try? container.decode(Int32.self, forKey: "fileSizeMax")) ?? 0)
         }
         self.preloadLargeVideo = ((try? container.decode(Int32.self, forKey: "preloadLargeVideo")) ?? 0) != 0
-        self.lessDataForPhoneCalls = ((try? container.decode(Int32.self, forKey: "lessDataForPhoneCalls")) ?? 0) != 0
         self.videoUploadMaxbitrate = (try? container.decode(Int32.self, forKey: "videoUploadMaxbitrate")) ?? 0
     }
     
@@ -58,7 +55,6 @@ public struct AutodownloadPresetSettings: Codable {
         try container.encode(self.videoSizeMax, forKey: "videoSizeMax64")
         try container.encode(self.fileSizeMax, forKey: "fileSizeMax64")
         try container.encode((self.preloadLargeVideo ? 1 : 0) as Int32, forKey: "preloadLargeVideo")
-        try container.encode((self.lessDataForPhoneCalls ? 1 : 0) as Int32, forKey: "lessDataForPhoneCalls")
         try container.encode(self.videoUploadMaxbitrate, forKey: "videoUploadMaxbitrate")
     }
 }
@@ -70,9 +66,9 @@ public struct AutodownloadSettings: Codable {
     
     public static var defaultSettings: AutodownloadSettings {
         return AutodownloadSettings(
-            lowPreset: AutodownloadPresetSettings(disabled: false, photoSizeMax: 1 * 1024 * 1024, videoSizeMax: 0, fileSizeMax: 0, preloadLargeVideo: false, lessDataForPhoneCalls: true, videoUploadMaxbitrate: 0),
-            mediumPreset: AutodownloadPresetSettings(disabled: false, photoSizeMax: 1 * 1024 * 1024, videoSizeMax: Int64(2.5 * 1024 * 1024), fileSizeMax: 1 * 1024 * 1024, preloadLargeVideo: false, lessDataForPhoneCalls: false, videoUploadMaxbitrate: 0),
-            highPreset: AutodownloadPresetSettings(disabled: false, photoSizeMax: 1 * 1024 * 1024, videoSizeMax: 10 * 1024 * 1024, fileSizeMax: 3 * 1024 * 1024, preloadLargeVideo: false, lessDataForPhoneCalls: false, videoUploadMaxbitrate: 0))
+            lowPreset: AutodownloadPresetSettings(disabled: false, photoSizeMax: 1 * 1024 * 1024, videoSizeMax: 0, fileSizeMax: 0, preloadLargeVideo: false, videoUploadMaxbitrate: 0),
+            mediumPreset: AutodownloadPresetSettings(disabled: false, photoSizeMax: 1 * 1024 * 1024, videoSizeMax: Int64(2.5 * 1024 * 1024), fileSizeMax: 1 * 1024 * 1024, preloadLargeVideo: false, videoUploadMaxbitrate: 0),
+            highPreset: AutodownloadPresetSettings(disabled: false, photoSizeMax: 1 * 1024 * 1024, videoSizeMax: 10 * 1024 * 1024, fileSizeMax: 3 * 1024 * 1024, preloadLargeVideo: false, videoUploadMaxbitrate: 0))
     }
     
     public init(lowPreset: AutodownloadPresetSettings, mediumPreset: AutodownloadPresetSettings, highPreset: AutodownloadPresetSettings) {

@@ -383,7 +383,7 @@ public class DrawingStickerEntityView: DrawingEntityView {
                 userLocation: .other,
                 fileReference: .standalone(media: file),
                 imageReference: nil,
-                streamVideo: .story,
+                streamVideo: .none,
                 loopVideo: true,
                 enableSound: false,
                 soundMuted: true,

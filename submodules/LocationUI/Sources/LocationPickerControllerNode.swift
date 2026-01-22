@@ -332,7 +332,6 @@ final class LocationPickerControllerNode: ViewControllerTracingNode, CLLocationM
     private var presentationData: PresentationData
     private let presentationDataPromise: Promise<PresentationData>
     private let mode: LocationPickerMode
-    private let source: LocationPickerController.Source
     private let interaction: LocationPickerInteraction
     private let locationManager: LocationManager
     
@@ -366,13 +365,12 @@ final class LocationPickerControllerNode: ViewControllerTracingNode, CLLocationM
     var beganInteractiveDragging: () -> Void = {}
     var locationAccessDeniedUpdated: (Bool) -> Void = { _ in }
     
-    init(controller: LocationPickerController, context: AccountContext, presentationData: PresentationData, mode: LocationPickerMode, source: LocationPickerController.Source, interaction: LocationPickerInteraction, locationManager: LocationManager) {
+    init(controller: LocationPickerController, context: AccountContext, presentationData: PresentationData, mode: LocationPickerMode, interaction: LocationPickerInteraction, locationManager: LocationManager) {
         self.controller = controller
         self.context = context
         self.presentationData = presentationData
         self.presentationDataPromise = Promise(presentationData)
         self.mode = mode
-        self.source = source
         self.interaction = interaction
         self.locationManager = locationManager
         
@@ -510,7 +508,7 @@ final class LocationPickerControllerNode: ViewControllerTracingNode, CLLocationM
             venuesLocation
             |> mapToSignal { location -> Signal<([(TelegramMediaMap, String)], Int64)?, NoError> in
                 if let location = location, location.horizontalAccuracy > 0 {
-                    return combineLatest(nearbyVenues(context: context, story: source == .story, latitude: location.coordinate.latitude, longitude: location.coordinate.longitude), personalVenues)
+                    return combineLatest(nearbyVenues(context: context, latitude: location.coordinate.latitude, longitude: location.coordinate.longitude), personalVenues)
                     |> map { contextResult, personalVenues -> ([(TelegramMediaMap, String)], Int64)? in
                         var resultVenues: [(TelegramMediaMap, String)] = []
                         if let personalVenues = personalVenues {
@@ -553,7 +551,7 @@ final class LocationPickerControllerNode: ViewControllerTracingNode, CLLocationM
                 if let coordinate = coordinate {
                     return (.single(nil)
                     |> then(
-                        nearbyVenues(context: context, story: source == .story, latitude: coordinate.latitude, longitude: coordinate.longitude)
+                        nearbyVenues(context: context, latitude: coordinate.latitude, longitude: coordinate.longitude)
                         |> map { contextResult -> ([(TelegramMediaMap, String)], Int64, CLLocation)? in
                             if let contextResult {
                                 var resultVenues: [(TelegramMediaMap, String)] = []
@@ -595,32 +593,16 @@ final class LocationPickerControllerNode: ViewControllerTracingNode, CLLocationM
                         let title: String
                         switch strongSelf.mode {
                             case .share:
-                            if source == .story {
-                                title = presentationData.strings.Location_AddThisLocation
-                            } else {
                                 title = presentationData.strings.Map_SendThisLocation
-                            }
                             case .pick:
                                 title = presentationData.strings.Map_SetThisLocation
                         }
-                        if source == .story {
-                            if state.street != "" {
-                                entries.append(.location(presentationData.theme, state.street ?? presentationData.strings.Map_Locating, state.isStreet ? presentationData.strings.Location_TypeStreet : presentationData.strings.Location_TypeLocation, nil, nil, nil, coordinate, state.street, state.geoAddress, false))
-                            } else if state.city != "" {
-                                entries.append(.city(presentationData.theme, state.city ?? presentationData.strings.Map_Locating, presentationData.strings.Location_TypeCity, nil, nil, nil, coordinate, state.city, state.geoAddress))
-                            }
-                        } else {
-                            entries.append(.location(presentationData.theme, title, address ?? presentationData.strings.Map_Locating, nil, nil, nil, coordinate, state.street, nil, true))
-                        }
+                        entries.append(.location(presentationData.theme, title, address ?? presentationData.strings.Map_Locating, nil, nil, nil, coordinate, state.street, nil, true))
                     case .selecting:
                         let title: String
                         switch strongSelf.mode {
                             case .share:
-                            if source == .story {
-                                title = presentationData.strings.Location_AddThisLocation
-                            } else {
                                 title = presentationData.strings.Map_SendThisLocation
-                            }
                             case .pick:
                                 title = presentationData.strings.Map_SetThisLocation
                         }
@@ -636,44 +618,14 @@ final class LocationPickerControllerNode: ViewControllerTracingNode, CLLocationM
                         entries.append(.location(presentationData.theme, title, venue.venue?.title ?? "", venue, queryId, resultId, venue.coordinate, nil, nil, true))
                     case .none:
                         let title: String
-                        var coordinate = userLocation?.coordinate
+                        let coordinate = userLocation?.coordinate
                         switch strongSelf.mode {
                         case .share:
-                            if source == .story {
-                                if let initialLocation = strongSelf.controller?.initialLocation {
-                                    title = presentationData.strings.Location_AddThisLocation
-                                    coordinate = initialLocation
-                                } else {
-                                    title = presentationData.strings.Location_AddMyLocation
-                                }
-                            } else {
-                                title = presentationData.strings.Map_SendMyCurrentLocation
-                            }
+                            title = presentationData.strings.Map_SendMyCurrentLocation
                         case .pick:
                             title = presentationData.strings.Map_SetThisLocation
                         }
-                        if source == .story {
-                            if state.city != "" {
-                                let title: String
-                                let name: String?
-                                let geoAddress: MapGeoAddress?
-                                if let city = state.city, let _ = state.appxCoordinate {
-                                    title = city
-                                    name = city
-                                    geoAddress = state.geoAddress
-                                } else {
-                                    title = presentationData.strings.Map_Locating
-                                    name = nil
-                                    geoAddress = nil
-                                }
-                                entries.append(.city(presentationData.theme, title, presentationData.strings.Location_TypeCity, nil, nil, nil, state.appxCoordinate, name, geoAddress))
-                            }
-                            if state.street != "" {
-                                entries.append(.location(presentationData.theme, state.street ?? presentationData.strings.Map_Locating, state.isStreet ? presentationData.strings.Location_TypeStreet : presentationData.strings.Location_TypeLocation, nil, nil, nil, coordinate, state.street, state.geoAddress, false))
-                            }
-                        } else {
-                            entries.append(.location(presentationData.theme, title, (userLocation?.horizontalAccuracy).flatMap { presentationData.strings.Map_AccurateTo(stringForDistance(strings: presentationData.strings, distance: $0)).string } ?? presentationData.strings.Map_Locating, nil, nil, nil, coordinate, state.street, nil, true))
-                        }
+                        entries.append(.location(presentationData.theme, title, (userLocation?.horizontalAccuracy).flatMap { presentationData.strings.Map_AccurateTo(stringForDistance(strings: presentationData.strings, distance: $0)).string } ?? presentationData.strings.Map_Locating, nil, nil, nil, coordinate, state.street, nil, true))
                 }
                 
                 if case .share(_, _, true) = mode {
@@ -1093,7 +1045,7 @@ final class LocationPickerControllerNode: ViewControllerTracingNode, CLLocationM
             return .complete()
         }
         
-        let searchContainerNode = LocationSearchContainerNode(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, coordinate: coordinate, interaction: self.interaction, story: self.source == .story)
+        let searchContainerNode = LocationSearchContainerNode(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, coordinate: coordinate, interaction: self.interaction)
         self.insertSubnode(searchContainerNode, belowSubnode: navigationBar)
         self.searchContainerNode = searchContainerNode
         

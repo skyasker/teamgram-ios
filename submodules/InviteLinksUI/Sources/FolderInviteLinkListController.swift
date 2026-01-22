@@ -298,7 +298,7 @@ private func folderInviteLinkListControllerEntries(
         if !canShareLinkToPeer(peer: peer) {
             if case let .user(user) = peer {
                 if user.botInfo != nil {
-                    disabledReasonText = presentationData.strings.FolderLinkScreen_LabelUnavailableBot
+                    disabledReasonText = presentationData.strings.FolderLinkScreen_LabelUnavailableUser
                 } else {
                     disabledReasonText = presentationData.strings.FolderLinkScreen_LabelUnavailableUser
                 }
@@ -533,7 +533,7 @@ public func folderInviteLinkListController(context: AccountContext, updatedPrese
             let text: String
             if case let .user(user) = peer {
                 if user.botInfo != nil {
-                    text = presentationData.strings.FolderLinkScreen_AlertTextUnavailableBot
+                    text = presentationData.strings.FolderLinkScreen_AlertTextUnavailableUser
                 } else {
                     text = presentationData.strings.FolderLinkScreen_AlertTextUnavailableUser
                 }
@@ -670,7 +670,7 @@ public func folderInviteLinkListController(context: AccountContext, updatedPrese
     let previousState = Atomic<FolderInviteLinkListControllerState?>(value: nil)
     
     let presentationData = updatedPresentationData?.signal ?? context.sharedContext.presentationData
-    let signal = combineLatest(queue: .mainQueue(),
+    let signal: Signal<(ItemListControllerState, (ItemListNodeState, Any)), NoError> = combineLatest(queue: .mainQueue(),
         presentationData,
         statePromise.get(),
         allPeers
@@ -733,14 +733,14 @@ public func folderInviteLinkListController(context: AccountContext, updatedPrese
     }
     
     let controller = ItemListController(context: context, state: signal)
-    controller.navigationPresentation = .modal
-    controller.willDisappear = { _ in
+    controller.navigationPresentation = ViewControllerNavigationPresentation.modal
+    controller.willDisappear = { (_: Bool) in
         dismissTooltipsImpl?()
     }
-    controller.didDisappear = { [weak controller] _ in
+    controller.didDisappear = { [weak controller] (_: Bool) in
         controller?.clearItemNodesHighlight(animated: true)
     }
-    controller.visibleBottomContentOffsetChanged = { offset in
+    controller.visibleBottomContentOffsetChanged = { (offset: ListViewVisibleContentOffset) in
         if case let .known(value) = offset, value < 40.0 {
             
         }

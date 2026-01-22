@@ -167,44 +167,7 @@ public extension Api {
     }
 }
 public extension Api {
-    enum InputGroupCall: TypeConstructorDescription {
-        case inputGroupCall(id: Int64, accessHash: Int64)
-    
-    public func serialize(_ buffer: Buffer, _ boxed: Swift.Bool) {
-    switch self {
-                case .inputGroupCall(let id, let accessHash):
-                    if boxed {
-                        buffer.appendInt32(-659913713)
-                    }
-                    serializeInt64(id, buffer: buffer, boxed: false)
-                    serializeInt64(accessHash, buffer: buffer, boxed: false)
-                    break
-    }
-    }
-    
-    public func descriptionFields() -> (String, [(String, Any)]) {
-        switch self {
-                case .inputGroupCall(let id, let accessHash):
-                return ("inputGroupCall", [("id", id as Any), ("accessHash", accessHash as Any)])
-    }
-    }
-    
-        public static func parse_inputGroupCall(_ reader: BufferReader) -> InputGroupCall? {
-            var _1: Int64?
-            _1 = reader.readInt64()
-            var _2: Int64?
-            _2 = reader.readInt64()
-            let _c1 = _1 != nil
-            let _c2 = _2 != nil
-            if _c1 && _c2 {
-                return Api.InputGroupCall.inputGroupCall(id: _1!, accessHash: _2!)
-            }
-            else {
-                return nil
-            }
-        }
-    
-    }
+
 }
 public extension Api {
     indirect enum InputInvoice: TypeConstructorDescription {

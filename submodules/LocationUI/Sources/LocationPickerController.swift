@@ -52,18 +52,12 @@ class LocationPickerInteraction {
 }
 
 public final class LocationPickerController: ViewController, AttachmentContainable {
-    public enum Source {
-        case generic
-        case story
-    }
-    
     private var controllerNode: LocationPickerControllerNode {
         return self.displayNode as! LocationPickerControllerNode
     }
     
     private let context: AccountContext
     private let mode: LocationPickerMode
-    private let source: Source
     let initialLocation: CLLocationCoordinate2D?
     private let completion: (TelegramMediaMap, Int64?, String?, String?, String?) -> Void
     private var presentationData: PresentationData
@@ -90,10 +84,9 @@ public final class LocationPickerController: ViewController, AttachmentContainab
     public var isContainerExpanded: () -> Bool = { return false }
     public var isMinimized: Bool = false
     
-    public init(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)? = nil, mode: LocationPickerMode, source: Source = .generic, initialLocation: CLLocationCoordinate2D? = nil, completion: @escaping (TelegramMediaMap, Int64?, String?, String?, String?) -> Void) {
+    public init(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)? = nil, mode: LocationPickerMode, initialLocation: CLLocationCoordinate2D? = nil, completion: @escaping (TelegramMediaMap, Int64?, String?, String?, String?) -> Void) {
         self.context = context
         self.mode = mode
-        self.source = source
         self.initialLocation = initialLocation
         self.completion = completion
         self.presentationData = updatedPresentationData?.initial ?? context.sharedContext.currentPresentationData.with { $0 }
@@ -333,7 +326,7 @@ public final class LocationPickerController: ViewController, AttachmentContainab
             return
         }
         
-        self.displayNode = LocationPickerControllerNode(controller: self, context: self.context, presentationData: self.presentationData, mode: self.mode, source: self.source, interaction: interaction, locationManager: self.locationManager)
+        self.displayNode = LocationPickerControllerNode(controller: self, context: self.context, presentationData: self.presentationData, mode: self.mode, interaction: interaction, locationManager: self.locationManager)
         self.displayNodeDidLoad()
         self.controllerNode.beganInteractiveDragging = { [weak self] in
             self?.requestAttachmentMenuExpansion()
@@ -397,29 +390,4 @@ public final class LocationPickerController: ViewController, AttachmentContainab
 }
 
 private final class LocationPickerContext: AttachmentMediaPickerContext {
-}
-
-public func storyLocationPickerController(
-    context: AccountContext,
-    location: CLLocationCoordinate2D?,
-    dismissed: @escaping () -> Void,
-    completion: @escaping (TelegramMediaMap, Int64?, String?, String?, String?) -> Void
-) -> ViewController {
-    let presentationData = context.sharedContext.currentPresentationData.with({ $0 }).withUpdated(theme: defaultDarkColorPresentationTheme)
-    let updatedPresentationData: (PresentationData, Signal<PresentationData, NoError>) = (presentationData, .single(presentationData))
-    let controller = AttachmentController(context: context, updatedPresentationData: updatedPresentationData, chatLocation: nil, buttons: [.standalone], initialButton: .standalone, fromMenu: false, hasTextInput: false, makeEntityInputView: {
-        return nil
-    })
-    controller.requestController = { _, present in
-        let locationPickerController = LocationPickerController(context: context, updatedPresentationData: updatedPresentationData, mode: .share(peer: nil, selfPeer: nil, hasLiveLocation: false), source: .story, initialLocation: location, completion: { location, queryId, resultId, address, countryCode in
-            completion(location, queryId, resultId, address, countryCode)
-        })
-        present(locationPickerController, locationPickerController.mediaPickerContext)
-    }
-    controller.navigationPresentation = .flatModal
-    controller.supportedOrientations = ViewControllerSupportedOrientations(regularSize: .all, compactSize: .portrait)
-    controller.didDismiss = {
-        dismissed()
-    }
-    return controller
 }

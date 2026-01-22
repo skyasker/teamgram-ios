@@ -562,7 +562,6 @@ private final class CameraScreenComponent: CombinedComponent {
             self.lastDualCameraTimestamp = currentTimestamp
             
             controller.node.dismissAllTooltips()
-            let _ = ApplicationSpecificNotice.incrementStoriesDualCameraTip(accountManager: self.context.sharedContext.accountManager, count: 2).start()
             
             let isEnabled = !controller.cameraState.isDualCameraEnabled
             camera.setDualCameraEnabled(isEnabled)
@@ -887,7 +886,6 @@ private final class CameraScreenComponent: CombinedComponent {
         let disableCollageButton = Child(CameraButton.self)
         let collageCarousel = Child(CollageIconCarouselComponent.self)
         let modeControl = Child(ModeComponent.self)
-        let hintLabel = Child(HintLabelComponent.self)
         let flashTintControl = Child(FlashTintControlComponent.self)
         
         let timeBackground = Child(RoundedRectangle.self)
@@ -1453,36 +1451,6 @@ private final class CameraScreenComponent: CombinedComponent {
                     .disappear(.default(alpha: true))
                 )
                 
-                if case .holding = component.cameraState.recording, !isTablet {
-                    let hintText: String?
-                    switch state.swipeHint {
-                    case .none:
-                        hintText = " "
-                    case .zoom:
-                        hintText = environment.strings.Story_Camera_SwipeUpToZoom
-                    case .lock:
-                        hintText = environment.strings.Story_Camera_SwipeLeftToLock
-                    case .releaseLock:
-                        hintText = environment.strings.Story_Camera_SwipeLeftRelease
-                    case .flip:
-                        hintText = environment.strings.Story_Camera_SwipeRightToFlip
-                    }
-                    if let hintText {
-                        let hintLabel = hintLabel.update(
-                            component: HintLabelComponent(
-                                text: hintText,
-                                tintColor: controlsTintColor
-                            ),
-                            availableSize: availableSize,
-                            transition: .immediate
-                        )
-                        context.add(hintLabel
-                            .position(CGPoint(x: availableSize.width / 2.0, y: availableSize.height - environment.safeInsets.bottom - 136.0))
-                            .appear(.default(alpha: true))
-                            .disappear(.default(alpha: true))
-                        )
-                    }
-                }
             }
             
             if !isSticker, case .none = component.cameraState.recording, !state.isTransitioning && hasAllRequiredAccess && component.cameraState.collageProgress < 1.0 - .ulpOfOne {
@@ -1599,7 +1567,6 @@ private class BlurView: UIVisualEffectView {
 
 public class CameraScreenImpl: ViewController, CameraScreen {
     public enum Mode {
-        case story
         case sticker
         case avatar
     }
@@ -2321,59 +2288,37 @@ public class CameraScreenImpl: ViewController, CameraScreen {
             case .changed:
                 if case .none = self.cameraState.recording {
                     if case .compact = layout.metrics.widthClass {
-                        switch controller.mode {
-                        case .story:
-                            if (translation.x < -10.0 || self.isDismissing) && self.hasAppeared && self.cameraState.collageProgress.isZero {
+                        if (abs(translation.y) > 10.0 || self.isDismissing) && self.hasAppeared {
+                            self.containerView.layer.sublayerTransform = CATransform3DMakeTranslation(0.0, translation.y, 0.0)
+                            if !self.isDismissing {
+                                controller.statusBar.updateStatusBarStyle(.Ignore, animated: true)
                                 self.isDismissing = true
-                                let transitionFraction = 1.0 - max(0.0, translation.x * -1.0) / self.frame.width
-                                controller.updateTransitionProgress(transitionFraction, transition: .immediate)
-                            } else if translation.y < -10.0 && abs(translation.y) > abs(translation.x) && self.cameraState.collageProgress < 1.0 {
-                                controller.presentGallery(fromGesture: true)
-                                gestureRecognizer.isEnabled = false
-                                gestureRecognizer.isEnabled = true
-                            }
-                        case .sticker, .avatar:
-                            if (abs(translation.y) > 10.0 || self.isDismissing) && self.hasAppeared {
-                                self.containerView.layer.sublayerTransform = CATransform3DMakeTranslation(0.0, translation.y, 0.0)
-                                if !self.isDismissing {
-                                    controller.statusBar.updateStatusBarStyle(.Ignore, animated: true)
-                                    self.isDismissing = true
-                                    ContainedViewLayoutTransition.animated(duration: 0.25, curve: .easeInOut).updateAlpha(layer: self.backgroundView.layer, alpha: 0.0)
-                                }
+                                ContainedViewLayoutTransition.animated(duration: 0.25, curve: .easeInOut).updateAlpha(layer: self.backgroundView.layer, alpha: 0.0)
                             }
                         }
                     }
                 }
             case .ended, .cancelled:
                 if self.isDismissing {
-                    switch controller.mode {
-                    case .story:
-                        let velocity = gestureRecognizer.velocity(in: self.view)
-                        let transitionFraction = 1.0 - max(0.0, translation.x * -1.0) / self.frame.width
-                        controller.completeWithTransitionProgress(transitionFraction, velocity: abs(velocity.x), dismissing: true)
+                    let velocity = gestureRecognizer.velocity(in: self.view)
+                    let transitionFraction = translation.y / self.frame.height
+                    if abs(transitionFraction) > 0.3 || abs(velocity.y) > 1000.0 {
+                        self.containerView.layer.sublayerTransform = CATransform3DIdentity
+                        self.mainPreviewAnimationWrapperView.center = self.previewContainerView.center.offsetBy(dx: 0.0, dy: translation.y)
                         
-                        self.isDismissing = false
-                    case .sticker, .avatar:
-                        let velocity = gestureRecognizer.velocity(in: self.view)
-                        let transitionFraction = translation.y / self.frame.height
-                        if abs(transitionFraction) > 0.3 || abs(velocity.y) > 1000.0 {
-                            self.containerView.layer.sublayerTransform = CATransform3DIdentity
-                            self.mainPreviewAnimationWrapperView.center = self.previewContainerView.center.offsetBy(dx: 0.0, dy: translation.y)
-                            
-                            if let view = self.componentHost.view {
-                                view.center = view.center.offsetBy(dx: 0.0, dy: translation.y)
-                            }
-                            
-                            controller.requestDismiss(animated: true, interactive: true)
-                        } else {
-                            ContainedViewLayoutTransition.animated(duration: 0.25, curve: .easeInOut).updateAlpha(layer: self.backgroundView.layer, alpha: 1.0)
-                            controller.statusBar.updateStatusBarStyle(.White, animated: true)
-                            
-                            ContainedViewLayoutTransition.animated(duration: 0.3, curve: .spring).updateSublayerTransformOffset(layer: self.containerView.layer, offset: .zero)
+                        if let view = self.componentHost.view {
+                            view.center = view.center.offsetBy(dx: 0.0, dy: translation.y)
                         }
                         
-                        self.isDismissing = false
+                        controller.requestDismiss(animated: true, interactive: true)
+                    } else {
+                        ContainedViewLayoutTransition.animated(duration: 0.25, curve: .easeInOut).updateAlpha(layer: self.backgroundView.layer, alpha: 1.0)
+                        controller.statusBar.updateStatusBarStyle(.White, animated: true)
+                        
+                        ContainedViewLayoutTransition.animated(duration: 0.3, curve: .spring).updateSublayerTransformOffset(layer: self.containerView.layer, offset: .zero)
                     }
+                    
+                    self.isDismissing = false
                 }
             default:
                 break
@@ -2505,51 +2450,32 @@ public class CameraScreenImpl: ViewController, CameraScreen {
             
             if let transitionIn = self.controller?.transitionIn, let sourceView = transitionIn.sourceView {
                 let sourceLocalFrame = sourceView.convert(transitionIn.sourceRect, to: self.view)
-                if case .story = controller.mode {
-                    let sourceScale = sourceLocalFrame.width / self.previewContainerView.frame.width
-                    
-                    self.previewContainerView.layer.animatePosition(from: sourceLocalFrame.center, to: self.previewContainerView.center, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring, completion: { _ in
-                        self.requestUpdateLayout(hasAppeared: true, transition: .immediate)
-                    })
-                    self.previewContainerView.layer.animateScale(from: sourceScale, to: 1.0, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring)
-                    
-                    let minSide = min(self.previewContainerView.bounds.width, self.previewContainerView.bounds.height)
-                    self.previewContainerView.layer.animateBounds(from: CGRect(origin: CGPoint(x: (self.previewContainerView.bounds.width - minSide) / 2.0, y: (self.previewContainerView.bounds.height - minSide) / 2.0), size: CGSize(width: minSide, height: minSide)), to: self.previewContainerView.bounds, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring)
-                    self.previewContainerView.layer.animate(
-                        from: minSide / 2.0 as NSNumber,
-                        to: self.previewContainerView.layer.cornerRadius as NSNumber,
-                        keyPath: "cornerRadius",
-                        timingFunction: kCAMediaTimingFunctionSpring,
-                        duration: 0.3
-                    )
-                } else {
-                    self.mainPreviewAnimationWrapperView.bounds = self.mainPreviewView.bounds
-                    self.mainPreviewAnimationWrapperView.center = CGPoint(x: self.previewContainerView.frame.width / 2.0, y: self.previewContainerView.frame.height / 2.0)
-                    
-                    self.mainPreviewView.layer.position = CGPoint(x: self.previewContainerView.frame.width / 2.0, y: self.previewContainerView.frame.height / 2.0)
-                    
-                    let sourceInnerFrame = sourceView.convert(transitionIn.sourceRect, to: self.previewContainerView)
-                    let sourceCenter = sourceInnerFrame.center
-                    self.mainPreviewAnimationWrapperView.layer.animatePosition(from: sourceCenter, to: self.mainPreviewAnimationWrapperView.center, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring, completion: { _ in
-                        self.requestUpdateLayout(hasAppeared: true, transition: .immediate)
-                    })
-                    
-                    var sourceBounds = self.mainPreviewView.bounds
-                    if let holder = controller.holder {
-                        sourceBounds = CGRect(origin: .zero, size: holder.parentView.frame.size.aspectFitted(sourceBounds.size))
-                    }
-                    self.mainPreviewAnimationWrapperView.layer.animateBounds(from: sourceBounds, to: self.mainPreviewView.bounds, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring)
-                    
-                    let sourceScale = max(sourceInnerFrame.width / self.previewContainerView.frame.width, sourceInnerFrame.height / self.previewContainerView.frame.height)
-                    self.mainPreviewView.transform = CGAffineTransform.identity
-                    self.mainPreviewAnimationWrapperView.layer.animateScale(from: sourceScale, to: 1.0, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring, completion: { _ in
-                        self.mainPreviewContainerView.addSubview(self.mainPreviewView)
-                        Queue.mainQueue().justDispatch {
-                            self.animatedIn = true
-                        }
-                    })
-                }
+                self.mainPreviewAnimationWrapperView.bounds = self.mainPreviewView.bounds
+                self.mainPreviewAnimationWrapperView.center = CGPoint(x: self.previewContainerView.frame.width / 2.0, y: self.previewContainerView.frame.height / 2.0)
                 
+                self.mainPreviewView.layer.position = CGPoint(x: self.previewContainerView.frame.width / 2.0, y: self.previewContainerView.frame.height / 2.0)
+                
+                let sourceInnerFrame = sourceView.convert(transitionIn.sourceRect, to: self.previewContainerView)
+                let sourceCenter = sourceInnerFrame.center
+                self.mainPreviewAnimationWrapperView.layer.animatePosition(from: sourceCenter, to: self.mainPreviewAnimationWrapperView.center, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring, completion: { _ in
+                    self.requestUpdateLayout(hasAppeared: true, transition: .immediate)
+                })
+                
+                var sourceBounds = self.mainPreviewView.bounds
+                if let holder = controller.holder {
+                    sourceBounds = CGRect(origin: .zero, size: holder.parentView.frame.size.aspectFitted(sourceBounds.size))
+                }
+                self.mainPreviewAnimationWrapperView.layer.animateBounds(from: sourceBounds, to: self.mainPreviewView.bounds, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring)
+                
+                let sourceScale = max(sourceInnerFrame.width / self.previewContainerView.frame.width, sourceInnerFrame.height / self.previewContainerView.frame.height)
+                self.mainPreviewView.transform = CGAffineTransform.identity
+                self.mainPreviewAnimationWrapperView.layer.animateScale(from: sourceScale, to: 1.0, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring, completion: { _ in
+                    self.mainPreviewContainerView.addSubview(self.mainPreviewView)
+                    Queue.mainQueue().justDispatch {
+                        self.animatedIn = true
+                    }
+                })
+
                 if let view = self.componentHost.view {
                     view.layer.animatePosition(from: sourceLocalFrame.center, to: view.center, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring)
                     view.layer.animateScale(from: 0.1, to: 1.0, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring)
@@ -2572,25 +2498,6 @@ public class CameraScreenImpl: ViewController, CameraScreen {
                 let targetScale = destinationLocalFrame.width / self.previewContainerView.frame.width
                 
                 let transitionOutCompletion = transitionOut.completion
-                
-                if case .story = controller.mode {
-                    self.previewContainerView.layer.animatePosition(from: self.previewContainerView.center, to: destinationLocalFrame.center, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring, removeOnCompletion: false, completion: { _ in
-                        completion()
-                        transitionOutCompletion?()
-                    })
-                    self.previewContainerView.layer.animateScale(from: 1.0, to: targetScale, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring, removeOnCompletion: false)
-                    
-                    let minSide = min(self.previewContainerView.bounds.width, self.previewContainerView.bounds.height)
-                    self.previewContainerView.layer.animateBounds(from: self.previewContainerView.bounds, to: CGRect(origin: CGPoint(x: (self.previewContainerView.bounds.width - minSide) / 2.0, y: (self.previewContainerView.bounds.height - minSide) / 2.0), size: CGSize(width: minSide, height: minSide)), duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring, removeOnCompletion: false)
-                    self.previewContainerView.layer.animate(
-                        from: self.previewContainerView.layer.cornerRadius as NSNumber,
-                        to: minSide / 2.0 as NSNumber,
-                        keyPath: "cornerRadius",
-                        timingFunction: kCAMediaTimingFunctionSpring,
-                        duration: 0.3,
-                        removeOnCompletion: false
-                    )
-                } else {
                     self.mainPreviewAnimationWrapperView.addSubview(self.mainPreviewView)
                     self.animatedIn = false
                     
@@ -2614,9 +2521,8 @@ public class CameraScreenImpl: ViewController, CameraScreen {
                     
                     self.mainPreviewAnimationWrapperView.layer.animateBounds(from: self.mainPreviewView.bounds, to: targetBounds, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring, removeOnCompletion: false)
                     
-                    let targetScale = max(destinationInnerFrame.width / self.previewContainerView.frame.width, destinationInnerFrame.height / self.previewContainerView.frame.height)
-                    self.mainPreviewAnimationWrapperView.layer.animateScale(from: 1.0, to: targetScale, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring, removeOnCompletion: false)
-                }
+                    let previewScale = max(destinationInnerFrame.width / self.previewContainerView.frame.width, destinationInnerFrame.height / self.previewContainerView.frame.height)
+                    self.mainPreviewAnimationWrapperView.layer.animateScale(from: 1.0, to: previewScale, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring, removeOnCompletion: false)
                 
                 if let view = self.componentHost.view {
                     view.layer.animatePosition(from: view.center, to: destinationLocalFrame.center, duration: 0.3, timingFunction: kCAMediaTimingFunctionSpring)
@@ -2628,9 +2534,6 @@ public class CameraScreenImpl: ViewController, CameraScreen {
             }
 
             self.componentHost.view?.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.15, removeOnCompletion: false)
-            if case .story = controller.mode {
-                self.previewContainerView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.35, removeOnCompletion: false)
-            }
         }
         
         func animateOutToEditor() {
@@ -2781,84 +2684,15 @@ public class CameraScreenImpl: ViewController, CameraScreen {
         }
         
         func presentDraftTooltip() {
-            guard let sourceView = self.componentHost.findTaggedView(tag: galleryButtonTag), let absoluteLocation = sourceView.superview?.convert(sourceView.center, to: self.view) else {
-                return
-            }
-            
-            let location = CGRect(origin: CGPoint(x: absoluteLocation.x, y: absoluteLocation.y - 29.0), size: CGSize())
-                        
-            let controller = TooltipScreen(account: self.context.account, sharedContext: self.context.sharedContext, text: .plain(text: self.presentationData.strings.Story_Camera_TooltipDraftSaved), location: .point(location, .bottom), displayDuration: .default, inset: 16.0, shouldDismissOnTouch: { _, _ in
-                return .ignore
-            })
-            self.controller?.present(controller, in: .current)
         }
         
         func presentDualCameraTooltip() {
-            guard let sourceView = self.componentHost.findTaggedView(tag: dualButtonTag), self.cameraState.isDualCameraEnabled else {
-                return
-            }
-            
-            let parentFrame = self.view.convert(self.bounds, to: nil)
-            let location = sourceView.convert(sourceView.bounds, to: nil).offsetBy(dx: -parentFrame.minX, dy: 0.0)
-            
-            let accountManager = self.context.sharedContext.accountManager
-            let tooltipController = TooltipScreen(account: self.context.account, sharedContext: self.context.sharedContext, text: .plain(text: self.presentationData.strings.Story_Camera_TooltipDisableDual), textAlignment: .center, location: .point(location, .right), displayDuration: .custom(5.0), inset: 16.0, shouldDismissOnTouch: { point, containerFrame in
-                if containerFrame.contains(point) {
-                    let _ = ApplicationSpecificNotice.incrementStoriesDualCameraTip(accountManager: accountManager, count: 2).start()
-                    return .dismiss(consume: true)
-                }
-                return .ignore
-            })
-            self.controller?.present(tooltipController, in: .current)
         }
         
         func presentCameraTooltip() {
-            guard let sourceView = self.componentHost.findTaggedView(tag: captureControlsTag) else {
-                return
-            }
-            
-            let parentFrame = self.view.convert(self.bounds, to: nil)
-            let absoluteFrame = sourceView.convert(sourceView.bounds, to: nil).offsetBy(dx: -parentFrame.minX, dy: 0.0)
-            let location = CGRect(origin: CGPoint(x: absoluteFrame.midX, y: absoluteFrame.minY + 3.0), size: CGSize())
-            
-            let accountManager = self.context.sharedContext.accountManager
-            let tooltipController = TooltipScreen(account: self.context.account, sharedContext: self.context.sharedContext, text: .plain(text: self.presentationData.strings.Story_Camera_TooltipTakePhotos), textAlignment: .center, location: .point(location, .bottom), displayDuration: .custom(4.5), inset: 16.0, shouldDismissOnTouch: { [weak self] point, containerFrame in
-                if containerFrame.contains(point) {
-                    let _ = ApplicationSpecificNotice.incrementStoriesCameraTip(accountManager: accountManager).start()
-                    Queue.mainQueue().justDispatch {
-                        self?.maybePresentTooltips()
-                    }
-                    return .dismiss(consume: true)
-                }
-                return .ignore
-            })
-            self.controller?.present(tooltipController, in: .current)
         }
         
         func maybePresentTooltips() {
-            guard let layout = self.validLayout, case .compact = layout.metrics.widthClass else {
-                return
-            }
-            let _ = (ApplicationSpecificNotice.incrementStoriesCameraTip(accountManager: self.context.sharedContext.accountManager)
-            |> deliverOnMainQueue).start(next: { [weak self] count in
-                guard let self else {
-                    return
-                }
-                if count > 1 {
-                    let _ = (ApplicationSpecificNotice.getStoriesDualCameraTip(accountManager: self.context.sharedContext.accountManager)
-                    |> deliverOnMainQueue).start(next: { [weak self] count in
-                        guard let self else {
-                            return
-                        }
-                        if count < 2 {
-                            self.presentDualCameraTooltip()
-                        }
-                    })
-                    return
-                } else {
-                    self.presentCameraTooltip()
-                }
-            })
         }
 
         fileprivate func dismissAllTooltips() {
@@ -3385,9 +3219,6 @@ public class CameraScreenImpl: ViewController, CameraScreen {
         
         self.requestAudioSession()
         
-        if case .story = mode {
-            self.postingAvailabilityPromise.set(self.context.engine.messages.checkStoriesUploadAvailability(target: .myStories))
-        }
     }
 
     required public init(coder: NSCoder) {
@@ -3635,7 +3466,7 @@ public class CameraScreenImpl: ViewController, CameraScreen {
                                         context: self.context,
                                         forceTheme: defaultDarkColorPresentationTheme,
                                         title: nil,
-                                        text: presentationData.strings.Story_Editor_VideoTooShort,
+                                        text: "Video is too short.",
                                         actions: [
                                             TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
                                         ],
@@ -3738,10 +3569,6 @@ public class CameraScreenImpl: ViewController, CameraScreen {
             self.hapticFeedback.impact(.light)
         }
         
-        if case .story = self.mode {
-            self.node.camera?.stopCapture(invalidate: true)
-        }
-        
         self.isDismissed = true
         if animated {
             self.ignoreStatusBar = true
@@ -3751,13 +3578,6 @@ public class CameraScreenImpl: ViewController, CameraScreen {
                     self.transitionedOut()
                 })
             } else {
-                if !interactive {
-                    if case .story = self.mode {
-                        if let navigationController = self.navigationController as? NavigationController {
-                            navigationController.updateRootContainerTransitionOffset(self.node.frame.width, transition: .immediate)
-                        }
-                    }
-                }
                 self.updateTransitionProgress(0.0, transition: .animated(duration: 0.4, curve: .spring), completion: { [weak self] in
                     self?.dismiss(animated: false)
                     self?.transitionedOut()
@@ -3808,12 +3628,6 @@ public class CameraScreenImpl: ViewController, CameraScreen {
             return true
         })
                 
-        if case .story = self.mode {
-            if let navigationController = self.navigationController as? NavigationController {
-                let offsetX = floorToScreenPixels(transitionFraction * self.node.frame.width)
-                navigationController.updateRootContainerTransitionOffset(offsetX, transition: transition)
-            }
-        }
     }
     
     private var statusBarStyle: StatusBarStyle = .White {
@@ -3852,11 +3666,7 @@ public class CameraScreenImpl: ViewController, CameraScreen {
             } else {
                 self.ignoreStatusBar = false
                 self.updateTransitionProgress(1.0, transition: .animated(duration: 0.4, curve: .spring), completion: { [weak self] in
-                    if let self, let navigationController = self.navigationController as? NavigationController {
-                        if case .story = self.mode {
-                            navigationController.updateRootContainerTransitionOffset(0.0, transition: .immediate)
-                        }
-                    }
+                    let _ = self
                 })
             }
         } else {
@@ -3864,10 +3674,7 @@ public class CameraScreenImpl: ViewController, CameraScreen {
                 self.ignoreStatusBar = false
                 self.updateStatusBarAppearance()
                 self.updateTransitionProgress(1.0, transition: .animated(duration: 0.4, curve: .spring), completion: { [weak self] in
-                    if let self, let navigationController = self.navigationController as? NavigationController {
-                        if case .story = self.mode {
-                            navigationController.updateRootContainerTransitionOffset(0.0, transition: .immediate)
-                        }
+                    if let self {
                         self.node.requestUpdateLayout(hasAppeared: true, transition: .immediate)
                         self.transitionedIn()
                     }
@@ -4008,4 +3815,3 @@ private func pipPositionForLocation(layout: ContainerViewLayout, position: CGPoi
     }
     return position
 }
-

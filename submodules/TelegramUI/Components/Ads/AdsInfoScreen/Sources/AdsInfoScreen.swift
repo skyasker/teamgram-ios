@@ -189,12 +189,12 @@ private final class ScrollContent: CombinedComponent {
                 adsText = strings.AdsInfo_Ads_Text("\(premiumConfiguration.minChannelRestrictAdsLevel)").string
                 infoRawText = strings.AdsInfo_Launch_Text
             case .bot:
-                respectText = strings.AdsInfo_Bot_Respect_Text
-                adsText =  strings.AdsInfo_Bot_Ads_Text
-                infoRawText = strings.AdsInfo_Bot_Launch_Text
+                respectText = strings.AdsInfo_Respect_Text
+                adsText = strings.AdsInfo_Ads_Text("\(premiumConfiguration.minChannelRestrictAdsLevel)").string
+                infoRawText = strings.AdsInfo_Launch_Text
             case .search:
                 respectText = "Ads like this do not use your personal information and are based on the search query you entered."
-                adsText = strings.AdsInfo_Bot_Ads_Text
+                adsText = strings.AdsInfo_Ads_Text("\(premiumConfiguration.minChannelRestrictAdsLevel)").string
                 infoRawText = "Anyone can create an ad to display in search results for any query. Check out the Teamgram Ad Platform for details. [Learn More >]()"
             }
             
@@ -220,9 +220,9 @@ private final class ScrollContent: CombinedComponent {
                     AnyComponentWithIdentity(
                         id: "split",
                         component: AnyComponent(ParagraphComponent(
-                            title: component.mode == .bot ? strings.AdsInfo_Bot_Split_Title : strings.AdsInfo_Split_Title,
+                            title: strings.AdsInfo_Split_Title,
                             titleColor: textColor,
-                            text: component.mode == .bot ? strings.AdsInfo_Bot_Split_Text : strings.AdsInfo_Split_Text,
+                            text: strings.AdsInfo_Split_Text,
                             textColor: secondaryTextColor,
                             accentColor: linkColor,
                             iconName: "Ads/Split",

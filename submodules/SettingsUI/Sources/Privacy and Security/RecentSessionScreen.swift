@@ -54,8 +54,6 @@ final class RecentSessionScreen: ViewController {
     private let context: AccountContext
     private let subject: RecentSessionScreen.Subject
     private let remove: (@escaping () -> Void) -> Void
-    private let updateAcceptIncomingCalls: (Bool) -> Void
-    
     private var presentationData: PresentationData
     private var presentationDataDisposable: Disposable?
     
@@ -69,12 +67,11 @@ final class RecentSessionScreen: ViewController {
         }
     }
     
-    init(context: AccountContext, subject: RecentSessionScreen.Subject, updateAcceptIncomingCalls: @escaping (Bool) -> Void, remove: @escaping (@escaping () -> Void) -> Void) {
+    init(context: AccountContext, subject: RecentSessionScreen.Subject, remove: @escaping (@escaping () -> Void) -> Void) {
         self.context = context
         self.presentationData = context.sharedContext.currentPresentationData.with { $0 }
         self.subject = subject
         self.remove = remove
-        self.updateAcceptIncomingCalls = updateAcceptIncomingCalls
         
         super.init(navigationBarPresentationData: nil)
         
@@ -114,9 +111,6 @@ final class RecentSessionScreen: ViewController {
             self?.remove({
                 self?.controllerNode.animateOut()
             })
-        }
-        self.controllerNode.updateAcceptIncomingCalls = { [weak self] value in
-            self?.updateAcceptIncomingCalls(value)
         }
     }
     
@@ -177,13 +171,6 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
     private let locationValueNode: ImmediateTextNode
     private let locationInfoNode: ImmediateTextNode
     
-    private let acceptBackgroundNode: ASDisplayNode
-    private let acceptHeaderNode: ImmediateTextNode
-    private let incomingCallsTitleNode: ImmediateTextNode
-    private let incomingCallsSwitchNode: SwitchNode
-    private let incomingCallsActivateAreaNode: AccessibilityAreaNode
-    private let acceptSeparatorNode: ASDisplayNode
-    
     private let cancelButton: HighlightableButtonNode
     private let terminateButton: SolidRoundedButtonNode
         
@@ -192,8 +179,6 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
     var present: ((ViewController) -> Void)?
     var remove: (() -> Void)?
     var dismiss: (() -> Void)?
-    var updateAcceptIncomingCalls: ((Bool) -> Void)?
-    
     init(context: AccountContext, presentationData: PresentationData, controller: RecentSessionScreen, subject: RecentSessionScreen.Subject) {
         self.context = context
         self.controller = controller
@@ -250,20 +235,12 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
         self.locationValueNode = ImmediateTextNode()
         self.locationInfoNode = ImmediateTextNode()
         
-        self.acceptHeaderNode = ImmediateTextNode()
-        self.incomingCallsTitleNode = ImmediateTextNode()
-        self.incomingCallsSwitchNode = SwitchNode()
-        
-        self.incomingCallsActivateAreaNode = AccessibilityAreaNode()
-        
         self.cancelButton = HighlightableButtonNode()
         self.cancelButton.setImage(closeButtonImage(theme: self.presentationData.theme), for: .normal)
         self.cancelButton.accessibilityLabel = presentationData.strings.Common_Close
         self.cancelButton.accessibilityTraits = [.button]
                 
         self.terminateButton = SolidRoundedButtonNode(theme: SolidRoundedButtonTheme(backgroundColor: self.presentationData.theme.list.itemBlocksBackgroundColor, foregroundColor: self.presentationData.theme.list.itemDestructiveColor), font: .regular, height: 44.0, cornerRadius: 11.0, gloss: false)
-        
-        var hasIncomingCalls = false
         
         let timestamp = Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
         let title: String
@@ -319,12 +296,6 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
                     self.iconNode = iconNode
                 }
             
-                self.incomingCallsSwitchNode.isOn = session.flags.contains(.acceptsIncomingCalls)
-                self.incomingCallsActivateAreaNode.accessibilityValue = self.incomingCallsSwitchNode.isOn ? presentationData.strings.VoiceOver_Common_On : presentationData.strings.VoiceOver_Common_Off
-            
-                if !session.flags.contains(.passwordPending) && session.apiId != 22 {
-                    hasIncomingCalls = true
-                }
             case let .website(website, peer):
                 self.terminateButton.title = self.presentationData.strings.AuthSessions_View_Logout
             
@@ -400,23 +371,6 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
         self.locationInfoNode.accessibilityLabel = self.presentationData.strings.AuthSessions_View_LocationInfo
         self.locationInfoNode.isAccessibilityElement = true
         
-        self.acceptBackgroundNode = ASDisplayNode()
-        self.acceptBackgroundNode.clipsToBounds = true
-        self.acceptBackgroundNode.cornerRadius = 11
-        self.acceptBackgroundNode.backgroundColor = self.presentationData.theme.list.itemBlocksBackgroundColor
-        
-        self.acceptHeaderNode.attributedText = NSAttributedString(string: self.presentationData.strings.AuthSessions_View_AcceptTitle.uppercased(), font: Font.regular(17.0), textColor: textColor)
-        self.acceptHeaderNode.accessibilityLabel = self.presentationData.strings.AuthSessions_View_AcceptTitle
-        self.acceptHeaderNode.isAccessibilityElement = true
-        
-        self.incomingCallsTitleNode.attributedText = NSAttributedString(string: self.presentationData.strings.AuthSessions_View_AcceptIncomingCalls, font: Font.regular(17.0), textColor: textColor)
-        
-        self.incomingCallsActivateAreaNode.accessibilityLabel = self.presentationData.strings.AuthSessions_View_AcceptIncomingCalls
-        self.incomingCallsActivateAreaNode.accessibilityHint = self.presentationData.strings.VoiceOver_Common_SwitchHint
-        
-        self.acceptSeparatorNode = ASDisplayNode()
-        self.acceptSeparatorNode.backgroundColor = self.presentationData.theme.list.itemBlocksSeparatorColor
-        
         super.init()
         
         self.backgroundColor = nil
@@ -457,33 +411,6 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
         self.animationBackgroundNode.flatMap { self.contentContainerNode.addSubnode($0) }
         self.animationNode.flatMap { self.contentContainerNode.addSubnode($0) }
         self.avatarNode.flatMap { self.contentContainerNode.addSubnode($0) }
-        
-        if hasIncomingCalls {
-            self.contentContainerNode.addSubnode(self.acceptBackgroundNode)
-            self.contentContainerNode.addSubnode(self.acceptHeaderNode)
-            self.contentContainerNode.addSubnode(self.acceptSeparatorNode)
-            self.contentContainerNode.addSubnode(self.incomingCallsTitleNode)
-            self.contentContainerNode.addSubnode(self.incomingCallsSwitchNode)
-            self.contentContainerNode.addSubnode(self.incomingCallsActivateAreaNode)
-            
-            self.incomingCallsSwitchNode.valueUpdated = { [weak self] value in
-                if let strongSelf = self {
-                    strongSelf.updateAcceptIncomingCalls?(value)
-                    
-                    strongSelf.incomingCallsActivateAreaNode.accessibilityValue = value ? presentationData.strings.VoiceOver_Common_On : presentationData.strings.VoiceOver_Common_Off
-                }
-            }
-            
-            self.incomingCallsActivateAreaNode.activate = { [weak self] in
-                guard let strongSelf = self else {
-                    return false
-                }
-                let value = !strongSelf.incomingCallsSwitchNode.isOn
-                strongSelf.updateAcceptIncomingCalls?(value)
-                strongSelf.incomingCallsActivateAreaNode.accessibilityValue = value ? presentationData.strings.VoiceOver_Common_On : presentationData.strings.VoiceOver_Common_Off
-                return true
-            }
-        }
         
         self.cancelButton.addTarget(self, action: #selector(self.cancelButtonPressed), forControlEvents: .touchUpInside)
         self.terminateButton.pressed = { [weak self] in
@@ -587,7 +514,6 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
         self.fieldBackgroundNode.backgroundColor = self.presentationData.theme.list.itemBlocksBackgroundColor
         self.firstSeparatorNode.backgroundColor = self.presentationData.theme.list.itemBlocksSeparatorColor
         self.secondSeparatorNode.backgroundColor = self.presentationData.theme.list.itemBlocksSeparatorColor
-        self.acceptSeparatorNode.backgroundColor = self.presentationData.theme.list.itemBlocksSeparatorColor
         
         self.deviceTitleNode.attributedText = NSAttributedString(string: self.deviceTitleNode.attributedText?.string ?? "", font: Font.regular(17.0), textColor: self.presentationData.theme.list.itemPrimaryTextColor)
         self.locationTitleNode.attributedText = NSAttributedString(string: self.locationTitleNode.attributedText?.string ?? "", font: Font.regular(17.0), textColor: self.presentationData.theme.list.itemPrimaryTextColor)
@@ -597,10 +523,6 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
         self.locationValueNode.attributedText = NSAttributedString(string: self.locationValueNode.attributedText?.string ?? "", font: Font.regular(17.0), textColor: self.presentationData.theme.list.itemSecondaryTextColor)
         self.ipValueNode.attributedText = NSAttributedString(string: self.ipValueNode.attributedText?.string ?? "", font: Font.regular(17.0), textColor: self.presentationData.theme.list.itemSecondaryTextColor)
         self.locationInfoNode.attributedText = NSAttributedString(string: self.locationInfoNode.attributedText?.string ?? "", font: Font.regular(13.0), textColor: self.presentationData.theme.list.itemSecondaryTextColor)
-        
-        self.acceptHeaderNode.attributedText = NSAttributedString(string: self.acceptHeaderNode.attributedText?.string ?? "", font: Font.regular(13.0), textColor: self.presentationData.theme.list.itemSecondaryTextColor)
-        self.incomingCallsTitleNode.attributedText = NSAttributedString(string: self.incomingCallsTitleNode.attributedText?.string ?? "", font: Font.regular(17.0), textColor: self.presentationData.theme.list.itemPrimaryTextColor)
-        self.acceptBackgroundNode.backgroundColor = self.presentationData.theme.list.itemBlocksBackgroundColor
         
         if previousTheme !== presentationData.theme, let (layout, navigationBarHeight) = self.containerLayout {
             self.containerLayoutUpdated(layout, navigationBarHeight: navigationBarHeight, transition: .immediate)
@@ -790,33 +712,6 @@ private class RecentSessionScreenNode: ViewControllerTracingNode, ASScrollViewDe
         transition.updateFrame(node: self.locationInfoNode, frame: locationInfoTextFrame)
         
         var contentHeight = locationInfoTextFrame.maxY + bottomInset + 64.0
-        
-        let acceptFrame = CGRect(x: inset, y: locationInfoTextFrame.maxY + 59.0, width: width - inset * 2.0, height: fieldItemHeight)
-        transition.updateFrame(node: self.acceptBackgroundNode, frame: acceptFrame)
-        
-        let acceptHeaderTextSize = self.acceptHeaderNode.updateLayout(CGSize(width: acceptFrame.width - inset * 2.0, height: fieldItemHeight))
-        let acceptHeaderTextFrame = CGRect(origin: CGPoint(x: acceptFrame.minX + inset, y: acceptFrame.minY - acceptHeaderTextSize.height - 6.0), size: acceptHeaderTextSize)
-        transition.updateFrame(node: self.acceptHeaderNode, frame: acceptHeaderTextFrame)
-                
-        let incomingCallsTitleTextSize = self.incomingCallsTitleNode.updateLayout(CGSize(width: width - inset * 4.0 - 80.0, height: fieldItemHeight))
-        let incomingCallsTitleTextFrame = CGRect(origin: CGPoint(x: acceptFrame.minX + inset, y: acceptFrame.minY + floorToScreenPixels((fieldItemHeight - incomingCallsTitleTextSize.height) / 2.0)), size: incomingCallsTitleTextSize)
-        transition.updateFrame(node: self.incomingCallsTitleNode, frame: incomingCallsTitleTextFrame)
-        
-        transition.updateFrame(node: self.acceptSeparatorNode, frame: CGRect(x: acceptFrame.minX, y: acceptFrame.minY, width: 0.0, height: 0.0))
-
-        if let switchView = self.incomingCallsSwitchNode.view as? UISwitch {
-            if self.incomingCallsSwitchNode.bounds.size.width.isZero {
-                switchView.sizeToFit()
-            }
-            let switchSize = switchView.bounds.size
-            
-            self.incomingCallsSwitchNode.frame = CGRect(origin: CGPoint(x: fieldFrame.maxX - switchSize.width - inset, y: acceptFrame.minY + floorToScreenPixels((fieldItemHeight - switchSize.height) / 2.0)), size: switchSize)
-            self.incomingCallsActivateAreaNode.frame = CGRect(origin: CGPoint(x: acceptFrame.minX, y: acceptFrame.minY), size: CGSize(width: fieldFrame.width, height: fieldItemHeight))
-        }
-        
-        if let _ = self.acceptBackgroundNode.supernode {
-            contentHeight += acceptFrame.maxY - locationInfoTextFrame.maxY
-        }
         contentHeight += 40.0
         
         let isCurrent: Bool

@@ -23,7 +23,6 @@ private struct LocationSearchEntry: Identifiable, Comparable {
     let resultId: String?
     let title: String?
     let distance: Double
-    let story: Bool
     
     var stableId: String {
         return self.location.venue?.id ?? ""
@@ -51,9 +50,6 @@ private struct LocationSearchEntry: Identifiable, Comparable {
         if lhs.distance != rhs.distance {
             return false
         }
-        if lhs.story != rhs.story {
-            return false
-        }
         return true
     }
     
@@ -77,9 +73,7 @@ private struct LocationSearchEntry: Identifiable, Comparable {
         }
         return ItemListVenueItem(presentationData: ItemListPresentationData(presentationData), engine: engine, venue: self.location, title: self.title, subtitle: subtitle, icon: .goTo, style: .plain, action: {
             sendVenue(venue, queryId, resultId)
-        }, infoAction: self.story && venue.venue == nil ? {
-            goToVenue(venue)
-        } : nil, header: header)
+        }, infoAction: nil, header: header)
     }
 }
 
@@ -105,7 +99,6 @@ private func locationSearchContainerPreparedTransition(from fromEntries: [Locati
 final class LocationSearchContainerNode: ASDisplayNode {
     private let context: AccountContext
     private let interaction: LocationPickerInteraction
-    private let story: Bool
     
     private let dimNode: ASDisplayNode
     public let listNode: ListView
@@ -126,10 +119,9 @@ final class LocationSearchContainerNode: ASDisplayNode {
         return self._isSearching.get()
     }
     
-    public init(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)? = nil, coordinate: CLLocationCoordinate2D, interaction: LocationPickerInteraction, story: Bool) {
+    public init(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)? = nil, coordinate: CLLocationCoordinate2D, interaction: LocationPickerInteraction) {
         self.context = context
         self.interaction = interaction
-        self.story = story
                 
         let presentationData = updatedPresentationData?.initial ?? context.sharedContext.currentPresentationData.with { $0 }
         self.presentationData = presentationData
@@ -184,7 +176,7 @@ final class LocationSearchContainerNode: ASDisplayNode {
         }
         |> mapToSignal { query -> Signal<([LocationSearchEntry], String)?, NoError> in
             if let query, !query.isEmpty {
-                let foundVenues = nearbyVenues(context: context, story: story, latitude: coordinate.latitude, longitude: coordinate.longitude, query: query)
+                let foundVenues = nearbyVenues(context: context, latitude: coordinate.latitude, longitude: coordinate.longitude, query: query)
                 |> afterCompleted {
                     isSearching.set(false)
                 }
@@ -209,7 +201,7 @@ final class LocationSearchContainerNode: ASDisplayNode {
                             }
                             let location = TelegramMediaMap(latitude: placemarkLocation.coordinate.latitude, longitude: placemarkLocation.coordinate.longitude, heading: nil, accuracyRadius: nil, venue: nil, address: address, liveBroadcastingTimeout: nil, liveProximityNotificationRadius: nil)
                             
-                            entries.append(LocationSearchEntry(index: index, theme: themeAndStrings.0, location: location, queryId: nil, resultId: nil, title: placemark.name ?? "Name", distance: placemarkLocation.distance(from: currentLocation), story: story))
+                            entries.append(LocationSearchEntry(index: index, theme: themeAndStrings.0, location: location, queryId: nil, resultId: nil, title: placemark.name ?? "Name", distance: placemarkLocation.distance(from: currentLocation)))
                             
                             index += 1
                         }
@@ -220,7 +212,7 @@ final class LocationSearchContainerNode: ASDisplayNode {
                             switch result.message {
                                 case let .mapLocation(mapMedia, _):
                                     if let _ = mapMedia.venue {
-                                        entries.append(LocationSearchEntry(index: index, theme: themeAndStrings.0, location: mapMedia, queryId: contextResult.queryId, resultId: result.id, title: nil, distance: 0.0, story: story))
+                                        entries.append(LocationSearchEntry(index: index, theme: themeAndStrings.0, location: mapMedia, queryId: contextResult.queryId, resultId: result.id, title: nil, distance: 0.0))
                                         index += 1
                                     }
                                 default:
@@ -248,14 +240,6 @@ final class LocationSearchContainerNode: ASDisplayNode {
                     self?.listNode.clearHighlightAnimated(true)
                     if let _ = venue.venue {
                         self?.interaction.sendVenue(venue, queryId, resultId)
-                    } else if story, let address = venue.address {
-                        let name: String
-                        if let city = address.city {
-                            name = city
-                        } else {
-                            name = displayCountryName(address.country, locale: locale)
-                        }
-                        self?.interaction.sendLocation(venue.coordinate, name, address)
                     } else {
                         self?.interaction.goToCoordinate(venue.coordinate, false)
                         self?.interaction.dismissSearch()

@@ -442,19 +442,12 @@ public class ItemListAvatarAndNameInfoItemNode: ListViewItemNode, ItemListItemNo
                         if let label = item.label {
                             statusText = label
                             statusColor = item.presentationData.theme.list.itemSecondaryTextColor
-                        } else if peer.flags.contains(.isSupport), !servicePeer {
-                            statusText = item.presentationData.strings.Bot_GenericSupportStatus
+                        } else if (peer.flags.contains(.isSupport) || peer.botInfo != nil), !servicePeer {
+                            statusText = ""
                             statusColor = item.presentationData.theme.list.itemSecondaryTextColor
                         } else if peer.id.isRepliesOrVerificationCodes {
                             statusText = ""
                             statusColor = item.presentationData.theme.list.itemPrimaryTextColor
-                        } else if let _ = peer.botInfo {
-                            if let subscriberCount = peer.subscriberCount {
-                                statusText = item.presentationData.strings.Conversation_StatusBotSubscribers(subscriberCount)
-                            } else {
-                                statusText = item.presentationData.strings.Bot_GenericBotStatus
-                            }
-                            statusColor = item.presentationData.theme.list.itemSecondaryTextColor
                         } else if case .generic = item.mode, !servicePeer, let presence = item.presence {
                             let timestamp = CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970
                             let (string, activity) = stringAndActivityForUserPresence(strings: item.presentationData.strings, dateTimeFormat: item.dateTimeFormat, presence: presence, relativeTo: Int32(timestamp), expanded: true)
@@ -575,8 +568,6 @@ public class ItemListAvatarAndNameInfoItemNode: ListViewItemNode, ItemListItemNo
                         strongSelf.highlightedBackgroundNode.backgroundColor = item.presentationData.theme.list.itemHighlightedBackgroundColor
                         
                         strongSelf.inputSeparator?.backgroundColor = itemSeparatorColor
-                        strongSelf.callButton.setImage(PresentationResourcesChat.chatInfoCallButtonImage(item.presentationData.theme), for: [])
-                        
                         strongSelf.inputFirstClearButton?.setImage(generateClearIcon(color: item.presentationData.theme.list.inputClearButtonColor), for: [])
                         strongSelf.inputSecondClearButton?.setImage(generateClearIcon(color: item.presentationData.theme.list.inputClearButtonColor), for: [])
                         

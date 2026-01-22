@@ -299,8 +299,6 @@ public struct SecureIdPlaintextFormInnerState: FormControllerInnerState {
                     switch verify.payload.type {
                         case let .sms(length):
                             codeLength = length
-                        case let .call(length):
-                            codeLength = length
                         case let .otherSession(length):
                             codeLength = length
                         default:
@@ -984,4 +982,3 @@ public final class SecureIdPlaintextFormControllerNode: FormControllerNode<Secur
         }
     }
 }
-

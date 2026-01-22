@@ -189,7 +189,6 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
             case .pinnedMessageUpdated:
                 enum PinnnedMediaType {
                     case text(String, [MessageTextEntity])
-                    case game
                     case photo
                     case video
                     case round
@@ -222,10 +221,6 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
                     }
                     type = .text(pinnedMessage.text, entities)
                     inner: for media in pinnedMessage.media {
-                        if media is TelegramMediaGame {
-                            type = .game
-                            break inner
-                        }
                         if let _ = media as? TelegramMediaImage {
                             type = .photo
                         } else if let file = media as? TelegramMediaFile {
@@ -316,8 +311,6 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
                         }
                     }
                     attributedString = addAttributesToStringWithRanges((string, ranges), body: bodyAttributes, argumentAttributes: attributes)
-                case .game:
-                    attributedString = addAttributesToStringWithRanges(strings.Message_AuthorPinnedGame(authorName)._tuple, body: bodyAttributes, argumentAttributes: peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: [(0, message.author?.id)]))
                 case .photo:
                     attributedString = addAttributesToStringWithRanges(strings.Notification_PinnedPhotoMessage(authorName)._tuple, body: bodyAttributes, argumentAttributes: peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: [(0, message.author?.id)]))
                 case .video:
@@ -449,184 +442,10 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
                 break
             case .historyScreenshot:
                 break
-            case let .gameScore(gameId: _, score):
-                var gameTitle: String?
-                inner: for attribute in message.attributes {
-                    if let attribute = attribute as? ReplyMessageAttribute, let message = message.associatedMessages[attribute.messageId] {
-                        for media in message.media {
-                            if let game = media as? TelegramMediaGame {
-                                gameTitle = game.title
-                                break inner
-                            }
-                        }
-                    }
-                }
-                
-                var baseString: String
-                if message.author?.id == accountPeerId {
-                    if let _ = gameTitle {
-                        baseString = strings.ServiceMessage_GameScoreSelfExtended(score)
-                    } else {
-                        baseString = strings.ServiceMessage_GameScoreSelfSimple(score)
-                    }
-                } else {
-                    if let _ = gameTitle {
-                        baseString = strings.ServiceMessage_GameScoreExtended(score)
-                    } else {
-                        baseString = strings.ServiceMessage_GameScoreSimple(score)
-                    }
-                }
-                let baseStringValue = baseString as NSString
-                var ranges: [(Int, NSRange)] = []
-                if baseStringValue.range(of: "{name}").location != NSNotFound {
-                    ranges.append((0, baseStringValue.range(of: "{name}")))
-                }
-                if baseStringValue.range(of: "{game}").location != NSNotFound {
-                    ranges.append((1, baseStringValue.range(of: "{game}")))
-                }
-                ranges.sort(by: { $0.1.location < $1.1.location })
-                
-                var argumentAttributes = peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: [(0, message.author?.id)])
-                argumentAttributes[1] = MarkdownAttributeSet(font: titleBoldFont, textColor: primaryTextColor, additionalAttributes: [:])
-                attributedString = addAttributesToStringWithRanges(formatWithArgumentRanges(baseString, ranges, [authorName, gameTitle ?? ""]), body: bodyAttributes, argumentAttributes: argumentAttributes)
-            case let .paymentSent(currency, totalAmount, _, isRecurringInit, isRecurringUsed):
-                var invoiceMessage: EngineMessage?
-                for attribute in message.attributes {
-                    if let attribute = attribute as? ReplyMessageAttribute, let message = message.associatedMessages[attribute.messageId] {
-                        invoiceMessage = EngineMessage(message)
-                    }
-                }
-                
-                var invoiceTitle: String?
-                if let invoiceMessage = invoiceMessage {
-                    for media in invoiceMessage.media {
-                        if let invoice = media as? TelegramMediaInvoice {
-                            invoiceTitle = invoice.title
-                        }
-                    }
-                }
-                
-                let patternString: String
-                if isRecurringInit {
-                    if let _ = invoiceTitle {
-                        patternString = strings.Notification_PaymentSentRecurringInit
-                    } else {
-                        patternString = strings.Notification_PaymentSentRecurringInitNoTitle
-                    }
-                } else if isRecurringUsed {
-                    if let _ = invoiceTitle {
-                        patternString = strings.Notification_PaymentSentRecurringUsed
-                    } else {
-                        patternString = strings.Notification_PaymentSentRecurringUsedNoTitle
-                    }
-                } else {
-                    if let _ = invoiceTitle {
-                        patternString = strings.Notification_PaymentSent
-                    } else {
-                        patternString = strings.Notification_PaymentSentNoTitle
-                    }
-                }
-                
-                let botString: String
-                if let peer = messageMainPeer(message) {
-                    botString = peer.compactDisplayTitle
-                } else {
-                    botString = ""
-                }
-                let mutableString = NSMutableAttributedString()
-                mutableString.append(NSAttributedString(string: patternString, font: titleFont, textColor: primaryTextColor))
-                
-                var range = NSRange(location: NSNotFound, length: 0)
-                
-                range = (mutableString.string as NSString).range(of: "{amount}")
-                if range.location != NSNotFound {
-                    if currency == "XTR" {
-                        let amountAttributedString = NSMutableAttributedString(string: "#\(totalAmount)", font: titleBoldFont, textColor: primaryTextColor)
-                        if let range = amountAttributedString.string.range(of: "#") {
-                            amountAttributedString.addAttribute(ChatTextInputAttributes.customEmoji, value: ChatTextInputTextCustomEmojiAttribute(interactivelySelectedFromPackId: nil, fileId: 0, file: nil, custom: .stars(tinted: true)), range: NSRange(range, in: amountAttributedString.string))
-                            amountAttributedString.addAttribute(.baselineOffset, value: 1.5, range: NSRange(range, in: amountAttributedString.string))
-                        }
-                        mutableString.replaceCharacters(in: range, with: amountAttributedString)
-                    } else {
-                        mutableString.replaceCharacters(in: range, with: NSAttributedString(string: formatCurrencyAmount(totalAmount, currency: currency), font: titleBoldFont, textColor: primaryTextColor))
-                    }
-                }
-                range = (mutableString.string as NSString).range(of: "{name}")
-                if range.location != NSNotFound {
-                    mutableString.replaceCharacters(in: range, with: NSAttributedString(string: botString, font: titleBoldFont, textColor: primaryTextColor))
-                }
-                if let invoiceTitle = invoiceTitle {
-                    range = (mutableString.string as NSString).range(of: "{title}")
-                    if range.location != NSNotFound {
-                        mutableString.replaceCharacters(in: range, with: NSAttributedString(string: invoiceTitle, font: titleFont, textColor: primaryTextColor))
-                    }
-                }
-                attributedString = mutableString
-            case let .phoneCall(_, discardReason, _, _):
-                var titleString: String
-                let incoming: Bool
-                if message.flags.contains(.Incoming) {
-                    titleString = strings.Notification_CallIncoming
-                    incoming = true
-                } else {
-                    titleString = strings.Notification_CallOutgoing
-                    incoming = false
-                }
-                if let discardReason = discardReason {
-                    switch discardReason {
-                    case .disconnect:
-                        titleString = strings.Notification_CallCanceled
-                    case .missed, .busy:
-                        titleString = incoming ? strings.Notification_CallMissed : strings.Notification_CallCanceled
-                    case .hangup:
-                        break
-                    }
-                }
-                attributedString = NSAttributedString(string: titleString, font: titleFont, textColor: primaryTextColor)
-            case let .groupPhoneCall(_, _, scheduleDate, duration):
-                if let scheduleDate = scheduleDate {
-                    if message.author?.id.namespace == Namespaces.Peer.CloudChannel {
-                        let titleString: PresentationStrings.FormattedString
-                        if case let .channel(channel) = message.author, case .broadcast = channel.info {
-                            titleString = humanReadableStringForTimestamp(strings: strings, dateTimeFormat: dateTimeFormat, timestamp: scheduleDate, alwaysShowTime: true, allowYesterday: false, format: HumanReadableStringFormat(dateFormatString: { strings.Notification_LiveStreamScheduled($0) }, tomorrowFormatString: { strings.Notification_LiveStreamScheduledTomorrow($0) }, todayFormatString: { strings.Notification_LiveStreamScheduledToday($0) }))
-                        } else {
-                            titleString = humanReadableStringForTimestamp(strings: strings, dateTimeFormat: dateTimeFormat, timestamp: scheduleDate, alwaysShowTime: true, allowYesterday: false, format: HumanReadableStringFormat(dateFormatString: { strings.Notification_VoiceChatScheduledChannel($0) }, tomorrowFormatString: { strings.Notification_VoiceChatScheduledTomorrowChannel($0) }, todayFormatString: { strings.Notification_VoiceChatScheduledTodayChannel($0) }))
-                        }
-                        attributedString = NSAttributedString(string: titleString.string, font: titleFont, textColor: primaryTextColor)
-                    } else {
-                        let titleString = humanReadableStringForTimestamp(strings: strings, dateTimeFormat: dateTimeFormat, timestamp: scheduleDate, alwaysShowTime: true, allowYesterday: false, format: HumanReadableStringFormat(dateFormatString: { strings.Notification_VoiceChatScheduled(authorName, $0) }, tomorrowFormatString: { strings.Notification_VoiceChatScheduledTomorrow(authorName, $0) }, todayFormatString: { strings.Notification_VoiceChatScheduledToday(authorName, $0) }))
-                        let attributePeerIds: [(Int, EnginePeer.Id?)] = [(0, message.author?.id)]
-                        attributedString = addAttributesToStringWithRanges(titleString._tuple, body: bodyAttributes, argumentAttributes: peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: attributePeerIds))
-                    }
-                } else if let duration = duration {
-                    if message.author?.id.namespace == Namespaces.Peer.CloudChannel {
-                        let titleString: String
-                        if case let .channel(channel) = message.author, case .broadcast = channel.info {
-                            titleString = strings.Notification_LiveStreamEnded(callDurationString(strings: strings, value: duration)).string
-                        } else {
-                            titleString = strings.Notification_VoiceChatEnded(callDurationString(strings: strings, value: duration)).string
-                        }
-                        attributedString = NSAttributedString(string: titleString, font: titleFont, textColor: primaryTextColor)
-                    } else {
-                        let attributePeerIds: [(Int, EnginePeer.Id?)] = [(0, message.author?.id)]
-                        let titleString = strings.Notification_VoiceChatEndedGroup(authorName, callDurationString(strings: strings, value: duration))
-                        attributedString = addAttributesToStringWithRanges(titleString._tuple, body: bodyAttributes, argumentAttributes: peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: attributePeerIds))
-                    }
-                } else {
-                    if message.author?.id.namespace == Namespaces.Peer.CloudChannel {
-                        let titleString: String
-                        if case let .channel(channel) = message.author, case .broadcast = channel.info {
-                            titleString = strings.Notification_LiveStreamStarted
-                        } else {
-                            titleString = strings.Notification_VoiceChatStartedChannel
-                        }
-                        attributedString = NSAttributedString(string: titleString, font: titleFont, textColor: primaryTextColor)
-                    } else {
-                        let attributePeerIds: [(Int, EnginePeer.Id?)] = [(0, message.author?.id)]
-                        let titleString = strings.Notification_VoiceChatStarted(authorName)
-                        attributedString = addAttributesToStringWithRanges(titleString._tuple, body: bodyAttributes, argumentAttributes: peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: attributePeerIds))
-                    }
-                }
+            case .gameScore:
+                break
+            case .paymentSent:
+                break
             case let .customText(text, entities, additionalAttributes):
                 let mutableAttributedString = NSMutableAttributedString(attributedString: stringWithAppliedEntities(text, entities: entities, baseColor: primaryTextColor, linkColor: primaryTextColor, baseFont: titleFont, linkFont: titleBoldFont, boldFont: titleBoldFont, italicFont: titleFont, boldItalicFont: titleBoldFont, fixedFont: titleFont, blockQuoteFont: titleFont, underlineLinks: false, message: message._asMessage()))
                 if let additionalAttributes {
@@ -635,18 +454,10 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
                     }
                 }
                 attributedString = mutableAttributedString
-            case let .botDomainAccessGranted(domain):
-                attributedString = NSAttributedString(string: strings.AuthSessions_Message(domain).string, font: titleFont, textColor: primaryTextColor)
-            case let .botAppAccessGranted(appName, type):
-                let text: String
-                if type == .attachMenu {
-                    text = strings.Notification_BotWriteAllowedMenu
-                } else if type == .request {
-                    text = strings.Notification_BotWriteAllowedRequest
-                } else {
-                    text = strings.AuthSessions_MessageApp(appName ?? "").string
-                }
-                attributedString = NSAttributedString(string: text, font: titleFont, textColor: primaryTextColor)
+            case .botDomainAccessGranted:
+                attributedString = nil
+            case .botAppAccessGranted:
+                attributedString = nil
             case let .botSentSecureValues(types):
                 var typesString = ""
                 var hasIdentity = false
@@ -690,22 +501,6 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
                 } else {
                     attributedString = addAttributesToStringWithRanges(strings.Notification_ProximityReached(message.peers[fromId].flatMap(EnginePeer.init)?.displayTitle(strings: strings, displayOrder: nameDisplayOrder) ?? "", distanceString, message.peers[toId].flatMap(EnginePeer.init)?.displayTitle(strings: strings, displayOrder: nameDisplayOrder) ?? "")._tuple, body: bodyAttributes, argumentAttributes: peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: [(0, fromId), (2, toId)]))
                 }
-            case let .inviteToGroupPhoneCall(_, _, peerIds):
-                var attributePeerIds: [(Int, EnginePeer.Id?)] = [(0, message.author?.id)]
-                let resultTitleString: PresentationStrings.FormattedString
-                if peerIds.count == 1 {
-                    if peerIds[0] == accountPeerId {
-                        attributePeerIds.append((1, peerIds.first))
-                        resultTitleString = strings.Notification_VoiceChatInvitationForYou(authorName)
-                    } else {
-                        attributePeerIds.append((1, peerIds.first))
-                        resultTitleString = strings.Notification_VoiceChatInvitation(authorName, peerDisplayTitles(peerIds, message.peers, strings: strings, nameDisplayOrder: nameDisplayOrder))
-                    }
-                } else {
-                    resultTitleString = strings.Notification_VoiceChatInvitation(authorName, peerDisplayTitles(peerIds, message.peers, strings: strings, nameDisplayOrder: nameDisplayOrder))
-                }
-                
-                attributedString = addAttributesToStringWithRanges(resultTitleString._tuple, body: bodyAttributes, argumentAttributes: peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: attributePeerIds))
             case let .setChatTheme(emoji):
                 if emoji.isEmpty {
                     if message.author?.id.namespace == Namespaces.Peer.CloudChannel {
@@ -727,46 +522,10 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
                         attributedString = addAttributesToStringWithRanges(resultTitleString._tuple, body: bodyAttributes, argumentAttributes: [0: boldAttributes])
                     }
                 }
-            case let .webViewData(text):
-                attributedString = NSAttributedString(string: strings.Notification_WebAppSentData(text).string, font: titleFont, textColor: primaryTextColor)
-            case let .giftPremium(currency, amount, _, _, _, _, _):
-                if !forAdditionalServiceMessage {
-                    attributedString = NSAttributedString(string: strings.Notification_Gift, font: titleFont, textColor: primaryTextColor)
-                } else {
-                    let price: String
-                    if currency == "XTR" {
-                        price = "\(amount) Stars"
-                    } else {
-                        price = formatCurrencyAmount(amount, currency: currency)
-                    }
-                    if message.author?.id == accountPeerId {
-                        attributedString = addAttributesToStringWithRanges(strings.Notification_PremiumGift_SentYou(price)._tuple, body: bodyAttributes, argumentAttributes: [0: boldAttributes])
-                    } else {
-                        var attributes = peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: [(0, message.author?.id)])
-                        attributes[1] = boldAttributes
-                        attributedString = addAttributesToStringWithRanges(strings.Notification_PremiumGift_Sent(compactAuthorName, price)._tuple, body: bodyAttributes, argumentAttributes: attributes)
-                    }
-                }
-            case let .giftStars(currency, amount, count, _, _, _):
-                let _ = count
-                if !forAdditionalServiceMessage {
-                    attributedString = NSAttributedString(string: strings.Notification_Gift, font: titleFont, textColor: primaryTextColor)
-                } else {
-                    let price = formatCurrencyAmount(amount, currency: currency)
-                    if message.author?.id == accountPeerId {
-                        attributedString = addAttributesToStringWithRanges(strings.Notification_StarsGift_SentYou(price)._tuple, body: bodyAttributes, argumentAttributes: [0: boldAttributes])
-                    } else {
-                        var authorName = compactAuthorName
-                        var peerIds: [(Int, EnginePeer.Id?)] = [(0, message.author?.id)]
-                        if message.id.peerId.namespace == Namespaces.Peer.CloudUser && message.id.peerId.id._internalGetInt64Value() == 777000 {
-                            authorName = strings.Notification_StarsGift_UnknownUser
-                            peerIds = []
-                        }
-                        var attributes = peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: peerIds)
-                        attributes[1] = boldAttributes
-                        attributedString = addAttributesToStringWithRanges(strings.Notification_StarsGift_Sent(authorName, price)._tuple, body: bodyAttributes, argumentAttributes: attributes)
-                    }
-                }
+            case .webViewData:
+                attributedString = nil
+            case .giftPremium, .giftStars:
+                break
             case let .topicCreated(title, iconColor, iconFileId):
                 if forForumOverview {
                     let maybeFileId = iconFileId ?? 0
@@ -916,7 +675,7 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
                     attributedString = NSAttributedString(string: strings.Notification_SuggestedProfileVideo, font: titleFont, textColor: primaryTextColor)
                 }
             case .attachMenuBotAllowed:
-                attributedString = NSAttributedString(string: strings.Notification_BotWriteAllowed, font: titleFont, textColor: primaryTextColor)
+                attributedString = nil
             case let .requestedPeer(_, peerIds):
                 let botName = message.peers[message.id.peerId].flatMap(EnginePeer.init)?.displayTitle(strings: strings, displayOrder: nameDisplayOrder) ?? ""
                 var attributePeerIds: [(Int, EnginePeer.Id?)] = []
@@ -959,64 +718,12 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
                     let resultTitleString = strings.Notification_ChangedToSameWallpaper(compactAuthorName)
                     attributedString = addAttributesToStringWithRanges(resultTitleString._tuple, body: bodyAttributes, argumentAttributes: [0: boldAttributes])
                 }
-            case let .giftCode(_, _, _, boostPeerId, _, currency, amount, _, _, text, entities):
-                if !forAdditionalServiceMessage, let text {
-                    let mutableAttributedString = NSMutableAttributedString(attributedString: stringWithAppliedEntities(text, entities: entities ?? [], baseColor: primaryTextColor, linkColor: primaryTextColor, baseFont: titleFont, linkFont: titleBoldFont, boldFont: titleBoldFont, italicFont: titleFont, boldItalicFont: titleBoldFont, fixedFont: titleFont, blockQuoteFont: titleFont, underlineLinks: false, message: message._asMessage()))
-                    attributedString = mutableAttributedString
-                } else if boostPeerId == nil, let currency, let amount {
-                    if !forAdditionalServiceMessage {
-                        attributedString = NSAttributedString(string: strings.Notification_Gift, font: titleFont, textColor: primaryTextColor)
-                    } else {
-                        let price = formatCurrencyAmount(amount, currency: currency)
-                        if message.author?.id == accountPeerId {
-                            attributedString = addAttributesToStringWithRanges(strings.Notification_PremiumGift_SentYou(price)._tuple, body: bodyAttributes, argumentAttributes: [0: boldAttributes])
-                        } else {
-                            var attributes = peerMentionsAttributes(primaryTextColor: primaryTextColor, peerIds: [(0, message.author?.id)])
-                            attributes[1] = boldAttributes
-                            attributedString = addAttributesToStringWithRanges(strings.Notification_PremiumGift_Sent(compactAuthorName, price)._tuple, body: bodyAttributes, argumentAttributes: attributes)
-                        }
-                    }
-                } else {
-                    attributedString = NSAttributedString(string: strings.Notification_GiftLink, font: titleFont, textColor: primaryTextColor)
-                }
-            case let .giveawayLaunched(stars):
-                var isGroup = false
-                let messagePeer = message.peers[message.id.peerId]
-                if let channel = messagePeer as? TelegramChannel, case .group = channel.info {
-                    isGroup = true
-                }
-                let resultTitleString: PresentationStrings.FormattedString
-                if let stars {
-                    let starsString = strings.Notification_StarsGiveawayStarted_Stars(Int32(stars))
-                    resultTitleString = isGroup ? strings.Notification_StarsGiveawayStartedGroup(compactAuthorName, starsString) : strings.Notification_StarsGiveawayStarted(compactAuthorName, starsString)
-                } else {
-                    resultTitleString = isGroup ? strings.Notification_GiveawayStartedGroup(compactAuthorName) : strings.Notification_GiveawayStarted(compactAuthorName)
-                }
-                attributedString = addAttributesToStringWithRanges(resultTitleString._tuple, body: bodyAttributes, argumentAttributes: [0: boldAttributes])
+            case .giftCode, .giveawayLaunched:
+                break
             case .joinedChannel:
                 attributedString = NSAttributedString(string: strings.Notification_ChannelJoinedByYou, font: titleBoldFont, textColor: primaryTextColor)
-            case let .giveawayResults(winners, unclaimed, stars):
-                var isGroup = false
-                let messagePeer = message.peers[message.id.peerId]
-                if let channel = messagePeer as? TelegramChannel, case .group = channel.info {
-                    isGroup = true
-                }
-                if winners == 0 {
-                    if stars {
-                        attributedString = parseMarkdownIntoAttributedString(isGroup ? strings.Notification_StarsGiveawayResultsNoWinners_Group : strings.Notification_StarsGiveawayResultsNoWinners, attributes: MarkdownAttributes(body: bodyAttributes, bold: boldAttributes, link: bodyAttributes, linkAttribute: { _ in return nil }))
-                    } else {
-                        attributedString = parseMarkdownIntoAttributedString(isGroup ? strings.Notification_GiveawayResultsNoWinners_Group(unclaimed) : strings.Notification_GiveawayResultsNoWinners(unclaimed), attributes: MarkdownAttributes(body: bodyAttributes, bold: boldAttributes, link: bodyAttributes, linkAttribute: { _ in return nil }))
-                    }
-                } else if unclaimed > 0 {
-                    let winnersString = parseMarkdownIntoAttributedString(strings.Notification_GiveawayResultsMixedWinners(winners), attributes: MarkdownAttributes(body: bodyAttributes, bold: boldAttributes, link: bodyAttributes, linkAttribute: { _ in return nil }))
-                    let unclaimedString = parseMarkdownIntoAttributedString(isGroup ? strings.Notification_GiveawayResultsMixedUnclaimed_Group(unclaimed) : strings.Notification_GiveawayResultsMixedUnclaimed(unclaimed), attributes: MarkdownAttributes(body: bodyAttributes, bold: boldAttributes, link: bodyAttributes, linkAttribute: { _ in return nil }))
-                    let combinedString = NSMutableAttributedString(attributedString: winnersString)
-                    combinedString.append(NSAttributedString(string: "\n"))
-                    combinedString.append(unclaimedString)
-                    attributedString = combinedString
-                } else {
-                    attributedString = parseMarkdownIntoAttributedString(strings.Notification_GiveawayResults(winners), attributes: MarkdownAttributes(body: bodyAttributes, bold: boldAttributes, link: bodyAttributes, linkAttribute: { _ in return nil }))
-                }
+            case .giveawayResults:
+                break
             case let .boostsApplied(boosts):
                 if message.author?.id == accountPeerId {
                     if boosts == 1 {
@@ -1036,35 +743,8 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
                         attributedString = addAttributesToStringWithRanges(resultTitleString._tuple, body: bodyAttributes, argumentAttributes: [0: boldAttributes])
                     }
                 }
-            case let .paymentRefunded(peerId, currency, totalAmount, _, _):
-                let patternString = strings.Notification_Refund
-                
-                let mutableString = NSMutableAttributedString()
-                mutableString.append(NSAttributedString(string: patternString, font: titleFont, textColor: primaryTextColor))
-                
-                var range = NSRange(location: NSNotFound, length: 0)
-                range = (mutableString.string as NSString).range(of: "{amount}")
-                if range.location != NSNotFound {
-                    if currency == "XTR" {
-                        let amountAttributedString = NSMutableAttributedString(string: "#\(totalAmount)", font: titleBoldFont, textColor: primaryTextColor)
-                        if let range = amountAttributedString.string.range(of: "#") {
-                            amountAttributedString.addAttribute(ChatTextInputAttributes.customEmoji, value: ChatTextInputTextCustomEmojiAttribute(interactivelySelectedFromPackId: nil, fileId: 0, file: nil, custom: .stars(tinted: true)), range: NSRange(range, in: amountAttributedString.string))
-                            amountAttributedString.addAttribute(.baselineOffset, value: 1.5, range: NSRange(range, in: amountAttributedString.string))
-                        }
-                        mutableString.replaceCharacters(in: range, with: amountAttributedString)
-                    } else {
-                        mutableString.replaceCharacters(in: range, with: NSAttributedString(string: formatCurrencyAmount(totalAmount, currency: currency), font: titleBoldFont, textColor: primaryTextColor))
-                    }
-                }
-                range = (mutableString.string as NSString).range(of: "{name}")
-                if range.location != NSNotFound {
-                    let peerName = message.peers[peerId].flatMap { EnginePeer($0) }?.compactDisplayTitle ?? ""
-                    mutableString.replaceCharacters(in: range, with: NSAttributedString(string: peerName, font: titleBoldFont, textColor: primaryTextColor))
-                    mutableString.addAttribute(NSAttributedString.Key(TelegramTextAttributes.PeerMention), value: TelegramPeerMention(peerId: peerId, mention: ""), range: NSMakeRange(range.location, (peerName as NSString).length))
-                }
-                attributedString = mutableString
-            case .prizeStars:
-                attributedString = NSAttributedString(string: strings.Notification_StarsPrize, font: titleFont, textColor: primaryTextColor)
+            case .paymentRefunded, .prizeStars:
+                break
             case .unknown:
                 attributedString = nil
             }

@@ -149,7 +149,6 @@ public struct ChatAvailableMessageActionOptions: OptionSet {
     public static let forward = ChatAvailableMessageActionOptions(rawValue: 1 << 2)
     public static let report = ChatAvailableMessageActionOptions(rawValue: 1 << 3)
     public static let viewStickerPack = ChatAvailableMessageActionOptions(rawValue: 1 << 4)
-    public static let rateCall = ChatAvailableMessageActionOptions(rawValue: 1 << 5)
     public static let cancelSending = ChatAvailableMessageActionOptions(rawValue: 1 << 6)
     public static let unsendPersonal = ChatAvailableMessageActionOptions(rawValue: 1 << 7)
     public static let sendScheduledNow = ChatAvailableMessageActionOptions(rawValue: 1 << 8)
@@ -205,7 +204,6 @@ public struct ResolvedBotChoosePeerTypes: OptionSet {
     }
     
     public static let users = ResolvedBotChoosePeerTypes(rawValue: 1)
-    public static let bots = ResolvedBotChoosePeerTypes(rawValue: 2)
     public static let groups = ResolvedBotChoosePeerTypes(rawValue: 4)
     public static let channels = ResolvedBotChoosePeerTypes(rawValue: 16)
 }
@@ -308,10 +306,8 @@ public enum ResolvedUrl {
     case wallpaper(WallpaperUrlParameter)
     case theme(String)
     case settings(ResolvedUrlSettingsSection)
-    case joinVoiceChat(PeerId, String?)
     case importStickers
     case startAttach(peerId: PeerId, payload: String?, choose: ResolvedBotChoosePeerTypes?)
-    case invoice(slug: String, invoice: TelegramMediaInvoice?)
     case premiumOffer(reference: String?)
     case chatFolder(slug: String)
     case boost(peerId: PeerId?, status: ChannelBoostStatus?, myBoostStatus: MyBoostStatus?)
@@ -874,7 +870,6 @@ public protocol SharedAccountContext: AnyObject {
     
     var mediaManager: MediaManager { get }
     var locationManager: DeviceLocationManager? { get }
-    var callManager: PresentationCallManager? { get }
     var contactDataManager: DeviceContactDataManager? { get }
     
     var activeAccountContexts: Signal<(primary: AccountContext?, accounts: [(AccountRecordId, AccountContext, Int32)], currentAuth: UnauthorizedAccount?), NoError> { get }
@@ -963,7 +958,7 @@ public protocol SharedAccountContext: AnyObject {
     func chatAvailableMessageActions(engine: TelegramEngine, accountPeerId: EnginePeer.Id, messageIds: Set<EngineMessage.Id>, messages: [EngineMessage.Id: EngineMessage], peers: [EnginePeer.Id: EnginePeer]) -> Signal<ChatAvailableMessageActions, NoError>
     func resolveUrl(context: AccountContext, peerId: PeerId?, url: String, skipUrlAuth: Bool) -> Signal<ResolvedUrl, NoError>
     func resolveUrlWithProgress(context: AccountContext, peerId: PeerId?, url: String, skipUrlAuth: Bool) -> Signal<ResolveUrlResult, NoError>
-    func openResolvedUrl(_ resolvedUrl: ResolvedUrl, context: AccountContext, urlContext: OpenURLContext, navigationController: NavigationController?, forceExternal: Bool, forceUpdate: Bool, openPeer: @escaping (EnginePeer, ChatControllerInteractionNavigateToPeer) -> Void, sendFile: ((FileMediaReference) -> Void)?, sendSticker: ((FileMediaReference, UIView, CGRect) -> Bool)?, sendEmoji: ((String, ChatTextInputTextCustomEmojiAttribute) -> Void)?, requestMessageActionUrlAuth: ((MessageActionUrlSubject) -> Void)?, joinVoiceChat: ((PeerId, String?, CachedChannelData.ActiveCall) -> Void)?, present: @escaping (ViewController, Any?) -> Void, dismissInput: @escaping () -> Void, contentContext: Any?, progress: Promise<Bool>?, completion: (() -> Void)?)
+    func openResolvedUrl(_ resolvedUrl: ResolvedUrl, context: AccountContext, urlContext: OpenURLContext, navigationController: NavigationController?, forceExternal: Bool, forceUpdate: Bool, openPeer: @escaping (EnginePeer, ChatControllerInteractionNavigateToPeer) -> Void, sendFile: ((FileMediaReference) -> Void)?, sendSticker: ((FileMediaReference, UIView, CGRect) -> Bool)?, sendEmoji: ((String, ChatTextInputTextCustomEmojiAttribute) -> Void)?, requestMessageActionUrlAuth: ((MessageActionUrlSubject) -> Void)?, present: @escaping (ViewController, Any?) -> Void, dismissInput: @escaping () -> Void, contentContext: Any?, progress: Promise<Bool>?, completion: (() -> Void)?)
     func openAddContact(context: AccountContext, firstName: String, lastName: String, phoneNumber: String, label: String, present: @escaping (ViewController, Any?) -> Void, pushController: @escaping (ViewController) -> Void, completed: @escaping () -> Void)
     func openAddPersonContact(context: AccountContext, peerId: PeerId, pushController: @escaping (ViewController) -> Void, present: @escaping (ViewController, Any?) -> Void)
     func presentContactsWarningSuppression(context: AccountContext, present: (ViewController, Any?) -> Void)
@@ -1007,7 +1002,6 @@ public protocol SharedAccountContext: AnyObject {
     
     func makeChannelStatsController(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?, peerId: EnginePeer.Id, boosts: Bool, boostStatus: ChannelBoostStatus?) -> ViewController
     func makeMessagesStatsController(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?, messageId: EngineMessage.Id) -> ViewController
-    func makeStoryStatsController(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?, peerId: EnginePeer.Id, storyId: Int32, storyItem: EngineStoryItem, fromStory: Bool) -> ViewController
     
     func makeStorySharingScreen(context: AccountContext, subject: StorySharingSubject, parentController: ViewController) -> ViewController
     
@@ -1031,18 +1025,11 @@ public protocol SharedAccountContext: AnyObject {
     
     func makeDebugSettingsController(context: AccountContext?) -> ViewController?
     
-    func navigateToCurrentCall()
-    var hasOngoingCall: ValuePromise<Bool> { get }
-    var immediateHasOngoingCall: Bool { get }
-    
     var enablePreloads: Promise<Bool> { get }
     var hasPreloadBlockingContent: Promise<Bool> { get }
     
     var deviceContactPhoneNumbers: Promise<Set<String>> { get }
     
-    var hasGroupCallOnScreen: Signal<Bool, NoError> { get }
-    var currentGroupCallController: ViewController? { get }
-        
     func switchToAccount(id: AccountRecordId, fromSettingsController settingsController: ViewController?, withChatListController chatListController: ViewController?)
     func beginNewAuth(testingEnvironment: Bool)
 }
@@ -1051,12 +1038,6 @@ public protocol ComposeController: ViewController {
 }
 
 public protocol ChatLocationContextHolder: AnyObject {
-}
-
-public protocol AccountGroupCallContext: AnyObject {
-}
-
-public protocol AccountGroupCallContextCache: AnyObject {
 }
 
 public struct ChatSendMessageActionSheetControllerSendParameters {
@@ -1114,8 +1095,6 @@ public protocol AccountContext: AnyObject {
     var currentAppConfiguration: Atomic<AppConfiguration> { get }
     var currentCountriesConfiguration: Atomic<CountriesConfiguration> { get }
     
-    var cachedGroupCallContexts: AccountGroupCallContextCache { get }
-    
     var animationCache: AnimationCache { get }
     var animationRenderer: MultiAnimationRenderer { get }
     
@@ -1139,9 +1118,6 @@ public protocol AccountContext: AnyObject {
     func chatLocationUnreadCount(for location: ChatLocation, contextHolder: Atomic<ChatLocationContextHolder?>) -> Signal<Int, NoError>
     func applyMaxReadIndex(for location: ChatLocation, contextHolder: Atomic<ChatLocationContextHolder?>, messageIndex: MessageIndex)
     
-    func scheduleGroupCall(peerId: PeerId, parentController: ViewController)
-    func joinGroupCall(peerId: PeerId, invite: String?, requestJoinAsPeerId: ((@escaping (PeerId?) -> Void) -> Void)?, activeCall: EngineGroupCallDescription)
-    func requestCall(peerId: PeerId, isVideo: Bool, completion: @escaping () -> Void)
 }
 
 public struct AntiSpamBotConfiguration {

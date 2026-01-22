@@ -63,43 +63,6 @@ import AffiliateProgramSetupScreen
 import GalleryUI
 import ShareController
 
-// Stubs for removed call-related types
-public class CallStatusBarNodeImpl: CallStatusBarNode {
-    public override func update(size: CGSize) {
-        // Call functionality removed
-    }
-}
-
-public class CallController: ViewController {
-}
-
-public class VoiceChatController: ViewController {
-    public var currentOverlayController: ViewController?
-    public weak var parentNavigationController: NavigationController?
-}
-
-public class MediaStreamComponentController: NSObject {
-}
-
-public class AccountGroupCallContextCacheImpl: AccountGroupCallContextCache {
-}
-
-public class PresentationCallManagerImpl {
-    public init() {}
-
-    public var hasActiveCall: Bool {
-        return false
-    }
-
-    public static var voipMaxLayer: Int32 {
-        return 0
-    }
-
-    public static func voipVersions(includeExperimental: Bool, includeReference: Bool) -> [(version: Int, supportsVideo: Bool)] {
-        return []
-    }
-}
-
 private final class EmptyMiniAppListScreenInitialData: MiniAppListScreenInitialData {
 }
 
@@ -174,7 +137,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     private let navigateToChatImpl: (AccountRecordId, PeerId, MessageId?) -> Void
 
     private let apsNotificationToken: Signal<Data?, NoError>
-    private let voipNotificationToken: Signal<Data?, NoError>
 
     public let firebaseSecretStream: Signal<[String: String], NoError>
 
@@ -208,43 +170,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     public let mediaManager: MediaManager
     public let contactDataManager: DeviceContactDataManager?
     public let locationManager: DeviceLocationManager?
-    // 通话功能已移除，callManager 始终为 nil
-    public var callManager: PresentationCallManager?
     let hasInAppPurchases: Bool
-
-    private var callStateDisposable: Disposable?
-
-    private(set) var currentCallStatusBarNode: CallStatusBarNodeImpl?
-
-    private var callDisposable: Disposable?
-    private var groupCallDisposable: Disposable?
-
-    private var callController: CallController?
-
-    private var currentCall: PresentationCurrentCall?
-
-    public let hasOngoingCall = ValuePromise<Bool>(false)
-    private var awaitingCallConnectionDisposable: Disposable?
-    private var callPeerDisposable: Disposable?
-    private var callIsConferenceDisposable: Disposable?
-
-    private var groupCallController: VoiceChatController?
-    public var currentGroupCallController: ViewController? {
-        return self.groupCallController
-    }
-    private var hasGroupCallOnScreenValue: Bool = false
-    private let hasGroupCallOnScreenPromise = Promise<Bool>(false)
-    public var hasGroupCallOnScreen: Signal<Bool, NoError> {
-        return self.hasGroupCallOnScreenPromise.get()
-    }
-
-    private var streamController: MediaStreamComponentController?
-
-    private var immediateHasOngoingCallValue = Atomic<Bool>(value: false)
-    public var immediateHasOngoingCall: Bool {
-        return self.immediateHasOngoingCallValue.with { $0 }
-    }
-    private var hasOngoingCallDisposable: Disposable?
 
     public let enablePreloads = Promise<Bool>()
     public let hasPreloadBlockingContent = Promise<Bool>(false)
@@ -310,7 +236,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
 
     private let energyUsageAutomaticDisposable = MetaDisposable()
 
-    init(mainWindow: Window1?, sharedContainerPath: String, basePath: String, encryptionParameters: ValueBoxEncryptionParameters, accountManager: AccountManager<TelegramAccountManagerTypes>, appLockContext: AppLockContext, notificationController: NotificationContainerController?, applicationBindings: TelegramApplicationBindings, initialPresentationDataAndSettings: InitialPresentationDataAndSettings, networkArguments: NetworkInitializationArguments, hasInAppPurchases: Bool, rootPath: String, legacyBasePath: String?, apsNotificationToken: Signal<Data?, NoError>, voipNotificationToken: Signal<Data?, NoError>, firebaseSecretStream: Signal<[String: String], NoError>, setNotificationCall: @escaping (PresentationCall?) -> Void, navigateToChat: @escaping (AccountRecordId, PeerId, MessageId?) -> Void, displayUpgradeProgress: @escaping (Float?) -> Void = { _ in }, appDelegate: AppDelegate?) {
+    init(mainWindow: Window1?, sharedContainerPath: String, basePath: String, encryptionParameters: ValueBoxEncryptionParameters, accountManager: AccountManager<TelegramAccountManagerTypes>, appLockContext: AppLockContext, notificationController: NotificationContainerController?, applicationBindings: TelegramApplicationBindings, initialPresentationDataAndSettings: InitialPresentationDataAndSettings, networkArguments: NetworkInitializationArguments, hasInAppPurchases: Bool, rootPath: String, legacyBasePath: String?, apsNotificationToken: Signal<Data?, NoError>, firebaseSecretStream: Signal<[String: String], NoError>, navigateToChat: @escaping (AccountRecordId, PeerId, MessageId?) -> Void, displayUpgradeProgress: @escaping (Float?) -> Void = { _ in }, appDelegate: AppDelegate?) {
         assert(Queue.mainQueue().isCurrent())
 
         precondition(!testHasInstance)
@@ -334,8 +260,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         }
 
         self.apsNotificationToken = apsNotificationToken
-        self.voipNotificationToken = voipNotificationToken
-
         self.firebaseSecretStream = firebaseSecretStream
 
         self.authorizationPushConfigurationValue.set(apsNotificationToken |> map { data -> AuthorizationCodePushNotificationConfiguration? in
@@ -824,26 +748,9 @@ public final class SharedAccountContextImpl: SharedAccountContext {
             }
         })
 
-        // Call functionality removed - callManager is always nil
-        self.callManager = nil
-
-        let immediateHasOngoingCallValue = self.immediateHasOngoingCallValue
-        self.hasOngoingCallDisposable = self.hasOngoingCall.get().start(next: { value in
-            let _ = immediateHasOngoingCallValue.swap(value)
-        })
-
-        self.enablePreloads.set(combineLatest(
-            self.hasOngoingCall.get(),
-            self.hasPreloadBlockingContent.get()
-        )
-        |> map { hasOngoingCall, hasPreloadBlockingContent -> Bool in
-            if hasOngoingCall {
-                return false
-            }
-            if hasPreloadBlockingContent {
-                return false
-            }
-            return true
+        self.enablePreloads.set(self.hasPreloadBlockingContent.get()
+        |> map { hasPreloadBlockingContent -> Bool in
+            return !hasPreloadBlockingContent
         })
 
         let _ = managedCleanupAccounts(networkArguments: networkArguments, accountManager: self.accountManager, rootPath: rootPath, auxiliaryMethods: makeTelegramAccountAuxiliaryMethods(uploadInBackground: appDelegate?.uploadInBackround), encryptionParameters: encryptionParameters).start()
@@ -898,11 +805,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         self.inAppNotificationSettingsDisposable?.dispose()
         self.mediaInputSettingsDisposable?.dispose()
         self.mediaDisplaySettingsDisposable?.dispose()
-        self.callDisposable?.dispose()
-        self.groupCallDisposable?.dispose()
-        self.callStateDisposable?.dispose()
-        self.awaitingCallConnectionDisposable?.dispose()
-        self.callPeerDisposable?.dispose()
     }
 
     private var didPerformAccountSettingsImport = false
@@ -958,141 +860,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
             }
             |> ignoreValues
         }
-    }
-
-    private func updateCurrentCall(call: PresentationCurrentCall?) {
-        // Call UI functionality removed - this is a no-op now
-    }
-
-    private func updateInCallStatusBarData(hasGroupCallOnScreen: Bool) {
-        // Call functionality removed
-    }
-
-    private func presentControllerWithCurrentCall() {
-        /*guard let call = self.call else {
-            return
-        }
-
-        if call.conferenceStateValue != nil {
-            if let groupCallController = self.groupCallController {
-                if groupCallController.call == call.conferenceCall.flatMap(VideoChatCall.group) || groupCallController.call == .conferenceSource(call) {
-                    return
-                }
-                groupCallController.dismiss(closing: true, manual: false)
-                self.groupCallController = nil
-            }
-            var transitioniongCallController: CallController?
-            if let callController = self.callController {
-                transitioniongCallController = callController
-                if callController.navigationPresentation != .flatModal {
-                    callController.dismissWithoutAnimation()
-                }
-                self.callController = nil
-            }
-
-            let groupCall: VideoChatCall
-            if let conferenceCall = call.conferenceCall, case .ready = call.conferenceStateValue {
-                groupCall = .group(conferenceCall)
-            } else {
-                groupCall = .conferenceSource(call)
-            }
-            let _ = (makeVoiceChatControllerInitialData(sharedContext: self, accountContext: call.context, call: groupCall)
-            |> deliverOnMainQueue).start(next: { [weak self, weak transitioniongCallController] initialData in
-                guard let self else {
-                    return
-                }
-                guard let navigationController = self.mainWindow?.viewController as? NavigationController else {
-                    return
-                }
-                guard let call = self.call else {
-                    return
-                }
-
-                let groupCall: VideoChatCall
-                if let conferenceCall = call.conferenceCall, case .ready = call.conferenceStateValue {
-                    groupCall = .group(conferenceCall)
-                } else {
-                    groupCall = .conferenceSource(call)
-                }
-
-                let groupCallController = makeVoiceChatController(sharedContext: self, accountContext: call.context, call: groupCall, initialData: initialData, sourceCallController: transitioniongCallController)
-                groupCallController.onViewDidAppear = { [weak self] in
-                    if let self {
-                        self.hasGroupCallOnScreenPromise.set(true)
-                    }
-                }
-                groupCallController.onViewDidDisappear = { [weak self] in
-                    if let self {
-                        self.hasGroupCallOnScreenPromise.set(false)
-                    }
-                }
-                groupCallController.navigationPresentation = .flatModal
-                groupCallController.parentNavigationController = navigationController
-                self.groupCallController = groupCallController
-
-                transitioniongCallController?.onViewDidAppear = nil
-                transitioniongCallController?.onViewDidDisappear = nil
-
-                self.hasGroupCallOnScreenPromise.set(true)
-                if let transitioniongCallController, let navigationController = transitioniongCallController.navigationController as? NavigationController {
-                    var viewControllers = navigationController.viewControllers
-                    if let index = viewControllers.firstIndex(where: { $0 === transitioniongCallController }) {
-                        viewControllers.insert(groupCallController, at: index)
-                        navigationController.setViewControllers(viewControllers, animated: false)
-                        viewControllers.remove(at: index + 1)
-                        navigationController.setViewControllers(viewControllers, animated: false)
-                    } else {
-                        navigationController.pushViewController(groupCallController)
-                    }
-                } else {
-                    navigationController.pushViewController(groupCallController)
-                }
-            })
-        } else {
-            if let currentCallController = self.callController {
-                if currentCallController.call === call {
-                    self.navigateToCurrentCall()
-                    return
-                } else {
-                    self.callController = nil
-                    currentCallController.dismiss()
-                }
-            }
-
-            self.mainWindow?.hostView.containerView.endEditing(true)
-            let callController = CallController(sharedContext: self, account: call.context.account, call: call, easyDebugAccess: !GlobalExperimentalSettings.isAppStoreBuild)
-            self.callController = callController
-            callController.restoreUIForPictureInPicture = { [weak self, weak callController] completion in
-                guard let self, let callController else {
-                    completion(false)
-                    return
-                }
-                if callController.window == nil {
-                    if useFlatModalCallsPresentation(context: callController.call.context) {
-                        (self.mainWindow?.viewController as? NavigationController)?.pushViewController(callController)
-                    } else {
-                        self.mainWindow?.present(callController, on: .calls)
-                    }
-                }
-                completion(true)
-            }
-            callController.onViewDidAppear = { [weak self] in
-                if let self {
-                    self.hasGroupCallOnScreenPromise.set(true)
-                }
-            }
-            callController.onViewDidDisappear = { [weak self] in
-                if let self {
-                    self.hasGroupCallOnScreenPromise.set(false)
-                }
-            }
-            if useFlatModalCallsPresentation(context: callController.call.context) {
-                self.hasGroupCallOnScreenPromise.set(true)
-                (self.mainWindow?.viewController as? NavigationController)?.pushViewController(callController)
-            } else {
-                self.mainWindow?.present(callController, on: .calls)
-            }
-        }*/
     }
 
     public func updateNotificationTokensRegistration() {
@@ -1286,10 +1053,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         return openChatMessageImpl(params)
     }
 
-    public func navigateToCurrentCall() {
-        // Call functionality removed - this is a no-op now
-    }
-
     public func accountUserInterfaceInUse(_ id: AccountRecordId) -> Signal<Bool, NoError> {
         return Signal { subscriber in
             let context: AccountUserInterfaceInUseContext
@@ -1463,8 +1226,8 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         return resolveUrlImpl(context: context, peerId: peerId, url: url, skipUrlAuth: skipUrlAuth)
     }
 
-    public func openResolvedUrl(_ resolvedUrl: ResolvedUrl, context: AccountContext, urlContext: OpenURLContext, navigationController: NavigationController?, forceExternal: Bool, forceUpdate: Bool, openPeer: @escaping (EnginePeer, ChatControllerInteractionNavigateToPeer) -> Void, sendFile: ((FileMediaReference) -> Void)?, sendSticker: ((FileMediaReference, UIView, CGRect) -> Bool)?, sendEmoji: ((String, ChatTextInputTextCustomEmojiAttribute) -> Void)?, requestMessageActionUrlAuth: ((MessageActionUrlSubject) -> Void)?, joinVoiceChat: ((PeerId, String?, CachedChannelData.ActiveCall) -> Void)?, present: @escaping (ViewController, Any?) -> Void, dismissInput: @escaping () -> Void, contentContext: Any?, progress: Promise<Bool>?, completion: (() -> Void)?) {
-        openResolvedUrlImpl(resolvedUrl, context: context, urlContext: urlContext, navigationController: navigationController, forceExternal: forceExternal, forceUpdate: forceUpdate, openPeer: openPeer, sendFile: sendFile, sendSticker: sendSticker, sendEmoji: sendEmoji, requestMessageActionUrlAuth: requestMessageActionUrlAuth, joinVoiceChat: joinVoiceChat, present: present, dismissInput: dismissInput, contentContext: contentContext, progress: progress, completion: completion)
+    public func openResolvedUrl(_ resolvedUrl: ResolvedUrl, context: AccountContext, urlContext: OpenURLContext, navigationController: NavigationController?, forceExternal: Bool, forceUpdate: Bool, openPeer: @escaping (EnginePeer, ChatControllerInteractionNavigateToPeer) -> Void, sendFile: ((FileMediaReference) -> Void)?, sendSticker: ((FileMediaReference, UIView, CGRect) -> Bool)?, sendEmoji: ((String, ChatTextInputTextCustomEmojiAttribute) -> Void)?, requestMessageActionUrlAuth: ((MessageActionUrlSubject) -> Void)?, present: @escaping (ViewController, Any?) -> Void, dismissInput: @escaping () -> Void, contentContext: Any?, progress: Promise<Bool>?, completion: (() -> Void)?) {
+        openResolvedUrlImpl(resolvedUrl, context: context, urlContext: urlContext, navigationController: navigationController, forceExternal: forceExternal, forceUpdate: forceUpdate, openPeer: openPeer, sendFile: sendFile, sendSticker: sendSticker, sendEmoji: sendEmoji, requestMessageActionUrlAuth: requestMessageActionUrlAuth, present: present, dismissInput: dismissInput, contentContext: contentContext, progress: progress, completion: completion)
     }
 
     public func makeDeviceContactInfoController(context: ShareControllerAccountContext, environment: ShareControllerEnvironment, subject: DeviceContactInfoSubject, completed: (() -> Void)?, cancelled: (() -> Void)?) -> ViewController {
@@ -1584,7 +1347,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
             return nil
         }, chatControllerNode: {
             return nil
-        }, presentGlobalOverlayController: { _, _ in }, callPeer: { _, _ in }, longTap: { _, _ in }, openCheckoutOrReceipt: { _, _ in }, openSearch: { }, setupReply: { _ in
+        }, presentGlobalOverlayController: { _, _ in }, longTap: { _, _ in }, openCheckoutOrReceipt: { _, _ in }, openSearch: { }, setupReply: { _ in
         }, canSetupReply: { _ in
             return .none
         }, canSendMessages: {
@@ -1592,7 +1355,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         }, navigateToFirstDateMessage: { _, _ in
         }, requestRedeliveryOfFailedMessages: { _ in
         }, addContact: { _ in
-        }, rateCall: { _, _, _ in
         }, requestSelectMessagePollOptions: { _, _ in
         }, requestOpenMessagePollResults: { _, _ in
         }, openAppStorePage: {
@@ -2051,15 +1813,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         return messageStatsController(context: context, updatedPresentationData: updatedPresentationData, subject: .message(id: messageId))
     }
 
-    public func makeStoryStatsController(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?, peerId: EnginePeer.Id, storyId: Int32, storyItem: EngineStoryItem, fromStory: Bool) -> ViewController {
-        let _ = updatedPresentationData
-        let _ = peerId
-        let _ = storyId
-        let _ = storyItem
-        let _ = fromStory
-        return unsupportedFeatureController(context: context)
-    }
-
     public func makeStorySharingScreen(context: AccountContext, subject: StorySharingSubject, parentController: ViewController) -> ViewController {
         return unsupportedFeatureController(context: context)
     }
@@ -2128,7 +1881,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
 
 private func peerInfoControllerImpl(context: AccountContext, updatedPresentationData: (PresentationData, Signal<PresentationData, NoError>)?, peer: Peer, mode: PeerInfoControllerMode, avatarInitiallyExpanded: Bool, isOpenedFromChat: Bool, requestsContext: PeerInvitationImportersContext? = nil) -> ViewController? {
     if let _ = peer as? TelegramGroup {
-        return PeerInfoScreenImpl(context: context, updatedPresentationData: updatedPresentationData, peerId: peer.id, avatarInitiallyExpanded: avatarInitiallyExpanded, isOpenedFromChat: isOpenedFromChat, nearbyPeerDistance: nil, reactionSourceMessageId: nil, callMessages: [])
+        return PeerInfoScreenImpl(context: context, updatedPresentationData: updatedPresentationData, peerId: peer.id, avatarInitiallyExpanded: avatarInitiallyExpanded, isOpenedFromChat: isOpenedFromChat, nearbyPeerDistance: nil, reactionSourceMessageId: nil)
     } else if let _ = peer as? TelegramChannel {
         var forumTopicThread: ChatReplyThreadMessage?
         var switchToRecommendedChannels = false
@@ -2145,11 +1898,10 @@ private func peerInfoControllerImpl(context: AccountContext, updatedPresentation
         default:
             break
         }
-        return PeerInfoScreenImpl(context: context, updatedPresentationData: updatedPresentationData, peerId: peer.id, avatarInitiallyExpanded: avatarInitiallyExpanded, isOpenedFromChat: isOpenedFromChat, nearbyPeerDistance: nil, reactionSourceMessageId: nil, callMessages: [], forumTopicThread: forumTopicThread, switchToRecommendedChannels: switchToRecommendedChannels, switchToGroupsInCommon: switchToGroupsInCommon)
+        return PeerInfoScreenImpl(context: context, updatedPresentationData: updatedPresentationData, peerId: peer.id, avatarInitiallyExpanded: avatarInitiallyExpanded, isOpenedFromChat: isOpenedFromChat, nearbyPeerDistance: nil, reactionSourceMessageId: nil, forumTopicThread: forumTopicThread, switchToRecommendedChannels: switchToRecommendedChannels, switchToGroupsInCommon: switchToGroupsInCommon)
     } else if peer is TelegramUser {
         var nearbyPeerDistance: Int32?
         var reactionSourceMessageId: MessageId?
-        var callMessages: [Message] = []
         var hintGroupInCommon: PeerId?
         var forumTopicThread: ChatReplyThreadMessage?
         var isMyProfile = false
@@ -2158,8 +1910,6 @@ private func peerInfoControllerImpl(context: AccountContext, updatedPresentation
         switch mode {
         case let .nearbyPeer(distance):
             nearbyPeerDistance = distance
-        case let .calls(messages):
-            callMessages = messages
         case .generic:
             break
         case let .group(id):
@@ -2179,7 +1929,7 @@ private func peerInfoControllerImpl(context: AccountContext, updatedPresentation
         default:
             break
         }
-        return PeerInfoScreenImpl(context: context, updatedPresentationData: updatedPresentationData, peerId: peer.id, avatarInitiallyExpanded: avatarInitiallyExpanded, isOpenedFromChat: isOpenedFromChat, nearbyPeerDistance: nearbyPeerDistance, reactionSourceMessageId: reactionSourceMessageId, callMessages: callMessages, isMyProfile: isMyProfile, hintGroupInCommon: hintGroupInCommon, forumTopicThread: forumTopicThread, switchToGroupsInCommon: switchToGroupsInCommon)
+        return PeerInfoScreenImpl(context: context, updatedPresentationData: updatedPresentationData, peerId: peer.id, avatarInitiallyExpanded: avatarInitiallyExpanded, isOpenedFromChat: isOpenedFromChat, nearbyPeerDistance: nearbyPeerDistance, reactionSourceMessageId: reactionSourceMessageId, isMyProfile: isMyProfile, hintGroupInCommon: hintGroupInCommon, forumTopicThread: forumTopicThread, switchToGroupsInCommon: switchToGroupsInCommon)
     }
     return nil
 }

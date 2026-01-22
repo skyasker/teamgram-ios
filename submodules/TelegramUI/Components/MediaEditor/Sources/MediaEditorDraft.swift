@@ -216,62 +216,6 @@ private struct MediaEditorDraftItemId {
     }
 }
 
-public func addStoryDraft(engine: TelegramEngine, item: MediaEditorDraft) {
-    let itemId = MediaEditorDraftItemId(item.path.persistentHashValue)
-    let _ = engine.orderedLists.addOrMoveToFirstPosition(collectionId: ApplicationSpecificOrderedItemListCollectionId.storyDrafts, id: itemId.rawValue, item: item, removeTailIfCountExceeds: 50).start()
-}
-
-public func removeStoryDraft(engine: TelegramEngine, path: String, delete: Bool) {
-    if delete {
-        try? FileManager.default.removeItem(atPath: fullDraftPath(peerId: engine.account.peerId, path: path))
-    }
-    let itemId = MediaEditorDraftItemId(path.persistentHashValue)
-    let _ = engine.orderedLists.removeItem(collectionId: ApplicationSpecificOrderedItemListCollectionId.storyDrafts, id: itemId.rawValue).start()
-}
-
-public func clearStoryDrafts(engine: TelegramEngine) {
-    let _ = engine.data.get(TelegramEngine.EngineData.Item.OrderedLists.ListItems(collectionId: ApplicationSpecificOrderedItemListCollectionId.storyDrafts)).start(next: { items in
-        for item in items {
-            if let draft = item.contents.get(MediaEditorDraft.self) {
-                removeStoryDraft(engine: engine, path: draft.path, delete: true)
-            }
-        }
-    })
-}
-
-public func deleteAllStoryDrafts(peerId: EnginePeer.Id) {
-    let path = NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0] + "/storyDrafts_\(peerId.toInt64())/"
-    try? FileManager.default.removeItem(atPath: path)
-}
-
-public func storyDrafts(engine: TelegramEngine) -> Signal<[MediaEditorDraft], NoError> {
-    return engine.data.subscribe(TelegramEngine.EngineData.Item.OrderedLists.ListItems(collectionId: ApplicationSpecificOrderedItemListCollectionId.storyDrafts))
-    |> map { items -> [MediaEditorDraft] in
-        var result: [MediaEditorDraft] = []
-        for item in items {
-            if let draft = item.contents.get(MediaEditorDraft.self) {
-                result.append(draft)
-            }
-        }
-        return result
-    }
-}
-
-public func updateStoryDrafts(engine: TelegramEngine) {
-    let currentTimestamp = Int32(CFAbsoluteTimeGetCurrent() + kCFAbsoluteTimeIntervalSince1970)
-    let _ = engine.data.get(
-        TelegramEngine.EngineData.Item.OrderedLists.ListItems(collectionId: ApplicationSpecificOrderedItemListCollectionId.storyDrafts)
-    ).start(next: { items in
-        for item in items {
-            if let draft = item.contents.get(MediaEditorDraft.self) {
-                if let expiresOn = draft.expiresOn, expiresOn < currentTimestamp {
-                    removeStoryDraft(engine: engine, path: draft.path, delete: true)
-                }
-            }
-        }
-    })
-}
-
 public extension MediaEditorDraft {
     func fullPath(engine: TelegramEngine) -> String {
         return fullDraftPath(peerId: engine.account.peerId, path: self.path)

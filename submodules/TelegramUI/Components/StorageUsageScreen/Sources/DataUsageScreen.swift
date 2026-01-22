@@ -146,12 +146,6 @@ final class DataUsageScreenComponent: Component {
                     } else {
                         self.categories[category] = CategoryData(incoming: stats.voiceMessage.cellular.incoming, outgoing: stats.voiceMessage.cellular.outgoing)
                     }
-                case .calls:
-                    if isWifi {
-                        self.categories[category] = CategoryData(incoming: stats.call.wifi.incoming, outgoing: stats.call.wifi.outgoing)
-                    } else {
-                        self.categories[category] = CategoryData(incoming: stats.call.cellular.incoming, outgoing: stats.call.cellular.outgoing)
-                    }
                 case .totalIn, .totalOut:
                     break
                 }
@@ -189,7 +183,6 @@ final class DataUsageScreenComponent: Component {
         case messages
         case stickers
         case voiceMessages
-        case calls
         case totalIn
         case totalOut
         
@@ -201,8 +194,7 @@ final class DataUsageScreenComponent: Component {
                 .music,
                 .messages,
                 .stickers,
-                .voiceMessages,
-                .calls
+                .voiceMessages
             ]
         }
         
@@ -222,8 +214,6 @@ final class DataUsageScreenComponent: Component {
                 return UIColor(rgb: 0xFF9500)
             case .voiceMessages:
                 return UIColor(rgb: 0xAF52DE)
-            case .calls:
-                return UIColor(rgb: 0xFF9500)
             case .totalOut:
                 return UIColor(rgb: 0xFF9500)
             case .totalIn:
@@ -247,8 +237,6 @@ final class DataUsageScreenComponent: Component {
                 return true
             case .voiceMessages:
                 return true
-            case .calls:
-                return true
             case .totalIn, .totalOut:
                 return false
             }
@@ -270,8 +258,6 @@ final class DataUsageScreenComponent: Component {
                 return strings.StorageManagement_SectionStickers
             case .voiceMessages:
                 return strings.StorageManagement_SectionVoiceMessages
-            case .calls:
-                return strings.StorageManagement_SectionCalls
             case .totalIn:
                 return strings.DataUsage_SectionTotalIncoming
             case .totalOut:
@@ -568,8 +554,7 @@ final class DataUsageScreenComponent: Component {
                 .music,
                 .stickers,
                 .voiceMessages,
-                .messages,
-                .calls
+                .messages
             ]
             
             var listCategories: [DataCategoriesComponent.CategoryData] = []

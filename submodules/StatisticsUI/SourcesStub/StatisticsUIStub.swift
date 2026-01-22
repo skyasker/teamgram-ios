@@ -12,7 +12,6 @@ public enum StatsSubject {
 public enum ChannelStatsSection {
     case stats
     case boosts
-    case monetization
 }
 
 public func messageStatsController(
@@ -28,7 +27,6 @@ public func channelStatsController(
     updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)? = nil,
     peerId: EnginePeer.Id,
     section: ChannelStatsSection = .stats,
-    existingRevenueContext: RevenueStatsContext? = nil,
     boostStatus: ChannelBoostStatus? = nil,
     boostStatusUpdated: ((ChannelBoostStatus) -> Void)? = nil
 ) -> ViewController {

@@ -29,45 +29,12 @@ func telegramMediaActionFromApiAction(_ action: Api.MessageAction) -> TelegramMe
         return TelegramMediaAction(action: .historyCleared)
     case .messageActionPinMessage:
         return TelegramMediaAction(action: .pinnedMessageUpdated)
-    case let .messageActionGameScore(gameId, score):
-        return TelegramMediaAction(action: .gameScore(gameId: gameId, score: score))
-    case let .messageActionPhoneCall(flags, callId, reason, duration):
-        var discardReason: PhoneCallDiscardReason?
-        if let reason = reason {
-            discardReason = PhoneCallDiscardReason(apiReason: reason)
-        }
-        let isVideo = (flags & (1 << 2)) != 0
-        return TelegramMediaAction(action: .phoneCall(callId: callId, discardReason: discardReason, duration: duration, isVideo: isVideo))
     case .messageActionEmpty:
-        return nil
-    case let .messageActionPaymentSent(flags, currency, totalAmount, invoiceSlug, subscriptionUntilDate):
-        let _ = subscriptionUntilDate
-        let isRecurringInit = (flags & (1 << 2)) != 0
-        let isRecurringUsed = (flags & (1 << 3)) != 0
-        return TelegramMediaAction(action: .paymentSent(currency: currency, totalAmount: totalAmount, invoiceSlug: invoiceSlug, isRecurringInit: isRecurringInit, isRecurringUsed: isRecurringUsed))
-    case .messageActionPaymentSentMe:
         return nil
     case .messageActionScreenshotTaken:
         return TelegramMediaAction(action: .historyScreenshot)
     case let .messageActionCustomAction(message):
         return TelegramMediaAction(action: .customText(text: message, entities: [], additionalAttributes: nil))
-    case let .messageActionBotAllowed(flags, domain, app):
-        if let domain = domain {
-            return TelegramMediaAction(action: .botDomainAccessGranted(domain: domain))
-        } else {
-            var appName: String?
-            if case let .botApp(_, _, _, _, appNameValue, _, _, _, _) = app {
-                appName = appNameValue
-            }
-            var type: BotSendMessageAccessGrantedType?
-            if (flags & (1 << 1)) != 0 {
-                type = .attachMenu
-            }
-            if (flags & (1 << 3)) != 0 {
-                type = .request
-            }
-            return TelegramMediaAction(action: .botAppAccessGranted(appName: appName, type: type))
-        }
     case .messageActionSecureValuesSentMe:
         return nil
     case let .messageActionSecureValuesSent(types):
@@ -76,45 +43,12 @@ func telegramMediaActionFromApiAction(_ action: Api.MessageAction) -> TelegramMe
         return TelegramMediaAction(action: .peerJoined)
     case let .messageActionGeoProximityReached(fromId, toId, distance):
         return TelegramMediaAction(action: .geoProximityReached(from: fromId.peerId, to: toId.peerId, distance: distance))
-    case let .messageActionGroupCall(_, call, duration):
-        switch call {
-        case let .inputGroupCall(id, accessHash):
-            return TelegramMediaAction(action: .groupPhoneCall(callId: id, accessHash: accessHash, scheduleDate: nil, duration: duration))
-        }
-    case let .messageActionInviteToGroupCall(call, userIds):
-        switch call {
-        case let .inputGroupCall(id, accessHash):
-            return TelegramMediaAction(action: .inviteToGroupPhoneCall(callId: id, accessHash: accessHash, peerIds: userIds.map { userId in
-                PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId))
-            }))
-        }
     case let .messageActionSetMessagesTTL(_, period, autoSettingFrom):
         return TelegramMediaAction(action: .messageAutoremoveTimeoutUpdated(period: period, autoSettingSource: autoSettingFrom.flatMap { PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value($0)) }))
-    case let .messageActionGroupCallScheduled(call, scheduleDate):
-        switch call {
-        case let .inputGroupCall(id, accessHash):
-            return TelegramMediaAction(action: .groupPhoneCall(callId: id, accessHash: accessHash, scheduleDate: scheduleDate, duration: nil))
-        }
     case let .messageActionSetChatTheme(emoji):
         return TelegramMediaAction(action: .setChatTheme(emoji: emoji))
     case .messageActionChatJoinedByRequest:
         return TelegramMediaAction(action: .joinedByRequest)
-    case let .messageActionWebViewDataSentMe(text, _), let .messageActionWebViewDataSent(text):
-        return TelegramMediaAction(action: .webViewData(text))
-    case let .messageActionGiftPremium(_, currency, amount, months, cryptoCurrency, cryptoAmount, message):
-        let text: String?
-        let entities: [MessageTextEntity]?
-        switch message {
-        case let .textWithEntities(textValue, entitiesValue):
-            text = textValue
-            entities = messageTextEntitiesFromApiEntities(entitiesValue)
-        default:
-            text = nil
-            entities = nil
-        }
-        return TelegramMediaAction(action: .giftPremium(currency: currency, amount: amount, months: months, cryptoCurrency: cryptoCurrency, cryptoAmount: cryptoAmount, text: text, entities: entities))
-    case let .messageActionGiftStars(_, currency, amount, stars, cryptoCurrency, cryptoAmount, transactionId):
-        return TelegramMediaAction(action: .giftStars(currency: currency, amount: amount, count: stars, cryptoCurrency: cryptoCurrency, cryptoAmount: cryptoAmount, transactionId: transactionId))
     case let .messageActionTopicCreate(_, title, iconColor, iconEmojiId):
         return TelegramMediaAction(action: .topicCreated(title: title, iconColor: iconColor, iconFileId: iconEmojiId))
     case let .messageActionTopicEdit(flags, title, iconEmojiId, closed, hidden):
@@ -144,52 +78,8 @@ func telegramMediaActionFromApiAction(_ action: Api.MessageAction) -> TelegramMe
         } else {
             return TelegramMediaAction(action: .setChatWallpaper(wallpaper: TelegramWallpaper(apiWallpaper: wallpaper), forBoth: (flags & (1 << 1)) != 0))
         }
-    case let .messageActionGiftCode(flags, boostPeer, months, slug, currency, amount, cryptoCurrency, cryptoAmount, message):
-        let text: String?
-        let entities: [MessageTextEntity]?
-        switch message {
-        case let .textWithEntities(textValue, entitiesValue):
-            text = textValue
-            entities = messageTextEntitiesFromApiEntities(entitiesValue)
-        default:
-            text = nil
-            entities = nil
-        }
-        return TelegramMediaAction(action: .giftCode(slug: slug, fromGiveaway: (flags & (1 << 0)) != 0, isUnclaimed: (flags & (1 << 5)) != 0, boostPeerId: boostPeer?.peerId, months: months, currency: currency, amount: amount, cryptoCurrency: cryptoCurrency, cryptoAmount: cryptoAmount, text: text, entities: entities))
-    case let .messageActionGiveawayLaunch(_, stars):
-        return TelegramMediaAction(action: .giveawayLaunched(stars: stars))
-    case let .messageActionGiveawayResults(flags, winners, unclaimed):
-        return TelegramMediaAction(action: .giveawayResults(winners: winners, unclaimed: unclaimed, stars: (flags & (1 << 0)) != 0))
     case let .messageActionBoostApply(boosts):
         return TelegramMediaAction(action: .boostsApplied(boosts: boosts))
-    case let .messageActionPaymentRefunded(_, peer, currency, totalAmount, payload, charge):
-        let transactionId: String
-        switch charge {
-        case let .paymentCharge(id, _):
-            transactionId = id
-        }
-        return TelegramMediaAction(action: .paymentRefunded(peerId: peer.peerId, currency: currency, totalAmount: totalAmount, payload: payload?.makeData(), transactionId: transactionId))
-    case let .messageActionPrizeStars(flags, stars, transactionId, boostPeer, giveawayMsgId):
-        return TelegramMediaAction(action: .prizeStars(amount: stars, isUnclaimed: (flags & (1 << 2)) != 0, boostPeerId: boostPeer.peerId, transactionId: transactionId, giveawayMessageId: MessageId(peerId: boostPeer.peerId, namespace: Namespaces.Message.Cloud, id: giveawayMsgId)))
-    case .messageActionStarGift, .messageActionStarGiftUnique:
-        return nil
-    }
-}
-
-extension PhoneCallDiscardReason {
-    init(apiReason: Api.PhoneCallDiscardReason) {
-        switch apiReason {
-            case .phoneCallDiscardReasonBusy:
-                self = .busy
-            case .phoneCallDiscardReasonDisconnect:
-                self = .disconnect
-            case .phoneCallDiscardReasonHangup:
-                self = .hangup
-            case .phoneCallDiscardReasonMissed:
-                self = .missed
-            case .phoneCallDiscardReasonAllowGroupCall:
-                self = .hangup
-        }
     }
 }
 

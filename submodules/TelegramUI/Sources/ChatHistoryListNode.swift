@@ -2764,7 +2764,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             var messageIdsWithUnsupportedMedia: [MessageAndThreadId] = []
             var messageIdsWithUnseenPersonalMention: [MessageId] = []
             var messageIdsWithUnseenReactions: [MessageId] = []
-            var messageIdsWithInactiveExtendedMedia = Set<MessageId>()
+            let messageIdsWithInactiveExtendedMedia = Set<MessageId>()
             var downloadableResourceIds: [(messageId: MessageId, resourceId: String)] = []
             var allVisibleAnchorMessageIds: [(MessageId, Int)] = []
             var visibleAdOpaqueIds: [Data] = []
@@ -2828,13 +2828,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                                 if let representation = image.representations.last {
                                     downloadableResourceIds.append((message.id, representation.resource.id.stringRepresentation))
                                 }
-                            } else if let invoice = media as? TelegramMediaInvoice, let extendedMedia = invoice.extendedMedia, case .preview = extendedMedia {
-                                messageIdsWithInactiveExtendedMedia.insert(message.id)
-                                if invoice.version != TelegramMediaInvoice.lastVersion {
-                                    contentRequiredValidation = true
-                                }
-                            } else if let paidContent = media as? TelegramMediaPaidContent, let extendedMedia = paidContent.extendedMedia.first, case .preview = extendedMedia {
-                                messageIdsWithInactiveExtendedMedia.insert(message.id)
                             }
                         }
                         if contentRequiredValidation {

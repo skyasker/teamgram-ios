@@ -247,26 +247,6 @@ private func storiesSearchableItems(context _: AccountContext) -> [SettingsSearc
     return []
 }
 
-/*
-private func callSearchableItems(context: AccountContext) -> [SettingsSearchableItem] {
-    let icon: SettingsSearchableItemIcon = .calls
-    let strings = context.sharedContext.currentPresentationData.with { $0 }.strings
-
-    let presentCallSettings: (AccountContext, (SettingsSearchableItemPresentation, ViewController?) -> Void) -> Void = { context, present in
-        present(.push, CallListController(context: context, mode: .navigation))
-    }
-
-    return [
-        SettingsSearchableItem(id: .calls(0), title: strings.CallSettings_RecentCalls, alternate: synonyms(strings.SettingsSearch_Synonyms_Calls_Title), icon: icon, breadcrumbs: [], present: { context, _, present in
-            presentCallSettings(context, present)
-        }),
-        SettingsSearchableItem(id: .calls(1), title: strings.CallSettings_TabIcon, alternate: synonyms(strings.SettingsSearch_Synonyms_Calls_CallTab), icon: icon, breadcrumbs: [strings.CallSettings_RecentCalls], present: { context, _, present in
-            presentCallSettings(context, present)
-        })
-    ]
-}
-*/
-
 private func stickerSearchableItems(context: AccountContext, archivedStickerPacks: [ArchivedStickerPackItem]?) -> [SettingsSearchableItem] {
     let icon: SettingsSearchableItemIcon = .stickers
     let strings = context.sharedContext.currentPresentationData.with { $0 }.strings
@@ -843,12 +823,6 @@ func settingsSearchableItems(context: AccountContext, notificationExceptionsList
         let devicesItems = devicesSearchableItems(context: context, activeSessionsContext: activeSessionsContext, webSessionsContext: activeWebSessionsContext)
         allItems.append(contentsOf: devicesItems)
 
-        // Call settings removed
-        /*
-        let callItems = callSearchableItems(context: context)
-        allItems.append(contentsOf: callItems)
-        */
-
         let chatFolders = SettingsSearchableItem(id: .chatFolders(0), title: strings.Settings_ChatFolders, alternate: synonyms(strings.SettingsSearch_Synonyms_ChatFolders), icon: .chatFolders, breadcrumbs: [], present: { context, _, present in
             present(.push, chatListFilterPresetListController(context: context, mode: .default))
         })
@@ -896,7 +870,7 @@ func settingsSearchableItems(context: AccountContext, notificationExceptionsList
             let _ = (cachedFaqInstantPage(context: context)
             |> deliverOnMainQueue).start(next: { resolvedUrl in
                 context.sharedContext.openResolvedUrl(resolvedUrl, context: context, urlContext: .generic, navigationController: navigationController, forceExternal: false, forceUpdate: false, openPeer: { peer, navigation in
-                }, sendFile: nil, sendSticker: nil, sendEmoji: nil, requestMessageActionUrlAuth: nil, joinVoiceChat: nil, present: { controller, arguments in
+                }, sendFile: nil, sendSticker: nil, sendEmoji: nil, requestMessageActionUrlAuth: nil, present: { controller, arguments in
                     present(.push, controller)
                 }, dismissInput: {}, contentContext: nil, progress: nil, completion: nil)
             })

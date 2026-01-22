@@ -164,8 +164,6 @@ public final class AccountContextImpl: AccountContext {
     
     private var experimentalUISettingsDisposable: Disposable?
     
-    public let cachedGroupCallContexts: AccountGroupCallContextCache
-    
     public let animationCache: AnimationCache
     public let animationRenderer: MultiAnimationRenderer
     
@@ -299,12 +297,6 @@ public final class AccountContextImpl: AccountContext {
         }
         
 
-        // Call functionality removed - using stub implementation
-        /*
-        self.cachedGroupCallContexts = AccountGroupCallContextCacheImpl()
-        */
-        self.cachedGroupCallContexts = AccountGroupCallContextCacheImpl()
-        
         let cacheStorageBox = self.account.postbox.mediaBox.cacheStorageBox
         self.animationCache = AnimationCacheImpl(basePath: self.account.postbox.mediaBox.basePath + "/animation-cache", allocateTempFile: {
             return TempBox.shared.tempFile(fileName: "file").path
@@ -569,17 +561,6 @@ public final class AccountContextImpl: AccountContext {
         }
     }
     
-    public func scheduleGroupCall(peerId: PeerId, parentController: ViewController) {
-        return
-    }
-    
-    public func joinGroupCall(peerId: PeerId, invite: String?, requestJoinAsPeerId: ((@escaping (PeerId?) -> Void) -> Void)?, activeCall: EngineGroupCallDescription) {
-        return
-    }
-    
-    public func requestCall(peerId: PeerId, isVideo: Bool, completion: @escaping () -> Void) {
-        completion()
-    }
 }
 
 private func chatLocationContext(holder: Atomic<ChatLocationContextHolder?>, account: Account, data: ChatReplyThreadMessage) -> ReplyThreadHistoryContext {

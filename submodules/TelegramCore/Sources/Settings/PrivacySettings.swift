@@ -120,8 +120,6 @@ public enum SelectivePrivacySettings: Equatable {
 public struct AccountPrivacySettings: Equatable {
     public var presence: SelectivePrivacySettings
     public var groupInvitations: SelectivePrivacySettings
-    public var voiceCalls: SelectivePrivacySettings
-    public var voiceCallsP2P: SelectivePrivacySettings
     public var profilePhoto: SelectivePrivacySettings
     public var forwards: SelectivePrivacySettings
     public var phoneNumber: SelectivePrivacySettings
@@ -135,11 +133,9 @@ public struct AccountPrivacySettings: Equatable {
     public var accountRemovalTimeout: Int32
     public var messageAutoremoveTimeout: Int32?
     
-    public init(presence: SelectivePrivacySettings, groupInvitations: SelectivePrivacySettings, voiceCalls: SelectivePrivacySettings, voiceCallsP2P: SelectivePrivacySettings, profilePhoto: SelectivePrivacySettings, forwards: SelectivePrivacySettings, phoneNumber: SelectivePrivacySettings, phoneDiscoveryEnabled: Bool, voiceMessages: SelectivePrivacySettings, bio: SelectivePrivacySettings, birthday: SelectivePrivacySettings, giftsAutoSave: SelectivePrivacySettings, globalSettings: GlobalPrivacySettings, accountRemovalTimeout: Int32, messageAutoremoveTimeout: Int32?) {
+    public init(presence: SelectivePrivacySettings, groupInvitations: SelectivePrivacySettings, profilePhoto: SelectivePrivacySettings, forwards: SelectivePrivacySettings, phoneNumber: SelectivePrivacySettings, phoneDiscoveryEnabled: Bool, voiceMessages: SelectivePrivacySettings, bio: SelectivePrivacySettings, birthday: SelectivePrivacySettings, giftsAutoSave: SelectivePrivacySettings, globalSettings: GlobalPrivacySettings, accountRemovalTimeout: Int32, messageAutoremoveTimeout: Int32?) {
         self.presence = presence
         self.groupInvitations = groupInvitations
-        self.voiceCalls = voiceCalls
-        self.voiceCallsP2P = voiceCallsP2P
         self.profilePhoto = profilePhoto
         self.forwards = forwards
         self.phoneNumber = phoneNumber
@@ -158,12 +154,6 @@ public struct AccountPrivacySettings: Equatable {
             return false
         }
         if lhs.groupInvitations != rhs.groupInvitations {
-            return false
-        }
-        if lhs.voiceCalls != rhs.voiceCalls {
-            return false
-        }
-        if lhs.voiceCallsP2P != rhs.voiceCallsP2P {
             return false
         }
         if lhs.profilePhoto != rhs.profilePhoto {

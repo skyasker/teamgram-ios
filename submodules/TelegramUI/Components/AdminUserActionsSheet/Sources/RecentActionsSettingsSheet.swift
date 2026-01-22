@@ -71,7 +71,6 @@ private enum MembersActionType: Hashable, CaseIterable {
 private enum SettingsActionType: Hashable, CaseIterable {
     case groupInfo
     case inviteLinks
-    case videoChats
     
     func title(isGroup: Bool, strings: PresentationStrings) -> String {
         switch self {
@@ -79,8 +78,6 @@ private enum SettingsActionType: Hashable, CaseIterable {
             return isGroup ? strings.Channel_AdminLogFilter_EventsInfo : strings.Channel_AdminLogFilter_ChannelEventsInfo
         case .inviteLinks:
             return strings.Channel_AdminLogFilter_EventsInviteLinks
-        case .videoChats:
-            return isGroup ? strings.Channel_AdminLogFilter_EventsCalls : strings.Channel_AdminLogFilter_EventsLiveStreams
         }
     }
     
@@ -90,8 +87,6 @@ private enum SettingsActionType: Hashable, CaseIterable {
             return [.info, .settings, .forums]
         case .inviteLinks:
             return [.invites]
-        case .videoChats:
-            return [.calls]
         }
     }
     

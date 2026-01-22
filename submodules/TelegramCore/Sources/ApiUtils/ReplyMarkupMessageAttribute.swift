@@ -10,7 +10,7 @@ extension ReplyMarkupButtonAction.PeerTypes {
             case .inlineQueryPeerTypePM:
                 rawValue |= ReplyMarkupButtonAction.PeerTypes.users.rawValue
             case .inlineQueryPeerTypeBotPM:
-                rawValue |= ReplyMarkupButtonAction.PeerTypes.bots.rawValue
+                break
             case .inlineQueryPeerTypeBroadcast:
                 rawValue |= ReplyMarkupButtonAction.PeerTypes.channels.rawValue
             case .inlineQueryPeerTypeChat, .inlineQueryPeerTypeMegagroup:
@@ -45,7 +45,7 @@ extension ReplyMarkupButton {
                         case .inlineQueryPeerTypePM:
                             peerTypes.insert(.users)
                         case .inlineQueryPeerTypeBotPM:
-                            peerTypes.insert(.bots)
+                            break
                         case .inlineQueryPeerTypeBroadcast:
                             peerTypes.insert(.channels)
                         case .inlineQueryPeerTypeChat, .inlineQueryPeerTypeMegagroup:
@@ -86,26 +86,26 @@ extension ReplyMarkupButton {
             case let .keyboardButtonRequestPeer(text, buttonId, peerType, maxQuantity), let .inputKeyboardButtonRequestPeer(_, text, buttonId, peerType, maxQuantity):
                 let mappedPeerType: ReplyMarkupButtonRequestPeerType
                 switch peerType {
-                case let .requestPeerTypeUser(_, bot, premium):
+                case let .requestPeerTypeUser(_, _, premium):
                     mappedPeerType = .user(ReplyMarkupButtonRequestPeerType.User(
-                        isBot: bot.flatMap({ $0 == .boolTrue }),
+                        isBot: false,
                         isPremium: premium.flatMap({ $0 == .boolTrue })
                     ))
-                case let .requestPeerTypeChat(flags, hasUsername, forum, userAdminRights, botAdminRights):
+                case let .requestPeerTypeChat(flags, hasUsername, forum, userAdminRights, _):
                     mappedPeerType = .group(ReplyMarkupButtonRequestPeerType.Group(
                         isCreator: (flags & (1 << 0)) != 0,
                         hasUsername: hasUsername.flatMap({ $0 == .boolTrue }),
                         isForum: forum.flatMap({ $0 == .boolTrue }),
-                        botParticipant: (flags & (1 << 5)) != 0,
+                        botParticipant: false,
                         userAdminRights: userAdminRights.flatMap(TelegramChatAdminRights.init(apiAdminRights:)),
-                        botAdminRights: botAdminRights.flatMap(TelegramChatAdminRights.init(apiAdminRights:))
+                        botAdminRights: nil
                     ))
-                case let .requestPeerTypeBroadcast(flags, hasUsername, userAdminRights, botAdminRights):
+                case let .requestPeerTypeBroadcast(flags, hasUsername, userAdminRights, _):
                     mappedPeerType = .channel(ReplyMarkupButtonRequestPeerType.Channel(
                         isCreator: (flags & (1 << 0)) != 0,
                         hasUsername: hasUsername.flatMap({ $0 == .boolTrue }),
                         userAdminRights: userAdminRights.flatMap(TelegramChatAdminRights.init(apiAdminRights:)),
-                        botAdminRights: botAdminRights.flatMap(TelegramChatAdminRights.init(apiAdminRights:))
+                        botAdminRights: nil
                     ))
                 }
                 self.init(title: text, titleWhenForwarded: nil, action: .requestPeer(peerType: mappedPeerType, buttonId: buttonId, maxQuantity: maxQuantity))

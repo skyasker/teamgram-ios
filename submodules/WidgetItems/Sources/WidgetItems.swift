@@ -90,14 +90,6 @@ public struct WidgetDataPeer: Codable, Equatable {
                 }
             }
             
-            public struct Call: Codable, Equatable {
-                public var isVideo: Bool
-                
-                public init(isVideo: Bool) {
-                    self.isVideo = isVideo
-                }
-            }
-            
             public struct MapLocation: Codable, Equatable {
                 public init() {
                 }
@@ -137,7 +129,6 @@ public struct WidgetDataPeer: Codable, Equatable {
                 case voiceMessage
                 case videoMessage
                 case sticker
-                case call
                 case mapLocation
                 case game
                 case poll
@@ -153,7 +144,6 @@ public struct WidgetDataPeer: Codable, Equatable {
             case voiceMessage(VoiceMessage)
             case videoMessage(VideoMessage)
             case sticker(Sticker)
-            case call(Call)
             case mapLocation(MapLocation)
             case game(Game)
             case poll(Poll)
@@ -179,8 +169,6 @@ public struct WidgetDataPeer: Codable, Equatable {
                     self = .videoMessage(videoMessage)
                 } else if let sticker = try? container.decode(Sticker.self, forKey: .sticker) {
                     self = .sticker(sticker)
-                } else if let call = try? container.decode(Call.self, forKey: .call) {
-                    self = .call(call)
                 } else if let mapLocation = try? container.decode(MapLocation.self, forKey: .mapLocation) {
                     self = .mapLocation(mapLocation)
                 } else if let game = try? container.decode(Game.self, forKey: .game) {
@@ -215,8 +203,6 @@ public struct WidgetDataPeer: Codable, Equatable {
                     try container.encode(videoMessage, forKey: .videoMessage)
                 case let .sticker(sticker):
                     try container.encode(sticker, forKey: .sticker)
-                case let .call(call):
-                    try container.encode(call, forKey: .call)
                 case let .mapLocation(mapLocation):
                     try container.encode(mapLocation, forKey: .mapLocation)
                 case let .game(game):
@@ -292,8 +278,6 @@ public struct WidgetPresentationData: Codable, Equatable {
     public var messageVoice: String
     public var messageVideoMessage: String
     public var messageSticker: String
-    public var messageVoiceCall: String
-    public var messageVideoCall: String
     public var messageLocation: String
     
     public var autodeleteTimerUpdated: String
@@ -319,8 +303,6 @@ public struct WidgetPresentationData: Codable, Equatable {
         messageVoice: String,
         messageVideoMessage: String,
         messageSticker: String,
-        messageVoiceCall: String,
-        messageVideoCall: String,
         messageLocation: String,
         autodeleteTimerUpdated: String,
         autodeleteTimerRemoved: String,
@@ -342,8 +324,6 @@ public struct WidgetPresentationData: Codable, Equatable {
         self.messageVoice = messageVoice
         self.messageVideoMessage = messageVideoMessage
         self.messageSticker = messageSticker
-        self.messageVoiceCall = messageVoiceCall
-        self.messageVideoCall = messageVideoCall
         self.messageLocation = messageLocation
         self.autodeleteTimerUpdated = autodeleteTimerUpdated
         self.autodeleteTimerRemoved = autodeleteTimerRemoved
@@ -392,8 +372,6 @@ public extension WidgetPresentationData {
         messageVoice: "Voice Message",
         messageVideoMessage: "Video Message",
         messageSticker: "Sticker",
-        messageVoiceCall: "Call",
-        messageVideoCall: "Video Call",
         messageLocation: "Map",
         autodeleteTimerUpdated: "Auto-delete timer updated",
         autodeleteTimerRemoved: "Auto-delete timer disabled",

@@ -1004,8 +1004,7 @@ final class BrowserInstantPageContent: UIView, BrowserContent, UIScrollViewDeleg
                         sendSticker: nil,
                         sendEmoji: nil,
                         requestMessageActionUrlAuth: nil,
-                        joinVoiceChat: nil,
-                        present: { c, a in
+                                                present: { c, a in
                             self?.present(c, a)
                         }, dismissInput: { [weak self] in
                             self?.endEditing(true)

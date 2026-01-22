@@ -2698,8 +2698,6 @@ public final class ChatListNode: ListView {
                     switch activity {
                     case .interactingWithEmoji:
                         return true
-                    case .speakingInGroupCall:
-                        return true
                     default:
                         return false
                     }
@@ -4126,15 +4124,11 @@ private func statusStringForPeerType(accountPeerId: EnginePeer.Id, strings: Pres
     
     if peer.id.isReplies || peer.id.isVerificationCodes {
         return nil
-    } else if case let .user(user) = peer {
-        if user.botInfo != nil || user.flags.contains(.isSupport) {
-            return (NSAttributedString(string: strings.ChatList_PeerTypeBot), false, false, nil)
+    } else if case .user = peer {
+        if isContact {
+            return (NSAttributedString(string: strings.ChatList_PeerTypeContact), false, false, nil)
         } else {
-            if isContact {
-                return (NSAttributedString(string: strings.ChatList_PeerTypeContact), false, false, nil)
-            } else {
-                return (NSAttributedString(string: strings.ChatList_PeerTypeNonContactUser), false, false, nil)
-            }
+            return (NSAttributedString(string: strings.ChatList_PeerTypeNonContactUser), false, false, nil)
         }
     } else if case .legacyGroup = peer {
         return (NSAttributedString(string: strings.ChatList_PeerTypeGroup), false, false, nil)

@@ -501,7 +501,7 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                             stringValue = strings.Activity_ChoosingSticker
                         case let .seeingEmojiInteraction(emoticon):
                             stringValue = strings.Activity_EnjoyingAnimations(emoticon).string
-                        case .speakingInGroupCall, .interactingWithEmoji:
+                        case .interactingWithEmoji:
                             stringValue = ""
                     }
                 } else {
@@ -530,7 +530,7 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                         state = .uploading(string, color)
                     case .playingGame:
                         state = .playingGame(string, color)
-                    case .speakingInGroupCall, .interactingWithEmoji:
+                    case .interactingWithEmoji:
                         state = .typingText(string, color)
                     case .choosingSticker:
                         state = .choosingSticker(string, color)
@@ -555,20 +555,8 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                                     } else if servicePeer {
                                         let string = NSAttributedString(string: "", font: subtitleFont, textColor: titleTheme.rootController.navigationBar.secondaryTextColor)
                                         state = .info(string, .generic)
-                                    } else if user.flags.contains(.isSupport) {
-                                        let statusText = self.strings.Bot_GenericSupportStatus
-                                        
-                                        let string = NSAttributedString(string: statusText, font: subtitleFont, textColor: titleTheme.rootController.navigationBar.secondaryTextColor)
-                                        state = .info(string, .generic)
-                                    } else if let _ = user.botInfo {
-                                        let statusText: String
-                                        if let subscriberCount = user.subscriberCount {
-                                            statusText = self.strings.Conversation_StatusBotSubscribers(subscriberCount)
-                                        } else {
-                                            statusText = self.strings.Bot_GenericBotStatus
-                                        }
-                                        
-                                        let string = NSAttributedString(string: statusText, font: subtitleFont, textColor: titleTheme.rootController.navigationBar.secondaryTextColor)
+                                    } else if user.flags.contains(.isSupport) || user.botInfo != nil {
+                                        let string = NSAttributedString(string: "", font: subtitleFont, textColor: titleTheme.rootController.navigationBar.secondaryTextColor)
                                         state = .info(string, .generic)
                                     } else if let peer = peerView.peer {
                                         let timestamp = CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970

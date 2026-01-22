@@ -83,20 +83,10 @@ func importLegacyPreferences(accountManager: AccountManager, account: TemporaryA
             preferencesProvider = standardPreferences
         }
         
-        var showCallsTab: Bool?
-        if let data = try? Data(contentsOf: URL(fileURLWithPath: documentsPath + "/enablecalls.tab")), !data.isEmpty {
-            showCallsTab = data.withUnsafeBytes { (bytes: UnsafePointer<Int8>) -> Bool in
-                return bytes.pointee != 0
-            }
-        }
-        
         let parsedAutoplayGifs: Bool? = preferencesProvider["autoPlayAnimations"] as? Bool
         let soundEnabled: Bool? = preferencesProvider["soundEnabled"] as? Bool
         let vibrationEnabled: Bool? = preferencesProvider["vibrationEnabled"] as? Bool
         let bannerEnabled: Bool? = preferencesProvider["bannerEnabled"] as? Bool
-        let callsDataUsageMode: Int? = preferencesProvider["callsDataUsageMode"] as? Int
-        let callsDisableCallKit: Bool? = preferencesProvider["callsDisableCallKit"] as? Bool
-        let callsUseProxy: Bool? = preferencesProvider["callsUseProxy"] as? Bool
         let contactsInhibitSync: Bool? = preferencesProvider["contactsInhibitSync"] as? Bool
         let stickersSuggestMode: Int? = preferencesProvider["stickersSuggestMode"] as? Int
         
@@ -251,32 +241,6 @@ func importLegacyPreferences(accountManager: AccountManager, account: TemporaryA
                 }
                 if let bannerEnabled = bannerEnabled {
                     settings.displayPreviews = bannerEnabled
-                }
-                return settings
-            })
-            
-            transaction.updateSharedData(ApplicationSpecificSharedDataKeys.voiceCallSettings, { current in
-                var settings: VoiceCallSettings = current as? VoiceCallSettings ?? .defaultSettings
-                if let callsDataUsageMode = callsDataUsageMode {
-                    switch callsDataUsageMode {
-                        case 1:
-                            settings.dataSaving = .cellular
-                        case 2:
-                            settings.dataSaving = .always
-                        default:
-                            settings.dataSaving = .never
-                    }
-                }
-                if let callsDisableCallKit = callsDisableCallKit, callsDisableCallKit {
-                    settings.enableSystemIntegration = false
-                }
-                return settings
-            })
-            
-            transaction.updateSharedData(ApplicationSpecificSharedDataKeys.callListSettings, { current in
-                var settings: CallListSettings = current as? CallListSettings ?? .defaultSettings
-                if let showCallsTab = showCallsTab {
-                    settings.showTab = showCallsTab
                 }
                 return settings
             })

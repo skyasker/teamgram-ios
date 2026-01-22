@@ -44,9 +44,7 @@ private func tagsForMessage(_ message: Message) -> MessageTags? {
 }
 
 private func galleryMediaForMedia(media: Media) -> Media? {
-    if let invoice = media as? TelegramMediaInvoice, let extendedMedia = invoice.extendedMedia, case let .full(fullMedia) = extendedMedia {
-        return fullMedia
-    } else if let media = media as? TelegramMediaImage {
+    if let media = media as? TelegramMediaImage {
         return media
     } else if let file = media as? TelegramMediaFile {
         if file.mimeType.hasPrefix("audio/") {
@@ -64,14 +62,6 @@ private func mediaForMessage(message: Message) -> [(Media, TelegramMediaImage?)]
     for media in message.media {
         if let result = galleryMediaForMedia(media: media) {
             return [(result, nil)]
-        } else if let paidContent = media as? TelegramMediaPaidContent {
-            var results: [(Media, TelegramMediaImage?)] = []
-            for case let .full(fullMedia) in paidContent.extendedMedia {
-                if let result = galleryMediaForMedia(media: fullMedia) {
-                    results.append((result, nil))
-                }
-            }
-            return results
         } else if let webpage = media as? TelegramMediaWebpage {
             switch webpage.content {
                 case let .Loaded(content):
@@ -243,7 +233,7 @@ public func galleryItemForEntry(
     } else if let file = media as? TelegramMediaFile {
         if file.isVideo {
             let content: UniversalVideoContent
-            let captureProtected = message.isCopyProtected() || message.containsSecretMedia || message.minAutoremoveOrClearTimeout == viewOnceTimeout || message.paidContent != nil
+            let captureProtected = message.isCopyProtected() || message.containsSecretMedia || message.minAutoremoveOrClearTimeout == viewOnceTimeout
             if file.isAnimated {
                 content = NativeVideoContent(id: .message(message.stableId, file.fileId), userLocation: .peer(message.id.peerId), fileReference: .message(message: MessageReference(message), media: file), imageReference: mediaImage.flatMap({ ImageMediaReference.message(message: MessageReference(message), media: $0) }), loopVideo: true, enableSound: false, tempFilePath: tempFilePath, captureProtected: captureProtected, storeAfterDownload: generateStoreAfterDownload?(message, file))
             } else {

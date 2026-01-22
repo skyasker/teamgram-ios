@@ -15,14 +15,12 @@ import AccountContext
 
 public enum DeviceAccessCameraSubject {
     case video
-    case videoCall
     case qrCode
 }
 
 public enum DeviceAccessMicrophoneSubject {
     case audio
     case video
-    case voiceCall
 }
 
 public enum DeviceAccessMediaLibrarySubject {
@@ -339,8 +337,6 @@ public final class DeviceAccess {
                                         switch cameraSubject {
                                             case .video:
                                                 text = presentationData.strings.AccessDenied_Camera
-                                            case .videoCall:
-                                                text = presentationData.strings.AccessDenied_VideoCallCamera
                                             case .qrCode:
                                                 text = presentationData.strings.AccessDenied_QrCamera
                                         }
@@ -363,8 +359,6 @@ public final class DeviceAccess {
                                 switch cameraSubject {
                                     case .video:
                                         text = presentationData.strings.AccessDenied_Camera
-                                    case .videoCall:
-                                        text = presentationData.strings.AccessDenied_VideoCallCamera
                                     case .qrCode:
                                         text = presentationData.strings.AccessDenied_QrCamera
                                 }
@@ -395,15 +389,10 @@ public final class DeviceAccess {
                                             text = presentationData.strings.AccessDenied_VoiceMicrophone
                                         case .video:
                                             text = presentationData.strings.AccessDenied_VideoMicrophone
-                                        case .voiceCall:
-                                            text = presentationData.strings.AccessDenied_CallMicrophone
                                     }
                                     present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: presentationData.strings.AccessDenied_Title, text: text, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_NotNow, action: {}), TextAlertAction(type: .genericAction, title: presentationData.strings.AccessDenied_Settings, action: {
                                         openSettings()
                                     })]), nil)
-                                    if case .voiceCall = microphoneSubject {
-                                        displayNotificationFromBackground(text)
-                                    }
                                 }
                                 self.microphonePromise.set(.single(granted))
                             }

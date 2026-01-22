@@ -105,7 +105,6 @@ public struct Namespaces {
         public static let cachedPollResults: Int8 = 9
         public static let cachedContextResults: Int8 = 10
         public static let proximityNotificationStoredState: Int8 = 11
-        public static let cachedGroupCallDisplayAsPeers: Int8 = 14
         public static let cachedAdMessageStates: Int8 = 15
         public static let cachedPeerInvitationImporters: Int8 = 16
         public static let cachedPeerExportedInvitations: Int8 = 17
@@ -117,9 +116,6 @@ public struct Namespaces {
         public static let featuredStickersConfiguration: Int8 = 24
         public static let emojiSearchCategories: Int8 = 25
         public static let cachedEmojiQueryResults: Int8 = 26
-        public static let cachedPeerStoryListHeads: Int8 = 27
-        public static let displayedStoryNotifications: Int8 = 28
-        public static let storySendAsPeerIds: Int8 = 29
         public static let cachedChannelBoosts: Int8 = 31
         public static let displayedMessageNotifications: Int8 = 32
         public static let recommendedChannels: Int8 = 33
@@ -167,10 +163,7 @@ public extension MessageTags {
 }
 
 public extension GlobalMessageTags {
-    static let Calls = GlobalMessageTags(rawValue: 1 << 0)
-    static let MissedCalls = GlobalMessageTags(rawValue: 1 << 1)
-    
-    static let all: GlobalMessageTags = [.Calls, .MissedCalls]
+    static let all: GlobalMessageTags = []
 }
 
 public extension LocalMessageTags {
@@ -268,7 +261,6 @@ private enum PreferencesKeyValues: Int32 {
     case contentPrivacySettings = 8
     case networkSettings = 9
     case remoteStorageConfiguration = 10
-    case voipConfiguration = 11
     case appChangelogState = 12
     case localizationListState = 13
     case appConfiguration = 14
@@ -341,12 +333,6 @@ public struct PreferencesKeys {
     public static let remoteStorageConfiguration: ValueBoxKey = {
         let key = ValueBoxKey(length: 4)
         key.setInt32(0, value: PreferencesKeyValues.remoteStorageConfiguration.rawValue)
-        return key
-    }()
-    
-    public static let voipConfiguration: ValueBoxKey = {
-        let key = ValueBoxKey(length: 4)
-        key.setInt32(0, value: PreferencesKeyValues.voipConfiguration.rawValue)
         return key
     }()
     

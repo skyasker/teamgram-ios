@@ -37,7 +37,6 @@ public final class OpenChatMessageParams {
     public let addToTransitionSurface: (UIView) -> Void
     public let openUrl: (String) -> Void
     public let openPeer: (Peer, ChatControllerInteractionNavigateToPeer) -> Void
-    public let callPeer: (PeerId, Bool) -> Void
     public let enqueueMessage: (EnqueueMessage) -> Void
     public let sendSticker: ((FileMediaReference, UIView, CGRect) -> Bool)?
     public let sendEmoji: ((String, ChatTextInputTextCustomEmojiAttribute) -> Void)?
@@ -69,7 +68,6 @@ public final class OpenChatMessageParams {
         addToTransitionSurface: @escaping (UIView) -> Void,
         openUrl: @escaping (String) -> Void,
         openPeer: @escaping (Peer, ChatControllerInteractionNavigateToPeer) -> Void,
-        callPeer: @escaping (PeerId, Bool) -> Void,
         enqueueMessage: @escaping (EnqueueMessage) -> Void,
         sendSticker: ((FileMediaReference, UIView, CGRect) -> Bool)?,
         sendEmoji: ((String, ChatTextInputTextCustomEmojiAttribute) -> Void)?,
@@ -99,7 +97,6 @@ public final class OpenChatMessageParams {
         self.addToTransitionSurface = addToTransitionSurface
         self.openUrl = openUrl
         self.openPeer = openPeer
-        self.callPeer = callPeer
         self.enqueueMessage = enqueueMessage
         self.sendSticker = sendSticker
         self.sendEmoji = sendEmoji

@@ -15,7 +15,6 @@ public enum PresentationResourceKey: Int32 {
     case rootTabSettingsSelectedIcon
     
     case navigationComposeIcon
-    case navigationCallIcon
     case navigationInfoIcon
     case navigationShareIcon
     case navigationSearchIcon
@@ -84,8 +83,6 @@ public enum PresentationResourceKey: Int32 {
     case statsReactionsIcon
     case statsForwardsIcon
     
-    case itemListVoiceCallIcon
-    case itemListVideoCallIcon
     
     case chatListLockTopUnlockedImage
     case chatListLockBottomUnlockedImage
@@ -255,20 +252,8 @@ public enum PresentationResourceKey: Int32 {
     case sharedMediaFileDownloadPauseIcon
     case sharedMediaInstantViewIcon
     
-    case chatInfoCallButtonImage
-    
     case chatInstantMessageInfoBackgroundImage
     case chatInstantMessageMuteIconImage
-    
-    case chatBubbleIncomingCallButtonImage
-    case chatBubbleOutgoingCallButtonImage
-    
-    case chatBubbleIncomingVideoCallButtonImage
-    case chatBubbleOutgoingVideoCallButtonImage
-        
-    case callListOutgoingIcon
-    case callListOutgoingVideoIcon
-    case callListInfoButton
     
     case genericSearchBarLoupeImage
     case genericSearchBar

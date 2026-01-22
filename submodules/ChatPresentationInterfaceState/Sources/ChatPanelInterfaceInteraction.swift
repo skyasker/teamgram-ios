@@ -123,7 +123,6 @@ public final class ChatPanelInterfaceInteraction {
     public let presentPeerContact: () -> Void
     public let dismissReportPeer: () -> Void
     public let deleteChat: () -> Void
-    public let beginCall: (Bool) -> Void
     public let toggleMessageStickerStarred: (MessageId) -> Void
     public let presentController: (ViewController, Any?) -> Void
     public let presentControllerInCurrent: (ViewController, Any?) -> Void
@@ -148,7 +147,6 @@ public final class ChatPanelInterfaceInteraction {
     public let viewReplies: (MessageId?, ChatReplyThreadMessage) -> Void
     public let activatePinnedListPreview: (ASDisplayNode, ContextGesture) -> Void
     public let editMessageMedia: (MessageId, Bool) -> Void
-    public let joinGroupCall: (CachedChannelData.ActiveCall) -> Void
     public let presentInviteMembers: () -> Void
     public let presentGigagroupHelp: () -> Void
     public let updateShowCommands: ((Bool) -> Bool) -> Void
@@ -240,7 +238,6 @@ public final class ChatPanelInterfaceInteraction {
         presentPeerContact: @escaping () -> Void,
         dismissReportPeer: @escaping () -> Void,
         deleteChat: @escaping () -> Void,
-        beginCall: @escaping (Bool) -> Void,
         toggleMessageStickerStarred: @escaping (MessageId) -> Void,
         presentController: @escaping (ViewController, Any?) -> Void,
         presentControllerInCurrent: @escaping (ViewController, Any?) -> Void,
@@ -264,7 +261,6 @@ public final class ChatPanelInterfaceInteraction {
         scrollToTop: @escaping () -> Void,
         viewReplies: @escaping (MessageId?, ChatReplyThreadMessage) -> Void,
         activatePinnedListPreview: @escaping (ASDisplayNode, ContextGesture) -> Void,
-        joinGroupCall: @escaping (CachedChannelData.ActiveCall) -> Void,
         presentInviteMembers: @escaping () -> Void,
         presentGigagroupHelp: @escaping () -> Void,
         editMessageMedia: @escaping (MessageId, Bool) -> Void,
@@ -356,7 +352,6 @@ public final class ChatPanelInterfaceInteraction {
         self.presentPeerContact = presentPeerContact
         self.dismissReportPeer = dismissReportPeer
         self.deleteChat = deleteChat
-        self.beginCall = beginCall
         self.toggleMessageStickerStarred = toggleMessageStickerStarred
         self.presentController = presentController
         self.presentControllerInCurrent = presentControllerInCurrent
@@ -381,7 +376,6 @@ public final class ChatPanelInterfaceInteraction {
         self.viewReplies = viewReplies
         self.activatePinnedListPreview = activatePinnedListPreview
         self.editMessageMedia = editMessageMedia
-        self.joinGroupCall = joinGroupCall
         self.presentInviteMembers = presentInviteMembers
         self.presentGigagroupHelp = presentGigagroupHelp
         self.updateShowCommands = updateShowCommands
@@ -480,7 +474,6 @@ public final class ChatPanelInterfaceInteraction {
         }, presentPeerContact: {
         }, dismissReportPeer: {
         }, deleteChat: {
-        }, beginCall: { _ in
         }, toggleMessageStickerStarred: { _ in
         }, presentController: { _, _ in
         }, presentControllerInCurrent: { _, _ in
@@ -504,7 +497,6 @@ public final class ChatPanelInterfaceInteraction {
         }, scrollToTop: {
         }, viewReplies: { _, _ in
         }, activatePinnedListPreview: { _, _ in
-        }, joinGroupCall: { _ in
         }, presentInviteMembers: {
         }, presentGigagroupHelp: {
         }, editMessageMedia: { _, _ in

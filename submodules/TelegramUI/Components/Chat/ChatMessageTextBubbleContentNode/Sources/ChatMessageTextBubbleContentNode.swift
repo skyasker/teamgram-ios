@@ -337,14 +337,11 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                 var mediaDuration: Double? = nil
                 var isSeekableWebMedia = false
                 var isUnsupportedMedia = false
-                var invoice: TelegramMediaInvoice?
                 for media in item.message.media {
                     if let file = media as? TelegramMediaFile, let duration = file.duration {
                         mediaDuration = Double(duration)
                     }
-                    if let media = media as? TelegramMediaInvoice, media.currency == "XTR" {
-                        invoice = media
-                    } else if let webpage = media as? TelegramMediaWebpage, case let .Loaded(content) = webpage.content, webEmbedType(content: content).supportsSeeking {
+                    if let webpage = media as? TelegramMediaWebpage, case let .Loaded(content) = webpage.content, webEmbedType(content: content).supportsSeeking {
                         isSeekableWebMedia = true
                     } else if media is TelegramMediaUnsupported {
                         isUnsupportedMedia = true
@@ -352,9 +349,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                 }
                 
                 var isTranslating = false
-                if let invoice {
-                    rawText = invoice.description
-                } else if isUnsupportedMedia {
+                if isUnsupportedMedia {
                     rawText = item.presentationData.strings.Conversation_UnsupportedMediaPlaceholder
                     messageEntities = [MessageTextEntity(range: 0..<rawText.count, type: .Italic)]
                 } else {

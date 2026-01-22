@@ -45,7 +45,6 @@ import AppCenter
 import AppCenterCrashes
 #endif
 
-// Stub for removed call-related types
 public class ReflectorBenchmark {
     public struct Results {
         public var bandwidthBytesPerSecond: Double
@@ -58,7 +57,6 @@ public class ReflectorBenchmark {
     public func start(completion: @escaping (Results) -> Void) {}
 }
 
-private let handleVoipNotifications = false
 
 private var testIsLaunched = false
 
@@ -160,27 +158,6 @@ private class ApplicationStatusBarHost: StatusBarHost {
 
 private func legacyDocumentsPath() -> String {
     return NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0] + "/legacy"
-}
-
-protocol SupportedStartCallIntent {
-    @available(iOS 10.0, *)
-    var contacts: [INPerson]? { get }
-}
-
-@available(iOS 10.0, *)
-extension INStartAudioCallIntent: SupportedStartCallIntent {}
-
-protocol SupportedStartVideoCallIntent {
-    @available(iOS 10.0, *)
-    var contacts: [INPerson]? { get }
-}
-
-@available(iOS 10.0, *)
-extension INStartVideoCallIntent: SupportedStartVideoCallIntent {}
-
-private enum QueuedWakeup: Int32 {
-    case call
-    case backgroundLocation
 }
 
 final class SharedApplicationContext {
@@ -538,7 +515,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         print("自动锁定时间获取完成")
 
         print("开始初始化网络参数")
-        let networkArguments = NetworkInitializationArguments(apiId: apiId, apiHash: apiHash, languagesCategory: languagesCategory, appVersion: appVersion, voipMaxLayer: 0, appData: self.regularDeviceToken.get()
+        let networkArguments = NetworkInitializationArguments(apiId: apiId, apiHash: apiHash, languagesCategory: languagesCategory, appVersion: appVersion, appData: self.regularDeviceToken.get()
         |> map { token in
             let tokenEnvironment: String
             #if DEBUG
@@ -793,23 +770,9 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         self.window?.makeKeyAndVisible()
 
         Logger.shared.log("App \(self.episodeId)", "设置音频会话活跃状态信号")
-        // 通话功能已移除，hasActiveCalls 始终为 false
-        let hasActiveCalls: Signal<Bool, NoError> = .single(false)
-        // 设置音频会话活跃状态信号
-        // 结合两个信号源：
-        // 1. hasActiveCalls - 是否有活跃的通话
-        // 2. 全局音频会话是否活跃
-        // 当有活跃通话或音频会话活跃时返回true
-
         self.hasActiveAudioSession.set(
-            combineLatest(queue: .mainQueue(),
-            hasActiveCalls,            // 通话状态信号，来自CallKitIntegration
-            MediaManagerImpl.globalAudioSession.isActive()  // 全局音频会话状态信号
-            )
-            |> map { hasActiveCalls, isActive -> Bool in
-            return hasActiveCalls || isActive  // 只要有一个为true，就认为音频会话活跃
-            }
-            |> distinctUntilChanged  // 仅当值发生变化时才发送新信号，避免重复通知
+            MediaManagerImpl.globalAudioSession.isActive()
+            |> distinctUntilChanged
         )
 
         Logger.shared.log("App \(self.episodeId)", "创建TelegramApplicationBindings")
@@ -1101,11 +1064,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                 return (self.mainWindow?.viewController as? TelegramRootController)?.chatListController?.lockViewFrame
             })
 
-            var setPresentationCall: ((PresentationCall?) -> Void)?
             Logger.shared.log("App \(self.episodeId)", "开始创建SharedAccountContextImpl")
-            let sharedContext = SharedAccountContextImpl(mainWindow: self.mainWindow, sharedContainerPath: legacyBasePath, basePath: rootPath, encryptionParameters: encryptionParameters, accountManager: accountManager, appLockContext: appLockContext, notificationController: nil, applicationBindings: applicationBindings, initialPresentationDataAndSettings: initialPresentationDataAndSettings, networkArguments: networkArguments, hasInAppPurchases: buildConfig.isAppStoreBuild && buildConfig.apiId == 1, rootPath: rootPath, legacyBasePath: legacyBasePath, apsNotificationToken: self.notificationTokenPromise.get() |> map(Optional.init), voipNotificationToken: .single(nil), firebaseSecretStream: self.firebaseSecretStream.get(), setNotificationCall: { call in
-                setPresentationCall?(call)
-            }, navigateToChat: { accountId, peerId, messageId in
+            let sharedContext = SharedAccountContextImpl(mainWindow: self.mainWindow, sharedContainerPath: legacyBasePath, basePath: rootPath, encryptionParameters: encryptionParameters, accountManager: accountManager, appLockContext: appLockContext, notificationController: nil, applicationBindings: applicationBindings, initialPresentationDataAndSettings: initialPresentationDataAndSettings, networkArguments: networkArguments, hasInAppPurchases: buildConfig.isAppStoreBuild && buildConfig.apiId == 1, rootPath: rootPath, legacyBasePath: legacyBasePath, apsNotificationToken: self.notificationTokenPromise.get() |> map(Optional.init), firebaseSecretStream: self.firebaseSecretStream.get(), navigateToChat: { accountId, peerId, messageId in
                 self.openChatWhenReady(accountId: accountId, peerId: peerId, threadId: nil, messageId: messageId)
             }, displayUpgradeProgress: { progress in
                 if let progress = progress {
@@ -1163,9 +1123,6 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                     }
                 })
             })
-            setPresentationCall = { call in
-                notificationManager.setNotificationCall(call, strings: sharedContext.currentPresentationData.with({ $0 }).strings)
-            }
             let liveLocationPolling = self.context.get()
             |> mapToSignal { context -> Signal<AccountRecordId?, NoError> in
                 if let context = context, let liveLocationManager = context.context.liveLocationManager {
@@ -1221,7 +1178,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                 application.endBackgroundTask(id)
             }, backgroundTimeRemaining: { application.backgroundTimeRemaining }, acquireIdleExtension: {
                 return applicationBindings.pushIdleTimerExtension()
-            }, activeAccounts: sharedContext.activeAccountContexts |> map { ($0.0?.account, $0.1.map { ($0.0, $0.1.account) }) }, liveLocationPolling: liveLocationPolling, watchTasks: .single(nil), inForeground: applicationBindings.applicationInForeground, hasActiveAudioSession: self.hasActiveAudioSession.get(), notificationManager: notificationManager, mediaManager: sharedContext.mediaManager, callManager: sharedContext.callManager, accountUserInterfaceInUse: { id in
+            }, activeAccounts: sharedContext.activeAccountContexts |> map { ($0.0?.account, $0.1.map { ($0.0, $0.1.account) }) }, liveLocationPolling: liveLocationPolling, watchTasks: .single(nil), inForeground: applicationBindings.applicationInForeground, hasActiveAudioSession: self.hasActiveAudioSession.get(), notificationManager: notificationManager, mediaManager: sharedContext.mediaManager, accountUserInterfaceInUse: { id in
                 return sharedContext.accountUserInterfaceInUse(id)
             })
             Logger.shared.log("App \(self.episodeId)", "开始创建SharedApplicationContext")
@@ -1257,40 +1214,20 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                 }
                 return true
             })
-            |> mapToSignal { context -> Signal<(AccountContext, CallListSettings)?, NoError> in
-                return sharedApplicationContext.sharedContext.accountManager.transaction { transaction -> CallListSettings? in
-                    return transaction.getSharedData(ApplicationSpecificSharedDataKeys.callListSettings)?.get(CallListSettings.self)
-                }
-                |> reduceLeft(value: nil) { current, updated -> CallListSettings? in
-                    var result: CallListSettings?
-                    if let updated = updated {
-                        result = updated
-                    } else if let current = current {
-                        result = current
-                    }
-                    return result
-                }
-                |> map { callListSettings -> (AccountContext, CallListSettings)? in
-                    if let context = context {
-                        return (context, callListSettings ?? .defaultSettings)
-                    } else {
-                        return nil
-                    }
-                }
-            }
             |> deliverOnMainQueue
-            |> map { accountAndSettings -> AuthorizedApplicationContext? in
-                return accountAndSettings.flatMap { context, callListSettings in
-                    return AuthorizedApplicationContext(sharedApplicationContext: sharedApplicationContext, mainWindow: self.mainWindow, context: context as! AccountContextImpl, accountManager: sharedApplicationContext.sharedContext.accountManager, showCallsTab: callListSettings.showTab, reinitializedNotificationSettings: {
-                        let _ = (self.context.get()
-                        |> take(1)
-                        |> deliverOnMainQueue).start(next: { context in
-                            if let context = context {
-                                self.registerForNotifications(context: context.context, authorize: false)
-                            }
-                        })
-                    })
+            |> map { context -> AuthorizedApplicationContext? in
+                guard let context else {
+                    return nil
                 }
+                return AuthorizedApplicationContext(sharedApplicationContext: sharedApplicationContext, mainWindow: self.mainWindow, context: context as! AccountContextImpl, accountManager: sharedApplicationContext.sharedContext.accountManager, reinitializedNotificationSettings: {
+                    let _ = (self.context.get()
+                    |> take(1)
+                    |> deliverOnMainQueue).start(next: { context in
+                        if let context = context {
+                            self.registerForNotifications(context: context.context, authorize: false)
+                        }
+                    })
+                })
             }
         })
 
@@ -1513,7 +1450,6 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             let _ = (updateIntentsSettingsInteractively(accountManager: accountManager) { current in
                 var updated = current
                 for peerId in loggedOutAccountPeerIds {
-                    deleteAllStoryDrafts(peerId: peerId)
                     if peerId == updated.account {
                         deleteAllSendMessageIntents()
                         updated = updated.withUpdatedAccount(nil)
@@ -2255,7 +2191,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                     authContext.rootController.currentWindow?.present(controller, on: PresentationSurfaceLevel.root, blockInteraction: false, completion: {})
                 } else if let secureIdData = parseSecureIdUrl(url) {
                     let presentationData = authContext.sharedContext.currentPresentationData.with { $0 }
-                    authContext.rootController.currentWindow?.present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: nil, text: presentationData.strings.Passport_NotLoggedInMessage, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Calls_NotNow, action: {
+                    authContext.rootController.currentWindow?.present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: nil, text: presentationData.strings.Passport_NotLoggedInMessage, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_NotNow, action: {
                         if let callbackUrl = URL(string: secureIdCallbackUrl(with: secureIdData.callbackUrl, peerId: secureIdData.peerId, result: .cancel, parameters: [:])) {
                             UIApplication.shared.open(callbackUrl, options: [:], completionHandler: nil)
                         }
@@ -2267,12 +2203,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
 
     func application(_ application: UIApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void) -> Bool {
         if #available(iOS 10.0, *) {
-            // 通话功能已移除，忽略通话相关的Intents
-            if userActivity.interaction?.intent is SupportedStartCallIntent {
-                return true
-            } else if userActivity.interaction?.intent is SupportedStartVideoCallIntent {
-                return true
-            } else if let sendMessageIntent = userActivity.interaction?.intent as? INSendMessageIntent {
+            if let sendMessageIntent = userActivity.interaction?.intent as? INSendMessageIntent {
                 if let contact = sendMessageIntent.recipients?.first, let handle = contact.customIdentifier, handle.hasPrefix("tg2") {
                     let string = handle.suffix(from: handle.index(handle.startIndex, offsetBy: 2))
                     if let value = Int64(string) {
@@ -2526,7 +2457,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             return settings.displayNameOnLockscreen
         }
         |> deliverOnMainQueue).start(next: { displayNames in
-            self.registerForNotifications(replyString: presentationData.strings.Notification_Reply, messagePlaceholderString: presentationData.strings.Conversation_InputTextPlaceholder, hiddenContentString: presentationData.strings.Watch_MessageView_Title, hiddenReactionContentString: presentationData.strings.Notification_LockScreenReactionPlaceholder, hiddenStoryContentString: presentationData.strings.Notification_LockScreenStoryPlaceholder, hiddenStoryReactionContentString: presentationData.strings.PUSH_REACT_STORY_HIDDEN, includeNames: displayNames, authorize: authorize, completion: completion)
+            self.registerForNotifications(replyString: presentationData.strings.Notification_Reply, messagePlaceholderString: presentationData.strings.Conversation_InputTextPlaceholder, hiddenContentString: presentationData.strings.Watch_MessageView_Title, hiddenReactionContentString: presentationData.strings.Notification_LockScreenReactionPlaceholder, hiddenStoryContentString: presentationData.strings.Watch_MessageView_Title, hiddenStoryReactionContentString: presentationData.strings.Notification_LockScreenReactionPlaceholder, includeNames: displayNames, authorize: authorize, completion: completion)
         })
     }
 
