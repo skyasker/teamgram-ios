@@ -39,7 +39,6 @@ public enum UndoOverlayContent {
     case customEmoji(context: AccountContext, file: TelegramMediaFile, loop: Bool, title: String?, text: String, undoText: String?, customAction: (() -> Void)?)
     case copy(text: String)
     case mediaSaved(text: String)
-    case paymentSent(currencyValue: String, itemTitle: String)
     case starsSent(context: AccountContext, title: String, text: [AnimatedTextComponent.Item])
     case inviteRequestSent(title: String, text: String)
     case image(image: UIImage, title: String?, text: String, round: Bool, undoText: String?)

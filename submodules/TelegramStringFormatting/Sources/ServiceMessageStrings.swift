@@ -444,8 +444,6 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
                 break
             case .gameScore:
                 break
-            case .paymentSent:
-                break
             case let .customText(text, entities, additionalAttributes):
                 let mutableAttributedString = NSMutableAttributedString(attributedString: stringWithAppliedEntities(text, entities: entities, baseColor: primaryTextColor, linkColor: primaryTextColor, baseFont: titleFont, linkFont: titleBoldFont, boldFont: titleBoldFont, italicFont: titleFont, boldItalicFont: titleBoldFont, fixedFont: titleFont, blockQuoteFont: titleFont, underlineLinks: false, message: message._asMessage()))
                 if let additionalAttributes {
@@ -524,7 +522,7 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
                 }
             case .webViewData:
                 attributedString = nil
-            case .giftPremium, .giftStars:
+            case .giftPremium:
                 break
             case let .topicCreated(title, iconColor, iconFileId):
                 if forForumOverview {
@@ -743,8 +741,6 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
                         attributedString = addAttributesToStringWithRanges(resultTitleString._tuple, body: bodyAttributes, argumentAttributes: [0: boldAttributes])
                     }
                 }
-            case .paymentRefunded, .prizeStars:
-                break
             case .unknown:
                 attributedString = nil
             }

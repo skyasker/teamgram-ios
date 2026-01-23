@@ -93,7 +93,6 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
     case historyScreenshot
     case messageAutoremoveTimeoutUpdated(period: Int32, autoSettingSource: PeerId?)
     case gameScore(gameId: Int64, score: Int32)
-    case paymentSent(currency: String, totalAmount: Int64, invoiceSlug: String?, isRecurringInit: Bool, isRecurringUsed: Bool)
     case customText(text: String, entities: [MessageTextEntity], additionalAttributes: CustomTextAttributes?)
     case botDomainAccessGranted(domain: String)
     case botAppAccessGranted(appName: String?, type: BotSendMessageAccessGrantedType?)
@@ -117,10 +116,7 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
     case joinedChannel
     case giveawayResults(winners: Int32, unclaimed: Int32, stars: Bool)
     case boostsApplied(boosts: Int32)
-    case paymentRefunded(peerId: PeerId, currency: String, totalAmount: Int64, payload: Data?, transactionId: String)
-    case giftStars(currency: String, amount: Int64, count: Int64, cryptoCurrency: String?, cryptoAmount: Int64?, transactionId: String?)
-    case prizeStars(amount: Int64, isUnclaimed: Bool, boostPeerId: PeerId?, transactionId: String?, giveawayMessageId: MessageId?)
-    
+
     public init(decoder: PostboxDecoder) {
         let rawValue: Int32 = decoder.decodeInt32ForKey("_rawValue", orElse: 0)
         switch rawValue {
@@ -276,8 +272,6 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
             encoder.encodeInt32(13, forKey: "_rawValue")
             encoder.encodeInt64(gameId, forKey: "i")
             encoder.encodeInt32(score, forKey: "s")
-        case .paymentSent:
-            break
         case let .customText(text, entities, _):
             encoder.encodeInt32(16, forKey: "_rawValue")
             encoder.encodeString(text, forKey: "text")
@@ -351,10 +345,7 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
             }
         case .giftCode,
              .giveawayLaunched,
-             .giveawayResults,
-             .paymentRefunded,
-             .giftStars,
-             .prizeStars:
+             .giveawayResults:
             break
         case .joinedChannel:
             encoder.encodeInt32(38, forKey: "_rawValue")
