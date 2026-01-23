@@ -4023,9 +4023,6 @@ extension ChatControllerImpl {
             }), in: .current)
         }, openPremiumGift: {
         }, openPremiumRequiredForMessaging: {
-        }, openStarsPurchase: { _ in
-        }, openMessagePayment: {
-            
         }, openBoostToUnrestrict: {
         }, updateVideoTrimRange: { [weak self] start, end, updatedEnd, apply in
             if let videoRecorder = self?.videoRecorderValue {
