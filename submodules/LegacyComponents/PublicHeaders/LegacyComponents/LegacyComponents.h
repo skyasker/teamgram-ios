@@ -109,7 +109,6 @@
 #import <LegacyComponents/TGImageUtils.h>
 #import <LegacyComponents/TGImageView.h>
 #import <LegacyComponents/TGInstantPage.h>
-#import <LegacyComponents/TGInvoiceMediaAttachment.h>
 #import <LegacyComponents/TGKeyCommand.h>
 #import <LegacyComponents/TGKeyCommandController.h>
 #import <LegacyComponents/TGLabel.h>

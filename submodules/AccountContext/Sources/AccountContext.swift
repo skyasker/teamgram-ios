@@ -10,7 +10,6 @@ import AsyncDisplayKit
 import Display
 import DeviceLocationManager
 import TemporaryCachedPeerDataManager
-import InAppPurchaseManager
 import AnimationCache
 import MultiAnimationRenderer
 import Photos
@@ -1088,8 +1087,7 @@ public protocol AccountContext: AnyObject {
     var peerChannelMemberCategoriesContextsManager: PeerChannelMemberCategoriesContextsManager { get }
     var wallpaperUploadManager: WallpaperUploadManager? { get }
     var watchManager: WatchManager? { get }
-    var inAppPurchaseManager: InAppPurchaseManager? { get }
-    
+
     var currentLimitsConfiguration: Atomic<LimitsConfiguration> { get }
     var currentContentSettings: Atomic<ContentSettings> { get }
     var currentAppConfiguration: Atomic<AppConfiguration> { get }
@@ -1221,40 +1219,6 @@ public struct StickersSearchConfiguration {
     public static func with(appConfiguration: AppConfiguration) -> StickersSearchConfiguration {
         if let data = appConfiguration.data, let suggestOnlyApi = data["stickers_emoji_suggest_only_api"] as? Bool {
             return StickersSearchConfiguration(disableLocalSuggestions: suggestOnlyApi)
-        } else {
-            return .defaultValue
-        }
-    }
-}
-
-public struct StarsSubscriptionConfiguration {
-    static var defaultValue: StarsSubscriptionConfiguration {
-        return StarsSubscriptionConfiguration(
-            maxFee: 2500,
-            usdWithdrawRate: 1200
-        )
-    }
-        
-    public let maxFee: Int64
-    public let usdWithdrawRate: Int64
-    
-    fileprivate init(
-        maxFee: Int64,
-        usdWithdrawRate: Int64
-    ) {
-        self.maxFee = maxFee
-        self.usdWithdrawRate = usdWithdrawRate
-    }
-    
-    public static func with(appConfiguration: AppConfiguration) -> StarsSubscriptionConfiguration {
-        if let data = appConfiguration.data {
-            let maxFee = (data["stars_subscription_amount_max"] as? Double).flatMap(Int64.init) ?? StarsSubscriptionConfiguration.defaultValue.maxFee
-            let usdWithdrawRate = (data["stars_usd_withdraw_rate_x1000"] as? Double).flatMap(Int64.init) ?? StarsSubscriptionConfiguration.defaultValue.usdWithdrawRate
-            
-            return StarsSubscriptionConfiguration(
-                maxFee: maxFee,
-                usdWithdrawRate: usdWithdrawRate
-            )
         } else {
             return .defaultValue
         }

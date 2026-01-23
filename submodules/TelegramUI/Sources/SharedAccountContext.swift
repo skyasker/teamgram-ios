@@ -22,7 +22,6 @@ import PresentationDataUtils
 import LocationUI
 import AppLock
 import WallpaperBackgroundNode
-import InAppPurchaseManager
 import StickerPackPreviewUI
 import ChatControllerInteraction
 import ChatPresentationInterfaceState

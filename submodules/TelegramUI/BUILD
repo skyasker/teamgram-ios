@@ -260,7 +260,6 @@ swift_library(
         "//submodules/BrowserUI:BrowserUI",
         "//submodules/Components/HierarchyTrackingLayer:HierarchyTrackingLayer",
         "//submodules/Utils/RangeSet:RangeSet",
-        "//submodules/InAppPurchaseManager:InAppPurchaseManager",
         "//submodules/TelegramUI/Components/AudioTranscriptionButtonComponent:AudioTranscriptionButtonComponent",
         "//submodules/TelegramUI/Components/AudioTranscriptionPendingIndicatorComponent:AudioTranscriptionPendingIndicatorComponent",
         "//submodules/TelegramUI/Components/AudioWaveformComponent:AudioWaveformComponent",

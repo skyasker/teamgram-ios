@@ -972,25 +972,6 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                     }
                 } else if parsedUrl.host == "premium_offer" {
                     handleResolvedUrl(.premiumOffer(reference: nil))
-                } else if parsedUrl.host == "restore_purchases" {
-                    let statusController = OverlayStatusController(theme: presentationData.theme, type: .loading(cancelled: nil))
-                    context.sharedContext.presentGlobalController(statusController, nil)
-                    
-                    context.inAppPurchaseManager?.restorePurchases(completion: { [weak statusController] result in
-                        statusController?.dismiss()
-                        
-                        let text: String?
-                        switch result {
-                            case .succeed:
-                                text = nil
-                            case .failed:
-                                text = nil
-                        }
-                        if let text = text {
-                            let alertController = textAlertController(context: context, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})])
-                            context.sharedContext.presentGlobalController(alertController, nil)
-                        }
-                    })
                 }
             }
             

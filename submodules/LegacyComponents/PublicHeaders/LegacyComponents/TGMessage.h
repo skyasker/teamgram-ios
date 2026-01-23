@@ -18,7 +18,6 @@
 #import <LegacyComponents/TGMessageEntitiesAttachment.h>
 #import <LegacyComponents/TGViaUserAttachment.h>
 #import <LegacyComponents/TGGameMediaAttachment.h>
-#import <LegacyComponents/TGInvoiceMediaAttachment.h>
 #import <LegacyComponents/TGAuthorSignatureMediaAttachment.h>
 
 #import <LegacyComponents/TGMessageViewCountContentProperty.h>

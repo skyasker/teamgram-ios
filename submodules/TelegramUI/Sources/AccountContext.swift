@@ -15,7 +15,6 @@ import TelegramBaseController
 import AsyncDisplayKit
 import PresentationDataUtils
 import FetchManagerImpl
-import InAppPurchaseManager
 import AnimationCache
 import MultiAnimationRenderer
 import AppBundle
@@ -123,8 +122,7 @@ public final class AccountContextImpl: AccountContext {
     public let liveLocationManager: LiveLocationManager?
     public let wallpaperUploadManager: WallpaperUploadManager?
     private let themeUpdateManager: ThemeUpdateManager?
-    public let inAppPurchaseManager: InAppPurchaseManager?
-    
+
     public let peerChannelMemberCategoriesContextsManager = PeerChannelMemberCategoriesContextsManager()
     
     public let currentLimitsConfiguration: Atomic<LimitsConfiguration>
@@ -287,15 +285,12 @@ public final class AccountContextImpl: AccountContext {
             self.prefetchManager = PrefetchManagerImpl(sharedContext: sharedContext, account: account, engine: self.engine, fetchManager: self.fetchManager)
             self.wallpaperUploadManager = WallpaperUploadManagerImpl(sharedContext: sharedContext, account: account, presentationData: sharedContext.presentationData)
             self.themeUpdateManager = ThemeUpdateManagerImpl(sharedContext: sharedContext, account: account)
-            
-            self.inAppPurchaseManager = InAppPurchaseManager(engine: self.engine)
         } else {
             self.prefetchManager = nil
             self.wallpaperUploadManager = nil
             self.themeUpdateManager = nil
-            self.inAppPurchaseManager = nil
         }
-        
+
 
         let cacheStorageBox = self.account.postbox.mediaBox.cacheStorageBox
         self.animationCache = AnimationCacheImpl(basePath: self.account.postbox.mediaBox.basePath + "/animation-cache", allocateTempFile: {
