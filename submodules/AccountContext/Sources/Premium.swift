@@ -121,6 +121,11 @@ public enum BoostSubject: Equatable {
     case emojiPack
     case noAds
     case wearGift
+
+    // Return 0 to unlock all features without boost requirements
+    public func requiredLevel(group: Bool, context: AccountContext, configuration: PremiumConfiguration) -> Int32 {
+        return 0
+    }
 }
 
 public struct PremiumConfiguration {
