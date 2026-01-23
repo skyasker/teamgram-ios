@@ -12,6 +12,7 @@ import StickerResources
 import PhotoResources
 import TelegramStringFormatting
 import AnimatedCountLabelNode
+import AnimatedNavigationStripeNode
 import ContextUI
 import RadialStatusNode
 import InvisibleInkDustNode
@@ -788,7 +789,8 @@ final class ChatPinnedMessageTitlePanelNode: ChatTitleAccessoryPanelNode {
                         ),
                         configuration: AnimatedNavigationStripeNode.Configuration(
                             height: panelHeight,
-                            index: Int32(pinnedMessage.index)
+                            index: pinnedMessage.index,
+                            count: pinnedMessage.totalCount
                         ),
                         transition: animationTransition
                     )
