@@ -9,7 +9,6 @@ import MultiAnimationRenderer
 
 public enum StorySharingSubject {
     case messages([Message])
-    case gift(StarGift.UniqueGift)
 }
 
 public protocol ShareControllerAccountContext: AnyObject {

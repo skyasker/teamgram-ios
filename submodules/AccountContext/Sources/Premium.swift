@@ -50,7 +50,6 @@ public enum PremiumGiftSource: Equatable {
     case settings([EnginePeer.Id: TelegramBirthday]?)
     case chatList([EnginePeer.Id: TelegramBirthday]?)
     case stars([EnginePeer.Id: TelegramBirthday]?)
-    case starGiftTransfer([EnginePeer.Id: TelegramBirthday]?, StarGiftReference, StarGift.UniqueGift, Int64, Int32?, Bool)
     case channelBoost
     case deeplink(String?)
 }
@@ -122,19 +121,6 @@ public enum BoostSubject: Equatable {
     case emojiPack
     case noAds
     case wearGift
-}
-
-public enum StarsPurchasePurpose: Equatable {
-    case generic
-    case topUp(requiredStars: Int64, purpose: String?)
-    case transfer(peerId: EnginePeer.Id, requiredStars: Int64)
-    case reactions(peerId: EnginePeer.Id, requiredStars: Int64)
-    case subscription(peerId: EnginePeer.Id, requiredStars: Int64, renew: Bool)
-    case gift(peerId: EnginePeer.Id)
-    case unlockMedia(requiredStars: Int64)
-    case starGift(peerId: EnginePeer.Id, requiredStars: Int64)
-    case upgradeStarGift(requiredStars: Int64)
-    case sendMessage(peerId: EnginePeer.Id, requiredStars: Int64)
 }
 
 public struct PremiumConfiguration {
