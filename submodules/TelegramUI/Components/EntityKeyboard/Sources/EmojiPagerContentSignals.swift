@@ -320,7 +320,7 @@ public extension EmojiPagerContentComponent {
                     
                     let supergroupId = "featuredTop"
                     let groupId: AnyHashable = supergroupId
-                    let isPremiumLocked: Bool = item.file.isPremiumSticker && !hasPremium
+                    let isPremiumLocked: Bool = false
                     if isPremiumLocked && isPremiumDisabled {
                         continue
                     }
@@ -1687,7 +1687,7 @@ public extension EmojiPagerContentComponent {
             searchCategories
         )
         |> map { view, hasPremium, featuredStickerPacks, featuredStickersConfiguration, dismissedTrendingStickerPacks, peerSpecificPack, searchCategories -> EmojiPagerContentComponent in
-            let hasPremium = forceHasPremium || hasPremium
+            let _ = forceHasPremium || hasPremium
             struct ItemGroup {
                 var supergroupId: AnyHashable
                 var id: AnyHashable
@@ -1774,7 +1774,7 @@ public extension EmojiPagerContentComponent {
                     
                     let supergroupId = "featuredTop"
                     let groupId: AnyHashable = supergroupId
-                    let isPremiumLocked: Bool = item.file.isPremiumSticker && !hasPremium
+                    let isPremiumLocked: Bool = false
                     if isPremiumLocked && isPremiumDisabled {
                         continue
                     }
@@ -2036,7 +2036,7 @@ public extension EmojiPagerContentComponent {
                     
                     let supergroupId = featuredStickerPack.info.id
                     let groupId: AnyHashable = supergroupId
-                    let isPremiumLocked: Bool = item.file.isPremiumSticker && !hasPremium
+                    let isPremiumLocked: Bool = false
                     if isPremiumLocked && isPremiumDisabled {
                         continue
                     }

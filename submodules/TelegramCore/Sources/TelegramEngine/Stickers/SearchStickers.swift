@@ -124,9 +124,6 @@ func _internal_searchStickers(account: Account, query: String?, emoticon: [Strin
             for entry in transaction.getOrderedListItems(collectionId: Namespaces.OrderedItemList.CloudRecentStickers) {
                 if let item = entry.contents.get(RecentMediaItem.self) {
                     let file = item.media
-                    if file.isPremiumSticker && !isPremium {
-                        continue
-                    }
 
                     if !currentItems.contains(file.fileId) {
                         currentItems.insert(file.fileId)
@@ -187,18 +184,12 @@ func _internal_searchStickers(account: Account, query: String?, emoticon: [Strin
             }
             
             for file in recentAnimatedItems {
-                if file.isPremiumSticker && !isPremium {
-                    continue
-                }
                 if matchingRecentItemsIds.contains(file.fileId) {
                     result.append(FoundStickerItem(file: file, stringRepresentations: emoticon))
                 }
             }
-            
+
             for file in recentItems {
-                if file.isPremiumSticker && !isPremium {
-                    continue
-                }
                 if matchingRecentItemsIds.contains(file.fileId) {
                     result.append(FoundStickerItem(file: file, stringRepresentations: emoticon))
                 }
@@ -528,9 +519,6 @@ func _internal_searchStickers(account: Account, category: EmojiSearchCategories.
             for entry in transaction.getOrderedListItems(collectionId: Namespaces.OrderedItemList.CloudRecentStickers) {
                 if let item = entry.contents.get(RecentMediaItem.self) {
                     let file = item.media
-                    if file.isPremiumSticker && !isPremium {
-                        continue
-                    }
 
                     if !currentItems.contains(file.fileId) {
                         currentItems.insert(file.fileId)
@@ -660,18 +648,12 @@ func _internal_searchStickers(account: Account, category: EmojiSearchCategories.
             }
             
             for file in recentAnimatedItems {
-                if file.isPremiumSticker && !isPremium {
-                    continue
-                }
                 if matchingRecentItemsIds.contains(file.fileId) {
                     result.append(FoundStickerItem(file: file, stringRepresentations: query))
                 }
             }
-            
+
             for file in recentItems {
-                if file.isPremiumSticker && !isPremium {
-                    continue
-                }
                 if matchingRecentItemsIds.contains(file.fileId) {
                     result.append(FoundStickerItem(file: file, stringRepresentations: query))
                 }
