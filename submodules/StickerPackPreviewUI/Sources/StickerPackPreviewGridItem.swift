@@ -40,8 +40,6 @@ final class StickerPackPreviewGridItem: GridItem {
     let stickerItem: StickerPackItem?
     let interaction: StickerPackPreviewInteraction
     let theme: PresentationTheme
-    let isPremium: Bool
-    let isLocked: Bool
     let isEmpty: Bool
     let isEditable: Bool
     let isEditing: Bool
@@ -49,13 +47,11 @@ final class StickerPackPreviewGridItem: GridItem {
     
     let section: GridSection? = nil
         
-    init(context: AccountContext, stickerItem: StickerPackItem?, interaction: StickerPackPreviewInteraction, theme: PresentationTheme, isPremium: Bool, isLocked: Bool, isEmpty: Bool, isEditable: Bool, isEditing: Bool, isAdd: Bool = false) {
+    init(context: AccountContext, stickerItem: StickerPackItem?, interaction: StickerPackPreviewInteraction, theme: PresentationTheme, isEmpty: Bool, isEditable: Bool, isEditing: Bool, isAdd: Bool = false) {
         self.context = context
         self.stickerItem = stickerItem
         self.interaction = interaction
         self.theme = theme
-        self.isPremium = isPremium
-        self.isLocked = isLocked
         self.isEmpty = isEmpty
         self.isEditable = isEditable
         self.isEditing = isEditing
@@ -64,7 +60,7 @@ final class StickerPackPreviewGridItem: GridItem {
     
     func node(layout: GridNodeLayout, synchronousLoad: Bool) -> GridItemNode {
         let node = StickerPackPreviewGridItemNode()
-        node.setup(context: self.context, stickerItem: self.stickerItem, interaction: self.interaction, theme: self.theme, isLocked: self.isLocked, isPremium: self.isPremium, isEmpty: self.isEmpty, isEditable: self.isEditable, isEditing: self.isEditing, isAdd: self.isAdd)
+        node.setup(context: self.context, stickerItem: self.stickerItem, interaction: self.interaction, theme: self.theme, isEmpty: self.isEmpty, isEditable: self.isEditable, isEditing: self.isEditing, isAdd: self.isAdd)
         return node
     }
     
@@ -73,7 +69,7 @@ final class StickerPackPreviewGridItem: GridItem {
             assertionFailure()
             return
         }
-        node.setup(context: self.context, stickerItem: self.stickerItem, interaction: self.interaction, theme: self.theme, isLocked: self.isLocked, isPremium: self.isPremium, isEmpty: self.isEmpty, isEditable: self.isEditable, isEditing: self.isEditing, isAdd: self.isAdd)
+        node.setup(context: self.context, stickerItem: self.stickerItem, interaction: self.interaction, theme: self.theme, isEmpty: self.isEmpty, isEditable: self.isEditable, isEditing: self.isEditing, isAdd: self.isAdd)
     }
 }
 
@@ -81,20 +77,18 @@ private let textFont = Font.regular(20.0)
 
 final class StickerPackPreviewGridItemNode: GridItemNode {
     private var currentState: (AccountContext, StickerPackItem?, Bool, Bool)?
-    private var isLocked: Bool?
-    private var isPremium: Bool?
     private var isEditable: Bool?
     private var isEmpty: Bool?
     private let containerNode: ASDisplayNode
     private let imageNode: TransformImageNode
     private var animationNode: AnimatedStickerNode?
     private var placeholderNode: StickerShimmerEffectNode
-    
+
     private var lockBackground: UIImageView?
     private var lockIconNode: ASImageNode?
-    
+
     private var theme: PresentationTheme?
-    
+
     private var isEditing = false
     private var averageColor: UIColor?
     
@@ -159,7 +153,7 @@ final class StickerPackPreviewGridItemNode: GridItemNode {
             }
             firstTime = false
             
-            if let self, self.isPremium == true || self.isEditable == true, let averageColor = getAverageColor(image: image) {
+            if let self, self.isEditable == true, let averageColor = getAverageColor(image: image) {
                 self.averageColor = averageColor
                 self.lockBackground?.tintColor = averageColor
                 self.lockBackground?.alpha = 1.0
@@ -199,7 +193,7 @@ final class StickerPackPreviewGridItemNode: GridItemNode {
     }
     
     private var setupTimestamp: Double?
-    func setup(context: AccountContext, stickerItem: StickerPackItem?, interaction: StickerPackPreviewInteraction, theme: PresentationTheme, isLocked: Bool, isPremium: Bool, isEmpty: Bool, isEditable: Bool, isEditing: Bool, isAdd: Bool) {
+    func setup(context: AccountContext, stickerItem: StickerPackItem?, interaction: StickerPackPreviewInteraction, theme: PresentationTheme, isEmpty: Bool, isEditable: Bool, isEditing: Bool, isAdd: Bool) {
         self.interaction = interaction
         self.theme = theme
         
@@ -246,12 +240,10 @@ final class StickerPackPreviewGridItemNode: GridItemNode {
             self.isHidden = false
         }
         
-        if self.currentState == nil || self.currentState!.0 !== context || self.currentState!.1 != stickerItem || self.isLocked != isLocked || self.isPremium != isPremium || self.isEmpty != isEmpty || self.isEditing != isEditing || self.isEditable != isEditable {
-            self.isLocked = isLocked
-            self.isPremium = isPremium
+        if self.currentState == nil || self.currentState!.0 !== context || self.currentState!.1 != stickerItem || self.isEmpty != isEmpty || self.isEditing != isEditing || self.isEditable != isEditable {
             self.isEditable = isEditable
-                        
-            if isPremium || isEditing {
+
+            if isEditing {
                 let lockBackground: UIImageView
                 let lockIconNode: ASImageNode
                 if let currentBackground = self.lockBackground, let currentIcon = self.lockIconNode {
@@ -265,31 +257,27 @@ final class StickerPackPreviewGridItemNode: GridItemNode {
                     lockBackground.isUserInteractionEnabled = false
                     lockIconNode = ASImageNode()
                     lockIconNode.displaysAsynchronously = false
-                    
-                    if isEditing {
-                        lockIconNode.image = generateImage(CGSize(width: 24.0, height: 24.0), contextGenerator: { size, context in
-                            context.clear(CGRect(origin: .zero, size: size))
-                            context.setFillColor(UIColor.white.cgColor)
-                                   
-                            context.addEllipse(in: CGRect(x: 5.5, y: 11.0, width: 3.0, height: 3.0))
-                            context.fillPath()
-                            
-                            context.addEllipse(in: CGRect(x: size.width / 2.0 - 1.5, y: 11.0, width: 3.0, height: 3.0))
-                            context.fillPath()
-                            
-                            context.addEllipse(in: CGRect(x: size.width - 3.0 - 5.5, y: 11.0, width: 3.0, height: 3.0))
-                            context.fillPath()
-                        })
-                    } else {
-                        lockIconNode.image = generateTintedImage(image: UIImage(bundleImageName: "Chat List/PeerPremiumIcon"), color: .white)
-                    }
-                    
+
+                    lockIconNode.image = generateImage(CGSize(width: 24.0, height: 24.0), contextGenerator: { size, context in
+                        context.clear(CGRect(origin: .zero, size: size))
+                        context.setFillColor(UIColor.white.cgColor)
+
+                        context.addEllipse(in: CGRect(x: 5.5, y: 11.0, width: 3.0, height: 3.0))
+                        context.fillPath()
+
+                        context.addEllipse(in: CGRect(x: size.width / 2.0 - 1.5, y: 11.0, width: 3.0, height: 3.0))
+                        context.fillPath()
+
+                        context.addEllipse(in: CGRect(x: size.width - 3.0 - 5.5, y: 11.0, width: 3.0, height: 3.0))
+                        context.fillPath()
+                    })
+
                     self.lockBackground = lockBackground
                     self.lockIconNode = lockIconNode
-                    
+
                     self.view.addSubview(lockBackground)
                     lockBackground.addSubview(lockIconNode.view)
-                    
+
                     if !isFirstTime {
                         lockBackground.layer.animateScale(from: 0.01, to: 1.0, duration: 0.2)
                     }
@@ -297,7 +285,7 @@ final class StickerPackPreviewGridItemNode: GridItemNode {
             } else if let lockBackground = self.lockBackground {
                 self.lockBackground = nil
                 self.lockIconNode = nil
-                
+
                 lockBackground.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false)
                 lockBackground.layer.animateScale(from: 1.0, to: 0.01, duration: 0.2, removeOnCompletion: false, completion: { _ in
                     lockBackground.removeFromSuperview()
@@ -344,12 +332,8 @@ final class StickerPackPreviewGridItemNode: GridItemNode {
                     self.animationNode?.setup(source: AnimatedStickerResourceSource(account: context.account, resource: stickerItemFile.resource, isVideo: stickerItem.file.isVideoSticker), width: Int(fittedDimensions.width), height: Int(fittedDimensions.height), playbackMode: .loop, mode: .cached)
                     
                     self.animationNode?.visibility = visibility
-                                        
+
                     self.stickerFetchedDisposable.set(freeMediaFileResourceInteractiveFetched(account: context.account, userLocation: .other, fileReference: stickerPackFileReference(stickerItemFile), resource: stickerItemFile.resource).start())
-                    
-                    if stickerItem.file.isPremiumSticker, let effect = stickerItemFile.videoThumbnails.first {
-                        self.effectFetchedDisposable.set(freeMediaFileResourceInteractiveFetched(account: context.account, userLocation: .other, fileReference: stickerPackFileReference(stickerItemFile), resource: effect.resource).start())
-                    }
                 } else {
                     if let animationNode = self.animationNode {
                         animationNode.visibility = false
@@ -369,10 +353,7 @@ final class StickerPackPreviewGridItemNode: GridItemNode {
                     self.placeholderNode.alpha = 1.0
                 }
             }
-            
-            self.animationNode?.alpha = isLocked ? 0.5 : 1.0
-            self.imageNode.alpha = isLocked ? 0.5 : 1.0
-            
+
             self.currentState = (context, stickerItem, false, isEditing)
             self.setNeedsLayout()
         }
@@ -441,7 +422,7 @@ final class StickerPackPreviewGridItemNode: GridItemNode {
         self.containerNode.frame = bounds
         
         let boundsSide = min(bounds.size.width - 14.0, bounds.size.height - 14.0)
-        var boundingSize = CGSize(width: boundsSide, height: boundsSide)
+        let boundingSize = CGSize(width: boundsSide, height: boundsSide)
                 
         if let (_, item, isAdd, _) = self.currentState {
             if isAdd {
@@ -452,10 +433,6 @@ final class StickerPackPreviewGridItemNode: GridItemNode {
                 
                 return
             } else if let item = item, let dimensions = item.file.dimensions?.cgSize {
-                if item.file.isPremiumSticker {
-                    boundingSize = CGSize(width: boundingSize.width * 1.1, height: boundingSize.width * 1.1)
-                }
-                
                 let imageSize = dimensions.aspectFitted(boundingSize)
                 let imageFrame = CGRect(origin: CGPoint(x: floor((bounds.size.width - imageSize.width) / 2.0), y: (bounds.size.height - imageSize.height) / 2.0), size: imageSize)
                 self.imageNode.asyncLayout()(TransformImageArguments(corners: ImageCorners(), imageSize: imageSize, boundingSize: imageSize, intrinsicInsets: UIEdgeInsets()))()
@@ -477,15 +454,8 @@ final class StickerPackPreviewGridItemNode: GridItemNode {
         }
         
         if let lockBackground = self.lockBackground, let lockIconNode = self.lockIconNode {
-            let lockSize: CGSize
-            let lockBackgroundFrame: CGRect
-            if let (_, _, _, isEditing) = self.currentState, isEditing {
-                lockSize = CGSize(width: 24.0, height: 24.0)
-                lockBackgroundFrame = CGRect(origin: CGPoint(x: 3.0, y: 3.0), size: lockSize)
-            } else {
-                lockSize = CGSize(width: 16.0, height: 16.0)
-                lockBackgroundFrame = CGRect(origin: CGPoint(x: bounds.width - lockSize.width - 1.0, y: bounds.height - lockSize.height - 1.0), size: lockSize)
-            }
+            let lockSize = CGSize(width: 24.0, height: 24.0)
+            let lockBackgroundFrame = CGRect(origin: CGPoint(x: 3.0, y: 3.0), size: lockSize)
             if lockBackground.image == nil {
                 lockBackground.image = generateFilledCircleImage(diameter: lockSize.width, color: .white)?.withRenderingMode(.alwaysTemplate)
             }

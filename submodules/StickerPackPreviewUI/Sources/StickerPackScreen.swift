@@ -29,13 +29,13 @@ import EmojiStatusComponent
 private let maxStickersCount = 120
 
 private enum StickerPackPreviewGridEntry: Comparable, Identifiable {
-    case sticker(index: Int, stableId: Int, stickerItem: StickerPackItem?, isEmpty: Bool, isPremium: Bool, isLocked: Bool, isEditing: Bool, isAdd: Bool)
+    case sticker(index: Int, stableId: Int, stickerItem: StickerPackItem?, isEmpty: Bool, isEditing: Bool, isAdd: Bool)
     case add
     case emojis(index: Int, stableId: Int, info: StickerPackCollectionInfo, items: [StickerPackItem], title: String?, isInstalled: Bool?)
-    
+
     var stableId: Int {
         switch self {
-        case let .sticker(_, stableId, _, _, _, _, _, _):
+        case let .sticker(_, stableId, _, _, _, _):
             return stableId
         case .add:
             return -1
@@ -43,10 +43,10 @@ private enum StickerPackPreviewGridEntry: Comparable, Identifiable {
             return stableId
         }
     }
-    
+
     var index: Int {
         switch self {
-        case let .sticker(index, _, _, _, _, _, _, _):
+        case let .sticker(index, _, _, _, _, _):
             return index
         case .add:
             return 100000
@@ -54,17 +54,17 @@ private enum StickerPackPreviewGridEntry: Comparable, Identifiable {
             return index
         }
     }
-    
+
     static func <(lhs: StickerPackPreviewGridEntry, rhs: StickerPackPreviewGridEntry) -> Bool {
         return lhs.index < rhs.index
     }
-    
+
     func item(context: AccountContext, interaction: StickerPackPreviewInteraction, theme: PresentationTheme, strings: PresentationStrings, animationCache: AnimationCache, animationRenderer: MultiAnimationRenderer, isEditable: Bool, isEditing: Bool) -> GridItem {
         switch self {
-        case let .sticker(_, _, stickerItem, isEmpty, isPremium, isLocked, _, isAdd):
-            return StickerPackPreviewGridItem(context: context, stickerItem: stickerItem, interaction: interaction, theme: theme, isPremium: isPremium, isLocked: isLocked, isEmpty: isEmpty, isEditable: isEditable, isEditing: isEditing, isAdd: isAdd)
+        case let .sticker(_, _, stickerItem, isEmpty, _, isAdd):
+            return StickerPackPreviewGridItem(context: context, stickerItem: stickerItem, interaction: interaction, theme: theme, isEmpty: isEmpty, isEditable: isEditable, isEditing: isEditing, isAdd: isAdd)
         case .add:
-            return StickerPackPreviewGridItem(context: context, stickerItem: nil, interaction: interaction, theme: theme, isPremium: false, isLocked: false, isEmpty: false, isEditable: false, isEditing: false, isAdd: true)
+            return StickerPackPreviewGridItem(context: context, stickerItem: nil, interaction: interaction, theme: theme, isEmpty: false, isEditable: false, isEditing: false, isAdd: true)
         case let .emojis(_, _, info, items, title, isInstalled):
             return StickerPackEmojisItem(context: context, animationCache: animationCache, animationRenderer: animationRenderer, interaction: interaction, info: info, items: items, theme: theme, strings: strings, title: title, isInstalled: isInstalled, isEmpty: false)
         }
@@ -710,7 +710,7 @@ private final class StickerPackContainer: ASDisplayNode {
         
         var reorderInitialIndex: Int = 0
         for entry in self.currentEntries {
-            if case let .sticker(_, _, item, _, _, _, _, _) = entry, item?.file.fileId == itemNode.stickerPackItem?.file.fileId {
+            if case let .sticker(_, _, item, _, _, _) = entry, item?.file.fileId == itemNode.stickerPackItem?.file.fileId {
                 break
             }
             reorderInitialIndex += 1
@@ -785,7 +785,7 @@ private final class StickerPackContainer: ASDisplayNode {
             if targetNode !== reorderNode.itemNode {
                 var index = 0
                 for entry in self.currentEntries {
-                    if case let .sticker(_, _, item, _, _, _, _, _) = entry, item?.file.fileId == targetNode?.stickerPackItem?.file.fileId {
+                    if case let .sticker(_, _, item, _, _, _) = entry, item?.file.fileId == targetNode?.stickerPackItem?.file.fileId {
                         reorderPosition = index
                         break
                     }
@@ -1711,7 +1711,7 @@ private final class StickerPackContainer: ASDisplayNode {
                 for _ in 0 ..< 16 {
                     var stableId: Int?
                     inner: for entry in self.currentEntries {
-                        if case let .sticker(index, currentStableId, stickerItem, _, _, _, _, _) = entry, stickerItem == nil, index == entries.count {
+                        if case let .sticker(index, currentStableId, stickerItem, _, _, _) = entry, stickerItem == nil, index == entries.count {
                             stableId = currentStableId
                             break inner
                         }
@@ -1726,7 +1726,7 @@ private final class StickerPackContainer: ASDisplayNode {
                     }
                     
                     self.nextStableId += 1
-                    entries.append(.sticker(index: entries.count, stableId: resolvedStableId, stickerItem: nil, isEmpty: false, isPremium: false, isLocked: false, isEditing: false, isAdd: false))
+                    entries.append(.sticker(index: entries.count, stableId: resolvedStableId, stickerItem: nil, isEmpty: false, isEditing: false, isAdd: false))
                 }
                 if self.titlePlaceholderNode == nil {
                     let titlePlaceholderNode = ShimmerEffectNode()
@@ -1779,10 +1779,10 @@ private final class StickerPackContainer: ASDisplayNode {
                         }
                     }
                     
-                    let addItem: (StickerPackItem, Bool, Bool) -> Void = { item, isPremium, isLocked in
+                    let addItem: (StickerPackItem) -> Void = { item in
                         var stableId: Int?
                         inner: for entry in self.currentEntries {
-                            if case let .sticker(_, currentStableId, stickerItem, _, _, _, _, _) = entry, let stickerItem = stickerItem, stickerItem.file.fileId == item.file.fileId {
+                            if case let .sticker(_, currentStableId, stickerItem, _, _, _) = entry, let stickerItem = stickerItem, stickerItem.file.fileId == item.file.fileId {
                                 stableId = currentStableId
                                 break inner
                             }
@@ -1794,17 +1794,17 @@ private final class StickerPackContainer: ASDisplayNode {
                             resolvedStableId = self.nextStableId
                             self.nextStableId += 1
                         }
-                        entries.append(.sticker(index: entries.count, stableId: resolvedStableId, stickerItem: item, isEmpty: false, isPremium: isPremium, isLocked: isLocked, isEditing: false, isAdd: false))
+                        entries.append(.sticker(index: entries.count, stableId: resolvedStableId, stickerItem: item, isEmpty: false, isEditing: false, isAdd: false))
                     }
-                    
+
                     for item in generalItems {
-                        addItem(item, false, false)
+                        addItem(item)
                     }
-                    
+
                     if !premiumConfiguration.isPremiumDisabled {
                         if !premiumItems.isEmpty {
                             for item in premiumItems {
-                                addItem(item, true, !hasPremium)
+                                addItem(item)
                             }
                         }
                     }
@@ -1856,15 +1856,14 @@ private final class StickerPackContainer: ASDisplayNode {
         guard let (info, items, _) = self.currentStickerPack else {
             return
         }
-        let hasPremium = self.context.isPremium
         let previousEntries = self.currentEntries
         var entries: [StickerPackPreviewGridEntry] = []
-        
+
         let premiumConfiguration = PremiumConfiguration.with(appConfiguration: self.context.currentAppConfiguration.with { $0 })
-        
+
         var generalItems: [StickerPackItem] = []
         var premiumItems: [StickerPackItem] = []
-        
+
         for item in items {
             if item.file.isPremiumSticker {
                 premiumItems.append(item)
@@ -1872,11 +1871,11 @@ private final class StickerPackContainer: ASDisplayNode {
                 generalItems.append(item)
             }
         }
-        
-        let addItem: (StickerPackItem, Bool, Bool) -> Void = { item, isPremium, isLocked in
+
+        let addItem: (StickerPackItem) -> Void = { item in
             var stableId: Int?
             inner: for entry in self.currentEntries {
-                if case let .sticker(_, currentStableId, stickerItem, _, _, _, _, _) = entry, let stickerItem = stickerItem, stickerItem.file.fileId == item.file.fileId {
+                if case let .sticker(_, currentStableId, stickerItem, _, _, _) = entry, let stickerItem = stickerItem, stickerItem.file.fileId == item.file.fileId {
                     stableId = currentStableId
                     break inner
                 }
@@ -1888,8 +1887,8 @@ private final class StickerPackContainer: ASDisplayNode {
                 resolvedStableId = self.nextStableId
                 self.nextStableId += 1
             }
-            
-            entries.append(.sticker(index: entries.count, stableId: resolvedStableId, stickerItem: item, isEmpty: false, isPremium: isPremium, isLocked: isLocked, isEditing: false, isAdd: false))
+
+            entries.append(.sticker(index: entries.count, stableId: resolvedStableId, stickerItem: item, isEmpty: false, isEditing: false, isAdd: false))
         }
 
         var addedReorderItem = false
@@ -1897,32 +1896,32 @@ private final class StickerPackContainer: ASDisplayNode {
         for item in generalItems {
             if self.isReordering, let reorderItem = self.reorderNode?.itemNode?.stickerPackItem, let reorderPosition = self.reorderPosition {
                 if currentIndex == reorderPosition {
-                    addItem(reorderItem, false, false)
+                    addItem(reorderItem)
                     currentIndex += 1
                     addedReorderItem = true
                 }
-                    
+
                 if item.file.fileId == reorderItem.file.fileId {
-                    
+
                 } else {
-                    addItem(item, false, false)
+                    addItem(item)
                     currentIndex += 1
                 }
             } else {
-                addItem(item, false, false)
+                addItem(item)
                 currentIndex += 1
             }
         }
         if !addedReorderItem, let reorderItem = self.reorderNode?.itemNode?.stickerPackItem, let reorderPosition = self.reorderPosition, currentIndex == reorderPosition {
-            addItem(reorderItem, false, false)
+            addItem(reorderItem)
             currentIndex += 1
             addedReorderItem = true
         }
-        
+
         if !premiumConfiguration.isPremiumDisabled {
             if !premiumItems.isEmpty {
                 for item in premiumItems {
-                    addItem(item, true, !hasPremium)
+                    addItem(item)
                     currentIndex += 1
                 }
             }

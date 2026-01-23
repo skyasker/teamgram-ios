@@ -1176,7 +1176,9 @@ open class ListView: ASDisplayNode, ASScrollViewDelegate, ASGestureRecognizerDel
     
     private func getAdjustedContentHeight(effectiveInsets: UIEdgeInsets) -> CGFloat {
         if let keepMinimalScrollHeightWithTopInset = self.keepMinimalScrollHeightWithTopInset, !keepMinimalScrollHeightWithTopInset.isZero {
-            return self.visibleSize.height + effectiveInsets.top + effectiveInsets.bottom// - 137.0
+            // Only add the search scroll height for pull-to-reveal search bar,
+            // instead of adding full insets which causes unnecessary scrollable space
+            return self.visibleSize.height + keepMinimalScrollHeightWithTopInset
         } else {
             return 0.0
         }
