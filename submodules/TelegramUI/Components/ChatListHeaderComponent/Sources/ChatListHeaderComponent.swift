@@ -822,10 +822,10 @@ public final class ChatListHeaderComponent: Component {
                 
                 let sideContentWidth: CGFloat = 0.0
                 
-                primaryContentView.update(context: component.context, theme: component.theme, strings: component.strings, content: primaryContent, backTitle: primaryContent.backTitle, sideInset: component.sideInset, sideContentWidth: sideContentWidth, sideContentFraction: 1.0, size: availableSize, transition: primaryContentTransition)
+                primaryContentView.update(context: component.context, theme: component.theme, strings: component.strings, content: primaryContent, backTitle: primaryContent.backTitle, sideInset: component.sideInset, sideContentWidth: sideContentWidth, sideContentFraction: 0.0, size: availableSize, transition: primaryContentTransition)
                 primaryContentTransition.setFrame(view: primaryContentView, frame: CGRect(origin: CGPoint(), size: availableSize))
                 
-                primaryContentView.updateContentOffsetFraction(contentOffsetFraction: 1.0, transition: primaryContentTransition)
+                primaryContentView.updateContentOffsetFraction(contentOffsetFraction: 0.0, transition: primaryContentTransition)
             } else if let primaryContentView = self.primaryContentView {
                 self.primaryContentView = nil
                 primaryContentView.removeFromSuperview()
@@ -865,7 +865,7 @@ public final class ChatListHeaderComponent: Component {
                 secondaryContentView.update(context: component.context, theme: component.theme, strings: component.strings, content: secondaryContent, backTitle: component.primaryContent?.navigationBackTitle ?? component.primaryContent?.title, sideInset: component.sideInset, sideContentWidth: 0.0, sideContentFraction: 0.0, size: availableSize, transition: secondaryContentTransition)
                 secondaryContentTransition.setFrame(view: secondaryContentView, frame: CGRect(origin: CGPoint(), size: availableSize))
                 
-                secondaryContentView.updateContentOffsetFraction(contentOffsetFraction: 1.0, transition: secondaryContentTransition)
+                secondaryContentView.updateContentOffsetFraction(contentOffsetFraction: 0.0, transition: secondaryContentTransition)
                 
                 if let primaryContentView = self.primaryContentView {
                     if let previousComponent = previousComponent, previousComponent.secondaryContent == nil {
