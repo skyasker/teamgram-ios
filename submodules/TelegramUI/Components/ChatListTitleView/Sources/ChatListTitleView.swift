@@ -79,11 +79,42 @@ public final class ChatListTitleView: UIView, NavigationBarTitleView, Navigation
     public func setTitle(_ title: NetworkStatusTitle, animated: Bool) {
         let oldValue = self._title
         self._title = title
-        
+
         if self._title != oldValue {
+            let textChanged = oldValue.text != self.title.text
+            let activityChanged = oldValue.activity != self.title.activity
+
+            if textChanged && animated {
+                if let snapshotView = self.titleNode.view.snapshotContentTree() {
+                    snapshotView.frame = self.titleNode.frame
+                    self.titleNode.view.superview?.insertSubview(snapshotView, aboveSubview: self.titleNode.view)
+                    snapshotView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak snapshotView] _ in
+                        snapshotView?.removeFromSuperview()
+                    })
+                }
+                self.titleNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
+            }
+
             self.titleNode.attributedText = NSAttributedString(string: self.title.text, font: titleFont, textColor: self.theme.rootController.navigationBar.primaryTextColor)
             self.buttonView.accessibilityLabel = self.title.text
-            self.activityIndicator.isHidden = !self.title.activity
+
+            if activityChanged {
+                if self.title.activity {
+                    self.activityIndicator.isHidden = false
+                    if animated {
+                        self.activityIndicator.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
+                    }
+                } else {
+                    if animated {
+                        self.activityIndicator.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak self] _ in
+                            self?.activityIndicator.isHidden = true
+                            self?.activityIndicator.layer.removeAnimation(forKey: "opacity")
+                        })
+                    } else {
+                        self.activityIndicator.isHidden = true
+                    }
+                }
+            }
            
             self.proxyButton.isHidden = !self.title.hasProxy
             if self.title.connectsViaProxy {
@@ -214,7 +245,7 @@ public final class ChatListTitleView: UIView, NavigationBarTitleView, Navigation
                 
                 self.lockView.updateTheme(self.theme)
                 
-                self.activityIndicator.type = .custom(self.theme.rootController.navigationBar.primaryTextColor, 22.0, 1.5, false)
+                self.activityIndicator.type = .custom(self.theme.rootController.navigationBar.primaryTextColor, 22.0, 1.5, true)
                 self.proxyNode.theme = self.theme
             }
         }
@@ -243,9 +274,10 @@ public final class ChatListTitleView: UIView, NavigationBarTitleView, Navigation
         self.titleNode.isOpaque = false
         self.titleNode.isUserInteractionEnabled = false
         
-        self.activityIndicator = ActivityIndicator(type: .custom(theme.rootController.navigationBar.primaryTextColor, 22.0, 1.5, false), speed: .slow)
+        self.activityIndicator = ActivityIndicator(type: .custom(theme.rootController.navigationBar.primaryTextColor, 22.0, 1.5, true), speed: .slow)
         let activityIndicatorSize = self.activityIndicator.measure(CGSize(width: 100.0, height: 100.0))
         self.activityIndicator.frame = CGRect(origin: CGPoint(), size: activityIndicatorSize)
+        self.activityIndicator.isHidden = true
         
         self.lockView = ChatListTitleLockView(frame: CGRect(origin: CGPoint(), size: CGSize(width: 2.0, height: 2.0)))
         self.lockView.isHidden = true
@@ -331,8 +363,10 @@ public final class ChatListTitleView: UIView, NavigationBarTitleView, Navigation
         
         var indicatorPadding: CGFloat = 0.0
         let indicatorSize = self.activityIndicator.bounds.size
-        
-        if !self.activityIndicator.isHidden {
+
+        // Use title.activity instead of activityIndicator.isHidden to calculate padding
+        // This ensures correct layout even during fade-out animation
+        if self.title.activity {
             indicatorPadding = indicatorSize.width + 6.0
         }
         var maxTitleWidth = clearBounds.size.width - indicatorPadding

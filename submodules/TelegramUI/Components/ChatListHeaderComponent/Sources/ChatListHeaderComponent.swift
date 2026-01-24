@@ -647,7 +647,7 @@ public final class ChatListHeaderComponent: Component {
                 let chatListTitleContentSize = size
                 chatListTitleView.theme = theme
                 chatListTitleView.strings = strings
-                chatListTitleView.setTitle(chatListTitle, animated: false)
+                chatListTitleView.setTitle(chatListTitle, animated: !transition.animation.isImmediate)
                 let titleContentRect = chatListTitleView.updateLayout(size: chatListTitleContentSize, clearBounds: CGRect(origin: CGPoint(), size: chatListTitleContentSize), transition: transition.containedViewLayoutTransition)
                 centerContentWidth = floor((chatListTitleContentSize.width * 0.5 - titleContentRect.minX) * 2.0)
                 
