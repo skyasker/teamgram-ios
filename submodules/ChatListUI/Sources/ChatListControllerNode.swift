@@ -17,7 +17,6 @@ import TelegramUIPreferences
 import ActionPanelComponent
 import ComponentDisplayAdapters
 import ComponentFlow
-import ChatFolderLinkPreviewScreen
 import ChatListHeaderComponent
 
 public enum ChatListContainerNodeFilter: Equatable {

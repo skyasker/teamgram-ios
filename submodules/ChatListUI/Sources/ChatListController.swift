@@ -40,8 +40,6 @@ import PeerInfoUI
 import ComponentDisplayAdapters
 import ChatListHeaderComponent
 import ChatListTitleView
-import InviteLinksUI
-import ChatFolderLinkPreviewScreen
 import FullScreenEffectView
 import ArchiveInfoScreen
 import BirthdayPickerScreen
@@ -1718,19 +1716,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                                                 })))
                                             }
                                             
-                                            if !data.includePeers.peers.isEmpty && data.categories.isEmpty && !data.excludeRead && !data.excludeMuted && !data.excludeArchived && data.excludePeers.isEmpty {
-                                                items.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.ChatList_ContextMenuShare, textColor: .primary, badge: data.hasSharedLinks ? nil : ContextMenuActionBadge(value: strongSelf.presentationData.strings.ChatList_ContextMenuBadgeNew, color: .accent, style: .label), icon: { theme in
-                                                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Link"), color: theme.contextMenu.primaryColor)
-                                                }, action: { c, f in
-                                                    c?.dismiss(completion: {
-                                                        guard let strongSelf = self else {
-                                                            return
-                                                        }
-                                                        strongSelf.shareFolder(filterId: filterId, data: data, title: title)
-                                                    })
-                                                })))
-                                            }
-                                            
                                             break
                                         }
                                     }
@@ -2958,61 +2943,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         }
     }
     
-    private func shareFolder(filterId: Int32, data: ChatListFilterData, title: ChatFolderTitle) {
-        let presentationData = self.presentationData
-        let progressSignal = Signal<Never, NoError> { [weak self] subscriber in
-            let controller = OverlayStatusController(theme: presentationData.theme, type: .loading(cancelled: nil))
-            self?.present(controller, in: .window(.root))
-            return ActionDisposable { [weak controller] in
-                Queue.mainQueue().async() {
-                    controller?.dismiss()
-                }
-            }
-        }
-        |> runOn(Queue.mainQueue())
-        |> delay(0.8, queue: Queue.mainQueue())
-        let progressDisposable = progressSignal.start()
-        
-        let signal: Signal<[ExportedChatFolderLink]?, NoError> = self.context.engine.peers.getExportedChatFolderLinks(id: filterId)
-        |> afterDisposed {
-            Queue.mainQueue().async {
-                progressDisposable.dispose()
-            }
-        }
-        let _ = (signal
-        |> deliverOnMainQueue).start(next: { [weak self] links in
-            guard let self else {
-                return
-            }
-            
-            if links == nil || links?.count == 0 {
-                openCreateChatListFolderLink(context: self.context, folderId: filterId, checkIfExists: false, title: title, peerIds: data.includePeers.peers, pushController: { [weak self] c in
-                    self?.push(c)
-                }, presentController: { [weak self] c in
-                    self?.present(c, in: .window(.root))
-                }, pushPremiumController: { [weak self] c in
-                    self?.push(c)
-                }, completed: {
-                }, linkUpdated: { _ in
-                })
-            } else {
-                let previewScreen = ChatFolderLinkPreviewScreen(
-                    context: self.context,
-                    subject: .linkList(folderId: filterId, initialLinks: links ?? []),
-                    contents: ChatFolderLinkContents(
-                        localFilterId: filterId,
-                        title: title,
-                        peers: [],
-                        alreadyMemberPeerIds: Set(),
-                        memberCounts: [:]
-                    ),
-                    completion: nil
-                )
-                self.push(previewScreen)
-            }
-        })
-    }
-    
     public func navigateToFolder(folderId: Int32, completion: @escaping () -> Void) {
         let _ = (self.chatListDisplayNode.mainContainerNode.availableFiltersSignal
         |> filter { filters in
@@ -3095,87 +3025,15 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 return
             }
             
-            if case let .filter(_, title, _, data) = filter, data.isShared {
-                let _ = (combineLatest(
-                    self.context.engine.data.get(
-                        EngineDataList(data.includePeers.peers.map(TelegramEngine.EngineData.Item.Peer.Peer.init(id:))),
-                        EngineDataMap(data.includePeers.peers.map(TelegramEngine.EngineData.Item.Peer.ParticipantCount.init(id:)))
-                    ),
-                    self.context.engine.peers.getExportedChatFolderLinks(id: id),
-                    self.context.engine.peers.requestLeaveChatFolderSuggestions(folderId: id)
-                )
-                |> deliverOnMainQueue).startStandalone(next: { [weak self] peerData, links, defaultSelectedPeerIds in
-                    guard let self else {
-                        return
-                    }
-                    
-                    let presentationData = self.presentationData
-                    
-                    let peers = peerData.0
-                    
-                    var memberCounts: [EnginePeer.Id: Int] = [:]
-                    for (id, count) in peerData.1 {
-                        if let count {
-                            memberCounts[id] = count
-                        }
-                    }
-                    
-                    var hasLinks = false
-                    if let links, !links.isEmpty {
-                        hasLinks = true
-                    }
-                    
-                    let confirmDeleteFolder: () -> Void = { [weak self] in
-                        guard let self else {
-                            return
-                        }
-                        
-                        let filteredPeers = peers.compactMap { $0 }.filter { peer in
-                            if case .channel = peer {
-                                return true
-                            } else {
-                                return false
-                            }
-                        }
-                        if filteredPeers.isEmpty {
-                            apply()
-                        } else {
-                            let previewScreen = ChatFolderLinkPreviewScreen(
-                                context: self.context,
-                                subject: .remove(folderId: id, defaultSelectedPeerIds: defaultSelectedPeerIds),
-                                contents: ChatFolderLinkContents(
-                                    localFilterId: id,
-                                    title: title,
-                                    peers: filteredPeers,
-                                    alreadyMemberPeerIds: Set(),
-                                    memberCounts: memberCounts
-                                ),
-                                completion: { [weak self] in
-                                    guard let self else {
-                                        return
-                                    }
-                                    if self.chatListDisplayNode.mainContainerNode.currentItemNode.chatListFilter?.id == id {
-                                        self.chatListDisplayNode.mainContainerNode.switchToFilter(id: .all, completion: {
-                                        })
-                                    }
-                                }
-                            )
-                            self.push(previewScreen)
-                        }
-                    }
-                    
-                    if hasLinks {
-                        self.present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: presentationData.strings.ChatList_AlertDeleteFolderTitle, text: presentationData.strings.ChatList_AlertDeleteFolderText, actions: [
-                            TextAlertAction(type: .destructiveAction, title: presentationData.strings.Common_Delete, action: {
-                                confirmDeleteFolder()
-                            }),
-                            TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_Cancel, action: {
-                            })
-                        ]), in: .window(.root))
-                    } else {
-                        confirmDeleteFolder()
-                    }
-                })
+            if case let .filter(_, _, _, data) = filter, data.isShared {
+                let presentationData = self.presentationData
+                self.present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: presentationData.strings.ChatList_AlertDeleteFolderTitle, text: presentationData.strings.ChatList_AlertDeleteFolderText, actions: [
+                    TextAlertAction(type: .destructiveAction, title: presentationData.strings.Common_Delete, action: {
+                        apply()
+                    }),
+                    TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_Cancel, action: {
+                    })
+                ]), in: .window(.root))
             } else {
                 let actionSheet = ActionSheetController(presentationData: self.presentationData)
                 

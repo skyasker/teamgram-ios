@@ -17,7 +17,6 @@ import ChatListSearchItemHeader
 import AnimationCache
 import MultiAnimationRenderer
 import Postbox
-import ChatFolderLinkPreviewScreen
 import ChatListHeaderComponent
 import UndoUI
 import NewSessionInfoScreen
@@ -1726,14 +1725,8 @@ public final class ChatListNode: ListView {
             guard let self else {
                 return
             }
-            let _ = (self.chatFolderUpdates.get()
-            |> take(1)
-            |> deliverOnMainQueue).startStandalone(next: { [weak self] result in
-                guard let self, let result else {
-                    return
-                }
-                
-                self.push?(ChatFolderLinkPreviewScreen(context: self.context, subject: .updates(result), contents: result.chatFolderLinkContents))
+            presentUnsupportedAlert(context: self.context, present: { [weak self] c in
+                self?.present?(c)
             })
         }, hideChatFolderUpdates: { [weak self] in
             guard let self else {

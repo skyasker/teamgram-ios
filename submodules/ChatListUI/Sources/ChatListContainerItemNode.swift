@@ -12,7 +12,6 @@ import TelegramCore
 import Postbox
 import ChatListHeaderComponent
 import ActionPanelComponent
-import ChatFolderLinkPreviewScreen
 
 final class ChatListContainerItemNode: ASDisplayNode {
     private final class TopPanelItem {
@@ -44,11 +43,7 @@ final class ChatListContainerItemNode: ASDisplayNode {
     
     private var topPanel: TopPanelItem?
     
-    private var pollFilterUpdatesDisposable: Disposable?
-    private var chatFilterUpdatesDisposable: Disposable?
     private var peerDataDisposable: Disposable?
-    
-    private var chatFolderUpdates: ChatFolderUpdates?
     
     private var canReportPeer: Bool = false
     
@@ -197,33 +192,6 @@ final class ChatListContainerItemNode: ASDisplayNode {
             strongSelf.layoutAdditionalPanels(transition: transition)
         }
         
-        if let filter, case let .filter(id, _, _, data) = filter, data.isShared {
-            self.pollFilterUpdatesDisposable = self.context.engine.peers.pollChatFolderUpdates(folderId: id).startStrict()
-            self.chatFilterUpdatesDisposable = (self.context.engine.peers.subscribedChatFolderUpdates(folderId: id)
-            |> deliverOnMainQueue).startStrict(next: { [weak self] result in
-                guard let self else {
-                    return
-                }
-                var update = false
-                if let result, result.availableChatsToJoin != 0 {
-                    if self.chatFolderUpdates?.availableChatsToJoin != result.availableChatsToJoin {
-                        update = true
-                    }
-                    self.chatFolderUpdates = result
-                } else {
-                    if self.chatFolderUpdates != nil {
-                        self.chatFolderUpdates = nil
-                        update = true
-                    }
-                }
-                if update {
-                    if let (size, insets, visualNavigationHeight, originalNavigationHeight, inlineNavigationLocation, inlineNavigationTransitionFraction, storiesInset) = self.validLayout {
-                        self.updateLayout(size: size, insets: insets, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, inlineNavigationLocation: inlineNavigationLocation, inlineNavigationTransitionFraction: inlineNavigationTransitionFraction, storiesInset: storiesInset, transition: .animated(duration: 0.4, curve: .spring))
-                    }
-                }
-            })
-        }
-        
         if case let .forum(peerId) = location {
             self.peerDataDisposable = (context.engine.data.subscribe(
                 TelegramEngine.EngineData.Item.Peer.StatusSettings(id: peerId)
@@ -247,8 +215,6 @@ final class ChatListContainerItemNode: ASDisplayNode {
     }
     
     deinit {
-        self.pollFilterUpdatesDisposable?.dispose()
-        self.chatFilterUpdatesDisposable?.dispose()
         self.peerDataDisposable?.dispose()
     }
     
@@ -301,54 +267,7 @@ final class ChatListContainerItemNode: ASDisplayNode {
         var listInsets = insets
         var additionalTopInset: CGFloat = 0.0
         
-        if let chatFolderUpdates = self.chatFolderUpdates {
-            let topPanel: TopPanelItem
-            var topPanelTransition = ComponentTransition(transition)
-            if let current = self.topPanel {
-                topPanel = current
-            } else {
-                topPanelTransition = .immediate
-                topPanel = TopPanelItem()
-                self.topPanel = topPanel
-            }
-            
-            let title: String = self.presentationData.strings.ChatList_PanelNewChatsAvailable(Int32(chatFolderUpdates.availableChatsToJoin))
-            
-            let topPanelHeight: CGFloat = 44.0
-            
-            let _ = topPanel.view.update(
-                transition: topPanelTransition,
-                component: AnyComponent(ActionPanelComponent(
-                    theme: self.presentationData.theme,
-                    title: title,
-                    color: .accent,
-                    action: { [weak self] in
-                        guard let self, let chatFolderUpdates = self.chatFolderUpdates else {
-                            return
-                        }
-                        
-                        self.listNode.push?(ChatFolderLinkPreviewScreen(context: self.context, subject: .updates(chatFolderUpdates), contents: chatFolderUpdates.chatFolderLinkContents))
-                    },
-                    dismissAction: { [weak self] in
-                        guard let self, let chatFolderUpdates = self.chatFolderUpdates else {
-                            return
-                        }
-                        let _ = self.context.engine.peers.hideChatFolderUpdates(folderId: chatFolderUpdates.folderId).startStandalone()
-                    }
-                )),
-                environment: {},
-                containerSize: CGSize(width: size.width, height: topPanelHeight)
-            )
-            if let topPanelView = topPanel.view.view {
-                if topPanelView.superview == nil {
-                    self.view.addSubview(topPanelView)
-                }
-            }
-            
-            topPanel.size = CGSize(width: size.width, height: topPanelHeight)
-            listInsets.top += topPanelHeight
-            additionalTopInset += topPanelHeight
-        } else if self.canReportPeer {
+        if self.canReportPeer {
             let topPanel: TopPanelItem
             var topPanelTransition = ComponentTransition(transition)
             if let current = self.topPanel {
