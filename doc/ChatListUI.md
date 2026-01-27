@@ -13,13 +13,6 @@ ChatListEmptyNode.swift
 
 
 
-ChatListFilterPresetCategoryItem.swift
-ChatListFilterPresetController.swift
-ChatListFilterPresetListController.swift
-ChatListFilterPresetListItem.swift
-ChatListFilterPresetListSuggestedItem.swift
-ChatListFilterTabContainerNode.swift
-ChatListFilterTagSectionHeaderItem.swift
 
 ChatListRecentPeersListItem.swift
 
@@ -35,9 +28,6 @@ ChatListShimmerNode.swift
 
 DateSuggestion.swift
 
-ItemListFilterTitleInputItem.swift
-
-TabBarChatListFilterController.swift
 
 
 
@@ -58,4 +48,3 @@ ChatListPresentationData.swift
 ChatListStatusNode.swift
 ChatListTypingNode.swift
 ChatListViewTransition.swift
-
