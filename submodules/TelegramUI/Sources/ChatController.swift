@@ -229,8 +229,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     // 给使用者自定义导航栏的机会
     public weak var customNavigationController: NavigationController?
 
-    // 参数传入
-    let currentChatListFilter: Int32?
     let chatNavigationStack: [ChatNavigationStackItem]
     let customChatNavigationStack: [EnginePeer.Id]?
     
@@ -687,7 +685,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         self.botStart = botStart
         self.mode = mode
         self.peekData = peekData
-        self.currentChatListFilter = chatListFilter
+        _ = chatListFilter
         self.chatNavigationStack = chatNavigationStack
         self.customChatNavigationStack = customChatNavigationStack
         
@@ -3541,11 +3539,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
             ])
             self.present(controller, in: .window(.root))
-        }, openAdsInfo: { [weak self] in
-            guard let self else {
-                return
-            }
-            self.push(AdsInfoScreen(context: self.context, mode: .channel))
         }, displayGiveawayParticipationStatus: { [weak self] messageId in
             guard let self else {
                 return
@@ -4925,10 +4918,11 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                                 }
                             } else if isRegularChat, strongSelf.nextChannelToReadDisposable == nil {
                                 //TODO:loc optimize
-                                let accountPeerId = strongSelf.context.account.peerId
                                 strongSelf.nextChannelToReadDisposable = (combineLatest(queue: .mainQueue(),
-                                    strongSelf.context.engine.peers.getNextUnreadChannel(peerId: channel.id, chatListFilterId: strongSelf.currentChatListFilter, getFilterPredicate: { data in
-                                    return chatListFilterPredicate(filter: data, accountPeerId: accountPeerId)
+                                    strongSelf.context.engine.peers.getNextUnreadChannel(peerId: channel.id, chatListFilterId: nil, getFilterPredicate: { _ in
+                                    .init(includePeerIds: Set(), excludePeerIds: Set(), pinnedPeerIds: [], messageTagSummary: nil, includeAdditionalPeerGroupIds: [], include: { _, _, _, _, _ in
+                                        return true
+                                    })
                                 }),
                                     ApplicationSpecificNotice.getNextChatSuggestionTip(accountManager: strongSelf.context.sharedContext.accountManager)
                                 )
@@ -6640,7 +6634,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     gesture.cancel()
                     return
                 }
-                let nextFolderId: Int32? = strongSelf.currentChatListFilter
+                let nextFolderId: Int32? = nil
                 PeerInfoScreenImpl.displayChatNavigationMenu(
                     context: strongSelf.context,
                     chatNavigationStack: chatNavigationStack,

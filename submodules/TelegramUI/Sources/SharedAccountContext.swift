@@ -1396,7 +1396,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         }, openRequestedPeerSelection: { _, _, _, _ in
         }, saveMediaToFiles: { _ in
         }, openNoAdsDemo: {
-        }, openAdsInfo: {
         }, displayGiveawayParticipationStatus: { _ in
         }, openPremiumStatusInfo: { _, _, _, _ in
         }, openRecommendedChannelContextMenu: { _, _, _ in
@@ -1557,7 +1556,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makeFilterSettingsController(context: AccountContext, modal: Bool, scrollToTags: Bool, dismissed: (() -> Void)?) -> ViewController {
-        return chatListFilterPresetListController(context: context, mode: modal ? .modal : .default, scrollToTags: scrollToTags, dismissed: dismissed)
+        return unsupportedFeatureController(context: context)
     }
 
     public func makeBusinessSetupScreen(context: AccountContext) -> ViewController {
