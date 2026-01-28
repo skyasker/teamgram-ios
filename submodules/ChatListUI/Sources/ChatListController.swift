@@ -167,8 +167,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     
     private var powerSavingMonitoringDisposable: Disposable?
     
-    // Stories removed.
-    
     var currentTooltipUpdateTimer: Foundation.Timer?
     
     // 在TelegramUI/Components/FullScreenEffectView 包
@@ -1935,7 +1933,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     public static func openMoreMenu(context: AccountContext, peerId: EnginePeer.Id, sourceController: ViewController, isViewingAsTopics: Bool, sourceView: UIView, gesture: ContextGesture?) {
         let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
         |> deliverOnMainQueue).startStandalone(next: { peer in
-            guard case let .channel(channel) = peer else {
+            guard let peer = peer, case let .channel(channel) = peer else {
                 return
             }
             
@@ -2036,15 +2034,19 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 }, action: { [weak sourceController] _, f in
                     f(.default)
                     
-                    let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
-                    |> deliverOnMainQueue).startStandalone(next: { peer in
-                        guard let sourceController = sourceController, let peer = peer else {
-                            return
-                        }
-                        let selectAddMemberDisposable = MetaDisposable()
-                        let addMemberDisposable = MetaDisposable()
-                        context.sharedContext.openAddPeerMembers(context: context, updatedPresentationData: nil, parentController: sourceController, groupPeer: peer._asPeer(), selectAddMemberDisposable: selectAddMemberDisposable, addMemberDisposable: addMemberDisposable)
-                    })
+                    guard let sourceController = sourceController else {
+                        return
+                    }
+                    let selectAddMemberDisposable: MetaDisposable
+                    let addMemberDisposable: MetaDisposable
+                    if let chatListController = sourceController as? ChatListControllerImpl {
+                        selectAddMemberDisposable = chatListController.selectAddMemberDisposable
+                        addMemberDisposable = chatListController.addMemberDisposable
+                    } else {
+                        selectAddMemberDisposable = MetaDisposable()
+                        addMemberDisposable = MetaDisposable()
+                    }
+                    context.sharedContext.openAddPeerMembers(context: context, updatedPresentationData: nil, parentController: sourceController, groupPeer: peer._asPeer(), selectAddMemberDisposable: selectAddMemberDisposable, addMemberDisposable: addMemberDisposable)
                 })))
             }
             

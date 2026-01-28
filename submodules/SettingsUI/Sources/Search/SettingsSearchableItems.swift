@@ -32,7 +32,6 @@ enum SettingsSearchableItemIcon {
     case passport
     case support
     case faq
-    case chatFolders
     case deleteAccount
     case devices
 }
@@ -50,7 +49,6 @@ public enum SettingsSearchableItemId: Hashable {
     case passport(Int32)
     case support(Int32)
     case faq(Int32)
-    case chatFolders(Int32)
     case deleteAccount(Int32)
     case devices(Int32)
     
@@ -80,8 +78,6 @@ public enum SettingsSearchableItemId: Hashable {
             return 14
         case .faq:
             return 15
-        case .chatFolders:
-            return 16
         case .deleteAccount:
             return 17
         case .devices:
@@ -103,7 +99,6 @@ public enum SettingsSearchableItemId: Hashable {
                  let .passport(id),
                  let .support(id),
                  let .faq(id),
-                 let .chatFolders(id),
                  let .deleteAccount(id),
                  let .devices(id):
                 return id
@@ -142,8 +137,6 @@ public enum SettingsSearchableItemId: Hashable {
             self = .support(id)
         case 15:
             self = .faq(id)
-        case 16:
-            self = .chatFolders(id)
         case 17:
             self = .deleteAccount(id)
         case 18:

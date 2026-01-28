@@ -18,3 +18,9 @@ The app is built using Bazel.
 - Most code is organized into libraries in `submodules/`
 - External code is located in `third-party/`
 - No tests are used at the moment
+
+## Related Repos
+- Telegram Official: `/Users/xsun/x/apple/Telegram-iOS`
+- Server: `/Users/xsun/x/apple/server`
+- Web: `/Users/xsun/x/apple/teamgram-tt`
+- Android: `/Users/xsun/x/apple/teamgram-android`

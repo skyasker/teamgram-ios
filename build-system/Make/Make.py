@@ -594,7 +594,7 @@ def generate_project(bazel, arguments):
             'Telegram/Telegram.LSP.json'
         ], check_result=True)
 
-    call_executable(['open', xcodeproj_path])
+    # call_executable(['open', xcodeproj_path])
 
 
 def build(bazel, arguments):

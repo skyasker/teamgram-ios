@@ -52,6 +52,18 @@ python3 build-system/Make/Make.py \
     clean
 
 
+真机测试:使用xcodeManagedCodesigning
+
+python3 build-system/Make/Make.py \
+    --cacheDir="/Users/xsun/x/apple/teamgram-ios/tmp/telegram-bazel-cache" \
+    build \
+    --configurationPath=build-system/template_minimal_development_configuration.json \
+    --xcodeManagedCodesigning \
+    --buildNumber=100001 \
+    --configuration=debug_arm64
+
+
+
 python3 build-system/Make/Make.py --cacheDir="/Users/xsun/x/apple/teamgram-ios/tmp/telegram-bazel-cache" build --configurationPath=build-system/template_minimal_development_configuration.json --xcodeManagedCodesigning --buildNumber=100001 --configuration=debug_sim_arm64 --disableExtensions --disableProvisioningProfiles
 ```
 
