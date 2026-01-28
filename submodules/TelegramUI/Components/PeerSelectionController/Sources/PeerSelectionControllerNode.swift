@@ -68,7 +68,6 @@ final class PeerSelectionControllerNode: ASDisplayNode {
     
     var contactListNode: ContactListNode?
     let chatListNode: ChatListNode?
-    let mainContainerNode: ChatListContainerNode?
         
     private var contactListActive = false
     
@@ -110,7 +109,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         return (self.presentationData, self.presentationDataPromise.get())
     }
     
-    init(context: AccountContext, controller: PeerSelectionControllerImpl, presentationData: PresentationData, filter: ChatListNodePeersFilter, forumPeerId: EnginePeer.Id?, hasFilters: Bool, hasChatListSelector: Bool, hasContactSelector: Bool, hasGlobalSearch: Bool, forwardedMessageIds: [EngineMessage.Id], hasTypeHeaders: Bool, requestPeerType: [ReplyMarkupButtonRequestPeerType]?, hasCreation: Bool, createNewGroup: (() -> Void)?, present: @escaping (ViewController, Any?) -> Void, presentInGlobalOverlay: @escaping (ViewController, Any?) -> Void, dismiss: @escaping () -> Void) {
+    init(context: AccountContext, controller: PeerSelectionControllerImpl, presentationData: PresentationData, filter: ChatListNodePeersFilter, forumPeerId: EnginePeer.Id?, hasChatListSelector: Bool, hasContactSelector: Bool, hasGlobalSearch: Bool, forwardedMessageIds: [EngineMessage.Id], hasTypeHeaders: Bool, requestPeerType: [ReplyMarkupButtonRequestPeerType]?, hasCreation: Bool, createNewGroup: (() -> Void)?, present: @escaping (ViewController, Any?) -> Void, presentInGlobalOverlay: @escaping (ViewController, Any?) -> Void, dismiss: @escaping () -> Void) {
         self.context = context
         self.controller = controller
         self.present = present
@@ -204,22 +203,12 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         if let requestPeerType = self.requestPeerType {
             chatListMode = .peerType(type: requestPeerType, hasCreate: hasCreation)
         } else {
-            chatListMode = .peers(filter: filter, isSelecting: false, additionalCategories: chatListCategories, chatListFilters: nil, displayAutoremoveTimeout: false, displayPresence: false)
+            chatListMode = .peers(filter: filter, isSelecting: false, additionalCategories: chatListCategories, displayAutoremoveTimeout: false, displayPresence: false)
         }
        
-        if hasFilters {
-            self.mainContainerNode = ChatListContainerNode(context: context, controller: nil, location: chatListLocation, chatListMode: chatListMode, previewing: false, controlsHistoryPreload: false, isInlineMode: false, presentationData: presentationData, animationCache: self.animationCache, animationRenderer: self.animationRenderer, filterBecameEmpty: { _ in
-            }, filterEmptyAction: { _ in
-            }, secondaryEmptyAction: {
-            }, openArchiveSettings: {
-            })
-            self.chatListNode = nil
-        } else {
-            self.mainContainerNode = nil
-            self.chatListNode = ChatListNode(context: context, location: chatListLocation, previewing: false, fillPreloadItems: false, mode: chatListMode, theme: self.presentationData.theme, fontSize: presentationData.listsFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameSortOrder: presentationData.nameSortOrder, nameDisplayOrder: presentationData.nameDisplayOrder, animationCache: self.animationCache, animationRenderer: self.animationRenderer, disableAnimations: true, isInlineMode: false, autoSetReady: true, isMainTab: false)
-            if let multipleSelectionLimit = controller.multipleSelectionLimit {
-                self.chatListNode?.selectionLimit = multipleSelectionLimit
-            }
+        self.chatListNode = ChatListNode(context: context, location: chatListLocation, previewing: false, fillPreloadItems: false, mode: chatListMode, theme: self.presentationData.theme, fontSize: presentationData.listsFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameSortOrder: presentationData.nameSortOrder, nameDisplayOrder: presentationData.nameDisplayOrder, animationCache: self.animationCache, animationRenderer: self.animationRenderer, disableAnimations: true, isInlineMode: false, autoSetReady: true, isMainTab: false)
+        if let multipleSelectionLimit = controller.multipleSelectionLimit {
+            self.chatListNode?.selectionLimit = multipleSelectionLimit
         }
     
         super.init()
@@ -244,23 +233,13 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         self.chatListNode?.activateSearch = { [weak self] in
             self?.requestActivateSearch?()
         }
-        self.mainContainerNode?.activateSearch = { [weak self] in
-            self?.requestActivateSearch?()
-        }
         
         self.chatListNode?.peerSelected = { [weak self] peer, threadId, _, _, _ in
             self?.chatListNode?.clearHighlightAnimated(true)
             self?.requestOpenPeer?(peer, threadId)
         }
-        self.mainContainerNode?.peerSelected = { [weak self] peer, threadId, _, _, _ in
-            self?.chatListNode?.clearHighlightAnimated(true)
-            self?.requestOpenPeer?(peer, threadId)
-        }
         
         self.chatListNode?.disabledPeerSelected = { [weak self] peer, threadId, reason in
-            self?.requestOpenDisabledPeer?(peer, threadId, reason)
-        }
-        self.mainContainerNode?.disabledPeerSelected = { [weak self] peer, threadId, reason in
             self?.requestOpenDisabledPeer?(peer, threadId, reason)
         }
         
@@ -273,15 +252,6 @@ final class PeerSelectionControllerNode: ASDisplayNode {
             }
         }
            
-        self.mainContainerNode?.contentOffsetChanged = { [weak self] offset, _ in
-            guard let strongSelf = self else {
-                return
-            }
-            if strongSelf.chatListNode?.supernode != nil {
-                strongSelf.contentOffsetChanged?(offset)
-            }
-        }
-        
         self.chatListNode?.contentScrollingEnded = { [weak self] listView in
             return self?.contentScrollingEnded?(listView) ?? false
         }
@@ -297,24 +267,6 @@ final class PeerSelectionControllerNode: ASDisplayNode {
             }
         }
         
-        if let mainContainerNode = self.mainContainerNode {
-            mainContainerNode.displayFilterLimit = { [weak self] in
-                guard let strongSelf = self else {
-                    return
-                }
-                var replaceImpl: ((ViewController) -> Void)?
-                let controller = context.sharedContext.makePremiumLimitController(context: context, subject: .folders, count: strongSelf.controller?.tabContainerNode?.filtersCount ?? 0, forceDark: false, cancel: {}, action: {
-                    let controller = context.sharedContext.makePremiumIntroController(context: context, source: .folders, forceDark: false, dismissed: nil)
-                    replaceImpl?(controller)
-                    return true
-                })
-                replaceImpl = { [weak controller] c in
-                    controller?.replace(with: c)
-                }
-                strongSelf.controller?.push(controller)
-            }
-            self.addSubnode(mainContainerNode)
-        }
         if let chatListNode = self.chatListNode {
             self.addSubnode(chatListNode)
         }
@@ -794,7 +746,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
     func updatePresentationData(_ presentationData: PresentationData) {
         self.presentationData = presentationData
         self.updateThemeAndStrings()
-        self.mainContainerNode?.updatePresentationData(presentationData)
+        self.chatListNode?.updateThemeAndStrings(theme: presentationData.theme, fontSize: presentationData.listsFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameSortOrder: presentationData.nameSortOrder, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true)
     }
     
     private func updateChatPresentationInterfaceState(animated: Bool = true, _ f: (ChatPresentationInterfaceState) -> ChatPresentationInterfaceState, completion: @escaping (ContainedViewLayoutTransition) -> Void = { _ in }) {
@@ -833,13 +785,6 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         } else {
             var selectedPeerIds: [EnginePeer.Id] = []
             var selectedPeerMap: [EnginePeer.Id: EnginePeer] = [:]
-            if let mainContainerNode = self.mainContainerNode {
-                mainContainerNode.currentItemNode.updateState { state in
-                    selectedPeerIds = Array(state.selectedPeerIds)
-                    selectedPeerMap = state.selectedPeerMap
-                    return state
-                }
-            }
             if let chatListNode = self.chatListNode {
                 chatListNode.updateState { state in
                     selectedPeerIds = Array(state.selectedPeerIds)
@@ -917,16 +862,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
                 return ContactListNodeGroupSelectionState()
             })
         } else {
-            if let mainContainerNode = self.mainContainerNode {
-                mainContainerNode.currentItemNode.selectionCountChanged = { [weak self] count in
-                    self?.textInputPanelNode?.updateSendButtonEnabled(count > 0, animated: true)
-                }
-                mainContainerNode.currentItemNode.updateState({ state in
-                    var state = state
-                    state.editing = true
-                    return state
-                })
-            } else if let chatListNode = self.chatListNode {
+            if let chatListNode = self.chatListNode {
                 chatListNode.selectionCountChanged = { [weak self] count in
                     if let self {
                         if let _ = self.controller?.multipleSelectionLimit {
@@ -1062,11 +998,6 @@ final class PeerSelectionControllerNode: ASDisplayNode {
             chatListNode.position = CGPoint(x: layout.size.width / 2.0, y: layout.size.height / 2.0)
         }
         
-        if let mainContainerNode = self.mainContainerNode {
-            transition.updateFrame(node: mainContainerNode, frame: CGRect(origin: CGPoint(), size: layout.size))
-            mainContainerNode.update(layout: layout, navigationBarHeight: navigationBarHeight, visualNavigationHeight: actualNavigationBarHeight, originalNavigationHeight: navigationBarHeight, cleanNavigationBarHeight: navigationBarHeight, insets: insets, isReorderingFilters: false, isEditing: false, inlineNavigationLocation: nil, inlineNavigationTransitionFraction: 0.0, storiesInset: 0.0, transition: transition)
-        }
-        
         if let requestPeerTypes = self.requestPeerType, let requestPeerType = requestPeerTypes.first {
             if self.isEmpty {
                 self.chatListNode?.isHidden = true
@@ -1200,9 +1131,8 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         
         self.navigationBar?.setSecondaryContentNode(nil, animated: true)
         
-        if self.chatListNode?.supernode != nil || self.mainContainerNode?.supernode != nil {
+        if self.chatListNode?.supernode != nil {
             self.chatListNode?.accessibilityElementsHidden = true
-            self.mainContainerNode?.accessibilityElementsHidden = true
             
             let chatListLocation: ChatListControllerLocation
             if let forumPeerId = self.forumPeerId {
@@ -1230,12 +1160,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
                         var updated = false
                         var count = 0
                         
-                        let chatListNode: ChatListNode?
-                        if let mainContainerNode = strongSelf.mainContainerNode {
-                            chatListNode = mainContainerNode.currentItemNode
-                        } else {
-                            chatListNode = strongSelf.chatListNode
-                        }
+                        let chatListNode = strongSelf.chatListNode
                         
                         chatListNode?.updateState { state in
                             if state.editing {
@@ -1394,11 +1319,9 @@ final class PeerSelectionControllerNode: ASDisplayNode {
     
     func deactivateSearch(placeholderNode: SearchBarPlaceholderNode) {
         if let searchDisplayController = self.searchDisplayController {
-            if self.chatListNode?.supernode != nil || self.mainContainerNode?.supernode != nil {
+            if self.chatListNode?.supernode != nil {
                 self.chatListNode?.accessibilityElementsHidden = false
-                self.mainContainerNode?.accessibilityElementsHidden = false
-                
-                self.navigationBar?.setSecondaryContentNode(self.controller?.tabContainerNode, animated: true)
+                self.navigationBar?.setSecondaryContentNode(nil, animated: true)
                 self.controller?.setDisplayNavigationBar(true, transition: .animated(duration: 0.5, curve: .spring))
                 
                 searchDisplayController.deactivate(placeholder: placeholderNode)
@@ -1414,9 +1337,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
     }
     
     func scrollToTop() {
-        if self.mainContainerNode?.supernode != nil {
-            self.mainContainerNode?.scrollToTop(animated: true, adjustForTempInset: false)
-        } else if self.chatListNode?.supernode != nil {
+        if self.chatListNode?.supernode != nil {
             self.chatListNode?.scrollToPosition(.top(adjustForTempInset: false))
         } else if let contactListNode = self.contactListNode, contactListNode.supernode != nil {
             //contactListNode.scrollToTop()
@@ -1433,9 +1354,6 @@ final class PeerSelectionControllerNode: ASDisplayNode {
                     if let chatListNode = self.chatListNode, chatListNode.supernode != nil {
                         self.insertSubnode(contactListNode, aboveSubnode: chatListNode)
                         chatListNode.removeFromSupernode()
-                    } else if let mainContainerNode = self.mainContainerNode, mainContainerNode.supernode != nil {
-                        self.insertSubnode(contactListNode, aboveSubnode: mainContainerNode)
-                        mainContainerNode.removeFromSupernode()
                     }
                     self.recursivelyEnsureDisplaySynchronously(true)
                     contactListNode.enableUpdates = true
@@ -1497,9 +1415,6 @@ final class PeerSelectionControllerNode: ASDisplayNode {
                                     if let chatListNode = strongSelf.chatListNode, chatListNode.supernode != nil {
                                         strongSelf.insertSubnode(contactListNode, aboveSubnode: chatListNode)
                                         chatListNode.removeFromSupernode()
-                                    } else if let mainContainerNode = strongSelf.mainContainerNode, mainContainerNode.supernode != nil {
-                                        strongSelf.insertSubnode(contactListNode, aboveSubnode: mainContainerNode)
-                                        mainContainerNode.removeFromSupernode()
                                     }
                                 }
                                 strongSelf.recursivelyEnsureDisplaySynchronously(true)
@@ -1514,9 +1429,6 @@ final class PeerSelectionControllerNode: ASDisplayNode {
                         if let chatListNode = self.chatListNode {
                             self.insertSubnode(contactListNode, aboveSubnode: chatListNode)
                             chatListNode.removeFromSupernode()
-                        } else if let mainContainerNode = self.mainContainerNode {
-                            self.insertSubnode(contactListNode, aboveSubnode: mainContainerNode)
-                            mainContainerNode.removeFromSupernode()
                         }
                         self.recursivelyEnsureDisplaySynchronously(true)
                         
@@ -1526,12 +1438,8 @@ final class PeerSelectionControllerNode: ASDisplayNode {
                     }
                 }
             } else if let contactListNode = self.contactListNode {
-                self.navigationBar?.setSecondaryContentNode(self.controller?.tabContainerNode, animated: false)
+                self.navigationBar?.setSecondaryContentNode(nil, animated: false)
                 contactListNode.enableUpdates = false
-                
-                if let mainContainerNode = self.mainContainerNode {
-                    self.insertSubnode(mainContainerNode, aboveSubnode: contactListNode)
-                }
                 if let chatListNode = self.chatListNode {
                     self.insertSubnode(chatListNode, aboveSubnode: contactListNode)
                 }

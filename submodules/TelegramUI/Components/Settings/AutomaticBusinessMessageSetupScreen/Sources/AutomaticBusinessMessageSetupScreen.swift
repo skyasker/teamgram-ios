@@ -379,10 +379,9 @@ final class AutomaticBusinessMessageSetupScreenComponent: Component {
             
             let controller = component.context.sharedContext.makeContactMultiselectionController(ContactMultiselectionControllerParams(context: component.context, mode: .chatSelection(ContactMultiselectionControllerMode.ChatSelection(
                 title: self.hasAccessToAllChatsByDefault ? enviroment.strings.BusinessMessageSetup_Recipients_ExcludeSearchTitle : enviroment.strings.BusinessMessageSetup_Recipients_IncludeSearchTitle,
-                searchPlaceholder: enviroment.strings.ChatListFilter_AddChatsSearchPlaceholder,
+                searchPlaceholder: enviroment.strings.ChatSearch_SearchPlaceholder,
                 selectedChats: Set(self.additionalPeerList.peers.map(\.peer.id)),
                 additionalCategories: ContactMultiselectionControllerAdditionalCategories(categories: additionalCategories, selectedCategories: selectedCategories),
-                chatListFilters: nil,
                 onlyUsers: true
             )), filters: [], alwaysEnabled: true, limit: 100, reachedLimit: { _ in
             }))

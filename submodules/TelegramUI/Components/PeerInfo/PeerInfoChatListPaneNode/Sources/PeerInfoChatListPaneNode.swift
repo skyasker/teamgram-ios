@@ -150,7 +150,6 @@ public final class PeerInfoChatListPaneNode: ASDisplayNode, PeerInfoPaneNode, AS
         self.chatListNode = ChatListNode(
             context: self.context,
             location: .savedMessagesChats,
-            chatListFilter: nil,
             previewing: false,
             fillPreloadItems: false,
             mode: .chatList(appendContacts: false),

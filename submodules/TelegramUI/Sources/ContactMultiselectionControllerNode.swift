@@ -126,48 +126,23 @@ final class ContactMultiselectionControllerNode: ASDisplayNode {
             let placeholderValue = chatSelection.searchPlaceholder
             let selectedChats = chatSelection.selectedChats
             let additionalCategories = chatSelection.additionalCategories
-            let chatListFilters = chatSelection.chatListFilters
             
-            var chatListFilter: ChatListFilter?
+            var peerFilter: ChatListNodePeersFilter = []
             if chatSelection.onlyUsers {
-                chatListFilter = .filter(id: Int32.max, title: ChatFolderTitle(text: "", entities: [], enableAnimations: true), emoticon: nil, data: ChatListFilterData(
-                    isShared: false,
-                    hasSharedLinks: false,
-                    categories: [.contacts, .nonContacts],
-                    excludeMuted: false,
-                    excludeRead: false,
-                    excludeArchived: false,
-                    includePeers: ChatListFilterIncludePeers(),
-                    excludePeers: [],
-                    color: nil
-                ))
-            } else if chatSelection.disableChannels || chatSelection.disableBots {
-                var categories: ChatListFilterPeerCategories = [.contacts, .nonContacts, .groups, .bots, .channels]
-                if chatSelection.disableContacts {
-                    categories.remove(.contacts)
-                }
-                if chatSelection.disableChannels {
-                    categories.remove(.channels)
-                }
-                if chatSelection.disableChannels {
-                    categories.remove(.bots)
-                }
-                
-                chatListFilter = .filter(id: Int32.max, title: ChatFolderTitle(text: "", entities: [], enableAnimations: true), emoticon: nil, data: ChatListFilterData(
-                    isShared: false,
-                    hasSharedLinks: false,
-                    categories: categories,
-                    excludeMuted: false,
-                    excludeRead: false,
-                    excludeArchived: false,
-                    includePeers: ChatListFilterIncludePeers(),
-                    excludePeers: [],
-                    color: nil
-                ))
+                peerFilter.insert([.excludeGroups, .excludeChannels, .excludeBots])
+            }
+            if chatSelection.disableChannels {
+                peerFilter.insert(.excludeChannels)
+            }
+            if chatSelection.disableBots {
+                peerFilter.insert(.excludeBots)
+            }
+            if chatSelection.disableContacts {
+                peerFilter.insert(.excludeContacts)
             }
             
             placeholder = placeholderValue
-            let chatListNode = ChatListNode(context: context, location: .chatList(groupId: .root), chatListFilter: chatListFilter, previewing: false, fillPreloadItems: false, mode: .peers(filter: [], isSelecting: true, additionalCategories: additionalCategories?.categories ?? [], chatListFilters: chatListFilters, displayAutoremoveTimeout: chatSelection.displayAutoremoveTimeout, displayPresence: chatSelection.displayPresence), isPeerEnabled: isPeerEnabled, theme: self.presentationData.theme, fontSize: self.presentationData.listsFontSize, strings: self.presentationData.strings, dateTimeFormat: self.presentationData.dateTimeFormat, nameSortOrder: self.presentationData.nameSortOrder, nameDisplayOrder: self.presentationData.nameDisplayOrder, animationCache: self.animationCache, animationRenderer: self.animationRenderer, disableAnimations: true, isInlineMode: false, autoSetReady: true, isMainTab: false)
+            let chatListNode = ChatListNode(context: context, location: .chatList(groupId: .root), previewing: false, fillPreloadItems: false, mode: .peers(filter: peerFilter, isSelecting: true, additionalCategories: additionalCategories?.categories ?? [], displayAutoremoveTimeout: chatSelection.displayAutoremoveTimeout, displayPresence: chatSelection.displayPresence), isPeerEnabled: isPeerEnabled, theme: self.presentationData.theme, fontSize: self.presentationData.listsFontSize, strings: self.presentationData.strings, dateTimeFormat: self.presentationData.dateTimeFormat, nameSortOrder: self.presentationData.nameSortOrder, nameDisplayOrder: self.presentationData.nameDisplayOrder, animationCache: self.animationCache, animationRenderer: self.animationRenderer, disableAnimations: true, isInlineMode: false, autoSetReady: true, isMainTab: false)
             chatListNode.passthroughPeerSelection = true
             chatListNode.disabledPeerSelected = { peer, _, reason in
                 attemptDisabledItemSelection?(peer, reason)

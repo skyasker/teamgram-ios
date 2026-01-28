@@ -1048,7 +1048,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         self.chatHistoryLocationPromise.set(self.chatHistoryLocationValue!)
         
         self.generalScrollDirectionUpdated = { [weak self] direction in
-            print("--------generalScrollDirectionUpdated \(direction)")
+//            print("--------generalScrollDirectionUpdated \(direction)")
             guard let strongSelf = self else {
                 return
             }
@@ -1064,7 +1064,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         }
         
         self.displayedItemRangeChanged = { [weak self] displayedRange, opaqueTransactionState in
-            print("--------displayedItemRangeChanged \(displayedRange)")
+//            print("--------displayedItemRangeChanged \(displayedRange)")
             if let strongSelf = self, let transactionState = opaqueTransactionState as? ChatHistoryTransactionOpaqueState {
                 strongSelf.processDisplayedItemRangeChanged(displayedRange: displayedRange, transactionState: transactionState)
             }
@@ -1074,7 +1074,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             guard let strongSelf = self else {
                 return
             }
-            print("--------refreshDisplayedItemRangeTimer")
+//            print("--------refreshDisplayedItemRangeTimer")
             strongSelf.updateVisibleItemRange(force: true)
         }, queue: .mainQueue())
         self.refreshDisplayedItemRangeTimer?.start()

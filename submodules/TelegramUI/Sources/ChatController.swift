@@ -115,14 +115,12 @@ import AudioWaveform
 import PeerNameColorScreen
 import ChatEmptyNode
 import ChatMediaInputStickerGridItem
-import AdsInfoScreen
 import MessageUI
 import PhoneNumberFormat
 import OwnershipTransferController
 import OldChannelsController
 import BrowserUI
 import NotificationPeerExceptionController
-import AdsReportScreen
 import AdUI
 
 public enum ChatControllerPeekActions {
@@ -3204,19 +3202,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             
             self.chatDisplayNode.historyNode.adMessagesContext?.markAction(opaqueId: adAttribute.opaqueId, media: media, fullscreen: fullscreen)
             self.controllerInteraction?.openUrl(ChatControllerInteraction.OpenUrl(url: adAttribute.url, concealed: false, external: true, progress: progress))
-        }, adContextAction: { [weak self] message, sourceNode, gesture in
-            guard let self else {
-                return
-            }
-            let controller = AdsInfoScreen(
-                context: context,
-                mode: .channel,
-                message: message
-            )
-            controller.removeAd = { [weak self] opaqueId in
-                self?.removeAd(opaqueId: opaqueId)
-            }
-            self.effectiveNavigationController?.pushViewController(controller)
+        }, adContextAction: { _, _, _ in
         }, removeAd: { [weak self] opaqueId in
             guard let self else {
                 return

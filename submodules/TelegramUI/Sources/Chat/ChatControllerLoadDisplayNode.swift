@@ -114,7 +114,6 @@ import AudioWaveform
 import PeerNameColorScreen
 import ChatEmptyNode
 import ChatMediaInputStickerGridItem
-import AdsInfoScreen
 
 extension ChatControllerImpl {
     func loadDisplayNodeImpl() {
@@ -4485,16 +4484,6 @@ extension ChatControllerImpl {
                     avatarSnapshotState: (strongSelf.chatInfoNavigationButton?.buttonItem.customDisplayNode as? ChatAvatarNavigationNode)?.prepareSnapshotState()
                 )
 
-                var nextFolderId: Int32?
-                switch location {
-                case let .folder(id, _):
-                    nextFolderId = id
-                case .same:
-                    nextFolderId = strongSelf.currentChatListFilter
-                default:
-                    nextFolderId = nil
-                }
-                
                 var updatedChatNavigationStack = strongSelf.chatNavigationStack
                 updatedChatNavigationStack.removeAll(where: { $0 == ChatNavigationStackItem(peerId: peer.id, threadId: threadData?.id) })
                 if let peerId = strongSelf.chatLocation.peerId {
@@ -4521,7 +4510,7 @@ extension ChatControllerImpl {
                     chatLocation = .peer(peer)
                 }
 
-                strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: chatLocation, animated: false, chatListFilter: nextFolderId, chatNavigationStack: updatedChatNavigationStack, completion: { nextController in
+                strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: chatLocation, animated: false, chatListFilter: nil, chatNavigationStack: updatedChatNavigationStack, completion: { nextController in
                     (nextController as! ChatControllerImpl).animateFromPreviousController(snapshotState: snapshotState)
                 }, customChatNavigationStack: strongSelf.customChatNavigationStack))
             }

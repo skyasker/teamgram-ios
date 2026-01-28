@@ -34,8 +34,6 @@ import ChatControllerInteraction
 import ChatMessageItemCommon
 import ChatMessageItemView
 import ChatMessageBubbleItemNode
-import AdsInfoScreen
-import AdsReportScreen
  
 private struct MessageContextMenuData {
     let starStatus: Bool?
@@ -503,45 +501,6 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         }
         
         if adAttribute.canReport {
-            actions.append(.action(ContextMenuActionItem(text: presentationData.strings.Chat_ContextMenu_AboutAd, textColor: .primary, textLayout: .twoLinesMax, textFont: .custom(font: Font.regular(presentationData.listsFontSize.baseDisplaySize - 1.0), height: nil, verticalOffset: nil), badge: nil, icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.actionSheet.primaryTextColor)
-            }, iconSource: nil, action: { _, f in
-                f(.dismissWithoutContent)
-                controllerInteraction.navigationController()?.pushViewController(AdsInfoScreen(context: context, mode: .channel))
-            })))
-            
-            actions.append(.action(ContextMenuActionItem(text: presentationData.strings.Chat_ContextMenu_ReportAd, textColor: .primary, textLayout: .twoLinesMax, textFont: .custom(font: Font.regular(presentationData.listsFontSize.baseDisplaySize - 1.0), height: nil, verticalOffset: nil), badge: nil, icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Restrict"), color: theme.actionSheet.primaryTextColor)
-            }, iconSource: nil, action: { _, f in
-                f(.default)
-                
-                let _ = (context.engine.messages.reportAdMessage(peerId: message.id.peerId, opaqueId: adAttribute.opaqueId, option: nil)
-                |> deliverOnMainQueue).start(next: { result in
-                    if case let .options(title, options) = result {
-                        controllerInteraction.navigationController()?.pushViewController(
-                            AdsReportScreen(
-                                context: context,
-                                peerId: message.id.peerId,
-                                opaqueId: adAttribute.opaqueId,
-                                title: title,
-                                options: options,
-                                completed: { [weak interfaceInteraction] in
-                                    guard let interfaceInteraction else {
-                                        return
-                                    }
-                                    guard let chatController = interfaceInteraction.chatController() as? ChatControllerImpl else {
-                                        return
-                                    }
-                                    chatController.removeAd(opaqueId: adAttribute.opaqueId)
-                                }
-                            )
-                        )
-                    }
-                })
-            })))
-            
-            actions.append(.separator)
-                           
             actions.append(.action(ContextMenuActionItem(text: presentationData.strings.Chat_ContextMenu_RemoveAd, textColor: .primary, textLayout: .twoLinesMax, textFont: .custom(font: Font.regular(presentationData.listsFontSize.baseDisplaySize - 1.0), height: nil, verticalOffset: nil), badge: nil, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Clear"), color: theme.actionSheet.primaryTextColor)
             }, iconSource: nil, action: { c, _ in

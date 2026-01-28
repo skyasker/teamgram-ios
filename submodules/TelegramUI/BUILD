@@ -413,8 +413,6 @@ swift_library(
         "//submodules/TelegramUI/Components/Chat/ChatEmptyNode",
         "//submodules/TelegramUI/Components/Chat/ChatMediaInputStickerGridItem",
         "//submodules/TelegramUI/Components/Settings/BusinessLinkNameAlertController",
-        "//submodules/TelegramUI/Components/Ads/AdsInfoScreen",
-        "//submodules/TelegramUI/Components/Ads/AdsReportScreen",
         "//submodules/TelegramUI/Components/AdminUserActionsSheet",
         "//submodules/TelegramUI/Components/Chat/ChatSendAudioMessageContextPreview",
         "//submodules/TelegramUI/Components/Chat/FactCheckAlertController",
