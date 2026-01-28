@@ -2958,8 +2958,6 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
         }, editPeer: { _ in
         }, openWebApp: { _ in
         }, openPhotoSetup: {
-        }, openAdInfo: { node in
-            interaction.openAdInfo(node)
         })
         chatListInteraction.isSearchMode = true
         
@@ -4637,7 +4635,6 @@ public final class ChatListSearchShimmerNode: ASDisplayNode {
             }, editPeer: { _ in
             }, openWebApp: { _ in
             }, openPhotoSetup: {
-            }, openAdInfo: { _ in
             })
             var isInlineMode = false
             if case .topics = key {

@@ -49,7 +49,7 @@ func archiveContextMenuItems(context: AccountContext, groupId: PeerGroupId, chat
 }
 
 enum ChatContextMenuSource {
-    case chatList(filter: ChatListFilter?)
+    case chatList
     case search(ChatListSearchContextActionSource)
 }
 
@@ -74,22 +74,14 @@ func chatContextMenuItems(context: AccountContext, peerId: PeerId, promoInfo: Ch
     )
     |> mapToSignal { peerGroup, recentlySearchedPeers, limitsData -> Signal<[ContextMenuItem], NoError> in
         let location: TogglePeerChatPinnedLocation
-        if case let .chatList(filter) = source, let chatFilter = filter {
-            location = .filter(chatFilter.id)
+        if let peerGroup = peerGroup {
+            location = .group(peerGroup._asGroup())
         } else {
-            if let peerGroup = peerGroup {
-                location = .group(peerGroup._asGroup())
-            } else {
-                location = .group(.root)
-            }
+            location = .group(.root)
         }
 
-        return combineLatest(
-            context.engine.peers.updatedChatListFilters()
-            |> take(1),
-            context.engine.peers.getPinnedItemIds(location: location)
-        )
-        |> mapToSignal { filters, pinnedItemIds -> Signal<[ContextMenuItem], NoError> in
+        return context.engine.peers.getPinnedItemIds(location: location)
+        |> mapToSignal { pinnedItemIds -> Signal<[ContextMenuItem], NoError> in
             let isPinned = pinnedItemIds.contains(.peer(peerId))
             
             let renderedPeer = context.engine.data.get(TelegramEngine.EngineData.Item.Peer.RenderedPeer(id: peerId))
@@ -167,24 +159,6 @@ func chatContextMenuItems(context: AccountContext, peerId: PeerId, promoInfo: Ch
                         }
                     }
                     
-                        var isMuted = false
-                        if case let .muted(until) = notificationSettings.muteState, until >= Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970) {
-                            isMuted = true
-                        } else if case .default = notificationSettings.muteState {
-                            if case .user = peer {
-                                isMuted = !globalNotificationSettings.privateChats.enabled
-                            } else if case .legacyGroup = peer {
-                                isMuted = !globalNotificationSettings.groupChats.enabled
-                            } else if case let .channel(channel) = peer {
-                                switch channel.info {
-                                case .group:
-                                    isMuted = !globalNotificationSettings.groupChats.enabled
-                                case .broadcast:
-                                    isMuted = !globalNotificationSettings.channels.enabled
-                                }
-                            }
-                        }
-                        
                         var isUnread = false
                         if readCounters.isUnread {
                             isUnread = true
@@ -194,136 +168,6 @@ func chatContextMenuItems(context: AccountContext, peerId: PeerId, promoInfo: Ch
                         if case let .channel(channel) = peer, channel.flags.contains(.isForum) {
                             isForum = true
                         }
-                        
-                        var hasRemoveFromFolder = false
-                        if case let .chatList(currentFilter) = source {
-                            if let currentFilter = currentFilter, case let .filter(id, title, emoticon, data) = currentFilter {
-                                items.append(.action(ContextMenuActionItem(text: strings.ChatList_Context_RemoveFromFolder, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/RemoveFromFolder"), color: theme.contextMenu.primaryColor) }, action: { c, _ in
-                                    let _ = (context.engine.peers.updateChatListFiltersInteractively { filters in
-                                        var filters = filters
-                                        for i in 0 ..< filters.count {
-                                            if filters[i].id == currentFilter.id {
-                                                var updatedData = data
-                                                let _ = updatedData.addExcludePeer(peerId: peer.id)
-                                                filters[i] = .filter(id: id, title: title, emoticon: emoticon, data: updatedData)
-                                                break
-                                            }
-                                        }
-                                        return filters
-                                    }
-                                    |> deliverOnMainQueue).startStandalone(completed: {
-                                        c?.dismiss(completion: {
-                                            chatListController?.present(UndoOverlayController(presentationData: presentationData, content: .chatRemovedFromFolder(context: context, chatTitle: peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder), folderTitle: title.rawAttributedString), elevatedLayout: false, animateInAsReplacement: true, action: { _ in
-                                                return false
-                                            }), in: .current)
-                                        })
-                                    })
-                                })))
-                                hasRemoveFromFolder = true
-                            }
-                        }
-                        
-                        if !hasRemoveFromFolder && peerGroup != nil {
-                            var hasFolders = false
-                            
-                            for case let .filter(_, _, _, data) in filters {
-                                let predicate = chatListFilterPredicate(filter: data, accountPeerId: context.account.peerId)
-                                if predicate.includes(peer: peer._asPeer(), groupId: .root, isRemovedFromTotalUnreadCount: isMuted, isUnread: isUnread, isContact: isContact, messageTagSummaryResult: false) {
-                                    continue
-                                }
-                                
-                                var data = data
-                                if data.addIncludePeer(peerId: peer.id) {
-                                    hasFolders = true
-                                    break
-                                }
-                            }
-                            
-                            if hasFolders {
-                                items.append(.action(ContextMenuActionItem(text: strings.ChatList_Context_AddToFolder, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Folder"), color: theme.contextMenu.primaryColor) }, action: { c, _ in
-                                    var updatedItems: [ContextMenuItem] = []
-                                    
-                                    updatedItems.append(.action(ContextMenuActionItem(text: strings.ChatList_Context_Back, icon: { theme in
-                                        return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Back"), color: theme.contextMenu.primaryColor)
-                                    }, iconPosition: .left, action: { c, _ in
-                                        c?.setItems(chatContextMenuItems(context: context, peerId: peerId, promoInfo: promoInfo, source: source, chatListController: chatListController, joined: joined) |> map { ContextController.Items(content: .list($0)) }, minHeight: nil, animated: true)
-                                    })))
-                                    updatedItems.append(.separator)
-                                    
-                                    for filter in filters {
-                                        if case let .filter(_, title, _, data) = filter {
-                                            let predicate = chatListFilterPredicate(filter: data, accountPeerId: context.account.peerId)
-                                            if predicate.includes(peer: peer._asPeer(), groupId: .root, isRemovedFromTotalUnreadCount: isMuted, isUnread: isUnread, isContact: isContact, messageTagSummaryResult: false) {
-                                                continue
-                                            }
-                                            
-                                            var data = data
-                                            if !data.addIncludePeer(peerId: peer.id) {
-                                                continue
-                                            }
-                                            
-                                            let filterType = chatListFilterType(data)
-                                            updatedItems.append(.action(ContextMenuActionItem(text: title.text, entities: title.entities, enableEntityAnimations: title.enableAnimations, icon: { theme in
-                                                let imageName: String
-                                                switch filterType {
-                                                case .generic:
-                                                    imageName = "Chat/Context Menu/List"
-                                                case .unmuted:
-                                                    imageName = "Chat/Context Menu/Unmute"
-                                                case .unread:
-                                                    imageName = "Chat/Context Menu/MarkAsUnread"
-                                                case .channels:
-                                                    imageName = "Chat/Context Menu/Channels"
-                                                case .groups:
-                                                    imageName = "Chat/Context Menu/Groups"
-                                                case .contacts:
-                                                    imageName = "Chat/Context Menu/User"
-                                                case .nonContacts:
-                                                    imageName = "Chat/Context Menu/UnknownUser"
-                                                }
-                                                return generateTintedImage(image: UIImage(bundleImageName: imageName), color: theme.contextMenu.primaryColor)
-                                            }, action: { c, f in
-                                                c?.dismiss(completion: {
-                                                    let isPremium = limitsData.0?.isPremium ?? false
-                                                    let (_, limits, premiumLimits) = limitsData
-                                                    
-                                                    let limit = limits.maxFolderChatsCount
-                                                    let premiumLimit = premiumLimits.maxFolderChatsCount
-                                                    
-                                                    let count = data.includePeers.peers.count - 1
-                                                    if count >= premiumLimit || (count >= limit && !isPremium) {
-                                                        presentUnsupported()
-                                                        return
-                                                    }
-                                                    
-                                                    let _ = (context.engine.peers.updateChatListFiltersInteractively { filters in
-                                                        var filters = filters
-                                                        for i in 0 ..< filters.count {
-                                                            if filters[i].id == filter.id {
-                                                                if case let .filter(id, title, emoticon, data) = filter {
-                                                                    var updatedData = data
-                                                                    let _ = updatedData.addIncludePeer(peerId: peer.id)
-                                                                    filters[i] = .filter(id: id, title: title, emoticon: emoticon, data: updatedData)
-                                                                }
-                                                                break
-                                                            }
-                                                        }
-                                                        return filters
-                                                    }).startStandalone()
-                                                    chatListController?.present(UndoOverlayController( presentationData: presentationData, content: .chatAddedToFolder(context: context, chatTitle: peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder), folderTitle: title.rawAttributedString), elevatedLayout: false, animateInAsReplacement: true, action: { _ in
-                                                        return false
-                                                    }), in: .current)
-                                                })
-                                            })))
-                                        }
-                                    }
-                                                                        
-                                    c?.setItems(.single(ContextController.Items(content: .list(updatedItems), context: context)), minHeight: nil, animated: true)
-                                })))
-                                items.append(.separator)
-                            }
-                        }
-                        
                         if isUnread {
                             items.append(.action(ContextMenuActionItem(text: strings.ChatList_Context_MarkAsRead, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/MarkAsRead"), color: theme.contextMenu.primaryColor) }, action: { _, f in
                                 let _ = context.engine.messages.togglePeersUnreadMarkInteractively(peerIds: [peerId], setToValue: nil).startStandalone()

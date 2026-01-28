@@ -9,9 +9,8 @@ import SwiftSignalKit
 import AnimationCache
 import MultiAnimationRenderer
 import TelegramCore
-import Postbox
-import ChatListHeaderComponent
 import ActionPanelComponent
+import ChatListHeaderComponent
 
 final class ChatListContainerItemNode: ASDisplayNode {
     private final class TopPanelItem {
@@ -28,8 +27,8 @@ final class ChatListContainerItemNode: ASDisplayNode {
     private let animationCache: AnimationCache
     private let animationRenderer: MultiAnimationRenderer
     private var presentationData: PresentationData
-    private let becameEmpty: (ChatListFilter?) -> Void
-    private let emptyAction: (ChatListFilter?) -> Void
+    private let becameEmpty: () -> Void
+    private let emptyAction: () -> Void
     private let secondaryEmptyAction: () -> Void
     private let openArchiveSettings: () -> Void
     private let isInlineMode: Bool
@@ -50,7 +49,7 @@ final class ChatListContainerItemNode: ASDisplayNode {
     private(set) var validLayout: (size: CGSize, insets: UIEdgeInsets, visualNavigationHeight: CGFloat, originalNavigationHeight: CGFloat, inlineNavigationLocation: ChatListControllerLocation?, inlineNavigationTransitionFraction: CGFloat, storiesInset: CGFloat)?
     private var scrollingOffset: (navigationHeight: CGFloat, offset: CGFloat)?
     
-    init(context: AccountContext, controller: ChatListControllerImpl?, location: ChatListControllerLocation, filter: ChatListFilter?, chatListMode: ChatListNodeMode, previewing: Bool, isInlineMode: Bool, controlsHistoryPreload: Bool, presentationData: PresentationData, animationCache: AnimationCache, animationRenderer: MultiAnimationRenderer, becameEmpty: @escaping (ChatListFilter?) -> Void, emptyAction: @escaping (ChatListFilter?) -> Void, secondaryEmptyAction: @escaping () -> Void, openArchiveSettings: @escaping () -> Void, autoSetReady: Bool, isMainTab: Bool?) {
+    init(context: AccountContext, controller: ChatListControllerImpl?, location: ChatListControllerLocation, chatListMode: ChatListNodeMode, previewing: Bool, isInlineMode: Bool, controlsHistoryPreload: Bool, presentationData: PresentationData, animationCache: AnimationCache, animationRenderer: MultiAnimationRenderer, becameEmpty: @escaping () -> Void, emptyAction: @escaping () -> Void, secondaryEmptyAction: @escaping () -> Void, openArchiveSettings: @escaping () -> Void, autoSetReady: Bool, isMainTab: Bool?) {
         self.context = context
         self.controller = controller
         self.location = location
@@ -63,7 +62,7 @@ final class ChatListContainerItemNode: ASDisplayNode {
         self.openArchiveSettings = openArchiveSettings
         self.isInlineMode = isInlineMode
         
-        self.listNode = ChatListNode(context: context, location: location, chatListFilter: filter, previewing: previewing, fillPreloadItems: controlsHistoryPreload, mode: chatListMode, theme: presentationData.theme, fontSize: presentationData.listsFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameSortOrder: presentationData.nameSortOrder, nameDisplayOrder: presentationData.nameDisplayOrder, animationCache: animationCache, animationRenderer: animationRenderer, disableAnimations: true, isInlineMode: isInlineMode, autoSetReady: autoSetReady, isMainTab: isMainTab)
+        self.listNode = ChatListNode(context: context, location: location, previewing: previewing, fillPreloadItems: controlsHistoryPreload, mode: chatListMode, theme: presentationData.theme, fontSize: presentationData.listsFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameSortOrder: presentationData.nameSortOrder, nameDisplayOrder: presentationData.nameDisplayOrder, animationCache: animationCache, animationRenderer: animationRenderer, disableAnimations: true, isInlineMode: isInlineMode, autoSetReady: autoSetReady, isMainTab: isMainTab)
         
         if let controller, case .chatList(groupId: .root) = controller.location {
             self.listNode.scrollHeightTopInset = ChatListNavigationBar.searchScrollHeight
@@ -98,7 +97,7 @@ final class ChatListContainerItemNode: ASDisplayNode {
                     needsEmptyNode = true
                 }
                 if !isLoadingValue {
-                    strongSelf.becameEmpty(filter)
+                    strongSelf.becameEmpty()
                 }
             case let .notEmpty(_, onlyHasArchiveValue, onlyGeneralThreadValue):
                 needsEmptyNode = onlyHasArchiveValue || onlyGeneralThreadValue
@@ -111,28 +110,18 @@ final class ChatListContainerItemNode: ASDisplayNode {
                     currentNode.updateIsLoading(isLoading)
                 } else {
                     let subject: ChatListEmptyNode.Subject
-                    if let filter = filter {
-                        var showEdit = true
-                        if case let .filter(_, _, _, data) = filter {
-                            if data.excludeRead && data.includePeers.peers.isEmpty && data.includePeers.pinnedPeers.isEmpty {
-                                showEdit = false
-                            }
-                        }
-                        subject = .filter(showEdit: showEdit)
+                    if case .forum = location {
+                        subject = .forum(hasGeneral: hasOnlyGeneralThread)
                     } else {
-                        if case .forum = location {
-                            subject = .forum(hasGeneral: hasOnlyGeneralThread)
+                        if case .chatList(groupId: .archive) = location {
+                            subject = .archive
                         } else {
-                            if case .chatList(groupId: .archive) = location {
-                                subject = .archive
-                            } else {
-                                subject = .chats(hasArchive: hasOnlyArchive)
-                            }
+                            subject = .chats(hasArchive: hasOnlyArchive)
                         }
                     }
                     
                     let emptyNode = ChatListEmptyNode(context: context, subject: subject, isLoading: isLoading, theme: strongSelf.presentationData.theme, strings: strongSelf.presentationData.strings, action: {
-                        self?.emptyAction(filter)
+                        self?.emptyAction()
                     }, secondaryAction: {
                         self?.secondaryEmptyAction()
                     }, openArchiveSettings: {

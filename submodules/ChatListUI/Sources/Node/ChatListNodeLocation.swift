@@ -3,24 +3,12 @@ import Postbox
 import TelegramCore
 import SwiftSignalKit
 import Display
-import TelegramUIPreferences
 import AccountContext
 
 enum ChatListNodeLocation: Equatable {
-    case initial(count: Int, filter: ChatListFilter?)
-    case navigation(index: EngineChatList.Item.Index, filter: ChatListFilter?)
-    case scroll(index: EngineChatList.Item.Index, sourceIndex: EngineChatList.Item.Index, scrollPosition: ListViewScrollPosition, animated: Bool, filter: ChatListFilter?)
-    
-    var filter: ChatListFilter? {
-        switch self {
-        case let .initial(_, filter):
-            return filter
-        case let .navigation(_, filter):
-            return filter
-        case let .scroll(_, _, _, _, filter):
-            return filter
-        }
-    }
+    case initial(count: Int)
+    case navigation(index: EngineChatList.Item.Index)
+    case scroll(index: EngineChatList.Item.Index, sourceIndex: EngineChatList.Item.Index, scrollPosition: ListViewScrollPosition, animated: Bool)
 }
 
 struct ChatListNodeViewUpdate {
@@ -29,110 +17,25 @@ struct ChatListNodeViewUpdate {
     let scrollPosition: ChatListNodeViewScrollPosition?
 }
 
-public func chatListFilterPredicate(filter: ChatListFilterData, accountPeerId: EnginePeer.Id) -> ChatListFilterPredicate {
-    var includePeers = Set(filter.includePeers.peers)
-    var excludePeers = Set(filter.excludePeers)
-    
-    if !filter.includePeers.pinnedPeers.isEmpty {
-        includePeers.subtract(filter.includePeers.pinnedPeers)
-        excludePeers.subtract(filter.includePeers.pinnedPeers)
-    }
-    
-    var includeAdditionalPeerGroupIds: [PeerGroupId] = []
-    if !filter.excludeArchived {
-        includeAdditionalPeerGroupIds.append(Namespaces.PeerGroup.archive)
-    }
-    
-    var messageTagSummary: ChatListMessageTagSummaryResultCalculation?
-    if filter.excludeRead || filter.excludeMuted {
-        messageTagSummary = ChatListMessageTagSummaryResultCalculation(addCount: ChatListMessageTagSummaryResultComponent(tag: .unseenPersonalMessage, namespace: Namespaces.Message.Cloud), subtractCount: ChatListMessageTagActionsSummaryResultComponent(type: PendingMessageActionType.consumeUnseenPersonalMessage, namespace: Namespaces.Message.Cloud))
-    }
-    return ChatListFilterPredicate(includePeerIds: includePeers, excludePeerIds: excludePeers, pinnedPeerIds: filter.includePeers.pinnedPeers, messageTagSummary: messageTagSummary, includeAdditionalPeerGroupIds: includeAdditionalPeerGroupIds, include: { peer, isMuted, isUnread, isContact, messageTagSummaryResult in
-        if filter.excludeRead {
-            var effectiveUnread = isUnread
-            if let messageTagSummaryResult = messageTagSummaryResult, messageTagSummaryResult {
-                effectiveUnread = true
-            }
-            if !effectiveUnread {
-                return false
-            }
-        }
-        if filter.excludeMuted {
-            if isMuted {
-                if let messageTagSummaryResult = messageTagSummaryResult, messageTagSummaryResult {
-                } else {
-                    return false
-                }
-            }
-        }
-        if !filter.categories.contains(.contacts) && isContact {
-            if let user = peer as? TelegramUser {
-                if user.botInfo == nil && !user.flags.contains(.isSupport) {
-                    return false
-                }
-            }
-        }
-        if !filter.categories.contains(.nonContacts) && (!isContact && peer.id != accountPeerId) {
-            if let user = peer as? TelegramUser {
-                if user.botInfo == nil {
-                    return false
-                }
-            }
-        }
-        if filter.categories.contains(.nonContacts) && peer.id == accountPeerId {
-            return false
-        }
-        if let user = peer as? TelegramUser {
-            if user.botInfo != nil || user.flags.contains(.isSupport) {
-                return false
-            }
-        }
-        if !filter.categories.contains(.groups) {
-            if let _ = peer as? TelegramGroup {
-                return false
-            } else if let channel = peer as? TelegramChannel {
-                if case .group = channel.info {
-                    return false
-                }
-            }
-        }
-        if !filter.categories.contains(.channels) {
-            if let channel = peer as? TelegramChannel {
-                if case .broadcast = channel.info {
-                    return false
-                }
-            }
-        }
-        return true
-    })
-}
-
 func chatListViewForLocation(chatListLocation: ChatListControllerLocation, location: ChatListNodeLocation, account: Account, shouldLoadCanMessagePeer: Bool) -> Signal<ChatListNodeViewUpdate, NoError> {
     let accountPeerId = account.peerId
     
     switch chatListLocation {
     case let .chatList(groupId):
-        let filterPredicate: ChatListFilterPredicate?
-        if let filter = location.filter, case let .filter(_, _, _, data) = filter {
-            filterPredicate = chatListFilterPredicate(filter: data, accountPeerId: account.peerId)
-        } else {
-            filterPredicate = nil
-        }
-        
         switch location {
-        case let .initial(count, _):
+        case let .initial(count):
             let signal: Signal<(ChatListView, ViewUpdateType), NoError>
-            signal = account.viewTracker.tailChatListView(groupId: groupId._asGroup(), filterPredicate: filterPredicate, count: count, shouldLoadCanMessagePeer: shouldLoadCanMessagePeer)
+            signal = account.viewTracker.tailChatListView(groupId: groupId._asGroup(), filterPredicate: nil, count: count, shouldLoadCanMessagePeer: shouldLoadCanMessagePeer)
             return signal
             |> map { view, updateType -> ChatListNodeViewUpdate in
                 return ChatListNodeViewUpdate(list: EngineChatList(view, accountPeerId: accountPeerId), type: updateType, scrollPosition: nil)
             }
-        case let .navigation(index, _):
+        case let .navigation(index):
             guard case let .chatList(index) = index else {
                 return .never()
             }
             var first = true
-            return account.viewTracker.aroundChatListView(groupId: groupId._asGroup(), filterPredicate: filterPredicate, index: index, count: 80, shouldLoadCanMessagePeer: shouldLoadCanMessagePeer)
+            return account.viewTracker.aroundChatListView(groupId: groupId._asGroup(), filterPredicate: nil, index: index, count: 80, shouldLoadCanMessagePeer: shouldLoadCanMessagePeer)
             |> map { view, updateType -> ChatListNodeViewUpdate in
                 let genericType: ViewUpdateType
                 if first {
@@ -143,7 +46,7 @@ func chatListViewForLocation(chatListLocation: ChatListControllerLocation, locat
                 }
                 return ChatListNodeViewUpdate(list: EngineChatList(view, accountPeerId: accountPeerId), type: genericType, scrollPosition: nil)
             }
-        case let .scroll(index, sourceIndex, scrollPosition, animated, _):
+        case let .scroll(index, sourceIndex, scrollPosition, animated):
             guard case let .chatList(index) = index else {
                 return .never()
             }
@@ -151,7 +54,7 @@ func chatListViewForLocation(chatListLocation: ChatListControllerLocation, locat
             let directionHint: ListViewScrollToItemDirectionHint = sourceIndex > .chatList(index) ? .Down : .Up
             let chatScrollPosition: ChatListNodeViewScrollPosition = .index(index: index, position: scrollPosition, directionHint: directionHint, animated: animated)
             var first = true
-            return account.viewTracker.aroundChatListView(groupId: groupId._asGroup(), filterPredicate: filterPredicate, index: index, count: 80, shouldLoadCanMessagePeer: shouldLoadCanMessagePeer)
+            return account.viewTracker.aroundChatListView(groupId: groupId._asGroup(), filterPredicate: nil, index: index, count: 80, shouldLoadCanMessagePeer: shouldLoadCanMessagePeer)
             |> map { view, updateType -> ChatListNodeViewUpdate in
                 let genericType: ViewUpdateType
                 let scrollPosition: ChatListNodeViewScrollPosition? = first ? chatScrollPosition : nil

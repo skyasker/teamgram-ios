@@ -20,7 +20,6 @@ final class ChatListEmptyNode: ASDisplayNode {
     enum Subject {
         case chats(hasArchive: Bool)
         case archive
-        case filter(showEdit: Bool)
         case forum(hasGeneral: Bool)
     }
     private let action: () -> Void
@@ -79,9 +78,7 @@ final class ChatListEmptyNode: ASDisplayNode {
         self.descriptionNode.lineSpacing = 0.1
         
         var gloss = true
-        if case .filter = subject {
-            gloss = false
-        } else if case .chats(true) = subject {
+        if case .chats(true) = subject {
             gloss = false
         }
         
@@ -91,14 +88,8 @@ final class ChatListEmptyNode: ASDisplayNode {
         
         self.activityIndicator = ActivityIndicator(type: .custom(theme.list.itemAccentColor, 22.0, 1.0, false))
         
-        var buttonIsHidden = false
-        let animationName: String
-        if case let .filter(showEdit) = subject {
-            animationName = "ChatListFilterEmpty"
-            buttonIsHidden = !showEdit
-        } else {
-            animationName = "ChatListEmpty"
-        }
+        let buttonIsHidden = false
+        let animationName: String = "ChatListEmpty"
         self.buttonIsHidden = buttonIsHidden
         
         super.init()
@@ -191,10 +182,6 @@ final class ChatListEmptyNode: ASDisplayNode {
             case .archive:
                 text = strings.ChatList_EmptyChatList
                 buttonText = nil
-            case .filter:
-                text = strings.ChatList_EmptyChatListFilterTitle
-                descriptionText = strings.ChatList_EmptyChatListFilterText
-                buttonText = strings.ChatList_EmptyChatListEditFilter
             case .forum:
                 text = strings.ChatList_EmptyTopicsTitle
                 buttonText = strings.ChatList_EmptyTopicsCreate

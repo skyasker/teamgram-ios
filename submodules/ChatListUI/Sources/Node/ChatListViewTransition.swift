@@ -11,7 +11,6 @@ struct ChatListNodeView {
     let originalList: EngineChatList
     let filteredEntries: [ChatListNodeEntry]
     let isLoading: Bool
-    let filter: ChatListFilter?
 }
 
 enum ChatListNodeViewTransitionReason {
@@ -184,21 +183,10 @@ func preparedChatListNodeViewTransition(from fromView: ChatListNodeView?, to toV
                         let _ = options.insert(.AnimateInsertion)
                     }
                 }
-            } else if fromView.filteredEntries.isEmpty || fromView.filter != toView.filter {
-                var updateEmpty = true
-                if !fromView.filteredEntries.isEmpty, let fromFilter = fromView.filter, let toFilter = toView.filter, case var .filter(_, _, _, fromData) = fromFilter, case let .filter(_, _, _, toData) = toFilter, fromData.includePeers.pinnedPeers != toData.includePeers.pinnedPeers {
-                    fromData.includePeers = toData.includePeers
-                    if fromData == toData {
-                        options.insert(.AnimateInsertion)
-                        updateEmpty = false
-                    }
-                }
-                
-                if updateEmpty {
-                    options.remove(.AnimateInsertion)
-                    options.remove(.AnimateAlpha)
-                    fromEmptyView = true
-                }
+            } else if fromView.filteredEntries.isEmpty {
+                options.remove(.AnimateInsertion)
+                options.remove(.AnimateAlpha)
+                fromEmptyView = true
             }
         } else {
             fromEmptyView = true

@@ -14,30 +14,17 @@ struct ChatListSelectionOptions: Equatable {
     let delete: Bool
 }
 
-func chatListSelectionOptions(context: AccountContext, peerIds: Set<EnginePeer.Id>, filterId: Int32?) -> Signal<ChatListSelectionOptions, NoError> {
+func chatListSelectionOptions(context: AccountContext, peerIds: Set<EnginePeer.Id>) -> Signal<ChatListSelectionOptions, NoError> {
     if peerIds.isEmpty {
-        if let filterId = filterId {
-            return chatListFilterItems(context: context)
-            |> map { filterItems -> ChatListSelectionOptions in
-                for (filter, unreadCount, _) in filterItems.1 {
-                    if filter.id == filterId {
-                        return ChatListSelectionOptions(read: .all(enabled: unreadCount != 0), delete: false)
-                    }
-                }
-                return ChatListSelectionOptions(read: .all(enabled: false), delete: false)
+        return context.engine.data.subscribe(TelegramEngine.EngineData.Item.Messages.TotalReadCounters())
+        |> map { readCounters -> ChatListSelectionOptions in
+            var hasUnread = false
+            if readCounters.count(for: .raw, in: .chats, with: .all) != 0 {
+                hasUnread = true
             }
-            |> distinctUntilChanged
-        } else {
-            return context.engine.data.subscribe(TelegramEngine.EngineData.Item.Messages.TotalReadCounters())
-            |> map { readCounters -> ChatListSelectionOptions in
-                var hasUnread = false
-                if readCounters.count(for: .raw, in: .chats, with: .all) != 0 {
-                    hasUnread = true
-                }
-                return ChatListSelectionOptions(read: .all(enabled: hasUnread), delete: false)
-            }
-            |> distinctUntilChanged
+            return ChatListSelectionOptions(read: .all(enabled: hasUnread), delete: false)
         }
+        |> distinctUntilChanged
     } else {
         return context.engine.data.subscribe(EngineDataList(
             peerIds.map(TelegramEngine.EngineData.Item.Messages.PeerReadCounters.init)
