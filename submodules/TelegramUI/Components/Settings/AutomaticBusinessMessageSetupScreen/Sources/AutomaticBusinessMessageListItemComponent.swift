@@ -196,10 +196,6 @@ final class GreetingMessageListItemComponent: Component {
                     },
                     performActiveSessionAction: { _, _ in
                     },
-                    openChatFolderUpdates: {
-                    },
-                    hideChatFolderUpdates: {
-                    },
                     openStarsTopup: { _ in
                     },
                     dismissNotice: { _ in
@@ -209,8 +205,6 @@ final class GreetingMessageListItemComponent: Component {
                     openWebApp: { _ in
                     },
                     openPhotoSetup: {
-                    },
-                    openAdInfo: { _ in
                     }
                 )
                 self.chatListNodeInteraction = chatListNodeInteraction

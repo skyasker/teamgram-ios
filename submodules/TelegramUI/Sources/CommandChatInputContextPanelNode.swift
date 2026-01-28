@@ -166,10 +166,6 @@ private struct CommandChatInputContextPanelEntry: Comparable, Identifiable {
                     },
                     performActiveSessionAction: { _, _ in
                     },
-                    openChatFolderUpdates: {
-                    },
-                    hideChatFolderUpdates: {
-                    },
                     openStarsTopup: { _ in
                     },
                     dismissNotice: { _ in
@@ -179,8 +175,6 @@ private struct CommandChatInputContextPanelEntry: Comparable, Identifiable {
                     openWebApp: { _ in
                     },
                     openPhotoSetup: {
-                    },
-                    openAdInfo: { _ in
                     }
                 )
                 

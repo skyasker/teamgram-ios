@@ -211,10 +211,6 @@ final class QuickReplySetupScreenComponent: Component {
                     },
                     performActiveSessionAction: { _, _ in
                     },
-                    openChatFolderUpdates: {
-                    },
-                    hideChatFolderUpdates: {
-                    },
                     openStarsTopup: { _ in
                     },
                     dismissNotice: { _ in
@@ -230,8 +226,6 @@ final class QuickReplySetupScreenComponent: Component {
                     openWebApp: { _ in
                     },
                     openPhotoSetup: {
-                    },
-                    openAdInfo: { _ in
                     }
                 )
                 
