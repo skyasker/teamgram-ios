@@ -375,7 +375,6 @@ public func selectivePrivacyPeersController(context: AccountContext, title: Stri
             searchPlaceholder: presentationData.strings.PrivacySettings_SearchUsersPlaceholder,
             selectedChats: Set(),
             additionalCategories: ContactMultiselectionControllerAdditionalCategories(categories: additionalCategories, selectedCategories: selectedCategories),
-            chatListFilters: nil,
             onlyUsers: false,
             disableChannels: true,
             disableBots: hideContacts,

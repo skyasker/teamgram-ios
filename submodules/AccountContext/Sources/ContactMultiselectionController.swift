@@ -42,7 +42,6 @@ public enum ContactMultiselectionControllerMode {
         public var searchPlaceholder: String
         public var selectedChats: Set<EnginePeer.Id>
         public var additionalCategories: ContactMultiselectionControllerAdditionalCategories?
-        public var chatListFilters: [ChatListFilter]?
         public var displayAutoremoveTimeout: Bool
         public var displayPresence: Bool
         public var onlyUsers: Bool
@@ -55,7 +54,6 @@ public enum ContactMultiselectionControllerMode {
             searchPlaceholder: String,
             selectedChats: Set<EnginePeer.Id>,
             additionalCategories: ContactMultiselectionControllerAdditionalCategories?,
-            chatListFilters: [ChatListFilter]?,
             displayAutoremoveTimeout: Bool = false,
             displayPresence: Bool = false,
             onlyUsers: Bool = false,
@@ -67,7 +65,6 @@ public enum ContactMultiselectionControllerMode {
             self.searchPlaceholder = searchPlaceholder
             self.selectedChats = selectedChats
             self.additionalCategories = additionalCategories
-            self.chatListFilters = chatListFilters
             self.displayAutoremoveTimeout = displayAutoremoveTimeout
             self.displayPresence = displayPresence
             self.onlyUsers = onlyUsers

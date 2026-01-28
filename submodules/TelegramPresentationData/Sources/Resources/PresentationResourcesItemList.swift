@@ -296,12 +296,14 @@ public struct PresentationResourcesItemList {
     
     public static func premiumIcon(_ theme: PresentationTheme) -> UIImage? {
         return theme.image(PresentationResourceKey.itemListPremiumIcon.rawValue, { theme in
+            guard let image = UIImage(bundleImageName: "Item List/PremiumIcon"), let cgImage = image.cgImage else {
+                return nil
+            }
             return generateImage(CGSize(width: 16.0, height: 16.0), contextGenerator: { size, context in
                 let bounds = CGRect(origin: .zero, size: size)
                 context.clear(bounds)
                 
-                let image = UIImage(bundleImageName: "Item List/PremiumIcon")!
-                context.clip(to: bounds, mask: image.cgImage!)
+                context.clip(to: bounds, mask: cgImage)
                 
                 let colorsArray: [CGColor] = [
                     UIColor(rgb: 0x6b93ff).cgColor,

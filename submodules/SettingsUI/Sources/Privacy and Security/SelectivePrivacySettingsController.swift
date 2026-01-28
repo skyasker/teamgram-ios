@@ -868,7 +868,6 @@ public func selectivePrivacySettingsController(
                 searchPlaceholder: strings.PrivacySettings_SearchUsersPlaceholder,
                 selectedChats: Set(),
                 additionalCategories: ContactMultiselectionControllerAdditionalCategories(categories: additionalCategories, selectedCategories: selectedCategories),
-                chatListFilters: nil,
                 onlyUsers: false,
                 disableChannels: true,
                 disableBots: true

@@ -34,6 +34,7 @@ public struct ChatListNodePeersFilter: OptionSet {
     public static let excludeGroups = ChatListNodePeersFilter(rawValue: 1 << 14)
     public static let excludeUsers = ChatListNodePeersFilter(rawValue: 1 << 15)
     public static let excludeBots = ChatListNodePeersFilter(rawValue: 1 << 16)
+    public static let excludeContacts = ChatListNodePeersFilter(rawValue: 1 << 17)
     
     public static let includeSelf = ChatListNodePeersFilter(rawValue: 1 << 7)
 }

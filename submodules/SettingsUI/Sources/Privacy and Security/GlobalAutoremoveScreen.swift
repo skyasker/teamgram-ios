@@ -312,7 +312,6 @@ public func globalAutoremoveScreen(context: AccountContext, initialValue: Int32,
                     searchPlaceholder: presentationData.strings.GlobalAutodeleteSettings_ApplyChatsPlaceholder(valueText).string,
                     selectedChats: Set(),
                     additionalCategories: nil,
-                    chatListFilters: nil,
                     displayAutoremoveTimeout: true
                 )),
                 filters: [.excludeSelf],
