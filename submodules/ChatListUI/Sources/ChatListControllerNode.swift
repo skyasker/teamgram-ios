@@ -5,8 +5,6 @@ import Display
 import TelegramCore
 import SwiftSignalKit
 import TelegramPresentationData
-import MergeLists
-import ActivityIndicator
 import AccountContext
 import SearchBarNode
 import SearchUI
@@ -19,30 +17,6 @@ import ComponentDisplayAdapters
 import ComponentFlow
 import ChatListHeaderComponent
 
-public enum ChatListContainerNodeFilter: Equatable {
-    case all
-    // 在TelegramEngine中定义的枚举
-    case filter(ChatListFilter)
-    
-    public var id: ChatListFilterTabEntryId {
-        switch self {
-        case .all:
-            return .all
-        case let .filter(filter):
-            return .filter(filter.id)
-        }
-    }
-    
-    public var filter: ChatListFilter? {
-        switch self {
-        case .all:
-            return nil
-        case let .filter(filter):
-            return filter
-        }
-    }
-}
-
 public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     private let context: AccountContext
     private weak var controller: ChatListControllerImpl?
@@ -51,120 +25,57 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
     private let previewing: Bool
     private let isInlineMode: Bool
     private let controlsHistoryPreload: Bool
-    private let filterBecameEmpty: (ChatListFilter?) -> Void
-    private let filterEmptyAction: (ChatListFilter?) -> Void
+    private let filterBecameEmpty: () -> Void
+    private let filterEmptyAction: () -> Void
     private let secondaryEmptyAction: () -> Void
     private let openArchiveSettings: () -> Void
-    
-    fileprivate var onFilterSwitch: (() -> Void)?
-    
+
     private var presentationData: PresentationData
-    
+
     private let animationCache: AnimationCache
     private let animationRenderer: MultiAnimationRenderer
 
-    // 会话分组,每个分组对应一个节点
-    private var itemNodes: [ChatListFilterTabEntryId: ChatListContainerItemNode] = [:]
-    private var pendingItemNode: (ChatListFilterTabEntryId, ChatListContainerItemNode, Disposable)?
-    private(set) var availableFilters: [ChatListContainerNodeFilter] = [.all] {
-        didSet {
-            self.availableFiltersPromise.set(self.availableFilters)
-        }
-    }
-    private let availableFiltersPromise = ValuePromise<[ChatListContainerNodeFilter]>([.all], ignoreRepeated: true)
-    var availableFiltersSignal: Signal<[ChatListContainerNodeFilter], NoError> {
-        return self.availableFiltersPromise.get()
-    }
-    
-    private var filtersLimit: Int32? = nil
-    private var selectedId: ChatListFilterTabEntryId
-    
+    private var itemNode: ChatListContainerItemNode!
+
     var tempTopInset: CGFloat = 0.0 {
         didSet {
-            for (_, itemNode) in self.itemNodes {
-                itemNode.listNode.tempTopInset = self.tempTopInset
-            }
-            if let pendingItemNode = self.pendingItemNode {
-                pendingItemNode.1.listNode.tempTopInset = self.tempTopInset
-            }
+            self.itemNode.listNode.tempTopInset = self.tempTopInset
         }
     }
-    
+
     var initialScrollingOffset: CGFloat?
-    
+
     public private(set) var transitionFraction: CGFloat = 0.0
-    private var transitionFractionOffset: CGFloat = 0.0
-    private var disableItemNodeOperationsWhileAnimating: Bool = false
+
     private var validLayout: (layout: ContainerViewLayout, navigationBarHeight: CGFloat, visualNavigationHeight: CGFloat, originalNavigationHeight: CGFloat, cleanNavigationBarHeight: CGFloat, insets: UIEdgeInsets, isReorderingFilters: Bool, isEditing: Bool, inlineNavigationLocation: ChatListControllerLocation?, inlineNavigationTransitionFraction: CGFloat, storiesInset: CGFloat)?
-    
+
     private var scrollingOffset: (navigationHeight: CGFloat, offset: CGFloat)?
-    
-    private var enableAdjacentFilterLoading: Bool = false
-    
-    private var panRecognizer: InteractiveTransitionGestureRecognizer?
-    
+
     let leftSeparatorLayer: SimpleLayer
-    
+
     private let _ready = Promise<Bool>()
     public var ready: Signal<Bool, NoError> {
         return _ready.get()
     }
-    
+
     private let _validLayoutReady = Promise<Bool>()
     var validLayoutReady: Signal<Bool, NoError> {
         return _validLayoutReady.get()
     }
-    
-    private var currentItemNodeValue: ChatListContainerItemNode?
+
     public var currentItemNode: ChatListNode {
-        return self.currentItemNodeValue!.listNode
+        return self.itemNode.listNode
     }
-    
+
     private let currentItemStateValue = Promise<(state: ChatListNodeState, filterId: Int32?)>()
     var currentItemState: Signal<(state: ChatListNodeState, filterId: Int32?), NoError> {
         return self.currentItemStateValue.get()
     }
-    
-    public var currentItemFilterUpdated: ((ChatListFilterTabEntryId, CGFloat, ContainedViewLayoutTransition, Bool) -> Void)?
-    public var currentItemFilter: ChatListFilterTabEntryId {
-        return self.currentItemNode.chatListFilter.flatMap { .filter($0.id) } ?? .all
-    }
-    
+
     private var didSetupContentOffset = false
     private var isSettingUpContentOffset = false
-    
-    private func applyItemNodeAsCurrent(id: ChatListFilterTabEntryId, itemNode: ChatListContainerItemNode) {
-        if let previousItemNode = self.currentItemNodeValue {
-            previousItemNode.listNode.activateSearch = nil
-            previousItemNode.listNode.presentAlert = nil
-            previousItemNode.listNode.present = nil
-            previousItemNode.listNode.push = nil
-            previousItemNode.listNode.toggleArchivedFolderHiddenByDefault = nil
-            previousItemNode.listNode.hidePsa = nil
-            previousItemNode.listNode.deletePeerChat = nil
-            previousItemNode.listNode.deletePeerThread = nil
-            previousItemNode.listNode.setPeerThreadStopped = nil
-            previousItemNode.listNode.setPeerThreadPinned = nil
-            previousItemNode.listNode.setPeerThreadHidden = nil
-            previousItemNode.listNode.peerSelected = nil
-            previousItemNode.listNode.disabledPeerSelected = nil
-            previousItemNode.listNode.groupSelected = nil
-            previousItemNode.listNode.updatePeerGrouping = nil
-            previousItemNode.listNode.contentOffsetChanged = nil
-            previousItemNode.listNode.contentScrollingEnded = nil
-            previousItemNode.listNode.didBeginInteractiveDragging = nil
-            previousItemNode.listNode.endedInteractiveDragging = { _ in }
-            previousItemNode.listNode.shouldStopScrolling = nil
-            previousItemNode.listNode.activateChatPreview = nil
-            previousItemNode.listNode.addedVisibleChatsWithPeerIds = nil
-            previousItemNode.listNode.didBeginSelectingChats = nil
-            previousItemNode.listNode.canExpandHiddenItems = nil
-            
-            previousItemNode.accessibilityElementsHidden = true
-        }
-        self.currentItemNodeValue = itemNode
-        itemNode.accessibilityElementsHidden = false
-        
+
+    private func applyItemNodeAsCurrent(_ itemNode: ChatListContainerItemNode) {
         itemNode.listNode.activateSearch = { [weak self] in
             self?.activateSearch?()
         }
@@ -210,29 +121,29 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         itemNode.listNode.updatePeerGrouping = { [weak self] peerId, group in
             self?.updatePeerGrouping?(peerId, group)
         }
-        itemNode.listNode.contentOffsetChanged = { [weak self, weak itemNode] offset in
-            guard let self, let itemNode else {
+        itemNode.listNode.contentOffsetChanged = { [weak self] offset in
+            guard let self else {
                 return
             }
             if self.isSettingUpContentOffset {
                 return
             }
-            
+
             if !self.didSetupContentOffset, let initialScrollingOffset = self.initialScrollingOffset {
                 self.initialScrollingOffset = nil
                 self.didSetupContentOffset = true
                 self.isSettingUpContentOffset = true
-                
+
                 let _ = itemNode.listNode.scrollToOffsetFromTop(initialScrollingOffset, animated: false)
-                
+
                 let offset = itemNode.listNode.visibleContentOffset()
                 self.contentOffset = offset
                 self.contentOffsetChanged?(offset, self.currentItemNode)
-                
+
                 self.isSettingUpContentOffset = false
                 return
             }
-            
+
             self.contentOffset = offset
             self.contentOffsetChanged?(offset, self.currentItemNode)
         }
@@ -240,17 +151,17 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
             guard let self else {
                 return
             }
-            
+
             self.didBeginInteractiveDragging?(listView)
-            
+
             if self.isInlineMode {
                 return
             }
-            
+
             guard self.validLayout != nil else {
                 return
             }
-            
+
             if self.tempTopInset != 0.0 {
                 self.tempTopInset = 0.0
                 self.currentItemNode.contentOffsetChanged?(self.currentItemNode.visibleContentOffset())
@@ -272,13 +183,8 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
             guard let self else {
                 return false
             }
-            
+
             return self.contentScrollingEnded?(listView) ?? false
-            //DispatchQueue.main.async { [weak self] in
-            //    let _ = self?.contentScrollingEnded?(listView)
-            //}
-            
-            //return false
         }
         itemNode.listNode.activateChatPreview = { [weak self] item, threadId, sourceNode, gesture, location in
             self?.activateChatPreview?(item, threadId, sourceNode, gesture, location)
@@ -310,18 +216,11 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         itemNode.listNode.openPhotoSetup = { [weak self] in
             self?.openPhotoSetup?()
         }
-        
+
         self.currentItemStateValue.set(itemNode.listNode.state |> map { state in
-            let filterId: Int32?
-            switch id {
-            case .all:
-                filterId = nil
-            case let .filter(filter):
-                filterId = filter
-            }
-            return (state, filterId)
+            return (state, nil)
         })
-        
+
         let enablePreload = context.sharedContext.accountManager.sharedData(keys: Set([ApplicationSpecificSharedDataKeys.automaticMediaDownloadSettings]))
         |> map { sharedData -> Bool in
             var automaticMediaDownloadSettings: MediaAutoDownloadSettings
@@ -333,7 +232,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
             return automaticMediaDownloadSettings.energyUsageSettings.autodownloadInBackground
         }
         |> distinctUntilChanged
-        
+
         if self.controlsHistoryPreload, case .chatList(groupId: .root) = self.location {
             self.context.account.viewTracker.chatListPreloadItems.set(combineLatest(queue: .mainQueue(),
                 context.sharedContext.enablePreloads.get(),
@@ -349,8 +248,8 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
             })
         }
     }
-    
-    // 一大波回调
+
+    // Callbacks
     public var activateSearch: (() -> Void)?
     var presentAlert: ((String) -> Void)?
     var present: ((ViewController) -> Void)?
@@ -381,8 +280,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
     var addedVisibleChatsWithPeerIds: (([EnginePeer.Id]) -> Void)?
     var didBeginSelectingChats: (() -> Void)?
     var canExpandHiddenItems: (() -> Bool)?
-    public var displayFilterLimit: (() -> Void)?
-    
+
     public init(
         context: AccountContext,
         controller: ChatListControllerImpl?,
@@ -394,8 +292,8 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         presentationData: PresentationData,
         animationCache: AnimationCache,
         animationRenderer: MultiAnimationRenderer,
-        filterBecameEmpty: @escaping (ChatListFilter?) -> Void,
-        filterEmptyAction: @escaping (ChatListFilter?) -> Void,
+        filterBecameEmpty: @escaping () -> Void,
+        filterEmptyAction: @escaping () -> Void,
         secondaryEmptyAction: @escaping () -> Void,
         openArchiveSettings: @escaping () -> Void)
     {
@@ -410,78 +308,40 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         self.secondaryEmptyAction = secondaryEmptyAction
         self.openArchiveSettings = openArchiveSettings
         self.controlsHistoryPreload = controlsHistoryPreload
-        
+
         self.presentationData = presentationData
         self.animationCache = animationCache
         self.animationRenderer = animationRenderer
-        
-        self.selectedId = .all
-        
+
         self.leftSeparatorLayer = SimpleLayer()
         self.leftSeparatorLayer.isHidden = true
         self.leftSeparatorLayer.backgroundColor = presentationData.theme.rootController.navigationBar.separatorColor.cgColor
-        
+
         super.init()
-        
-        self.backgroundColor = presentationData.theme.chatList.backgroundColor
-        
-        let itemNode = ChatListContainerItemNode(context: self.context, controller: self.controller, location: self.location, filter: nil, chatListMode: chatListMode, previewing: self.previewing, isInlineMode: self.isInlineMode, controlsHistoryPreload: self.controlsHistoryPreload, presentationData: presentationData, animationCache: self.animationCache, animationRenderer: self.animationRenderer, becameEmpty: { [weak self] filter in
-            self?.filterBecameEmpty(filter)
-        }, emptyAction: { [weak self] filter in
-            self?.filterEmptyAction(filter)
+
+        self.itemNode = ChatListContainerItemNode(context: context, controller: controller, location: location, chatListMode: chatListMode, previewing: previewing, isInlineMode: isInlineMode, controlsHistoryPreload: controlsHistoryPreload, presentationData: presentationData, animationCache: animationCache, animationRenderer: animationRenderer, becameEmpty: { [weak self] in
+            self?.filterBecameEmpty()
+        }, emptyAction: { [weak self] in
+            self?.filterEmptyAction()
         }, secondaryEmptyAction: { [weak self] in
             self?.secondaryEmptyAction()
         }, openArchiveSettings: { [weak self] in
             self?.openArchiveSettings()
         }, autoSetReady: true, isMainTab: nil)
-        self.itemNodes[.all] = itemNode
-        self.addSubnode(itemNode)
-        
-        self._ready.set(itemNode.listNode.ready)
-        
-        self.applyItemNodeAsCurrent(id: .all, itemNode: itemNode)
-        
-        let panRecognizer = InteractiveTransitionGestureRecognizer(target: self, action: #selector(self.panGesture(_:)), allowedDirections: { [weak self] _ in
-            guard let self, self.availableFilters.count > 1 else {
-                return []
-            }
-            guard case .chatList(.root) = self.location else {
-                return []
-            }
-            switch self.currentItemNode.visibleContentOffset() {
-            case let .known(value):
-                if value < -self.currentItemNode.tempTopInset {
-                    return []
-                }
-            case .none, .unknown:
-                break
-            }
-            if !self.currentItemNode.isNavigationInAFinalState {
-                return []
-            }
-            if self.availableFilters.count > 1 {
-                return [.leftCenter, .rightCenter]
-            } else {
-                return [.rightEdge]
-            }
-        }, edgeWidth: .widthMultiplier(factor: 0, min: 0, max: 80.0))
-        panRecognizer.delegate = self.wrappedGestureRecognizerDelegate
-        panRecognizer.delaysTouchesBegan = false
-        panRecognizer.cancelsTouchesInView = true
-        self.panRecognizer = panRecognizer
-        self.view.addGestureRecognizer(panRecognizer)
-        
+
+        self.backgroundColor = presentationData.theme.chatList.backgroundColor
+
+        self.addSubnode(self.itemNode)
         self.view.layer.addSublayer(self.leftSeparatorLayer)
+
+        self._ready.set(self.itemNode.listNode.ready)
+        self.applyItemNodeAsCurrent(self.itemNode)
     }
-    
-    deinit {
-        self.pendingItemNode?.2.dispose()
-    }
-    
+
     public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
         return false
     }
-    
+
     public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
         if let _ = otherGestureRecognizer as? InteractiveTransitionGestureRecognizer {
             return false
@@ -491,155 +351,14 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         }
         return false
     }
-    
-    @objc private func panGesture(_ recognizer: UIPanGestureRecognizer) {
-        let filtersLimit = self.filtersLimit.flatMap({ $0 + 1 }) ?? Int32(self.availableFilters.count)
-        let maxFilterIndex = min(Int(filtersLimit), self.availableFilters.count) - 1
-        
-        switch recognizer.state {
-        case .began:
-            self.onFilterSwitch?()
-            
-            self.transitionFractionOffset = 0.0
-            if let (layout, navigationBarHeight, visualNavigationHeight, originalNavigationHeight, cleanNavigationBarHeight, insets, isReorderingFilters, isEditing, inlineNavigationLocation, inlineNavigationTransitionFraction, storiesInset) = self.validLayout, let itemNode = self.itemNodes[self.selectedId] {
-                for (id, itemNode) in self.itemNodes {
-                    if id != selectedId {
-                        itemNode.emptyNode?.restartAnimation()
-                        
-                        if let controller = self.controller, let chatListDisplayNode = controller.displayNode as? ChatListControllerNode, let navigationBarComponentView = chatListDisplayNode.navigationBarView.view as? ChatListNavigationBar.View, let clippedScrollOffset = navigationBarComponentView.clippedScrollOffset {
-                            let scrollOffset = clippedScrollOffset
-                            
-                            let _ = itemNode.listNode.scrollToOffsetFromTop(scrollOffset, animated: false)
-                        }
-                    }
-                }
-                
-                if let presentationLayer = itemNode.layer.presentation() {
-                    self.transitionFraction = presentationLayer.frame.minX / layout.size.width
-                    self.transitionFractionOffset = self.transitionFraction
-                    if !self.transitionFraction.isZero {
-                        for (_, itemNode) in self.itemNodes {
-                            itemNode.layer.removeAllAnimations()
-                        }
-                        self.update(layout: layout, navigationBarHeight: navigationBarHeight, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, cleanNavigationBarHeight: cleanNavigationBarHeight, insets: insets, isReorderingFilters: isReorderingFilters, isEditing: isEditing, inlineNavigationLocation: inlineNavigationLocation, inlineNavigationTransitionFraction: inlineNavigationTransitionFraction, storiesInset: storiesInset, transition: .immediate)
-                        self.currentItemFilterUpdated?(self.currentItemFilter, self.transitionFraction, .immediate, true)
-                    }
-                }
-            }
-        case .changed:
-            if let (layout, navigationBarHeight, visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, cleanNavigationBarHeight, insets, isReorderingFilters, isEditing, inlineNavigationLocation, inlineNavigationTransitionFraction, storiesInset) = self.validLayout, let selectedIndex = self.availableFilters.firstIndex(where: { $0.id == self.selectedId }) {
-                let translation = recognizer.translation(in: self.view)
-                var transitionFraction = translation.x / layout.size.width
-                
-                var transition: ContainedViewLayoutTransition = .immediate
-                
-                func rubberBandingOffset(offset: CGFloat, bandingStart: CGFloat) -> CGFloat {
-                    let bandedOffset = offset - bandingStart
-                    let range: CGFloat = 600.0
-                    let coefficient: CGFloat = 0.4
-                    return bandingStart + (1.0 - (1.0 / ((bandedOffset * coefficient / range) + 1.0))) * range
-                }
-                     
-                if selectedIndex <= 0 && translation.x > 0.0 {
-                    let overscroll = translation.x
-                    transitionFraction = rubberBandingOffset(offset: overscroll, bandingStart: 0.0) / layout.size.width
-                }
-                
-                if selectedIndex >= maxFilterIndex && translation.x < 0.0 {
-                    let overscroll = -translation.x
-                    transitionFraction = -rubberBandingOffset(offset: overscroll, bandingStart: 0.0) / layout.size.width
-                    
-                    if let filtersLimit = self.filtersLimit, selectedIndex >= filtersLimit - 1 {
-                        transitionFraction = 0.0
-                        self.transitionFractionOffset = 0.0
-                        recognizer.isEnabled = false
-                        recognizer.isEnabled = true
-                        
-                        transition = .animated(duration: 0.45, curve: .spring)
-                        self.displayFilterLimit?()
-                    }
-                }
-                self.transitionFraction = transitionFraction + self.transitionFractionOffset
-                if let currentItemNode = self.currentItemNodeValue {
-                    let isNavigationHidden = currentItemNode.listNode.isNavigationHidden
-                    for (_, itemNode) in self.itemNodes {
-                        if itemNode !== currentItemNode {
-                            itemNode.listNode.adjustScrollOffsetForNavigation(isNavigationHidden: isNavigationHidden)
-                        }
-                    }
-                }
-                self.update(layout: layout, navigationBarHeight: navigationBarHeight, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, cleanNavigationBarHeight: cleanNavigationBarHeight, insets: insets, isReorderingFilters: isReorderingFilters, isEditing: isEditing, inlineNavigationLocation: inlineNavigationLocation, inlineNavigationTransitionFraction: inlineNavigationTransitionFraction, storiesInset: storiesInset, transition: .immediate)
-                self.currentItemFilterUpdated?(self.currentItemFilter, self.transitionFraction, transition, false)
-            }
-        case .cancelled, .ended:
-            if let (layout, navigationBarHeight, visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, cleanNavigationBarHeight, insets, isReorderingFilters, isEditing, inlineNavigationLocation, inlineNavigationTransitionFraction, storiesInset) = self.validLayout, let selectedIndex = self.availableFilters.firstIndex(where: { $0.id == self.selectedId }) {
-                let translation = recognizer.translation(in: self.view)
-                let velocity = recognizer.velocity(in: self.view)
-                var directionIsToRight: Bool?
-                if abs(velocity.x) > 10.0 {
-                    if translation.x < 0.0 {
-                        if velocity.x >= 0.0 {
-                            directionIsToRight = nil
-                        } else {
-                            directionIsToRight = true
-                        }
-                    } else {
-                        if velocity.x <= 0.0 {
-                            directionIsToRight = nil
-                        } else {
-                            directionIsToRight = false
-                        }
-                    }
-                } else {
-                    if abs(translation.x) > layout.size.width / 2.0 {
-                        directionIsToRight = translation.x > layout.size.width / 2.0
-                    }
-                }
-                
-                var applyNodeAsCurrent: ChatListFilterTabEntryId?
-                
-                if let directionIsToRight = directionIsToRight {
-                    var updatedIndex = selectedIndex
-                    if directionIsToRight {
-                        updatedIndex = min(updatedIndex + 1, maxFilterIndex)
-                    } else {
-                        updatedIndex = max(updatedIndex - 1, 0)
-                    }
-                    let switchToId = self.availableFilters[updatedIndex].id
-                    if switchToId != self.selectedId, let itemNode = self.itemNodes[switchToId] {
-                        let _ = itemNode
-                        self.selectedId = switchToId
-                        applyNodeAsCurrent = switchToId
-                    }
-                }
-                self.transitionFraction = 0.0
-                let transition: ContainedViewLayoutTransition = .animated(duration: 0.45, curve: .spring)
-                self.disableItemNodeOperationsWhileAnimating = true
-                self.update(layout: layout, navigationBarHeight: navigationBarHeight, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, cleanNavigationBarHeight: cleanNavigationBarHeight, insets: insets, isReorderingFilters: isReorderingFilters, isEditing: isEditing, inlineNavigationLocation: inlineNavigationLocation, inlineNavigationTransitionFraction: inlineNavigationTransitionFraction, storiesInset: storiesInset, transition: transition)
-                DispatchQueue.main.async {
-                    self.disableItemNodeOperationsWhileAnimating = false
-                    if let (layout, navigationBarHeight, visualNavigationHeight, originalNavigationHeight, cleanNavigationBarHeight, insets, isReorderingFilters, isEditing, inlineNavigationLocation, inlineNavigationTransitionFraction, storiesInset) = self.validLayout {
-                        self.update(layout: layout, navigationBarHeight: navigationBarHeight, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, cleanNavigationBarHeight: cleanNavigationBarHeight, insets: insets, isReorderingFilters: isReorderingFilters, isEditing: isEditing, inlineNavigationLocation: inlineNavigationLocation, inlineNavigationTransitionFraction: inlineNavigationTransitionFraction, storiesInset: storiesInset, transition: .immediate)
-                    }
-                }
-                                    
-                if let switchToId = applyNodeAsCurrent, let itemNode = self.itemNodes[switchToId] {
-                    self.applyItemNodeAsCurrent(id: switchToId, itemNode: itemNode)
-                }
-                self.currentItemFilterUpdated?(self.currentItemFilter, self.transitionFraction, transition, false)
-            }
-        default:
-            break
-        }
-    }
-    
+
     func fixContentOffset(offset: CGFloat) {
         self.currentItemNode.fixContentOffset(offset: offset)
     }
-    
+
     public func updatePresentationData(_ presentationData: PresentationData) {
         self.presentationData = presentationData
-        
+
         if let validLayout = self.validLayout {
             if let _ = validLayout.inlineNavigationLocation {
                 self.backgroundColor = self.presentationData.theme.chatList.backgroundColor.mixedWith(self.presentationData.theme.chatList.pinnedItemBackgroundColor, alpha: validLayout.inlineNavigationTransitionFraction)
@@ -647,332 +366,64 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
                 self.backgroundColor = self.presentationData.theme.chatList.backgroundColor
             }
         }
-        
+
         self.leftSeparatorLayer.backgroundColor = self.presentationData.theme.rootController.navigationBar.separatorColor.cgColor
-        
-        for (_, itemNode) in self.itemNodes {
-            itemNode.updatePresentationData(presentationData)
-        }
+
+        self.itemNode.updatePresentationData(presentationData)
     }
-    
+
     func playArchiveAnimation() {
-        if let itemNode = self.itemNodes[self.selectedId] {
-            itemNode.listNode.forEachVisibleItemNode { node in
-                if let node = node as? ChatListItemNode {
-                    node.playArchiveAnimation()
-                }
+        self.itemNode.listNode.forEachVisibleItemNode { node in
+            if let node = node as? ChatListItemNode {
+                node.playArchiveAnimation()
             }
         }
     }
-    
+
     public func scrollToTop(animated: Bool, adjustForTempInset: Bool) {
-        if let itemNode = self.itemNodes[self.selectedId] {
-            itemNode.listNode.scrollToPosition(.top(adjustForTempInset: adjustForTempInset), animated: animated)
-        }
+        self.itemNode.listNode.scrollToPosition(.top(adjustForTempInset: adjustForTempInset), animated: animated)
     }
-    
+
     func updateSelectedChatLocation(data: ChatLocation?, progress: CGFloat, transition: ContainedViewLayoutTransition) {
-        for (_, itemNode) in self.itemNodes {
-            itemNode.listNode.updateSelectedChatLocation(data, progress: progress, transition: transition)
-        }
+        self.itemNode.listNode.updateSelectedChatLocation(data, progress: progress, transition: transition)
     }
-    
+
     func updateState(onlyCurrent: Bool = true, _ f: (ChatListNodeState) -> ChatListNodeState) {
-        self.currentItemNode.updateState(f)
-        let updatedState = self.currentItemNode.currentState
-        for (id, itemNode) in self.itemNodes {
-            if id != self.selectedId {
-                if onlyCurrent {
-                    itemNode.listNode.updateState { state in
-                        var state = state
-                        state.editing = updatedState.editing
-                        state.selectedPeerIds = updatedState.selectedPeerIds
-                        return state
-                    }
-                } else {
-                    itemNode.listNode.updateState(f)
-                }
-            }
-        }
+        let _ = onlyCurrent
+        self.itemNode.listNode.updateState(f)
     }
-    
-    public func updateAvailableFilters(_ availableFilters: [ChatListContainerNodeFilter], limit: Int32?) {
-        if self.availableFilters != availableFilters {
-            let apply: () -> Void = { [weak self] in
-                guard let strongSelf = self else {
-                    return
-                }
-                strongSelf.availableFilters = availableFilters
-                strongSelf.filtersLimit = limit
-                if let (layout, navigationBarHeight, visualNavigationHeight, originalNavigationHeight, cleanNavigationBarHeight, insets, isReorderingFilters, isEditing, inlineNavigationLocation, inlineNavigationTransitionFraction, storiesInset) = strongSelf.validLayout {
-                    strongSelf.update(layout: layout, navigationBarHeight: navigationBarHeight, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, cleanNavigationBarHeight: cleanNavigationBarHeight, insets: insets, isReorderingFilters: isReorderingFilters, isEditing: isEditing, inlineNavigationLocation: inlineNavigationLocation, inlineNavigationTransitionFraction: inlineNavigationTransitionFraction, storiesInset: storiesInset, transition: .immediate)
-                }
-            }
-            if !availableFilters.contains(where: { $0.id == self.selectedId }) {
-                self.switchToFilter(id: .all, completion: {
-                    apply()
-                })
-            } else {
-                apply()
-            }
-        }
-    }
-    
-    public func updateEnableAdjacentFilterLoading(_ value: Bool) {
-        if value != self.enableAdjacentFilterLoading {
-            self.enableAdjacentFilterLoading = value
-            
-            if self.enableAdjacentFilterLoading, let (layout, navigationBarHeight, visualNavigationHeight, originalNavigationHeight, cleanNavigationBarHeight, insets, isReorderingFilters, isEditing, inlineNavigationLocation, inlineNavigationTransitionFraction, storiesInset) = self.validLayout {
-                self.update(layout: layout, navigationBarHeight: navigationBarHeight, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, cleanNavigationBarHeight: cleanNavigationBarHeight, insets: insets, isReorderingFilters: isReorderingFilters, isEditing: isEditing, inlineNavigationLocation: inlineNavigationLocation, inlineNavigationTransitionFraction: inlineNavigationTransitionFraction, storiesInset: storiesInset, transition: .immediate)
-            }
-        }
-    }
-    
-    public func switchToFilter(id: ChatListFilterTabEntryId, animated: Bool = true, completion: (() -> Void)? = nil) {
-        self.onFilterSwitch?()
-        if id != self.selectedId, let index = self.availableFilters.firstIndex(where: { $0.id == id }) {
-            if let itemNode = self.itemNodes[id] {
-                guard let (layout, navigationBarHeight, visualNavigationHeight, originalNavigationHeight, cleanNavigationBarHeight, insets, isReorderingFilters, isEditing, inlineNavigationLocation, inlineNavigationTransitionFraction, storiesInset) = self.validLayout else {
-                    return
-                }
-                
-                if let controller = self.controller, let chatListDisplayNode = controller.displayNode as? ChatListControllerNode, let navigationBarComponentView = chatListDisplayNode.navigationBarView.view as? ChatListNavigationBar.View, let clippedScrollOffset = navigationBarComponentView.clippedScrollOffset {
-                    let scrollOffset = clippedScrollOffset
-                    
-                    let _ = itemNode.listNode.scrollToOffsetFromTop(scrollOffset, animated: false)
-                }
-                
-                self.selectedId = id
-                self.applyItemNodeAsCurrent(id: id, itemNode: itemNode)
-                let transition: ContainedViewLayoutTransition = .animated(duration: 0.35, curve: .spring)
-                self.update(layout: layout, navigationBarHeight: navigationBarHeight, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, cleanNavigationBarHeight: cleanNavigationBarHeight, insets: insets, isReorderingFilters: isReorderingFilters, isEditing: isEditing, inlineNavigationLocation: inlineNavigationLocation, inlineNavigationTransitionFraction: inlineNavigationTransitionFraction, storiesInset: storiesInset, transition: transition)
-                self.currentItemFilterUpdated?(self.currentItemFilter, self.transitionFraction, transition, false)
-                itemNode.emptyNode?.restartAnimation()
-                completion?()
-            } else if self.pendingItemNode == nil {
-                let itemNode = ChatListContainerItemNode(context: self.context, controller: self.controller, location: self.location, filter: self.availableFilters[index].filter, chatListMode: self.chatListMode, previewing: self.previewing, isInlineMode: self.isInlineMode, controlsHistoryPreload: self.controlsHistoryPreload, presentationData: self.presentationData, animationCache: self.animationCache, animationRenderer: self.animationRenderer, becameEmpty: { [weak self] filter in
-                    self?.filterBecameEmpty(filter)
-                }, emptyAction: { [weak self] filter in
-                    self?.filterEmptyAction(filter)
-                }, secondaryEmptyAction: { [weak self] in
-                    self?.secondaryEmptyAction()
-                }, openArchiveSettings: { [weak self] in
-                    self?.openArchiveSettings()
-                }, autoSetReady: !animated, isMainTab: index == 0)
-                self.pendingItemNode?.2.dispose()
-                let disposable = MetaDisposable()
-                self.pendingItemNode = (id, itemNode, disposable)
-                
-                if !animated {
-                    self.selectedId = id
-                    self.applyItemNodeAsCurrent(id: id, itemNode: itemNode)
-                    self.currentItemFilterUpdated?(self.currentItemFilter, self.transitionFraction, .immediate, false)
-                }
-                
-                disposable.set((itemNode.listNode.ready
-                |> take(1)
-                |> deliverOnMainQueue).startStrict(next: { [weak self, weak itemNode] _ in
-                    guard let strongSelf = self, let itemNode = itemNode, itemNode === strongSelf.pendingItemNode?.1 else {
-                        return
-                    }
-                    
-                    strongSelf.pendingItemNode?.2.dispose()
-                    strongSelf.pendingItemNode = nil
-                    itemNode.listNode.tempTopInset = strongSelf.tempTopInset
-                    
-                    if let controller = strongSelf.controller, let chatListDisplayNode = controller.displayNode as? ChatListControllerNode, let navigationBarComponentView = chatListDisplayNode.navigationBarView.view as? ChatListNavigationBar.View, let clippedScrollOffset = navigationBarComponentView.clippedScrollOffset {
-                        let scrollOffset = clippedScrollOffset
-                        
-                        let _ = itemNode.listNode.scrollToOffsetFromTop(scrollOffset, animated: false)
-                    }
-                    
-                    guard let (layout, navigationBarHeight, visualNavigationHeight, originalNavigationHeight, cleanNavigationBarHeight, insets, isReorderingFilters, isEditing, inlineNavigationLocation, inlineNavigationTransitionFraction, storiesInset) = strongSelf.validLayout else {
-                        strongSelf.itemNodes[id] = itemNode
-                        strongSelf.addSubnode(itemNode)
-                        
-                        strongSelf.selectedId = id
-                        strongSelf.applyItemNodeAsCurrent(id: id, itemNode: itemNode)
-                        strongSelf.currentItemFilterUpdated?(strongSelf.currentItemFilter, strongSelf.transitionFraction, .immediate, false)
-                        
-                        completion?()
-                        return
-                    }
-                    
-                    let transition: ContainedViewLayoutTransition = animated ? .animated(duration: 0.35, curve: .spring) : .immediate
-                    if let previousIndex = strongSelf.availableFilters.firstIndex(where: { $0.id == strongSelf.selectedId }), let index = strongSelf.availableFilters.firstIndex(where: { $0.id == id }) {
-                        let previousId = strongSelf.selectedId
-                        let offsetDirection: CGFloat = index < previousIndex ? 1.0 : -1.0
-                        let offset = offsetDirection * layout.size.width
-                        
-                        var validNodeIds: [ChatListFilterTabEntryId] = []
-                        for i in max(0, index - 1) ... min(strongSelf.availableFilters.count - 1, index + 1) {
-                            validNodeIds.append(strongSelf.availableFilters[i].id)
-                        }
-                        
-                        var removeIds: [ChatListFilterTabEntryId] = []
-                        for (id, _) in strongSelf.itemNodes {
-                            if !validNodeIds.contains(id) {
-                                removeIds.append(id)
-                            }
-                        }
-                        for id in removeIds {
-                            if let itemNode = strongSelf.itemNodes.removeValue(forKey: id) {
-                                if id == previousId {
-                                    transition.updateFrame(node: itemNode, frame: itemNode.frame.offsetBy(dx: offset, dy: 0.0), completion: { [weak itemNode] _ in
-                                        itemNode?.removeFromSupernode()
-                                    })
-                                } else {
-                                    itemNode.removeFromSupernode()
-                                }
-                            }
-                        }
-                        
-                        strongSelf.itemNodes[id] = itemNode
-                        strongSelf.addSubnode(itemNode)
-                        
-                        let itemFrame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: layout.size)
-                        itemNode.frame = itemFrame
-                        
-                        transition.animatePositionAdditive(node: itemNode, offset: CGPoint(x: -offset, y: 0.0))
-                                                
-                        itemNode.updateLayout(size: layout.size, insets: insets, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, inlineNavigationLocation: inlineNavigationLocation, inlineNavigationTransitionFraction: inlineNavigationTransitionFraction, storiesInset: storiesInset, transition: .immediate)
-                        if let scrollingOffset = strongSelf.scrollingOffset {
-                            itemNode.updateScrollingOffset(navigationHeight: scrollingOffset.navigationHeight, offset: scrollingOffset.offset, transition: .immediate)
-                        }
-                        
-                        strongSelf.selectedId = id
-                        if let currentItemNode = strongSelf.currentItemNodeValue {
-                            itemNode.listNode.adjustScrollOffsetForNavigation(isNavigationHidden: currentItemNode.listNode.isNavigationHidden)
-                        }
-                        strongSelf.applyItemNodeAsCurrent(id: id, itemNode: itemNode)
-                        
-                        strongSelf.update(layout: layout, navigationBarHeight: navigationBarHeight, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, cleanNavigationBarHeight: cleanNavigationBarHeight, insets: insets, isReorderingFilters: isReorderingFilters, isEditing: isEditing, inlineNavigationLocation: inlineNavigationLocation, inlineNavigationTransitionFraction: inlineNavigationTransitionFraction, storiesInset: storiesInset, transition: .immediate)
-                        
-                        strongSelf.currentItemFilterUpdated?(strongSelf.currentItemFilter, strongSelf.transitionFraction, transition, false)
-                    }
-                    
-                    completion?()
-                }))
-                
-                if let (layout, _, visualNavigationHeight, originalNavigationHeight, _, insets, _, _, inlineNavigationLocation, inlineNavigationTransitionFraction, storiesInset) = self.validLayout {
-                    itemNode.updateLayout(size: layout.size, insets: insets, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, inlineNavigationLocation: inlineNavigationLocation, inlineNavigationTransitionFraction: inlineNavigationTransitionFraction, storiesInset: storiesInset, transition: .immediate)
-                    
-                    if let scrollingOffset = self.scrollingOffset {
-                        itemNode.updateScrollingOffset(navigationHeight: scrollingOffset.navigationHeight, offset: scrollingOffset.offset, transition: .immediate)
-                    }
-                    return
-                }
-            }
-        }
-    }
-    
+
     func updateScrollingOffset(navigationHeight: CGFloat, offset: CGFloat, transition: ContainedViewLayoutTransition) {
         self.scrollingOffset = (navigationHeight, offset)
-        for (_, itemNode) in self.itemNodes {
-            itemNode.updateScrollingOffset(navigationHeight: navigationHeight, offset: offset, transition: transition)
-        }
+        self.itemNode.updateScrollingOffset(navigationHeight: navigationHeight, offset: offset, transition: transition)
     }
-    
+
     public func update(layout: ContainerViewLayout, navigationBarHeight: CGFloat, visualNavigationHeight: CGFloat, originalNavigationHeight: CGFloat, cleanNavigationBarHeight: CGFloat, insets: UIEdgeInsets, isReorderingFilters: Bool, isEditing: Bool, inlineNavigationLocation: ChatListControllerLocation?, inlineNavigationTransitionFraction: CGFloat, storiesInset: CGFloat, transition: ContainedViewLayoutTransition) {
         self.validLayout = (layout, navigationBarHeight, visualNavigationHeight, originalNavigationHeight, cleanNavigationBarHeight, insets, isReorderingFilters, isEditing, inlineNavigationLocation, inlineNavigationTransitionFraction, storiesInset)
-        
+
         self._validLayoutReady.set(.single(true))
-        
+
         transition.updateAlpha(node: self, alpha: isReorderingFilters ? 0.5 : 1.0)
         self.isUserInteractionEnabled = !isReorderingFilters
-        
+
         if let _ = inlineNavigationLocation {
             transition.updateBackgroundColor(node: self, color: self.presentationData.theme.chatList.backgroundColor.mixedWith(self.presentationData.theme.chatList.pinnedItemBackgroundColor, alpha: inlineNavigationTransitionFraction))
         } else {
             transition.updateBackgroundColor(node: self, color: self.presentationData.theme.chatList.backgroundColor)
         }
-        
-        self.panRecognizer?.isEnabled = !isEditing
-        
+
         transition.updateFrame(layer: self.leftSeparatorLayer, frame: CGRect(origin: CGPoint(x: -UIScreenPixel, y: 0.0), size: CGSize(width: UIScreenPixel, height: layout.size.height)))
-        
-        if let selectedIndex = self.availableFilters.firstIndex(where: { $0.id == self.selectedId }) {
-            var validNodeIds: [ChatListFilterTabEntryId] = []
-            for i in max(0, selectedIndex - 1) ... min(self.availableFilters.count - 1, selectedIndex + 1) {
-                let id = self.availableFilters[i].id
-                validNodeIds.append(id)
-                
-                if self.itemNodes[id] == nil && self.enableAdjacentFilterLoading && !self.disableItemNodeOperationsWhileAnimating {
-                    let itemNode = ChatListContainerItemNode(context: self.context, controller: self.controller, location: self.location, filter: self.availableFilters[i].filter, chatListMode: self.chatListMode, previewing: self.previewing, isInlineMode: self.isInlineMode, controlsHistoryPreload: self.controlsHistoryPreload, presentationData: self.presentationData, animationCache: self.animationCache, animationRenderer: self.animationRenderer, becameEmpty: { [weak self] filter in
-                        self?.filterBecameEmpty(filter)
-                    }, emptyAction: { [weak self] filter in
-                        self?.filterEmptyAction(filter)
-                    }, secondaryEmptyAction: { [weak self] in
-                        self?.secondaryEmptyAction()
-                    }, openArchiveSettings: { [weak self] in
-                        self?.openArchiveSettings()
-                    }, autoSetReady: false, isMainTab: i == 0)
-                    itemNode.listNode.tempTopInset = self.tempTopInset
-                    self.itemNodes[id] = itemNode
-                }
-            }
-            
-            var removeIds: [ChatListFilterTabEntryId] = []
-            var animateSlidingIds: [ChatListFilterTabEntryId] = []
-            var slidingOffset: CGFloat?
-            for (id, itemNode) in self.itemNodes {
-                if !validNodeIds.contains(id) {
-                    removeIds.append(id)
-                }
-                guard let index = self.availableFilters.firstIndex(where: { $0.id == id }) else {
-                    continue
-                }
-                let indexDistance = CGFloat(index - selectedIndex) + self.transitionFraction
-                
-                let wasAdded = itemNode.supernode == nil
-                var nodeTransition = transition
-                if wasAdded {
-                    self.addSubnode(itemNode)
-                    nodeTransition = .immediate
-                }
-                
-                let itemFrame = CGRect(origin: CGPoint(x: indexDistance * layout.size.width, y: 0.0), size: layout.size)
-                if !wasAdded && slidingOffset == nil {
-                    slidingOffset = itemNode.frame.minX - itemFrame.minX
-                }
-                nodeTransition.updateFrame(node: itemNode, frame: itemFrame, completion: { _ in
-                })
-                
-                var itemInlineNavigationTransitionFraction = inlineNavigationTransitionFraction
-                if indexDistance != 0 {
-                    if itemInlineNavigationTransitionFraction != 0.0 || itemInlineNavigationTransitionFraction != 1.0 {
-                        itemInlineNavigationTransitionFraction = itemNode.validLayout?.inlineNavigationTransitionFraction ?? 0.0
-                    }
-                }
-                
-                itemNode.listNode.isMainTab.set(self.availableFilters.firstIndex(where: { $0.id == id }) == 0 ? true : false)
-                itemNode.updateLayout(size: layout.size, insets: insets, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, inlineNavigationLocation: inlineNavigationLocation, inlineNavigationTransitionFraction: itemInlineNavigationTransitionFraction, storiesInset: storiesInset, transition: nodeTransition)
-                if let scrollingOffset = self.scrollingOffset {
-                    itemNode.updateScrollingOffset(navigationHeight: scrollingOffset.navigationHeight, offset: scrollingOffset.offset, transition: nodeTransition)
-                }
-                
-                if wasAdded, case .animated = transition {
-                    animateSlidingIds.append(id)
-                }
-            }
-            if let slidingOffset = slidingOffset {
-                for id in animateSlidingIds {
-                    if let itemNode = self.itemNodes[id] {
-                        transition.animatePositionAdditive(node: itemNode, offset: CGPoint(x: slidingOffset, y: 0.0), completion: {
-                        })
-                    }
-                }
-            }
-            if !self.disableItemNodeOperationsWhileAnimating {
-                for id in removeIds {
-                    if let itemNode = self.itemNodes.removeValue(forKey: id) {
-                        itemNode.removeFromSupernode()
-                    }
-                }
-            }
+
+        let itemFrame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: layout.size)
+        transition.updateFrame(node: self.itemNode, frame: itemFrame)
+
+        self.itemNode.updateLayout(size: layout.size, insets: insets, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, inlineNavigationLocation: inlineNavigationLocation, inlineNavigationTransitionFraction: inlineNavigationTransitionFraction, storiesInset: storiesInset, transition: transition)
+        if let scrollingOffset = self.scrollingOffset {
+            self.itemNode.updateScrollingOffset(navigationHeight: scrollingOffset.navigationHeight, offset: scrollingOffset.offset, transition: transition)
         }
     }
 }
+
 
 final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     private let context: AccountContext
@@ -1043,14 +494,14 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         self.animationCache = animationCache
         self.animationRenderer = animationRenderer
         
-        var filterBecameEmpty: ((ChatListFilter?) -> Void)?
-        var filterEmptyAction: ((ChatListFilter?) -> Void)?
+        var filterBecameEmpty: (() -> Void)?
+        var filterEmptyAction: (() -> Void)?
         var secondaryEmptyAction: (() -> Void)?
         var openArchiveSettings: (() -> Void)?
-        self.mainContainerNode = ChatListContainerNode(context: context, controller: controller, location: location, previewing: previewing, controlsHistoryPreload: controlsHistoryPreload, isInlineMode: false, presentationData: presentationData, animationCache: animationCache, animationRenderer: animationRenderer, filterBecameEmpty: { filter in
-            filterBecameEmpty?(filter)
-        }, filterEmptyAction: { filter in
-            filterEmptyAction?(filter)
+        self.mainContainerNode = ChatListContainerNode(context: context, controller: controller, location: location, previewing: previewing, controlsHistoryPreload: controlsHistoryPreload, isInlineMode: false, presentationData: presentationData, animationCache: animationCache, animationRenderer: animationRenderer, filterBecameEmpty: {
+            filterBecameEmpty?()
+        }, filterEmptyAction: {
+            filterEmptyAction?()
         }, secondaryEmptyAction: {
             secondaryEmptyAction?()
         }, openArchiveSettings: {
@@ -1087,7 +538,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         
         self.addSubnode(self.debugListView)
         
-        filterBecameEmpty = { [weak self] _ in
+        filterBecameEmpty = { [weak self] in
             guard let strongSelf = self else {
                 return
             }
@@ -1095,7 +546,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 strongSelf.dismissSelfIfCompletedPresentation?()
             }
         }
-        filterEmptyAction = { [weak self] _ in
+        filterEmptyAction = { [weak self] in
             guard let strongSelf = self else {
                 return
             }
@@ -1116,12 +567,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 return
             }
             controller.push(self.context.sharedContext.makeArchiveSettingsController(context: self.context))
-        }
-        
-        self.mainContainerNode.onFilterSwitch = { [weak self] in
-            if let strongSelf = self {
-                strongSelf.controller?.dismissAllUndoControllers()
-            }
         }
         
         self.mainContainerNode.canExpandHiddenItems = {
@@ -1544,10 +989,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         contentNode.dismissSearch = { [weak self] in
             self?.dismissSearch?()
         }
-        contentNode.openAdInfo = { [weak self] node in
-            self?.controller?.openAdInfo(node)
-        }
-        
         self.searchDisplayController = SearchDisplayController(presentationData: self.presentationData, mode: .list, contentNode: contentNode, cancel: { [weak self] in
             if let requestDeactivateSearch = self?.requestDeactivateSearch {
                 requestDeactivateSearch()
@@ -1718,7 +1159,9 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             forumPeerId = peerId
         }
         
-        let inlineStackContainerNode = ChatListContainerNode(context: self.context, controller: self.controller, location: location, previewing: false, controlsHistoryPreload: false, isInlineMode: true, presentationData: self.presentationData, animationCache: self.animationCache, animationRenderer: self.animationRenderer, filterBecameEmpty: { _ in }, filterEmptyAction: { [weak self] _ in self?.emptyListAction?(forumPeerId) }, secondaryEmptyAction: {}, openArchiveSettings: {})
+        let inlineStackContainerNode = ChatListContainerNode(context: self.context, controller: self.controller, location: location, previewing: false, controlsHistoryPreload: false, isInlineMode: true, presentationData: self.presentationData, animationCache: self.animationCache, animationRenderer: self.animationRenderer, filterBecameEmpty: {}, filterEmptyAction: { [weak self] in
+            self?.emptyListAction?(forumPeerId)
+        }, secondaryEmptyAction: {}, openArchiveSettings: {})
         return inlineStackContainerNode
     }
     
@@ -1758,7 +1201,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 inlineStackContainerNode.activateChatPreview = self.mainContainerNode.activateChatPreview
                 inlineStackContainerNode.addedVisibleChatsWithPeerIds = self.mainContainerNode.addedVisibleChatsWithPeerIds
                 inlineStackContainerNode.didBeginSelectingChats = self.mainContainerNode.didBeginSelectingChats
-                inlineStackContainerNode.displayFilterLimit = nil
                 
                 let previousInlineStackContainerNode = self.inlineStackContainerNode
                 
