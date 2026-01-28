@@ -51,8 +51,6 @@ swift_library(
         "//submodules/TelegramNotices",
         "//submodules/Pasteboard",
         "//submodules/AdUI",
-        "//submodules/TelegramUI/Components/Ads/AdsInfoScreen",
-        "//submodules/TelegramUI/Components/Ads/AdsReportScreen",
         "//submodules/UrlHandling",
         "//submodules/TelegramUI/Components/SaveProgressScreen",
         "//submodules/TelegramUI/Components/RasterizedCompositionComponent",

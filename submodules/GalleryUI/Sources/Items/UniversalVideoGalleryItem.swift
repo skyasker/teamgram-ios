@@ -24,9 +24,6 @@ import AVKit
 import TextFormat
 import SliderContextItem
 import Pasteboard
-import AdUI
-import AdsInfoScreen
-import AdsReportScreen
 import SaveProgressScreen
 import SectionTitleContextItem
 import RasterizedCompositionComponent
@@ -3077,129 +3074,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
     }
     
     private func adMenuMainItems() -> Signal<[ContextMenuItem], NoError> {
-        guard case let .message(message, _) = self.item?.contentInfo, let adAttribute = message.adAttribute else {
-            return .single([])
-        }
-        
-        let context = self.context
-        let presentationData = self.presentationData
-        var actions: [ContextMenuItem] = []
-        if adAttribute.canReport {
-            actions.append(.action(ContextMenuActionItem(text: presentationData.strings.Chat_ContextMenu_AboutAd, textColor: .primary, textLayout: .twoLinesMax, textFont: .custom(font: Font.regular(presentationData.listsFontSize.baseDisplaySize - 1.0), height: nil, verticalOffset: nil), badge: nil, icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.actionSheet.primaryTextColor)
-            }, iconSource: nil, action: { [weak self] _, f in
-                f(.dismissWithoutContent)
-                if let navigationController = self?.baseNavigationController() as? NavigationController {
-                    navigationController.pushViewController(AdsInfoScreen(context: context, mode: .channel, forceDark: true))
-                }
-            })))
-            
-            actions.append(.action(ContextMenuActionItem(text: presentationData.strings.Chat_ContextMenu_ReportAd, textColor: .primary, textLayout: .twoLinesMax, textFont: .custom(font: Font.regular(presentationData.listsFontSize.baseDisplaySize - 1.0), height: nil, verticalOffset: nil), badge: nil, icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Restrict"), color: theme.actionSheet.primaryTextColor)
-            }, iconSource: nil, action: { [weak self] _, f in
-                f(.default)
-                
-                let _ = (context.engine.messages.reportAdMessage(peerId: message.id.peerId, opaqueId: adAttribute.opaqueId, option: nil)
-                |> deliverOnMainQueue).start(next: { [weak self] result in
-                    if case let .options(title, options) = result {
-                        if let navigationController = self?.baseNavigationController() as? NavigationController {
-                            navigationController.pushViewController(
-                                AdsReportScreen(
-                                    context: context,
-                                    peerId: message.id.peerId,
-                                    opaqueId: adAttribute.opaqueId,
-                                    title: title,
-                                    options: options,
-                                    forceDark: true,
-                                    completed: {
-                                        if let navigationController = self?.baseNavigationController() as? NavigationController, let chatController = navigationController.viewControllers.last as? ChatController {
-                                            chatController.removeAd(opaqueId: adAttribute.opaqueId)
-                                        }
-                                    }
-                                )
-                            )
-                        }
-                    }
-                })
-            })))
-            
-            actions.append(.separator)
-                           
-            actions.append(.action(ContextMenuActionItem(text: presentationData.strings.Chat_ContextMenu_RemoveAd, textColor: .primary, textLayout: .twoLinesMax, textFont: .custom(font: Font.regular(presentationData.listsFontSize.baseDisplaySize - 1.0), height: nil, verticalOffset: nil), badge: nil, icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Clear"), color: theme.actionSheet.primaryTextColor)
-            }, iconSource: nil, action: { [weak self] c, _ in
-                c?.dismiss(completion: {
-                    var replaceImpl: ((ViewController) -> Void)?
-                    let controller = context.sharedContext.makePremiumDemoController(context: context, subject: .noAds, forceDark: true, action: {
-                        let controller = context.sharedContext.makePremiumIntroController(context: context, source: .ads, forceDark: true, dismissed: nil)
-                        replaceImpl?(controller)
-                    }, dismissed: nil)
-                    replaceImpl = { [weak controller] c in
-                        controller?.replace(with: c)
-                    }
-                    if let navigationController = self?.baseNavigationController() as? NavigationController {
-                        navigationController.pushViewController(controller)
-                    }
-                })
-            })))
-        } else {
-            actions.append(.action(ContextMenuActionItem(text: presentationData.strings.SponsoredMessageMenu_Info, textColor: .primary, textLayout: .twoLinesMax, textFont: .custom(font: Font.regular(presentationData.listsFontSize.baseDisplaySize - 1.0), height: nil, verticalOffset: nil), badge: nil, icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.actionSheet.primaryTextColor)
-            }, iconSource: nil, action: { [weak self] _, f in
-                f(.dismissWithoutContent)
-                if let navigationController = self?.baseNavigationController() as? NavigationController {
-                    navigationController.pushViewController(AdInfoScreen(context: context, forceDark: true))
-                }
-            })))
-            
-            let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-            if !context.isPremium && !premiumConfiguration.isPremiumDisabled {
-                actions.append(.action(ContextMenuActionItem(text: presentationData.strings.SponsoredMessageMenu_Hide, textColor: .primary, textLayout: .twoLinesMax, textFont: .custom(font: Font.regular(presentationData.listsFontSize.baseDisplaySize - 1.0), height: nil, verticalOffset: nil), badge: nil, icon: { theme in
-                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Clear"), color: theme.actionSheet.primaryTextColor)
-                }, iconSource: nil, action: { [weak self] c, _ in
-                    c?.dismiss(completion: {
-                        var replaceImpl: ((ViewController) -> Void)?
-                        let controller = context.sharedContext.makePremiumDemoController(context: context, subject: .noAds, forceDark: true, action: {
-                            let controller = context.sharedContext.makePremiumIntroController(context: context, source: .ads, forceDark: true, dismissed: nil)
-                            replaceImpl?(controller)
-                        }, dismissed: nil)
-                        replaceImpl = { [weak controller] c in
-                            controller?.replace(with: c)
-                        }
-                        if let navigationController = self?.baseNavigationController() as? NavigationController {
-                            navigationController.pushViewController(controller)
-                        }
-                    })
-                })))
-            }
-            
-            if !message.text.isEmpty {
-                actions.append(.separator)
-                actions.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_ContextMenuCopy, icon: { theme in
-                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)
-                }, action: { [weak self] _, f in
-                    var messageEntities: [MessageTextEntity]?
-                    for attribute in message.attributes {
-                        if let attribute = attribute as? TextEntitiesMessageAttribute {
-                            messageEntities = attribute.entities
-                        }
-                    }
-                    
-                    storeMessageTextInPasteboard(message.text, entities: messageEntities)
-                    
-                    Queue.mainQueue().after(0.2, {
-                        guard let self, let controller = self.galleryController() else {
-                            return
-                        }
-                        controller.present(UndoOverlayController(presentationData: self.presentationData, content: .copy(text: presentationData.strings.Conversation_MessageCopied), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .window(.root))
-                    })
-                    
-                    f(.default)
-                })))
-            }
-        }
-
-        return .single(actions)
+        return .single([])
     }
 
 
