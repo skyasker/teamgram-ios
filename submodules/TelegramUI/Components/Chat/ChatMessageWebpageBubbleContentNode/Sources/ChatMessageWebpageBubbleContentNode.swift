@@ -212,7 +212,7 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
             var subtitle: NSAttributedString?
             var text: String?
             var entities: [MessageTextEntity]?
-            var titleBadge: String?
+            let titleBadge: String? = nil
             var mediaAndFlags: ([Media], ChatMessageAttachedContentNodeMediaFlags)?
             var badge: String?
             
@@ -472,7 +472,7 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
                         }
                     }
                 }
-            } else if let adAttribute = item.message.adAttribute {
+            } else if item.message.adAttribute != nil {
                 subtitle = item.message.author.flatMap {
                     NSAttributedString(string: EnginePeer($0).compactDisplayTitle, font: titleFont)
                 }
