@@ -473,12 +473,6 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
                     }
                 }
             } else if let adAttribute = item.message.adAttribute {
-                switch adAttribute.messageType {
-                case .sponsored:
-                    title = item.presentationData.strings.Message_AdSponsoredLabel
-                case .recommended:
-                    title = item.presentationData.strings.Message_AdRecommendedLabel
-                }
                 subtitle = item.message.author.flatMap {
                     NSAttributedString(string: EnginePeer($0).compactDisplayTitle, font: titleFont)
                 }
@@ -495,15 +489,6 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
                     default:
                         break
                     }
-                }
-
-                if adAttribute.canReport {
-                    titleBadge = item.presentationData.strings.Message_AdWhatIsThis
-                }
-                
-                actionTitle = adAttribute.buttonText.uppercased()
-                if !isTelegramMeLink(adAttribute.url) {
-                    actionIcon = .link
                 }
                 displayLine = true
             }
