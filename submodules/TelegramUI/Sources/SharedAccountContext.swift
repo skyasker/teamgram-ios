@@ -1486,9 +1486,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makeRecentSessionsController(context: AccountContext, activeSessionsContext: ActiveSessionsContext) -> ViewController & RecentSessionsController {
-        let _ = context
-        let _ = activeSessionsContext
-        return EmptyRecentSessionsController()
+        return recentSessionsController(context: context, activeSessionsContext: activeSessionsContext, webSessionsContext: context.engine.privacy.webSessions(), websitesOnly: false)
     }
 
     public func makeChatQrCodeScreen(context: AccountContext, peer: Peer, threadId: Int64?, temporary: Bool) -> ViewController {

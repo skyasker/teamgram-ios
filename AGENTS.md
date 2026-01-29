@@ -21,6 +21,7 @@ The app is built using Bazel.
 
 ## Related Repos
 - Telegram Official: `/Users/xsun/x/apple/Telegram-iOS`
+- Original repo: `/Users/xsun/x/apple/teamgram-ios-original`
 - Server: `/Users/xsun/x/apple/server`
 - Web: `/Users/xsun/x/apple/teamgram-tt`
 - Android: `/Users/xsun/x/apple/teamgram-android`
