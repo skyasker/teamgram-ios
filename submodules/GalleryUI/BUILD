@@ -50,7 +50,6 @@ swift_library(
         "//submodules/TooltipUI",
         "//submodules/TelegramNotices",
         "//submodules/Pasteboard",
-        "//submodules/AdUI",
         "//submodules/UrlHandling",
         "//submodules/TelegramUI/Components/SaveProgressScreen",
         "//submodules/TelegramUI/Components/RasterizedCompositionComponent",

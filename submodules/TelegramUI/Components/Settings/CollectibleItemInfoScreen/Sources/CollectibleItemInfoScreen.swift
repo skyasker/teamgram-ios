@@ -246,10 +246,11 @@ private final class CollectibleItemInfoScreenContentComponent: Component {
                 
                 let dateText = stringForDate(timestamp: username.info.purchaseDate, strings: environment.strings)
                 
-                let cryptoCurrencyText = formatTonAmountText(username.info.cryptoCurrencyAmount, dateTimeFormat: environment.dateTimeFormat)
-                let currencyText = formatTonUsdValue(username.info.currencyAmount, divide: false, rate: 0.01, dateTimeFormat: environment.dateTimeFormat)
+                // TON-related code removed
+                // let cryptoCurrencyText = ""
+                // let currencyText = ""
                 
-                let rawTextString = environment.strings.CollectibleItemInfo_UsernameText("@\(username.username)", environment.strings.CollectibleItemInfo_StoreName, dateText, "~\(cryptoCurrencyText)", currencyText)
+                let rawTextString = environment.strings.CollectibleItemInfo_UsernameText("@\(username.username)", environment.strings.CollectibleItemInfo_StoreName, dateText, "", "")
                 textText.append(NSAttributedString(string: rawTextString.string, font: Font.regular(15.0), textColor: environment.theme.list.itemPrimaryTextColor))
                 for range in rawTextString.ranges {
                     switch range.index {
@@ -277,10 +278,11 @@ private final class CollectibleItemInfoScreenContentComponent: Component {
                 
                 let dateText = stringForDate(timestamp: phoneNumber.info.purchaseDate, strings: environment.strings)
                 
-                let cryptoCurrencyText = formatTonAmountText(phoneNumber.info.cryptoCurrencyAmount, dateTimeFormat: environment.dateTimeFormat)
-                let currencyText = formatTonUsdValue(phoneNumber.info.currencyAmount, divide: false, rate: 0.01, dateTimeFormat: environment.dateTimeFormat)
+                // TON-related code removed
+                // let cryptoCurrencyText = ""
+                // let currencyText = ""
                 
-                let rawTextString = environment.strings.CollectibleItemInfo_PhoneText("\(formattedPhoneNumber)", environment.strings.CollectibleItemInfo_StoreName, dateText, "~\(cryptoCurrencyText)", currencyText)
+                let rawTextString = environment.strings.CollectibleItemInfo_PhoneText("\(formattedPhoneNumber)", environment.strings.CollectibleItemInfo_StoreName, dateText, "", "")
                 textText.append(NSAttributedString(string: rawTextString.string, font: Font.regular(15.0), textColor: environment.theme.list.itemPrimaryTextColor))
                 for range in rawTextString.ranges {
                     switch range.index {

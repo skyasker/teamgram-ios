@@ -20,7 +20,7 @@ import UndoUI
 import ShimmerEffect
 import AnimatedAvatarSetNode
 import AvatarNode
-import AdUI
+
 import TelegramNotices
 import TelegramUIPreferences
 import ReactionListContextMenuContent

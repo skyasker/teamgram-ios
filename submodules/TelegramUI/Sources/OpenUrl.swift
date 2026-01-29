@@ -168,7 +168,7 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
         return
     }
     
-    guard var parsedUrl = parsedUrlValue else {
+    guard let parsedUrl = parsedUrlValue else {
         return
     }
     if let host = parsedUrl.host?.lowercased() {
@@ -234,11 +234,12 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
         }
         
         if let scheme = parsedUrl.scheme, (scheme == "tg2" || scheme == context.sharedContext.applicationBindings.appSpecificScheme) {
-            if parsedUrl.host == "tonsite" {
+            // TON-related code removed
+            /*if parsedUrl.host == "tonsite" {
                 if let value = URL(string: "tonsite:/" + parsedUrl.path) {
                     parsedUrl = value
                 }
-            }
+            }*/
         }
         
         if let scheme = parsedUrl.scheme, (scheme == "tg2" || scheme == context.sharedContext.applicationBindings.appSpecificScheme) {
@@ -1020,12 +1021,13 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                 
                 let _ = (settings
                 |> deliverOnMainQueue).startStandalone(next: { settings in
-                    var isTonSite = false
-                    if let host = parsedUrl.host, host.lowercased().hasSuffix(".ton") {
+                    let isTonSite = false
+                    // TON-related code removed
+                    /*if let host = parsedUrl.host, host.lowercased().hasSuffix(".ton") {
                         isTonSite = true
                     } else if let scheme = parsedUrl.scheme, scheme.lowercased().hasPrefix("tonsite") {
                         isTonSite = true
-                    }
+                    }*/
                     
                     if let defaultWebBrowser = settings.defaultWebBrowser, defaultWebBrowser != "inApp" && !isTonSite {
                         let openInOptions = availableOpenInOptions(context: context, item: .url(url: url))

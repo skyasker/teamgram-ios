@@ -190,7 +190,7 @@ private final class ValueItemNode: ASDisplayNode {
             
             let valueString: NSAttributedString
             if case .ton = mode {
-                valueString = tonAmountAttributedString(value, integralFont: valueFont, fractionalFont: smallValueFont, color: valueColor, decimalSeparator: presentationData.dateTimeFormat.decimalSeparator)
+                valueString = NSAttributedString(string: value, font: valueFont, textColor: valueColor)
             } else {
                 valueString = NSAttributedString(string: value, font: valueFont, textColor: valueColor)
             }
@@ -206,9 +206,10 @@ private final class ValueItemNode: ASDisplayNode {
             var iconTinted = false
             switch mode {
             case .ton:
-                iconName = "Ads/TonMedium"
-                iconTinted = true
-                valueOffset = 17.0
+                // TON-related code removed
+                iconName = nil
+                iconTinted = false
+                valueOffset = 0.0
             default:
                 iconName = nil
             }
@@ -714,9 +715,9 @@ class StatsOverviewItemNode: ListViewItemNode {
                     item.context,
                     params.width,
                     item.presentationData,
-                    formatTonAmountText(stats.balances.availableBalance, dateTimeFormat: item.presentationData.dateTimeFormat),
+                    "",
                     item.presentationData.strings.Monetization_Overview_Available,
-                    (stats.balances.availableBalance == 0 ? "" : "≈\(formatTonUsdValue(stats.balances.availableBalance, rate: stats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
+                    (stats.balances.availableBalance == 0 ? "" : "", .generic),
                     .ton
                 )
                 
@@ -724,9 +725,9 @@ class StatsOverviewItemNode: ListViewItemNode {
                     item.context,
                     params.width,
                     item.presentationData,
-                    formatTonAmountText(stats.balances.currentBalance, dateTimeFormat: item.presentationData.dateTimeFormat),
+                    "",
                     item.presentationData.strings.Monetization_Overview_Current,
-                    (stats.balances.currentBalance == 0 ? "" : "≈\(formatTonUsdValue(stats.balances.currentBalance, rate: stats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
+                    (stats.balances.currentBalance == 0 ? "" : "", .generic),
                     .ton
                 )
                 
@@ -734,9 +735,9 @@ class StatsOverviewItemNode: ListViewItemNode {
                     item.context,
                     params.width,
                     item.presentationData,
-                    formatTonAmountText(stats.balances.overallRevenue, dateTimeFormat: item.presentationData.dateTimeFormat),
+                    "",
                     item.presentationData.strings.Monetization_Overview_Total,
-                    (stats.balances.overallRevenue == 0 ? "" : "≈\(formatTonUsdValue(stats.balances.overallRevenue, rate: stats.usdRate, dateTimeFormat: item.presentationData.dateTimeFormat))", .generic),
+                    (stats.balances.overallRevenue == 0 ? "" : "", .generic),
                     .ton
                 )
                 
