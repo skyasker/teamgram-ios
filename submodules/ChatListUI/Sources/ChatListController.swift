@@ -3757,7 +3757,12 @@ private final class ChatListLocationContext {
                         return .single(value)
                     }
                 } else {
-                    return .single(value)
+                    switch value {
+                    case .waitingForNetwork, .connecting, .updating:
+                        return .single(value) |> delay(0.3, queue: .mainQueue())
+                    default:
+                        return .single(value)
+                    }
                 }
             }
             |> deliverOnMainQueue).start(next: { value in
