@@ -1796,9 +1796,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makeInstalledStickerPacksController(context: AccountContext, mode: InstalledStickerPacksControllerMode, forceTheme: PresentationTheme?) -> ViewController {
-        let _ = mode
-        let _ = forceTheme
-        return unsupportedFeatureController(context: context)
+        return installedStickerPacksController(context: context, mode: mode, forceTheme: forceTheme)
     }
 
     public func makeChannelStatsController(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?, peerId: EnginePeer.Id, boosts: Bool, boostStatus: ChannelBoostStatus?) -> ViewController {
