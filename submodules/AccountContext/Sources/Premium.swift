@@ -131,7 +131,7 @@ public enum BoostSubject: Equatable {
 public struct PremiumConfiguration {
     public static var defaultValue: PremiumConfiguration {
         return PremiumConfiguration(
-            isPremiumDisabled: true,  // Disable Premium purchase
+            isPremiumDisabled: false,
             areStarsDisabled: true,
             subscriptionManagementUrl: "",
             showPremiumGiftInAttachMenu: false,
