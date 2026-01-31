@@ -825,7 +825,7 @@ private final class PeerInvitationImportersContextImpl {
         
         var link: String?
         var count: Int32 = 0
-        if let invite = invite, case let .link(inviteLink, _, _, _, _, _, _, _, _, inviteCount, _, _) = invite {
+        if let invite = invite, case let .link(inviteLink, _, _, _, _, _, _, _, _, inviteCount, _, _, _) = invite {
             link = inviteLink
             if let inviteCount = inviteCount {
                 count = inviteCount

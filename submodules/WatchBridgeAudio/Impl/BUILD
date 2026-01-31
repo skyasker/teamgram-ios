@@ -6,7 +6,6 @@ objc_library(
     srcs = glob([
         "Sources/**/*.m",
         "Sources/**/*.mm",
-        "Sources/**/*.h",
     ]),
     hdrs = glob([
         "PublicHeaders/**/*.h",

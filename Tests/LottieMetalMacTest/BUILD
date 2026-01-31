@@ -126,9 +126,7 @@ apple_resource_bundle(
 
 swift_library(
     name = "MacLib",
-    srcs = glob([
-        "MacSources/**/*.swift",
-    ]),
+    srcs = [],
     data = [
         "Resources/Main.storyboard",
     ],

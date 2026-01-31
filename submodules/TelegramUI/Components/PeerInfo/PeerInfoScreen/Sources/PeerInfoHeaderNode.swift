@@ -2199,7 +2199,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         }
         
         let backgroundCoverSubject: PeerInfoCoverComponent.Subject?
-        let backgroundCoverAnimateIn = false
         let backgroundDefaultHeight: CGFloat = 254.0
         if let peer {
             backgroundCoverSubject = .peer(EnginePeer(peer))
@@ -2232,15 +2231,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 transition.updateFrameAdditive(view: backgroundCoverView, frame: CGRect(origin: CGPoint(x: -bannerInset, y: bannerFrame.height - backgroundCoverSize.height - bannerInset), size: backgroundCoverSize))
             } else {
                 transition.updateFrame(view: backgroundCoverView, frame: CGRect(origin: CGPoint(x: -bannerInset, y: bannerFrame.height - backgroundCoverSize.height - bannerInset), size: backgroundCoverSize))
-            }
-            if backgroundCoverAnimateIn {
-                if !self.isAvatarExpanded {
-                    backgroundCoverView.willAnimateIn()
-                    Queue.mainQueue().after(0.2) {
-                        backgroundCoverView.animateIn()
-                    }
-                } else {
-                }
             }
         }
         

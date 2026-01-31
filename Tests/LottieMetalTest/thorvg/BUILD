@@ -5,12 +5,8 @@ objc_library(
     enable_modules = True,
     module_name = "thorvg",
     srcs = glob([
-        "Sources/**/*.m",
-        "Sources/**/*.mm",
         "Sources/**/*.h",
-        "Sources/**/*.c",
         "Sources/**/*.cpp",
-        "Sources/**/*.hpp",
     ]),
     copts = [
         "-Werror",

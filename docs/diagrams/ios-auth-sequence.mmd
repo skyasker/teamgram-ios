@@ -1,0 +1,104 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant UI as AuthorizationUI\nAuthorizationSequenceController
+    participant SC as SharedContext
+    participant Eng as TelegramEngineUnauthorized.Auth
+    participant Core as TelegramCore.Authorization
+    participant AM as AccountManager
+    participant KV as iCloud KVS
+    participant PB as Postbox (Account State)
+    participant Net as MTProto Network
+    participant API as Telegram API
+    participant FCM as Firebase SMS
+
+    Note over UI,Eng: UI 启动时订阅授权状态流
+    UI->>Eng: auth.state()
+    Eng->>PB: stateView() 订阅
+    PB-->>Eng: UnauthorizedAccountState / AuthorizedAccountState
+    Eng-->>UI: 映射为 InnerState
+    UI->>UI: updateState(...) 切换界面
+
+    User->>UI: 输入手机号 / 点击下一步
+    UI->>SC: authorizationPushConfiguration (Signal, 2s timeout)
+    UI->>SC: immediateExperimentalUISettings.disableReloginTokens
+    UI->>Core: sendAuthorizationCode(..., pushConfig, firebaseSecretStream)
+
+    Core->>KV: 读取 iCloud T_SLTokens
+    Core->>AM: 读取本地 stored login tokens
+    Core->>Core: 合并/去重
+    opt disableAuthTokens 或 DEBUG
+        Core->>Core: 清空 tokens
+    end
+
+    Note over Core,API: flags 包含 tokens 与 push token(sandbox)
+    Core->>Net: auth.sendCode(...)
+    Net->>API: 发送请求
+
+    alt 服务器要求迁移 DC (MIGRATE_xx)
+        API-->>Core: 错误: MIGRATE_xx
+        Core->>AM: 切换 master DC
+        Core->>Net: 重新 auth.sendCode(...)
+        Net->>API: 重试
+    end
+
+    alt 需要密码 (SESSION_PASSWORD_NEEDED)
+        API-->>Core: SESSION_PASSWORD_NEEDED
+        Core->>Net: account.getPassword
+        Net->>API: 获取密码提示
+        API-->>Core: password(hint)
+        Core->>PB: setState(.passwordEntry)
+        PB-->>Eng: stateView 更新
+        Eng-->>UI: state = passwordEntry
+        UI->>UI: 显示密码输入
+    else 号码/频控/版本错误
+        API-->>Core: PHONE_NUMBER_INVALID / FLOOD_WAIT / PHONE_NUMBER_BANNED / UPDATE_APP_TO_LOGIN
+        Core-->>UI: AuthorizationCodeRequestError (弹窗)
+    else 超时
+        Core-->>UI: timeout(20s)
+    else 成功返回 sentCode
+        API-->>Core: sentCode(type, phoneCodeHash, nextType, timeout)
+
+        alt 验证码类型 = Firebase SMS
+            Core->>SC: 等待 firebaseSecretStream
+            alt pushTimeout 内未拿到 secret
+                Core->>Net: auth.resendCode(reason=FIREBASE_PUSH_TIMEOUT)
+                Net->>API: 重新发送验证码
+            else 拿到 secret
+                Core->>FCM: requestFirebaseSms(..., iosPushSecret)
+                alt Firebase 发送成功
+                    FCM-->>Core: ok
+                    Core->>PB: setState(.confirmationCodeEntry)
+                    PB-->>Eng: stateView 更新
+                    Eng-->>UI: state = confirmationCodeEntry
+                    UI->>UI: 显示验证码输入
+                else Firebase 发送失败
+                    FCM-->>Core: error
+                    Core->>Net: auth.resendCode(reason=FIREBASE_SEND_CODE_ERROR)
+                    Net->>API: 重新发送验证码
+                end
+            end
+        else 普通验证码类型
+            Core->>PB: setState(.confirmationCodeEntry)
+            PB-->>Eng: stateView 更新
+            Eng-->>UI: state = confirmationCodeEntry
+            UI->>UI: 显示验证码输入
+        end
+
+    else 直接登录成功 (sentCodeSuccess)
+        API-->>Core: authorization + futureAuthToken
+        Core->>Core: 存储 futureAuthToken (iCloud + 本地)
+        Core->>PB: setState(AuthorizedAccountState)
+        PB-->>Eng: stateView 更新
+        Eng-->>UI: state = authorized
+        UI-->>UI: authorizationCompleted()
+        Core->>AM: switchToAuthorizedAccount
+        Core-->>UI: loggedIn
+    end
+
+    opt UI 触发返回/重置
+        UI->>Eng: auth.setState(.empty / .phoneEntry)
+        Eng->>PB: setState(...)
+        PB-->>Eng: stateView 更新
+        Eng-->>UI: state 更新
+    end

@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1218.75 634" width="1218.75" height="634" style="--bg:#1a1b26;--fg:#a9b1d6;--line:#3d59a1;--accent:#7aa2f7;--muted:#565f89;background:var(--bg)">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;display=swap');
+  text { font-family: 'Inter', system-ui, sans-serif; }
+  .mono { font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, monospace; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 30%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="cls-inherit" markerWidth="12" markerHeight="10" refX="12" refY="5" orient="auto-start-reverse">
+    <polygon points="0 0, 12 5, 0 10" fill="var(--bg)" stroke="var(--_arrow)" stroke-width="1.5" />
+  </marker>
+  <marker id="cls-composition" markerWidth="12" markerHeight="10" refX="0" refY="5" orient="auto-start-reverse">
+    <polygon points="6 0, 12 5, 6 10, 0 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="1" />
+  </marker>
+  <marker id="cls-aggregation" markerWidth="12" markerHeight="10" refX="0" refY="5" orient="auto-start-reverse">
+    <polygon points="6 0, 12 5, 6 10, 0 5" fill="var(--bg)" stroke="var(--_arrow)" stroke-width="1.5" />
+  </marker>
+  <marker id="cls-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto-start-reverse">
+    <polyline points="0 0, 8 3, 0 6" fill="none" stroke="var(--_arrow)" stroke-width="1.5" />
+  </marker>
+</defs>
+<polyline points="664.9,208 664.9,246.5 1061.6,246.5 1061.6,325" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#cls-arrow)" />
+<polyline points="664.9,208 664.9,246.5 156.9,246.5 156.9,285" fill="none" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" marker-end="url(#cls-arrow)" />
+<polyline points="664.9,208 664.9,246.5 401,246.5 401,315" fill="none" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" marker-end="url(#cls-arrow)" />
+<polyline points="664.9,208 664.9,315" fill="none" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" marker-end="url(#cls-arrow)" />
+<polyline points="664.9,208 664.9,246.5 901.6,246.5 901.6,317" fill="none" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" marker-end="url(#cls-arrow)" />
+<polyline points="664.9,383 664.9,510" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-start="url(#cls-aggregation)" />
+<polyline points="401,383 401,490" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-start="url(#cls-aggregation)" />
+<rect x="488.6" y="40" width="352.59999999999997" height="168" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="488.6" y="40" width="352.59999999999997" height="32" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="664.9" y="56" text-anchor="middle" dy="0.35em" font-size="13" font-weight="700" fill="var(--_text)">Postbox</text>
+<line x1="488.6" y1="72" x2="841.2" y2="72" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<text x="496.6" y="86" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-faint)">+ </tspan><tspan fill="var(--_text-sec)">Queue</tspan><tspan fill="var(--_text-faint)">: </tspan><tspan fill="var(--_text-muted)">sharedQueue:</tspan></text>
+<text x="496.6" y="106" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-faint)">+ </tspan><tspan fill="var(--_text-sec)">SeedConfiguration</tspan><tspan fill="var(--_text-faint)">: </tspan><tspan fill="var(--_text-muted)">seedConfiguration:</tspan></text>
+<text x="496.6" y="126" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-faint)">+ </tspan><tspan fill="var(--_text-sec)">MediaBox</tspan><tspan fill="var(--_text-faint)">: </tspan><tspan fill="var(--_text-muted)">mediaBox:</tspan></text>
+<line x1="488.6" y1="140" x2="841.2" y2="140" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<text x="496.6" y="154" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-faint)">+ </tspan><tspan fill="var(--_text-sec)">transactionSignal&lt;T,E&gt;</tspan><tspan fill="var(--_text-faint)">: </tspan><tspan fill="var(--_text-muted)">-&gt;Disposable) Signal&lt;T,E&gt;</tspan></text>
+<text x="496.6" y="174" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-faint)">+ </tspan><tspan fill="var(--_text-sec)">stateView</tspan><tspan fill="var(--_text-faint)">: </tspan><tspan fill="var(--_text-muted)">Signal&lt;PostboxStateView, NoError&gt;</tspan></text>
+<text x="496.6" y="194" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-faint)">+ </tspan><tspan fill="var(--_text-sec)">combinedView</tspan><tspan fill="var(--_text-faint)">: </tspan><tspan fill="var(--_text-muted)">Signal&lt;CombinedView, NoError&gt;</tspan></text>
+<rect x="40.000000000000014" y="285" width="233.79999999999998" height="128" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="40.000000000000014" y="285" width="233.79999999999998" height="32" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="156.9" y="301" text-anchor="middle" dy="0.35em" font-size="13" font-weight="700" fill="var(--_text)">Transaction</text>
+<line x1="40.000000000000014" y1="317" x2="273.8" y2="317" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<line x1="40.000000000000014" y1="325" x2="273.8" y2="325" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<text x="48.000000000000014" y="339" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-faint)">+ </tspan><tspan fill="var(--_text-sec)">keychainEntryForKey</tspan><tspan fill="var(--_text-faint)">: </tspan><tspan fill="var(--_text-muted)">Data?</tspan></text>
+<text x="48.000000000000014" y="359" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-faint)">+ </tspan><tspan fill="var(--_text-sec)">addMessages</tspan><tspan fill="var(--_text-faint)">: </tspan><tspan fill="var(--_text-muted)">[Int64: MessageId]</tspan></text>
+<text x="48.000000000000014" y="379" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-faint)">+ </tspan><tspan fill="var(--_text-sec)">deleteMessages</tspan><tspan fill="var(--_text-faint)">: </tspan><tspan fill="var(--_text-muted)">-&gt;Void)?) void</tspan></text>
+<text x="48.000000000000014" y="399" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-faint)">+ </tspan><tspan fill="var(--_text-sec)">messageExists</tspan><tspan fill="var(--_text-faint)">: </tspan><tspan fill="var(--_text-muted)">Bool</tspan></text>
+<rect x="604.9" y="510" width="120" height="64" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="604.9" y="510" width="120" height="48" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="664.9" y="522" text-anchor="middle" dy="0.35em" font-size="10" font-weight="500" font-style="italic" fill="var(--_text-muted)">&lt;&lt;protocol&gt;&gt;</text>
+<text x="664.9" y="540" text-anchor="middle" dy="0.35em" font-size="13" font-weight="700" fill="var(--_text)">PostboxView</text>
+<line x1="604.9" y1="558" x2="724.9" y2="558" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<line x1="604.9" y1="566" x2="724.9" y2="566" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="341" y="490" width="120" height="104" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="341" y="490" width="120" height="48" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="401" y="502" text-anchor="middle" dy="0.35em" font-size="10" font-weight="500" font-style="italic" fill="var(--_text-muted)">&lt;&lt;protocol&gt;&gt;</text>
+<text x="401" y="520" text-anchor="middle" dy="0.35em" font-size="13" font-weight="700" fill="var(--_text)">PostboxCoding</text>
+<line x1="341" y1="538" x2="461" y2="538" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<line x1="341" y1="546" x2="461" y2="546" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<text x="349" y="560" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-faint)">+ </tspan><tspan fill="var(--_text-sec)">init</tspan></text>
+<text x="349" y="580" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-faint)">+ </tspan><tspan fill="var(--_text-sec)">encode</tspan></text>
+<rect x="313.8" y="315" width="174.4" height="68" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="313.8" y="315" width="174.4" height="32" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="401" y="331" text-anchor="middle" dy="0.35em" font-size="13" font-weight="700" fill="var(--_text)">PostboxStateView</text>
+<line x1="313.8" y1="347" x2="488.20000000000005" y2="347" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<text x="321.8" y="361" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-faint)">+ </tspan><tspan fill="var(--_text-sec)">PostboxCoding?</tspan><tspan fill="var(--_text-faint)">: </tspan><tspan fill="var(--_text-muted)">state:</tspan></text>
+<line x1="313.8" y1="375" x2="488.20000000000005" y2="375" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="528.2" y="315" width="273.4" height="68" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="528.2" y="315" width="273.4" height="32" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="664.9000000000001" y="331" text-anchor="middle" dy="0.35em" font-size="13" font-weight="700" fill="var(--_text)">CombinedView</text>
+<line x1="528.2" y1="347" x2="801.6" y2="347" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<text x="536.2" y="361" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-faint)">+ </tspan><tspan fill="var(--_text-sec)">[PostboxViewKey: PostboxView]</tspan><tspan fill="var(--_text-faint)">: </tspan><tspan fill="var(--_text-muted)">views:</tspan></text>
+<line x1="528.2" y1="375" x2="801.6" y2="375" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="841.6" y="317" width="120" height="64" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="841.6" y="317" width="120" height="48" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="901.6" y="329" text-anchor="middle" dy="0.35em" font-size="10" font-weight="500" font-style="italic" fill="var(--_text-muted)">&lt;&lt;enum&gt;&gt;</text>
+<text x="901.6" y="347" text-anchor="middle" dy="0.35em" font-size="13" font-weight="700" fill="var(--_text)">PostboxViewKey</text>
+<line x1="841.6" y1="365" x2="961.6" y2="365" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<line x1="841.6" y1="373" x2="961.6" y2="373" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="1001.5999999999999" y="325" width="120" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="1001.5999999999999" y="325" width="120" height="32" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="1061.6" y="341" text-anchor="middle" dy="0.35em" font-size="13" font-weight="700" fill="var(--_text)">MediaBox</text>
+<line x1="1001.5999999999999" y1="357" x2="1121.6" y2="357" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<line x1="1001.5999999999999" y1="365" x2="1121.6" y2="365" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="881.1999999999999" y="100" width="120" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="881.1999999999999" y="100" width="120" height="32" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="941.1999999999999" y="116" text-anchor="middle" dy="0.35em" font-size="13" font-weight="700" fill="var(--_text)">Queue</text>
+<line x1="881.1999999999999" y1="132" x2="1001.1999999999999" y2="132" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<line x1="881.1999999999999" y1="140" x2="1001.1999999999999" y2="140" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="1041.1999999999998" y="100" width="137.55" height="48" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="1041.1999999999998" y="100" width="137.55" height="32" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="1109.975" y="116" text-anchor="middle" dy="0.35em" font-size="13" font-weight="700" fill="var(--_text)">SeedConfiguration</text>
+<line x1="1041.1999999999998" y1="132" x2="1178.7499999999998" y2="132" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<line x1="1041.1999999999998" y1="140" x2="1178.7499999999998" y2="140" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<text x="1061.6" y="238.5" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">owns</text>
+<text x="156.9" y="238.5" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">creates</text>
+<text x="401" y="238.5" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">stateView()</text>
+<text x="664.9" y="238.5" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">combinedView()</text>
+<text x="901.6" y="238.5" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">view keys</text>
+<text x="664.9" y="443.5" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">aggregates</text>
+<text x="401" y="443.5" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">state</text>
+</svg>

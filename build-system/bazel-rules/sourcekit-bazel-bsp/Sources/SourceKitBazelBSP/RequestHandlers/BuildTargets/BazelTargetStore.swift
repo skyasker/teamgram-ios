@@ -89,7 +89,8 @@ final class BazelTargetStoreImpl: BazelTargetStore {
     // - `BundleTreeApp` for finding bundling rules like `ios_unit_test`, `ios_application`
     // - `SignBinary` for finding macOS CLI app rules like `macos_command_line_application`
     // - `TestRunner` for finding build test rules like `ios_build_test`
-    static let topLevelMnemonics: Set<String> = ["BundleTreeApp", "SignBinary", "TestRunner"]
+    // BundleApp is emitted by newer rules_apple versions for top-level bundles.
+    static let topLevelMnemonics: Set<String> = ["BundleApp", "BundleTreeApp", "SignBinary", "TestRunner"]
 
     // Users of BazelTargetStore are expected to acquire this lock before reading or writing any of the internal state.
     // This is to prevent race conditions between concurrent requests. It's easier to have each request handle critical sections

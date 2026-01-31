@@ -6,11 +6,7 @@ objc_library(
     module_name = "QOILoader",
     srcs = glob([
         "Sources/**/*.m",
-        "Sources/**/*.mm",
         "Sources/**/*.h",
-        "Sources/**/*.c",
-        "Sources/**/*.cpp",
-        "Sources/**/*.hpp",
     ]),
     copts = [
         "-Werror",

@@ -22,8 +22,7 @@ objc_library(
     name = "skia",
     enable_modules = True,
     module_name = "skia",
-    srcs = glob([
-    ]),
+    srcs = [],
     copts = [
         "-I{}/PublicHeaders/skia".format(package_name()),
     ],

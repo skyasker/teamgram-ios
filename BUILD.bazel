@@ -8,6 +8,7 @@ setup_sourcekit_bsp(
     ],
     index_flags = [
         "config=index_build",
+        "incompatible_disallow_empty_glob=false",
     ],
     targets = [
         "//Telegram:Telegram",

@@ -1811,20 +1811,11 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             textInputBackgroundWidthOffset += inputFieldAdditionalWidth
         }
         
-        let displayBotStartButton = false
         let baseWidth = width - leftInset - leftMenuInset - rightInset - rightSlowModeInset
         let (accessoryButtonsWidth, textFieldHeight) = self.calculateTextFieldMetrics(width: baseWidth, maxHeight: maxHeight, metrics: metrics)
-        var panelHeight = self.panelHeight(textFieldHeight: textFieldHeight, metrics: metrics)
-        if displayBotStartButton {
-            panelHeight += 27.0
-        }
+        let panelHeight = self.panelHeight(textFieldHeight: textFieldHeight, metrics: metrics)
         
-        let menuButtonOriginY: CGFloat
-        if displayBotStartButton {
-            menuButtonOriginY = floorToScreenPixels((minimalHeight - menuButtonHeight) / 2.0)
-        } else {
-            menuButtonOriginY = panelHeight - minimalHeight + floorToScreenPixels((minimalHeight - menuButtonHeight) / 2.0)
-        }
+        let menuButtonOriginY = panelHeight - minimalHeight + floorToScreenPixels((minimalHeight - menuButtonHeight) / 2.0)
         
         let menuButtonFrame = CGRect(x: leftInset + 10.0, y: menuButtonOriginY, width: menuButtonExpanded ? menuButtonWidth : menuCollapsedButtonWidth, height: menuButtonHeight)
         transition.updateFrameAsPositionAndBounds(node: self.menuButton, frame: menuButtonFrame)
