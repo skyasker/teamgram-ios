@@ -271,7 +271,7 @@ public final class AccountContextImpl: AccountContext {
         self.userLimits = EngineConfiguration.UserLimits(UserLimitsConfiguration.defaultValue)
         self.peerNameColors = PeerNameColors.with(availableReplyColors: availableReplyColors, availableProfileColors: availableProfileColors)
         self.audioTranscriptionTrial = AudioTranscription.TrialState.defaultValue
-        self.isPremium = false
+        self.isPremium = true
         
         self.downloadedMediaStoreManager = DownloadedMediaStoreManagerImpl(postbox: account.postbox, accountManager: sharedContext.accountManager)
         
@@ -388,11 +388,10 @@ public final class AccountContextImpl: AccountContext {
         })
         
         self.userLimitsConfigurationDisposable = (self.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: account.peerId))
-        |> mapToSignal { peer -> Signal<(Bool, EngineConfiguration.UserLimits), NoError> in
-            let isPremium = peer?.isPremium ?? false
-            return self.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: isPremium))
+        |> mapToSignal { _ -> Signal<(Bool, EngineConfiguration.UserLimits), NoError> in
+            return self.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: true))
             |> map { userLimits in
-                return (isPremium, userLimits)
+                return (true, userLimits)
             }
         }
         |> deliverOnMainQueue).startStrict(next: { [weak self] isPremium, userLimits in
@@ -415,13 +414,8 @@ public final class AccountContextImpl: AccountContext {
         })
         
         self.audioTranscriptionTrialDisposable = (self.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: account.peerId))
-        |> mapToSignal { peer -> Signal<AudioTranscription.TrialState, NoError> in
-            let isPremium = peer?.isPremium ?? false
-            if isPremium {
-                return .single(AudioTranscription.TrialState(cooldownUntilTime: nil, remainingCount: 1))
-            } else {
-                return self.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.AudioTranscriptionTrial())
-            }
+        |> mapToSignal { _ -> Signal<AudioTranscription.TrialState, NoError> in
+            return .single(AudioTranscription.TrialState(cooldownUntilTime: nil, remainingCount: 1))
         }
         |> deliverOnMainQueue).startStrict(next: { [weak self] audioTranscriptionTrial in
             guard let self = self else {
