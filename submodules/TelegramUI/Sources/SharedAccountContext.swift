@@ -78,6 +78,25 @@ private final class EmptyRecentSessionsController: ViewController, RecentSession
     }
 }
 
+private final class DismissOnAppearController: ViewController {
+    private let onDismiss: (() -> Void)?
+
+    init(onDismiss: (() -> Void)? = nil) {
+        self.onDismiss = onDismiss
+        super.init(navigationBarPresentationData: nil)
+    }
+
+    required init(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        self.onDismiss?()
+        self.dismiss()
+    }
+}
+
 private func unsupportedFeatureController(context: AccountContext) -> ViewController {
     let presentationData = context.sharedContext.currentPresentationData.with { $0 }
     return textAlertController(context: context, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [
@@ -1626,31 +1645,28 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     public func makePremiumIntroController(context: AccountContext, source: PremiumIntroSource, forceDark: Bool, dismissed: (() -> Void)?) -> ViewController {
         let _ = source
         let _ = forceDark
-        let _ = dismissed
-        return unsupportedFeatureController(context: context)
+        return DismissOnAppearController(onDismiss: dismissed)
     }
 
     public func makePremiumDemoController(context: AccountContext, subject: PremiumDemoSubject, forceDark: Bool, action: @escaping () -> Void, dismissed: (() -> Void)?) -> ViewController {
         let _ = subject
         let _ = forceDark
         let _ = action
-        let _ = dismissed
-        return unsupportedFeatureController(context: context)
+        return DismissOnAppearController(onDismiss: dismissed)
     }
 
     public func makePremiumLimitController(context: AccountContext, subject: PremiumLimitSubject, count: Int32, forceDark: Bool, cancel: @escaping () -> Void, action: @escaping () -> Bool) -> ViewController {
         let _ = subject
         let _ = count
         let _ = forceDark
-        let _ = cancel
         let _ = action
-        return unsupportedFeatureController(context: context)
+        return DismissOnAppearController(onDismiss: cancel)
     }
 
     public func makePremiumPrivacyControllerController(context: AccountContext, subject: PremiumPrivacySubject, peerId: EnginePeer.Id) -> ViewController {
         let _ = subject
         let _ = peerId
-        return unsupportedFeatureController(context: context)
+        return DismissOnAppearController()
     }
 
     public func makePremiumBoostLevelsController(context: AccountContext, peerId: EnginePeer.Id, subject: BoostSubject, boostStatus: ChannelBoostStatus, myBoostStatus: MyBoostStatus, forceDark: Bool, openStats: (() -> Void)?) -> ViewController {
@@ -1660,7 +1676,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         let _ = myBoostStatus
         let _ = forceDark
         let _ = openStats
-        return unsupportedFeatureController(context: context)
+        return DismissOnAppearController()
     }
 
     public func makeStickerPackScreen(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?, mainStickerPack: StickerPackReference, stickerPacks: [StickerPackReference], loadedStickerPacks: [LoadedStickerPack], actionTitle: String?, isEditing: Bool, expandIfNeeded: Bool, parentNavigationController: NavigationController?, sendSticker: ((FileMediaReference, UIView, CGRect) -> Bool)?, actionPerformed: ((Bool) -> Void)?) -> ViewController {
