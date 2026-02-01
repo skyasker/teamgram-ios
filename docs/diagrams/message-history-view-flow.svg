@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3418.2000000000007 436" width="3418.2000000000007" height="436" style="--bg:#ffffff;--fg:#1f2328;--line:#d1d9e0;--accent:#0969da;--muted:#59636e;background:var(--bg)">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap');
+  text { font-family: 'Inter', system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 30%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="arrowhead" markerWidth="8" markerHeight="4.8" refX="8" refY="2.4" orient="auto">
+    <polygon points="0 0, 8 2.4, 0 4.8" fill="var(--_arrow)" />
+  </marker>
+  <marker id="arrowhead-start" markerWidth="8" markerHeight="4.8" refX="0" refY="2.4" orient="auto-start-reverse">
+    <polygon points="8 0, 0 2.4, 8 4.8" fill="var(--_arrow)" />
+  </marker>
+</defs>
+<rect x="40" y="40" width="2081.4" height="126" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="40" y="40" width="2081.4" height="28" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="52" y="54" dy="0.35em" font-size="12" font-weight="600" fill="var(--_text-sec)">Subscribe</text>
+<rect x="499.45000000000005" y="150" width="2878.750000000001" height="146" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="499.45000000000005" y="150" width="2878.750000000001" height="28" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="511.45000000000005" y="164" dy="0.35em" font-size="12" font-weight="600" fill="var(--_text-sec)">Transaction</text>
+<rect x="1325.4" y="280" width="1629.1000000000004" height="116" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="1325.4" y="280" width="1629.1000000000004" height="28" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="1337.4" y="294" dy="0.35em" font-size="12" font-weight="600" fill="var(--_text-sec)">External</text>
+<polyline points="399.45000000000005,126 419.45000000000005,126 419.45000000000005,116 548.0500000000001,116" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#arrowhead)" />
+<polyline points="758.8000000000001,116 936.0000000000001,116" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#arrowhead)" />
+<polyline points="1196.8000000000002,116 1345.4,116" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#arrowhead)" />
+<polyline points="1613.35,116 1826.3000000000002,116" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#arrowhead)" />
+<polyline points="2008.4500000000003,116 2141.4,116 2141.4,216 3206.3500000000004,216 3206.3500000000004,208" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#arrowhead)" />
+<polyline points="787.4000000000001,256 907.4000000000001,256" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#arrowhead)" />
+<polyline points="1225.4,256 1420.475,256" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#arrowhead)" />
+<polyline points="1538.275,256 1819.1500000000003,256" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#arrowhead)" />
+<polyline points="2015.6000000000001,256 2310.775,256" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#arrowhead)" />
+<polyline points="2571.5750000000003,256 2857.7250000000004,256 2857.7250000000004,338" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#arrowhead)" />
+<polyline points="2934.5000000000005,356 2974.5000000000005,356 2974.5000000000005,256 3206.3500000000004,256 3206.3500000000004,244" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#arrowhead)" />
+<polyline points="1599.05,356 1733.3500000000001,356" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#arrowhead)" />
+<polyline points="2101.4,356 2221.4,356" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#arrowhead)" />
+<polyline points="2660.9500000000003,356 2780.9500000000003,356" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#arrowhead)" />
+<polyline points="399.45000000000005,126 419.45000000000005,126 419.45000000000005,136 653.4250000000001,136 653.4250000000001,238" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#arrowhead)" />
+<rect x="60" y="108" width="339.45000000000005" height="36" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="548.0500000000001" y="98" width="210.75000000000003" height="36" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="936.0000000000001" y="98" width="260.8" height="36" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="1345.4" y="98" width="267.95000000000005" height="36" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="1826.3000000000002" y="98" width="182.15" height="36" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="3054.5000000000005" y="208" width="303.70000000000005" height="36" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="519.45" y="238" width="267.95000000000005" height="36" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="907.4000000000001" y="238" width="318" height="36" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="1420.475" y="238" width="117.80000000000001" height="36" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="1819.1500000000003" y="238" width="196.45000000000002" height="36" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="2310.775" y="238" width="260.8" height="36" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="2780.9500000000003" y="338" width="153.55" height="36" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="1359.7" y="338" width="239.35000000000002" height="36" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="1733.3500000000001" y="338" width="368.05" height="36" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="2221.4" y="338" width="439.55" height="36" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<text x="229.72500000000002" y="126" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">Feature/UI calls postbox.messageHistoryView</text>
+<text x="653.4250000000001" y="116" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">Postbox.transactionSignal</text>
+<text x="1066.4" y="116" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">Create MutableMessageHistoryView</text>
+<text x="1479.375" y="116" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">ViewTracker.addMessageHistoryView</text>
+<text x="1917.3750000000002" y="116" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">Emit initial snapshot</text>
+<text x="3206.3500000000004" y="226" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">Subscriber receives MessageHistoryView</text>
+<text x="653.4250000000001" y="256" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">Write transaction mutates Postbox</text>
+<text x="1066.4" y="256" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">Collect operations in PostboxTransaction</text>
+<text x="1479.375" y="256" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">beforeCommit</text>
+<text x="1917.3750000000002" y="256" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">ViewTracker.updateViews</text>
+<text x="2441.175" y="256" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">MutableMessageHistoryView.replay</text>
+<text x="2857.7250000000004" y="356" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">ValuePipe.putNext</text>
+<text x="1479.375" y="356" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">External transaction detected</text>
+<text x="1917.3750000000002" y="356" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">afterBegin refreshViewsDueToExternalTransaction</text>
+<text x="2441.175" y="356" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">MutableMessageHistoryView.refreshDueToExternalTransaction</text>
+</svg>

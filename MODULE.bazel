@@ -52,7 +52,7 @@ http_file(
     sha256 = "c5cd6a605ff20350c7faa19d8eeb599df6117ea4aabd16ac58a7eb5ba82df4e7",
 )
 
-provisioning_profile_repository = use_extension("@build_bazel_rules_apple//apple:apple.bzl", "provisioning_profile_repository_extension")
+# provisioning_profile_repository = use_extension("@build_bazel_rules_apple//apple:apple.bzl", "provisioning_profile_repository_extension")
 #provisioning_profile_repository.setup(
 #    fallback_profiles = "//path/to/some:filegroup", # Profiles to use if one isn't found locally
 #)

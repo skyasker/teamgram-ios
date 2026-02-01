@@ -1,0 +1,25 @@
+flowchart LR
+    subgraph Subscribe
+        A[Feature/UI calls postbox.messageHistoryView] --> B[Postbox.transactionSignal]
+        B --> C[Create MutableMessageHistoryView]
+        C --> D[ViewTracker.addMessageHistoryView]
+        D --> E[Emit initial snapshot]
+        E --> F[Subscriber receives MessageHistoryView]
+    end
+
+    subgraph Transaction
+        G[Write transaction mutates Postbox] --> H[Collect operations in PostboxTransaction]
+        H --> I[beforeCommit]
+        I --> J[ViewTracker.updateViews]
+        J --> K[MutableMessageHistoryView.replay]
+        K --> L[ValuePipe.putNext]
+        L --> F
+    end
+
+    subgraph External
+        M[External transaction detected] --> N[afterBegin refreshViewsDueToExternalTransaction]
+        N --> O[MutableMessageHistoryView.refreshDueToExternalTransaction]
+        O --> L
+    end
+
+    A --> G

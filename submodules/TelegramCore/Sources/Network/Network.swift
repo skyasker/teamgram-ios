@@ -512,7 +512,8 @@ func initializedNetwork(accountId: AccountRecordId, arguments: NetworkInitializa
             if testingEnvironment {
                 seedAddressList = [
                 //    1: ["43.155.11.190"]
-                    1: ["192.168.0.238"]
+                    1: ["192.168.0.238"],
+                    2: ["47.98.162.255"]
                     //  1: ["192.168.0.151"]
                     // 1: ["149.154.175.10"],
                     // 2: ["149.154.167.40"],
@@ -521,7 +522,8 @@ func initializedNetwork(accountId: AccountRecordId, arguments: NetworkInitializa
             } else {
                 seedAddressList = [
                 //    1: ["43.155.11.190"]
-                    1: ["192.168.0.238"]
+                    1: ["192.168.0.238"],
+                    2: ["47.98.162.255"]
                     //  1: ["192.168.0.151"]
                     // 1: ["149.154.175.50", "2001:b28:f23d:f001::a"],
                     // 2: ["149.154.167.50", "95.161.76.100", "2001:67c:4e8:f002::a"],
