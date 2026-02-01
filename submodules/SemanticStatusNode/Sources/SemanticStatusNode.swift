@@ -388,9 +388,7 @@ public final class SemanticStatusNode: ASControlNode {
         self.hierarchyTrackingLayer = HierarchyTrackingLayer()
         
         super.init()
-        
-        self.layer.addSublayer(self.hierarchyTrackingLayer)
-        
+
         self.isOpaque = false
         self.displaysAsynchronously = false
         
@@ -401,6 +399,14 @@ public final class SemanticStatusNode: ASControlNode {
     
     deinit {
         self.disposable?.dispose()
+    }
+
+    public override func didLoad() {
+        super.didLoad()
+
+        if self.hierarchyTrackingLayer.superlayer == nil {
+            self.layer.addSublayer(self.hierarchyTrackingLayer)
+        }
     }
     
     private func updateAnimations() {
