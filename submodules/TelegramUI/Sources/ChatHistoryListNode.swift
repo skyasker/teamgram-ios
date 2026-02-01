@@ -1270,7 +1270,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
     }
     
     public func updateTag(tag: HistoryViewInputTag?) {
-        print("--------updateTag \(String(describing: tag))")
+        // print("--------updateTag \(String(describing: tag))")
         if self.tag == tag {
             return
         }

@@ -62,7 +62,6 @@ swift_library(
         "//submodules/lottie-ios:Lottie",
         "//submodules/FFMpegBinding:FFMpegBinding",
         "//submodules/WebPBinding:WebPBinding",
-        "//submodules/RMIntro:RMIntro",
         "//submodules/GZip:GZip",
         "//submodules/TelegramUIPreferences:TelegramUIPreferences",
         "//submodules/MediaPlayer:UniversalMediaPlayer",

@@ -93,6 +93,7 @@ private final class IntroPageNode: ASDisplayNode {
 final class AuthorizationSequenceSplashControllerNode: ASDisplayNode, ASScrollViewDelegate {
     private var theme: PresentationTheme
     private var strings: PresentationStrings
+    private var reduceMotion: Bool
 
     private let contentContainerNode: ASDisplayNode
     private let animationContainerNode: ASDisplayNode
@@ -133,9 +134,10 @@ final class AuthorizationSequenceSplashControllerNode: ASDisplayNode, ASScrollVi
         }
     }
 
-    init(theme: PresentationTheme, strings: PresentationStrings = defaultPresentationStrings) {
+    init(theme: PresentationTheme, strings: PresentationStrings = defaultPresentationStrings, reduceMotion: Bool) {
         self.theme = theme
         self.strings = strings
+        self.reduceMotion = reduceMotion
 
         self.contentContainerNode = ASDisplayNode()
         self.animationContainerNode = ASDisplayNode()
@@ -157,7 +159,7 @@ final class AuthorizationSequenceSplashControllerNode: ASDisplayNode, ASScrollVi
             IntroPageContent(titleKey: "Tour.Title6", textKey: "Tour.Text6", animationName: "IntroFragment"),
             IntroPageContent(titleKey: "Tour.Title3", textKey: "Tour.Text3", animationName: "IntroPassword"),
             IntroPageContent(titleKey: "Tour.Title4", textKey: "Tour.Text4", animationName: "IntroMail"),
-            IntroPageContent(titleKey: "Tour.Title5", textKey: "Tour.Text5", animationName: "IntroLetter")
+            IntroPageContent(titleKey: "Tour.Title5", textKey: "Tour.Text5", animationName: "IntroLetter"),
         ]
 
         super.init()
@@ -215,7 +217,7 @@ final class AuthorizationSequenceSplashControllerNode: ASDisplayNode, ASScrollVi
         self.pageControlNode.pagesCount = self.pageContents.count
         self.pageControlNode.setPage(0)
 
-        self.updatePresentationData(theme: theme, strings: strings)
+        self.updatePresentationData(theme: theme, strings: strings, reduceMotion: reduceMotion)
     }
 
     override func didLoad() {
@@ -234,9 +236,10 @@ final class AuthorizationSequenceSplashControllerNode: ASDisplayNode, ASScrollVi
         self.scrollNode.view.delegate = self.wrappedScrollViewDelegate
     }
 
-    func updatePresentationData(theme: PresentationTheme, strings: PresentationStrings) {
+    func updatePresentationData(theme: PresentationTheme, strings: PresentationStrings, reduceMotion: Bool) {
         self.theme = theme
         self.strings = strings
+        self.reduceMotion = reduceMotion
 
         self.backgroundColor = theme.list.plainBackgroundColor
         self.pageControlNode.dotColor = theme.list.itemAccentColor
@@ -451,7 +454,7 @@ final class AuthorizationSequenceSplashControllerNode: ASDisplayNode, ASScrollVi
 
         transition.updateFrame(node: self.contentContainerNode, frame: CGRect(origin: .zero, size: layout.size))
 
-        self.updateAnimationVisibility()
+        self.updateAnimationVisibility(progress: self.scrollProgress)
 
 #if DEBUG
         if self.lastLoggedLayoutSize != layout.size {
@@ -510,6 +513,7 @@ final class AuthorizationSequenceSplashControllerNode: ASDisplayNode, ASScrollVi
         guard self.isActive else {
             for node in self.animationNodes {
                 node.alpha = 0.0
+                node.transform = CATransform3DIdentity
                 node.visibility = false
                 node.isHidden = true
             }
@@ -526,16 +530,38 @@ final class AuthorizationSequenceSplashControllerNode: ASDisplayNode, ASScrollVi
         let rightIndex = min(leftIndex + 1, count - 1)
         let fraction = effectiveProgress - CGFloat(leftIndex)
 
+        let minScale: CGFloat = 0.67
+        let maxScale: CGFloat = 1.0
+        let maxTranslate: CGFloat = 64.0
+
         for (index, node) in self.animationNodes.enumerated() {
             var alpha: CGFloat = 0.0
+            var scale: CGFloat = 1.0
+            var translateX: CGFloat = 0.0
             if index == leftIndex {
                 alpha = 1.0 - fraction
+                scale = maxScale - (maxScale - minScale) * fraction
+                translateX = -maxTranslate * fraction
             }
-            if index == rightIndex {
-                alpha = max(alpha, fraction)
+            if rightIndex != leftIndex && index == rightIndex {
+                if fraction > alpha {
+                    alpha = fraction
+                }
+                scale = minScale + (maxScale - minScale) * fraction
+                translateX = maxTranslate * (1.0 - fraction)
             }
             let visible = alpha > 0.001
             node.alpha = alpha
+            if visible {
+                if self.reduceMotion {
+                    node.transform = CATransform3DIdentity
+                } else {
+                    let transform = CATransform3DTranslate(CATransform3DMakeScale(scale, scale, 1.0), translateX, 0.0, 0.0)
+                    node.transform = transform
+                }
+            } else {
+                node.transform = CATransform3DIdentity
+            }
             node.visibility = visible
             node.isHidden = !visible
         }
@@ -558,5 +584,25 @@ final class AuthorizationSequenceSplashControllerNode: ASDisplayNode, ASScrollVi
         if page != self.currentPage {
             self.currentPage = page
         }
+    }
+
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+        self.syncScrollState(scrollView)
+    }
+
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if !decelerate {
+            self.syncScrollState(scrollView)
+        }
+    }
+
+    private func syncScrollState(_ scrollView: UIScrollView) {
+        let pageWidth = max(scrollView.bounds.width, 1.0)
+        let progress = scrollView.contentOffset.x / pageWidth
+        let page = max(0, min(self.pageNodes.count - 1, Int(round(progress))))
+        self.currentPage = page
+        self.scrollProgress = CGFloat(page)
+        self.pageControlNode.setPage(CGFloat(page))
+        self.updateAnimationVisibility(progress: CGFloat(page))
     }
 }

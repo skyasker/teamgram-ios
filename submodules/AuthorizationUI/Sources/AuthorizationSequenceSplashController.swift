@@ -45,7 +45,7 @@ public final class AuthorizationSequenceSplashController: ViewController {
     }
 
     public override func loadDisplayNode() {
-        let node = AuthorizationSequenceSplashControllerNode(theme: self.presentationData.theme, strings: self.presentationData.strings)
+        let node = AuthorizationSequenceSplashControllerNode(theme: self.presentationData.theme, strings: self.presentationData.strings, reduceMotion: self.presentationData.reduceMotion)
         node.startPressed = { [weak self] in
             self?.activateLocalization("en")
         }
@@ -150,7 +150,7 @@ public final class AuthorizationSequenceSplashController: ViewController {
                     }
                     if let strings {
                         self.presentationData = self.presentationData.withStrings(strings)
-                        self.controllerNode.updatePresentationData(theme: self.presentationData.theme, strings: self.presentationData.strings)
+                        self.controllerNode.updatePresentationData(theme: self.presentationData.theme, strings: self.presentationData.strings, reduceMotion: self.presentationData.reduceMotion)
                     }
                     self.controllerNode.isEnabled = true
                     self.pressNext(strings: strings)
