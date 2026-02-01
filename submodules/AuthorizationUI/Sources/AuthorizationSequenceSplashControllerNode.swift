@@ -114,9 +114,6 @@ final class AuthorizationSequenceSplashControllerNode: ASDisplayNode, ASScrollVi
     private var validLayout: (ContainerViewLayout, CGFloat)?
     private var currentPage: Int = 0
     private var scrollProgress: CGFloat = 0.0
-#if DEBUG
-    private var lastLoggedLayoutSize: CGSize = .zero
-#endif
 
     var startPressed: (() -> Void)?
     var alternativeLanguagePressed: ((String) -> Void)?
@@ -456,20 +453,6 @@ final class AuthorizationSequenceSplashControllerNode: ASDisplayNode, ASScrollVi
 
         self.updateAnimationVisibility(progress: self.scrollProgress)
 
-#if DEBUG
-        if self.lastLoggedLayoutSize != layout.size {
-            self.lastLoggedLayoutSize = layout.size
-            let firstTitleSize = titleSizes.first ?? .zero
-            let firstTextSize = textSizes.first ?? .zero
-            let firstPageFrame = self.pageNodes.first?.frame ?? .zero
-            let firstTitleFrame = self.pageNodes.first?.subnodes?.first?.frame ?? .zero
-            let firstTextFrame = self.pageNodes.first?.subnodes?.dropFirst().first?.frame ?? .zero
-            let scrollBounds = self.scrollNode.view.bounds.size
-            let scrollContent = self.scrollNode.view.contentSize
-            let scrollOffset = self.scrollNode.view.contentOffset
-            print("[SplashIntro] layout=\(layout.size) insetsTop=\(insets.top) startButton=\(startButtonFrame) contentBounds=\(contentBounds) maxTextHeight=\(maxTextHeight) animationSide=\(animationSide) scrollFrame=\(scrollFrame) scrollBounds=\(scrollBounds) contentSize=\(scrollContent) offset=\(scrollOffset) pageCount=\(self.pageNodes.count) titleSize=\(firstTitleSize) textSize=\(firstTextSize) pageFrame=\(firstPageFrame) titleFrame=\(firstTitleFrame) textFrame=\(firstTextFrame)")
-        }
-#endif
     }
 
     private func updatePageTexts() {
