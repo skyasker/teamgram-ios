@@ -318,6 +318,10 @@ public class ContactsController: ViewController {
             self?.deactivateSearch(animated: true)
         }
         
+        self.contactsNode.requestActivateSearch = { [weak self] in
+            self?.activateSearch()
+        }
+        
         self.contactsNode.requestOpenPeerFromSearch = { peer in
             openPeer(peer, true)
         }
@@ -334,10 +338,6 @@ public class ContactsController: ViewController {
                     strongSelf.present(c, in: .window(.root), with: a)
                 })
             }
-        }
-        
-        self.contactsNode.contactListNode.activateSearch = { [weak self] in
-            self?.activateSearch()
         }
         
         self.contactsNode.contactListNode.openPeer = { [weak self] peer, _, _, _ in

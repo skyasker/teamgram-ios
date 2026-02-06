@@ -1370,9 +1370,6 @@ final class PeerSelectionControllerNode: ASDisplayNode {
                             strongSelf.textInputPanelNode?.updateSendButtonEnabled((selectionState?.selectedPeerIndices.count ?? 0) > 0, animated: true)
                         }
                     }
-                    contactListNode.activateSearch = { [weak self] in
-                        self?.requestActivateSearch?()
-                    }
                     contactListNode.openPeer = { [weak self] peer, _, _, _ in
                         if case let .peer(peer, _, _) = peer {
                             self?.contactListNode?.listNode.clearHighlightAnimated(true)

@@ -11,6 +11,7 @@ public protocol TelegramEngineMapKeyDataItem {
     var mapKey: Key { get }
 }
 
+// 批量数据项协议，支持一次订阅多个数据项
 protocol AnyPostboxViewDataItem {
     func keys(data: TelegramEngine.EngineData) -> [PostboxViewKey]
 
@@ -23,6 +24,7 @@ protocol PostboxViewDataItem: TelegramEngineDataItem, AnyPostboxViewDataItem {
     func extract(view: PostboxView) -> Result
 }
 
+// 默认实现
 extension PostboxViewDataItem {
     func keys(data: TelegramEngine.EngineData) -> [PostboxViewKey] {
         return [self.key]

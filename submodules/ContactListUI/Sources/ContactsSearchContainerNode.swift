@@ -213,6 +213,7 @@ public struct ContactsSearchCategories: OptionSet {
     public static let channels = ContactsSearchCategories(rawValue: 1 << 3)
 }
 
+// 继承并写了SearchDisplayControllerContentNode
 public final class ContactsSearchContainerNode: SearchDisplayControllerContentNode {
     private let context: AccountContext
 

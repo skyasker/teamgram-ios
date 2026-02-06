@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1903.4 2590" width="1903.4" height="2590" style="--bg:#282a36;--fg:#f8f8f2;--line:#6272a4;--accent:#bd93f9;--muted:#6272a4;background:var(--bg)">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap');
+  text { font-family: 'Inter', system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 30%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="seq-arrow" markerWidth="8" markerHeight="4.8" refX="8" refY="2.4" orient="auto-start-reverse">
+    <polygon points="0 0, 8 2.4, 0 4.8" fill="var(--_arrow)" />
+  </marker>
+  <marker id="seq-arrow-open" markerWidth="8" markerHeight="4.8" refX="8" refY="2.4" orient="auto-start-reverse">
+    <polyline points="0 0, 8 2.4, 0 4.8" fill="none" stroke="var(--_arrow)" stroke-width="1" />
+  </marker>
+</defs>
+<line x1="70" y1="70" x2="70" y2="2560" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" />
+<line x1="230.35000000000002" y1="70" x2="230.35000000000002" y2="2560" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" />
+<line x1="445.35" y1="70" x2="445.35" y2="2560" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" />
+<line x1="649.625" y1="70" x2="649.625" y2="2560" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" />
+<line x1="864.625" y1="70" x2="864.625" y2="2560" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" />
+<line x1="1068.9" y1="70" x2="1068.9" y2="2560" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" />
+<line x1="1241" y1="70" x2="1241" y2="2560" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" />
+<line x1="1438.125" y1="70" x2="1438.125" y2="2560" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" />
+<line x1="1606.65" y1="70" x2="1606.65" y2="2560" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" />
+<line x1="1782.325" y1="70" x2="1782.325" y2="2560" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" />
+<line x1="70" y1="90" x2="230.35000000000002" y2="90" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="150.175" y="84" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">init(context)</text>
+<line x1="230.35000000000002" y1="130" x2="1241" y2="130" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="735.675" y="124" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">subscribe presentationData</text>
+<line x1="1241" y1="170" x2="230.35000000000002" y2="170" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+<text x="735.675" y="164" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">presentationData updates</text>
+<line x1="230.35000000000002" y1="210" x2="864.625" y2="210" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="547.4875" y="204" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">contacts settings + sync settings</text>
+<line x1="864.625" y1="250" x2="230.35000000000002" y2="250" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+<text x="547.4875" y="244" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">sortOrder + sync flags</text>
+<line x1="230.35000000000002" y1="290" x2="1068.9" y2="290" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="649.625" y="284" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">authorizationStatus(.contacts)</text>
+<line x1="1068.9" y1="330" x2="230.35000000000002" y2="330" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+<text x="649.625" y="324" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">permission status</text>
+<polyline points="230.35000000000002,370 260.35,370 260.35,390 230.35000000000002,390" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="266.35" y="380" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">sortOrderPromise.set(...)</text>
+<line x1="230.35000000000002" y1="440" x2="445.35" y2="440" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="337.85" y="434" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">init(context, sortOrderSignal, controller)</text>
+<line x1="445.35" y1="480" x2="649.625" y2="480" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="547.4875" y="474" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">init(presentation: combineLatest(sortOrder, strings))</text>
+<line x1="649.625" y1="520" x2="1068.9" y2="520" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="859.2625" y="514" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">authorizationStatus(.contacts)</text>
+<line x1="649.625" y1="560" x2="864.625" y2="560" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="757.125" y="554" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">noticeEntry + contactsSettings</text>
+<line x1="649.625" y1="600" x2="1241" y2="600" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="945.3125" y="594" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">subscribe presentationData</text>
+<polyline points="649.625,640 679.625,640 679.625,660 649.625,660" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="685.625" y="650" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">enableUpdates = true</text>
+<line x1="649.625" y1="710" x2="1438.125" y2="710" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="1043.875" y="704" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">subscribe Contacts.List + Peer.Peer</text>
+<line x1="1438.125" y1="750" x2="649.625" y2="750" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+<text x="1043.875" y="744" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">EngineContactList + presences</text>
+<polyline points="649.625,790 679.625,790 679.625,810 649.625,810" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="685.625" y="800" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">contactListNodeEntries(...)</text>
+<polyline points="649.625,860 679.625,860 679.625,880 649.625,880" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="685.625" y="870" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">preparedContactListNodeTransition(...)</text>
+<polyline points="649.625,930 679.625,930 679.625,950 649.625,950" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="685.625" y="940" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">enqueueTransition()</text>
+<line x1="230.35000000000002" y1="1000" x2="445.35" y2="1000" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="337.85" y="994" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">containerLayoutUpdated(...)</text>
+<line x1="445.35" y1="1040" x2="649.625" y2="1040" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="547.4875" y="1034" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">containerLayoutUpdated(...)</text>
+<line x1="649.625" y1="1080" x2="1606.65" y2="1080" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="1128.1375" y="1074" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">listNode.transaction(...)</text>
+<line x1="1606.65" y1="1120" x2="649.625" y2="1120" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+<text x="1128.1375" y="1114" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">completion =&gt; ready=true</text>
+<line x1="649.625" y1="1160" x2="230.35000000000002" y2="1160" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+<text x="439.9875" y="1154" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">contactListNode.ready -&gt; VC.ready</text>
+<line x1="864.625" y1="1200" x2="230.35000000000002" y2="1200" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+<text x="547.4875" y="1194" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">contactSynchronizationSettings changed</text>
+<polyline points="230.35000000000002,1240 260.35,1240 260.35,1260 230.35000000000002,1260" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="266.35" y="1250" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">sortOrderPromise.set(new)</text>
+<line x1="230.35000000000002" y1="1310" x2="445.35" y2="1310" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="337.85" y="1304" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">sortOrderSignal emits</text>
+<line x1="445.35" y1="1350" x2="649.625" y2="1350" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="547.4875" y="1344" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">presentation updates</text>
+<polyline points="649.625,1390 679.625,1390 679.625,1410 649.625,1410" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="685.625" y="1400" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">contactListNodeEntries(...)</text>
+<line x1="649.625" y1="1460" x2="1606.65" y2="1460" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="1128.1375" y="1454" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">listNode.transaction(...)</text>
+<line x1="1438.125" y1="1500" x2="649.625" y2="1500" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+<text x="1043.875" y="1494" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">Contacts.List / presence update</text>
+<polyline points="649.625,1540 679.625,1540 679.625,1560 649.625,1560" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="685.625" y="1550" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">contactListNodeEntries(...)</text>
+<line x1="649.625" y1="1610" x2="1606.65" y2="1610" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="1128.1375" y="1604" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">listNode.transaction(...)</text>
+<line x1="70" y1="1650" x2="649.625" y2="1650" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="359.8125" y="1644" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">tap peer (multi-select)</text>
+<polyline points="649.625,1690 679.625,1690 679.625,1710 649.625,1710" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="685.625" y="1700" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">updateSelectionState(...)</text>
+<line x1="649.625" y1="1760" x2="230.35000000000002" y2="1760" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+<text x="439.9875" y="1754" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">selectionStateSignal</text>
+<line x1="230.35000000000002" y1="1800" x2="445.35" y2="1800" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="337.85" y="1794" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">updateNavigationBar(layout,...)</text>
+<line x1="445.35" y1="1840" x2="1782.325" y2="1840" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="1113.8375" y="1834" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">update title/buttons</text>
+<polyline points="230.35000000000002,1880 260.35,1880 260.35,1900 230.35000000000002,1900" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="266.35" y="1890" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">setToolbar(delete count)</text>
+<line x1="649.625" y1="1950" x2="1606.65" y2="1950" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="1128.1375" y="1944" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">listNode.transaction(...)</text>
+<line x1="70" y1="1990" x2="230.35000000000002" y2="1990" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="150.175" y="1984" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">toolbar delete</text>
+<line x1="230.35000000000002" y1="2030" x2="649.625" y2="2030" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="439.9875" y="2024" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">updatePendingRemovalPeerIds(add)</text>
+<polyline points="649.625,2070 679.625,2070 679.625,2090 649.625,2090" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="685.625" y="2080" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">contactListNodeEntries(...)</text>
+<line x1="649.625" y1="2140" x2="1606.65" y2="2140" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="1128.1375" y="2134" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">listNode.transaction(...)</text>
+<line x1="1241" y1="2180" x2="230.35000000000002" y2="2180" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+<text x="735.675" y="2174" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">presentationData update</text>
+<polyline points="230.35000000000002,2220 260.35,2220 260.35,2240 230.35000000000002,2240" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="266.35" y="2230" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">updateThemeAndStrings()</text>
+<line x1="1241" y1="2290" x2="649.625" y2="2290" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+<text x="945.3125" y="2284" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">presentationData update</text>
+<polyline points="649.625,2330 679.625,2330 679.625,2350 649.625,2350" fill="none" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="685.625" y="2340" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">update theme + rebuild PermissionContentNode</text>
+<line x1="649.625" y1="2400" x2="1606.65" y2="2400" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="1128.1375" y="2394" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">update headers/accessories/layout</text>
+<line x1="1606.65" y1="2440" x2="649.625" y2="2440" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+<text x="1128.1375" y="2434" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">visibleContentOffsetChanged</text>
+<line x1="649.625" y1="2480" x2="445.35" y2="2480" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+<text x="547.4875" y="2474" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">contentOffsetChanged</text>
+<line x1="445.35" y1="2520" x2="1782.325" y2="2520" stroke="var(--_line)" stroke-width="0.75" marker-end="url(#seq-arrow)" />
+<text x="1113.8375" y="2514" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-muted)">applyScroll(offset)</text>
+<rect x="90.17500000000001" y="74" width="120" height="27" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<polygon points="204.175,74 210.175,80 204.175,80" fill="var(--_inner-stroke)" />
+<text x="150.175" y="87.5" text-anchor="middle" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">Open Contacts tab</text>
+<rect x="170.35000000000002" y="374" width="120" height="27" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<polygon points="284.35,374 290.35,380 284.35,380" fill="var(--_inner-stroke)" />
+<text x="230.35000000000002" y="387.5" text-anchor="middle" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">loadDisplayNode()</text>
+<rect x="575.845" y="484" width="147.56" height="27" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<polygon points="717.405,484 723.405,490 717.405,490" fill="var(--_inner-stroke)" />
+<text x="649.625" y="497.5" text-anchor="middle" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">setup UI + data sources</text>
+<rect x="584.425" y="644" width="130.4" height="27" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<polygon points="708.8249999999999,644 714.8249999999999,650 708.8249999999999,650" fill="var(--_inner-stroke)" />
+<text x="649.625" y="657.5" text-anchor="middle" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">enableUpdates = true</text>
+<rect x="589.625" y="754" width="120" height="27" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<polygon points="703.625,754 709.625,760 703.625,760" fill="var(--_inner-stroke)" />
+<text x="649.625" y="767.5" text-anchor="middle" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">build transitions</text>
+<rect x="277.85" y="934" width="120" height="27" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<polygon points="391.85,934 397.85,940 391.85,940" fill="var(--_inner-stroke)" />
+<text x="337.85" y="947.5" text-anchor="middle" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">layout</text>
+<rect x="309.0075" y="1164" width="261.96000000000004" height="27" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<polygon points="564.9675,1164 570.9675,1170 564.9675,1170" fill="var(--_inner-stroke)" />
+<text x="439.9875" y="1177.5" text-anchor="middle" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">Update path A - sortOrder / settings change</text>
+<rect x="907.175" y="1464" width="273.40000000000003" height="27" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<polygon points="1174.575,1464 1180.575,1470 1174.575,1470" fill="var(--_inner-stroke)" />
+<text x="1043.875" y="1477.5" text-anchor="middle" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">Update path B - contacts list/presence change</text>
+<rect x="53.515000000000015" y="1614" width="193.32" height="27" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<polygon points="240.835,1614 246.835,1620 240.835,1620" fill="var(--_inner-stroke)" />
+<text x="150.175" y="1627.5" text-anchor="middle" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">Update path C - selection state</text>
+<rect x="64.95500000000001" y="1954" width="170.44" height="27" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<polygon points="229.395,1954 235.395,1960 229.395,1960" fill="var(--_inner-stroke)" />
+<text x="150.175" y="1967.5" text-anchor="middle" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">Update path D - delete flow</text>
+<rect x="834.3525" y="2144" width="221.92000000000002" height="27" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<polygon points="1050.2725,2144 1056.2725,2150 1050.2725,2150" fill="var(--_inner-stroke)" />
+<text x="945.3125" y="2157.5" text-anchor="middle" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">Update path E - theme/strings change</text>
+<rect x="1623.5675" y="2404" width="141.84" height="27" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<polygon points="1759.4075,2404 1765.4075,2410 1759.4075,2410" fill="var(--_inner-stroke)" />
+<text x="1694.4875000000002" y="2417.5" text-anchor="middle" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">Update path F - scroll</text>
+<g transform="translate(52,32) scale(1.5)">
+  <path d="M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" fill="none" stroke="var(--_line)" stroke-width="0.6666666666666666" />
+  <path d="M15 10C15 11.6569 13.6569 13 12 13C10.3431 13 9 11.6569 9 10C9 8.34315 10.3431 7 12 7C13.6569 7 15 8.34315 15 10Z" fill="none" stroke="var(--_line)" stroke-width="0.6666666666666666" />
+  <path d="M5.62842 18.3563C7.08963 17.0398 9.39997 16 12 16C14.6 16 16.9104 17.0398 18.3716 18.3563" fill="none" stroke="var(--_line)" stroke-width="0.6666666666666666" />
+</g>
+<text x="70" y="84" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)">User</text>
+<rect x="150" y="30" width="160.70000000000002" height="40" rx="4" ry="4" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="230.35000000000002" y="50" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">ContactsController</text>
+<rect x="350.70000000000005" y="30" width="189.3" height="40" rx="4" ry="4" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="445.35" y="50" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">ContactsControllerNode</text>
+<rect x="580" y="30" width="139.25" height="40" rx="4" ry="4" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="649.625" y="50" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">ContactListNode</text>
+<rect x="759.25" y="30" width="210.75000000000003" height="40" rx="4" ry="4" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="864.625" y="50" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">AccountManager/SharedData</text>
+<rect x="1010.0000000000001" y="30" width="117.80000000000001" height="40" rx="4" ry="4" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="1068.9" y="50" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">DeviceAccess</text>
+<rect x="1167.8" y="30" width="146.4" height="40" rx="4" ry="4" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="1241" y="50" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">PresentationData</text>
+<rect x="1354.2" y="30" width="167.85000000000002" height="40" rx="4" ry="4" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="1438.125" y="50" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">TelegramEngine.Data</text>
+<rect x="1562.0500000000002" y="30" width="89.2" height="40" rx="4" ry="4" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="1606.65" y="50" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">ListView</text>
+<rect x="1691.25" y="30" width="182.15" height="40" rx="4" ry="4" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="1782.325" y="50" text-anchor="middle" dy="0.35em" font-size="13" font-weight="500" fill="var(--_text)">ChatListNavigationBar</text>
+</svg>

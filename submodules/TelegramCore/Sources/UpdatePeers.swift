@@ -244,6 +244,7 @@ func updateContacts(transaction: Transaction, apiUsers: [Api.User]) {
         }
     }
     if updated {
+        Logger.shared.log("更新通讯录", "contactIds: \(contactIds)")
         transaction.replaceContactPeerIds(contactIds)
     }
 }

@@ -16,7 +16,6 @@ import AccountContext
 import TelegramPermissions
 import TelegramNotices
 import ContactsPeerItem
-import ChatListSearchItemNode
 import ChatListSearchItemHeader
 import SearchUI
 import TelegramPermissionsUI
@@ -25,24 +24,9 @@ import ContextUI
 import PhoneNumberFormat
 import LocalizedPeerData
 import ContextUI
-
-private let dropDownIcon = { () -> UIImage in
-    UIGraphicsBeginImageContextWithOptions(CGSize(width: 12.0, height: 12.0), false, 0.0)
-    let context = UIGraphicsGetCurrentContext()!
-    context.setBlendMode(.copy)
-    context.setFillColor(UIColor.black.cgColor)
-    context.move(to: CGPoint(x: 0.0, y: 3.0))
-    context.addLine(to: CGPoint(x: 12.0, y: 3.0))
-    context.addLine(to: CGPoint(x: 6.0, y: 9.0))
-    context.fillPath()
-    let image = UIGraphicsGetImageFromCurrentImageContext()!
-    UIGraphicsEndImageContext()
-    return image
-}()
+import StringTransliteration
 
 private enum ContactListNodeEntryId: Hashable {
-    case search
-    case sort
     case permission(action: Bool)
     case option(index: Int)
     case peerId(peerId: Int64)
@@ -50,7 +34,6 @@ private enum ContactListNodeEntryId: Hashable {
 }
 
 private final class ContactListNodeInteraction {
-    fileprivate let activateSearch: () -> Void
     fileprivate let authorize: () -> Void
     fileprivate let suppressWarning: () -> Void
     fileprivate let openPeer: (ContactListPeer, ContactListAction, ASDisplayNode?, ContextGesture?) -> Void
@@ -61,8 +44,7 @@ private final class ContactListNodeInteraction {
     
     let itemHighlighting = ContactItemHighlighting()
     
-    init(activateSearch: @escaping () -> Void, authorize: @escaping () -> Void, suppressWarning: @escaping () -> Void, openPeer: @escaping (ContactListPeer, ContactListAction, ASDisplayNode?, ContextGesture?) -> Void, openDisabledPeer: @escaping (EnginePeer, ChatListDisabledPeerReason) -> Void, contextAction: ((EnginePeer, ASDisplayNode, ContextGesture?, CGPoint?) -> Void)?, deselectAll: @escaping () -> Void, toggleSelection: @escaping ([EnginePeer], Bool) -> Void) {
-        self.activateSearch = activateSearch
+    init(authorize: @escaping () -> Void, suppressWarning: @escaping () -> Void, openPeer: @escaping (ContactListPeer, ContactListAction, ASDisplayNode?, ContextGesture?) -> Void, openDisabledPeer: @escaping (EnginePeer, ChatListDisabledPeerReason) -> Void, contextAction: ((EnginePeer, ASDisplayNode, ContextGesture?, CGPoint?) -> Void)?, deselectAll: @escaping () -> Void, toggleSelection: @escaping ([EnginePeer], Bool) -> Void) {
         self.authorize = authorize
         self.suppressWarning = suppressWarning
         self.openPeer = openPeer
@@ -80,8 +62,6 @@ enum ContactListAnimation {
 }
 
 private enum ContactListNodeEntry: Comparable, Identifiable {
-    case search(PresentationTheme, PresentationStrings)
-    case sort(PresentationTheme, PresentationStrings, ContactsSortOrder)
     case permissionInfo(PresentationTheme, String, String, Bool)
     case permissionEnable(PresentationTheme, String)
     case option(Int, ContactListAdditionalOption, ListViewItemHeader?, PresentationTheme, PresentationStrings)
@@ -89,10 +69,6 @@ private enum ContactListNodeEntry: Comparable, Identifiable {
     
     var stableId: ContactListNodeEntryId {
         switch self {
-            case .search:
-                return .search
-            case .sort:
-                return .sort
             case .permissionInfo:
                 return .permission(action: false)
             case .permissionEnable:
@@ -111,20 +87,6 @@ private enum ContactListNodeEntry: Comparable, Identifiable {
     
     func item(context: AccountContext, presentationData: PresentationData, interaction: ContactListNodeInteraction, isSearch: Bool) -> ListViewItem {
         switch self {
-            case let .search(theme, strings):
-                Logger.shared.log("ContactsListNode", "创建搜索条")
-                // 有独立的包 ChatListSearchItem
-                return ChatListSearchItem(theme: theme, placeholder: strings.Contacts_SearchLabel, activate: {
-                    interaction.activateSearch()
-                })
-            case let .sort(_, strings, sortOrder):
-                Logger.shared.log("ContactsListNode", "创建排序条")
-                var text = strings.Contacts_SortedByName
-                if case .presence = sortOrder {
-                    text = strings.Contacts_SortedByPresence
-                }
-                return ContactListActionItem(presentationData: ItemListPresentationData(presentationData), title: text, icon: .inline(dropDownIcon, .right), highlight: .alpha, accessible: false, header: nil, action: {
-            })
             case let .permissionInfo(_, title, text, suppressed):
                 Logger.shared.log("ContactsListNode", "创建权限提示条")
                 return InfoListItem(presentationData: ItemListPresentationData(presentationData), title: title, text: .plain(text), style: .plain, closeAction: suppressed ? nil : {
@@ -228,18 +190,6 @@ private enum ContactListNodeEntry: Comparable, Identifiable {
 
     static func ==(lhs: ContactListNodeEntry, rhs: ContactListNodeEntry) -> Bool {
         switch lhs {
-            case let .search(lhsTheme, lhsStrings):
-                if case let .search(rhsTheme, rhsStrings) = rhs, lhsTheme === rhsTheme, lhsStrings === rhsStrings {
-                    return true
-                } else {
-                    return false
-                }
-            case let .sort(lhsTheme, lhsStrings, lhsSortOrder):
-                if case let .sort(rhsTheme, rhsStrings, rhsSortOrder) = rhs, lhsTheme === rhsTheme, lhsStrings === rhsStrings, lhsSortOrder == rhsSortOrder {
-                    return true
-                } else {
-                    return false
-                }
             case let .permissionInfo(lhsTheme, lhsTitle, lhsText, lhsSuppressed):
                 if case let .permissionInfo(rhsTheme, rhsTitle, rhsText, rhsSuppressed) = rhs, lhsTheme === rhsTheme, lhsTitle == rhsTitle, lhsText == rhsText, lhsSuppressed == rhsSuppressed {
                     return true
@@ -319,32 +269,18 @@ private enum ContactListNodeEntry: Comparable, Identifiable {
 
     static func <(lhs: ContactListNodeEntry, rhs: ContactListNodeEntry) -> Bool {
         switch lhs {
-            case .search:
-                return true
-            case .sort:
-                switch rhs {
-                    case .search:
-                        return false
-                    default:
-                        return true
-                }
             case .permissionInfo:
-                switch rhs {
-                    case .search, .sort:
-                        return false
-                    default:
-                        return true
-                }
+                return true
             case .permissionEnable:
                 switch rhs {
-                    case .search, .sort, .permissionInfo:
+                    case .permissionInfo:
                         return false
                     default:
                         return true
                 }
             case let .option(lhsIndex, _, _, _, _):
                 switch rhs {
-                    case .search, .sort, .permissionInfo, .permissionEnable:
+                    case .permissionInfo, .permissionEnable:
                             return false
                         case let .option(rhsIndex, _, _, _, _):
                             return lhsIndex < rhsIndex
@@ -353,7 +289,7 @@ private enum ContactListNodeEntry: Comparable, Identifiable {
                 }
             case let .peer(lhsIndex, _, _, _, _, _, _, _, _, _, _, _, _, _, _):
                 switch rhs {
-                    case .search, .sort, .permissionInfo, .permissionEnable, .option:
+                    case .permissionInfo, .permissionEnable, .option:
                         return false
                     case let .peer(rhsIndex, _, _, _, _, _, _, _, _, _, _, _, _, _, _):
                         return lhsIndex < rhsIndex
@@ -368,6 +304,22 @@ private func contactListNodeEntries(accountPeer: EnginePeer?, peers: [ContactLis
     var commonHeader: ListViewItemHeader?
     var orderedPeers: [ContactListPeer]
     var headers: [ContactListPeerId: ContactListNameIndexHeader] = [:]
+    
+    func normalizedIndexString(_ value: String) -> String {
+        if value.isEmpty {
+            return value
+        }
+        let folded = value.folding(options: .diacriticInsensitive, locale: .current)
+        if let c = folded.uppercased().utf16.first, let scalar = UnicodeScalar(c), NSCharacterSet.uppercaseLetters.contains(scalar) {
+            return folded.uppercased()
+        }
+        let transliterated = postboxTransformedString(value as NSString, true, false) ?? value
+        return transliterated.folding(options: .diacriticInsensitive, locale: .current).uppercased()
+    }
+    
+    func indexHeaderCharacter(_ value: String) -> unichar? {
+        return normalizedIndexString(value).utf16.first
+    }
         
     var addHeader = false
     if #available(iOSApplicationExtension 10.0, iOS 10.0, *) {
@@ -422,14 +374,19 @@ private func contactListNodeEntries(accountPeer: EnginePeer?, peers: [ContactLis
                 entries.append(.option(i, options[i], commonHeader, theme, strings))
             }
         case let .natural(options, _, _):
-            let sortedPeers = peers.sorted(by: { lhs, rhs in
-                let result = EnginePeer.IndexName(lhs.indexName).isLessThan(other: EnginePeer.IndexName(rhs.indexName), ordering: sortOrder)
+            let nameOrderIndex: PeerNameIndex = sortOrder == .firstLast ? .firstNameFirst : .lastNameFirst
+            let peersWithKeys = peers.map { peer -> (peer: ContactListPeer, key: String) in
+                let baseName = peer.indexName.indexName(nameOrderIndex)
+                return (peer, normalizedIndexString(baseName))
+            }
+            let sortedPeers = peersWithKeys.sorted(by: { lhs, rhs in
+                let result = lhs.key.caseInsensitiveCompare(rhs.key)
                 if result == .orderedSame {
-                    if case let .peer(lhsPeer, _, _) = lhs, case let .peer(rhsPeer, _, _) = rhs {
+                    if case let .peer(lhsPeer, _, _) = lhs.peer, case let .peer(rhsPeer, _, _) = rhs.peer {
                         return lhsPeer.id < rhsPeer.id
-                    } else if case let .deviceContact(lhsId, _) = lhs, case let .deviceContact(rhsId, _) = rhs {
+                    } else if case let .deviceContact(lhsId, _) = lhs.peer, case let .deviceContact(rhsId, _) = rhs.peer {
                         return lhsId < rhsId
-                    } else if case .peer = lhs {
+                    } else if case .peer = lhs.peer {
                         return true
                     } else {
                         return false
@@ -437,7 +394,7 @@ private func contactListNodeEntries(accountPeer: EnginePeer?, peers: [ContactLis
                 } else {
                     return result == .orderedAscending
                 }
-            })
+            }).map { $0.peer }
             var headerCache: [unichar: ContactListNameIndexHeader] = [:]
             var startsWithLetter: [ContactListPeer] = []
             var startsWithOther: [ContactListPeer] = []
@@ -447,21 +404,21 @@ private func contactListNodeEntries(accountPeer: EnginePeer?, peers: [ContactLis
                 var indexHeader: unichar = 35
                 switch peer.indexName {
                     case let .title(title, _):
-                        if let c = title.folding(options: .diacriticInsensitive, locale: .current).uppercased().utf16.first {
+                        if let c = indexHeaderCharacter(title) {
                             indexHeader = c
                         }
                     case let .personName(first, last, _, _):
                         switch sortOrder {
                             case .firstLast:
-                                if let c = first.folding(options: .diacriticInsensitive, locale: .current).uppercased().utf16.first {
+                                if let c = indexHeaderCharacter(first) {
                                     indexHeader = c
-                                } else if let c = last.folding(options: .diacriticInsensitive, locale: .current).uppercased().utf16.first {
+                                } else if let c = indexHeaderCharacter(last) {
                                     indexHeader = c
                                 }
                             case .lastFirst:
-                                if let c = last.folding(options: .diacriticInsensitive, locale: .current).uppercased().utf16.first {
+                                if let c = indexHeaderCharacter(last) {
                                     indexHeader = c
-                                } else if let c = first.folding(options: .diacriticInsensitive, locale: .current).uppercased().utf16.first {
+                                } else if let c = indexHeaderCharacter(first) {
                                     indexHeader = c
                                 }
                         }
@@ -748,17 +705,11 @@ private func preparedContactListNodeTransition(context: AccountContext, presenta
     let insertions = indicesAndItems.map { ListViewInsertItem(index: $0.0, previousIndex: $0.2, item: $0.1.item(context: context, presentationData: presentationData, interaction: interaction, isSearch: isSearch), directionHint: nil) }
     let updates = updateIndices.map { ListViewUpdateItem(index: $0.0, previousIndex: $0.2, item: $0.1.item(context: context, presentationData: presentationData, interaction: interaction, isSearch: isSearch), directionHint: nil) }
     
-    var shouldFixScroll = false
     var indexSections: [String] = []
     if generateIndexSections {
         var existingSections = Set<unichar>()
         for entry in toEntries {
             switch entry {
-                case .sort:
-                    shouldFixScroll = true
-                case .search:
-                    //indexSections.apend(CollectionIndexNode.searchIndex)
-                    break
                 case let .peer(_, _, _, header, _, _, _, _, _, _, _, _, _, _, _):
                     if let header = header as? ContactListNameIndexHeader {
                         if !existingSections.contains(header.letter) {
@@ -773,24 +724,9 @@ private func preparedContactListNodeTransition(context: AccountContext, presenta
                     break
             }
         }
-    } else {
-        outer: for entry in toEntries {
-            switch entry {
-                case .sort:
-                    shouldFixScroll = true
-                    break outer
-                default:
-                    break
-            }
-        }
     }
     
-    var scrollToItem: ListViewScrollToItem?
-    if firstTime && shouldFixScroll && toEntries.count >= 1 {
-        scrollToItem = ListViewScrollToItem(index: 0, position: .top(-50.0), animated: false, curve: .Default(duration: 0.0), directionHint: .Up)
-    }
-    
-    return ContactsListNodeTransition(deletions: deletions, insertions: insertions, updates: updates, indexSections: indexSections, firstTime: firstTime, isEmpty: isEmpty, scrollToItem: scrollToItem, animation: animation)
+    return ContactsListNodeTransition(deletions: deletions, insertions: insertions, updates: updates, indexSections: indexSections, firstTime: firstTime, isEmpty: isEmpty, scrollToItem: nil, animation: animation)
 }
 
 private struct ContactsListNodeTransition {
@@ -885,7 +821,7 @@ public struct ContactListNodeGroupSelectionState: Equatable {
     public func withSelectedPeerMap(_ selectedPeerMap: [ContactListPeerId: ContactListPeer]) -> ContactListNodeGroupSelectionState {
         return ContactListNodeGroupSelectionState(selectedPeerIndices: self.selectedPeerIndices, foundPeers: self.foundPeers, selectedPeerMap: selectedPeerMap, nextSelectionIndex: self.nextSelectionIndex)
     }
- }
+}
 
 public final class ContactListNode: ASDisplayNode {
     private let context: AccountContext
@@ -1026,7 +962,6 @@ public final class ContactListNode: ASDisplayNode {
     public var contentOffsetChanged: ((ListViewVisibleContentOffset) -> Void)?
     public var contentScrollingEnded: ((ListView) -> Bool)?
     
-    public var activateSearch: (() -> Void)?
     public var openPeer: ((ContactListPeer, ContactListAction, ASDisplayNode?, ContextGesture?) -> Void)?
     public var openDisabledPeer: ((EnginePeer, ChatListDisabledPeerReason) -> Void)?
     public var deselectedAll: (() -> Void)?
@@ -1123,9 +1058,7 @@ public final class ContactListNode: ASDisplayNode {
         let previousSelectionState = Atomic<ContactListNodeGroupSelectionState?>(value: nil)
         let previousPendingRemovalPeerIds = Atomic<Set<EnginePeer.Id>?>(value: nil)
         
-        let interaction = ContactListNodeInteraction(activateSearch: { [weak self] in
-            self?.activateSearch?()
-        }, authorize: {
+        let interaction = ContactListNodeInteraction(authorize: {
             authorizeImpl?()
         }, suppressWarning: { [weak self] in
             self?.suppressPermissionWarning?()
@@ -1207,11 +1140,6 @@ public final class ContactListNode: ASDisplayNode {
             var peerIndex = 0
             loop: for entry in entries {
                 switch entry {
-                    case .search:
-                        if section == CollectionIndexNode.searchIndex {
-                            strongSelf.listNode.transaction(deleteIndices: [], insertIndicesAndItems: [], updateIndicesAndItems: [], options: [.PreferSynchronousDrawing, .PreferSynchronousResourceLoading], scrollToItem: ListViewScrollToItem(index: index, position: .top(-navigationBarSearchContentHeight), animated: false, curve: .Default(duration: nil), directionHint: .Down), additionalScrollDistance: 0.0, updateSizeAndInsets: updateSizeAndInsets, stationaryItemRange: nil, updateOpaqueState: nil, completion: { _ in })
-                            break loop
-                        }
                     case let .peer(_, _, _, header, _, _, _, _, _, _, _, _, _, _, _):
                         if let header = header as? ContactListNameIndexHeader {
                             if let scalar = UnicodeScalar(header.letter) {
@@ -1730,7 +1658,7 @@ public final class ContactListNode: ASDisplayNode {
                                 break
                             }
                         }
-                        
+
                         peers = peers.filter { contact in
                             switch contact {
                             case let .peer(peer, _, _):

@@ -231,10 +231,6 @@ class ContactSelectionControllerImpl: ViewController, ContactSelectionController
             self?.openPeer(peer: peer, action: .generic, node: nil, gesture: nil)
         }
         
-        self.contactsNode.contactListNode.activateSearch = { [weak self] in
-            self?.activateSearch()
-        }
-        
         self.contactsNode.contactListNode.openPeer = { [weak self] peer, action, node, gesture in
             self?.openPeer(peer: peer, action: action, node: node, gesture: gesture)
         }

@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 688.0200000000001 578" width="688.0200000000001" height="578" style="--bg:#1a1b26;--fg:#a9b1d6;--line:#3d59a1;--accent:#7aa2f7;--muted:#565f89;background:var(--bg)">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;display=swap');
+  text { font-family: 'Inter', system-ui, sans-serif; }
+  .mono { font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, monospace; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 30%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+</defs>
+<polyline points="182.8,272.5 267.56,272.5 267.56,78 413.0950000000001,78" fill="none" stroke="var(--_line)" stroke-width="0.75" />
+<polyline points="182.8,272.5 267.56,272.5 267.56,204 377.3450000000001,204" fill="none" stroke="var(--_line)" stroke-width="0.75" />
+<polyline points="182.8,272.5 267.56,272.5 267.56,341 352.32000000000005,341" fill="none" stroke="var(--_line)" stroke-width="0.75" />
+<polyline points="182.8,272.5 267.56,272.5 267.56,489 352.32000000000005,489" fill="none" stroke="var(--_line)" stroke-width="0.75" />
+<rect x="40" y="245.5" width="142.8" height="54" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="40" y="245.5" width="142.8" height="32" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="111.4" y="261.5" text-anchor="middle" dy="0.35em" font-size="13" font-weight="700" fill="var(--_text)">PEER_TABLE</text>
+<line x1="40" y1="277.5" x2="182.8" y2="277.5" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="46" y="281.5" width="18.439999999999998" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+<text x="55.22" y="288.5" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">PK</text>
+<text x="72.44" y="288.5" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">int64</tspan></text>
+<text x="174.8" y="288.5" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">peer_id</tspan></text>
+<rect x="413.0950000000001" y="40" width="174.15" height="76" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="413.0950000000001" y="40" width="174.15" height="32" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="500.1700000000001" y="56" text-anchor="middle" dy="0.35em" font-size="13" font-weight="700" fill="var(--_text)">PEER_CHAT_STATE_TABLE</text>
+<line x1="413.0950000000001" y1="72" x2="587.2450000000001" y2="72" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="419.0950000000001" y="76" width="18.439999999999998" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+<text x="428.31500000000005" y="83" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">FK</text>
+<text x="445.5350000000001" y="83" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">int64</tspan></text>
+<text x="579.2450000000001" y="83" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">peer_id</tspan></text>
+<text x="421.0950000000001" y="105" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">bytes</tspan></text>
+<text x="579.2450000000001" y="105" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">chat_state</tspan></text>
+<rect x="377.3450000000001" y="166" width="245.65" height="76" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="377.3450000000001" y="166" width="245.65" height="32" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="500.1700000000001" y="182" text-anchor="middle" dy="0.35em" font-size="13" font-weight="700" fill="var(--_text)">PEER_CHAT_INTERFACE_STATE_TABLE</text>
+<line x1="377.3450000000001" y1="198" x2="622.9950000000001" y2="198" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="383.3450000000001" y="202" width="18.439999999999998" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+<text x="392.56500000000005" y="209" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">FK</text>
+<text x="409.7850000000001" y="209" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">int64</tspan></text>
+<text x="614.9950000000001" y="209" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">peer_id</tspan></text>
+<text x="385.3450000000001" y="231" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">bytes</tspan></text>
+<text x="614.9950000000001" y="231" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">chat_interface_state</tspan></text>
+<rect x="352.32000000000005" y="292" width="295.70000000000005" height="98" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="352.32000000000005" y="292" width="295.70000000000005" height="32" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="500.1700000000001" y="308" text-anchor="middle" dy="0.35em" font-size="13" font-weight="700" fill="var(--_text)">PEER_CHAT_THREAD_INTERFACE_STATE_TABLE</text>
+<line x1="352.32000000000005" y1="324" x2="648.0200000000001" y2="324" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="358.32000000000005" y="328" width="18.439999999999998" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+<text x="367.5400000000001" y="335" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">FK</text>
+<text x="384.76000000000005" y="335" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">int64</tspan></text>
+<text x="640.0200000000001" y="335" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">peer_id</tspan></text>
+<rect x="358.32000000000005" y="350" width="18.439999999999998" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+<text x="367.5400000000001" y="357" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">PK</text>
+<text x="384.76000000000005" y="357" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">int64</tspan></text>
+<text x="640.0200000000001" y="357" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">thread_id</tspan></text>
+<text x="360.32000000000005" y="379" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">bytes</tspan></text>
+<text x="640.0200000000001" y="379" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">chat_thread_state</tspan></text>
+<rect x="352.32000000000005" y="440" width="295.70000000000005" height="98" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+<rect x="352.32000000000005" y="440" width="295.70000000000005" height="32" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+<text x="500.1700000000001" y="456" text-anchor="middle" dy="0.35em" font-size="13" font-weight="700" fill="var(--_text)">PEER_CHAT_TOP_TAGGED_MESSAGE_IDS_TABLE</text>
+<line x1="352.32000000000005" y1="472" x2="648.0200000000001" y2="472" stroke="var(--_node-stroke)" stroke-width="0.75" />
+<rect x="358.32000000000005" y="476" width="18.439999999999998" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+<text x="367.5400000000001" y="483" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">FK</text>
+<text x="384.76000000000005" y="483" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">int64</tspan></text>
+<text x="640.0200000000001" y="483" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">peer_id</tspan></text>
+<rect x="358.32000000000005" y="498" width="18.439999999999998" height="14" rx="2" ry="2" fill="var(--_key-badge)" />
+<text x="367.5400000000001" y="505" text-anchor="middle" dy="0.35em" font-size="9" font-weight="600" fill="var(--_text-sec)">PK</text>
+<text x="384.76000000000005" y="505" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">int32</tspan></text>
+<text x="640.0200000000001" y="505" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">namespace</tspan></text>
+<text x="360.32000000000005" y="527" class="mono" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-muted)">int32</tspan></text>
+<text x="640.0200000000001" y="527" class="mono" text-anchor="end" dy="0.35em" font-size="11" font-weight="400"><tspan fill="var(--_text-sec)">message_id</tspan></text>
+<line x1="186.8" y1="266.5" x2="186.8" y2="278.5" stroke="var(--_line)" stroke-width="1" />
+<line x1="190.8" y1="266.5" x2="190.8" y2="278.5" stroke="var(--_line)" stroke-width="1" />
+<line x1="409.0950000000001" y1="84" x2="409.0950000000001" y2="72" stroke="var(--_line)" stroke-width="1" />
+<line x1="405.0950000000001" y1="84" x2="405.0950000000001" y2="72" stroke="var(--_line)" stroke-width="1" />
+<circle cx="401.0950000000001" cy="78" r="4" fill="var(--bg)" stroke="var(--_line)" stroke-width="1" />
+<line x1="186.8" y1="266.5" x2="186.8" y2="278.5" stroke="var(--_line)" stroke-width="1" />
+<line x1="190.8" y1="266.5" x2="190.8" y2="278.5" stroke="var(--_line)" stroke-width="1" />
+<line x1="373.3450000000001" y1="210" x2="373.3450000000001" y2="198" stroke="var(--_line)" stroke-width="1" />
+<line x1="369.3450000000001" y1="210" x2="369.3450000000001" y2="198" stroke="var(--_line)" stroke-width="1" />
+<circle cx="365.3450000000001" cy="204" r="4" fill="var(--bg)" stroke="var(--_line)" stroke-width="1" />
+<line x1="186.8" y1="266.5" x2="186.8" y2="278.5" stroke="var(--_line)" stroke-width="1" />
+<line x1="190.8" y1="266.5" x2="190.8" y2="278.5" stroke="var(--_line)" stroke-width="1" />
+<line x1="348.32000000000005" y1="348" x2="336.32000000000005" y2="341" stroke="var(--_line)" stroke-width="1" />
+<line x1="348.32000000000005" y1="341" x2="336.32000000000005" y2="341" stroke="var(--_line)" stroke-width="1" />
+<line x1="348.32000000000005" y1="334" x2="336.32000000000005" y2="341" stroke="var(--_line)" stroke-width="1" />
+<circle cx="332.32000000000005" cy="341" r="4" fill="var(--bg)" stroke="var(--_line)" stroke-width="1" />
+<line x1="186.8" y1="266.5" x2="186.8" y2="278.5" stroke="var(--_line)" stroke-width="1" />
+<line x1="190.8" y1="266.5" x2="190.8" y2="278.5" stroke="var(--_line)" stroke-width="1" />
+<line x1="348.32000000000005" y1="496" x2="336.32000000000005" y2="489" stroke="var(--_line)" stroke-width="1" />
+<line x1="348.32000000000005" y1="489" x2="336.32000000000005" y2="489" stroke="var(--_line)" stroke-width="1" />
+<line x1="348.32000000000005" y1="482" x2="336.32000000000005" y2="489" stroke="var(--_line)" stroke-width="1" />
+<circle cx="332.32000000000005" cy="489" r="4" fill="var(--bg)" stroke="var(--_line)" stroke-width="1" />
+<rect x="229.24" y="136.36249999999995" width="76.64" height="17" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="0.5" />
+<text x="267.56" y="144.86249999999995" text-anchor="middle" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">&quot;chat_state&quot;</text>
+<rect x="237.82" y="217.23749999999995" width="59.480000000000004" height="17" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="0.5" />
+<text x="267.56" y="225.73749999999995" text-anchor="middle" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">&quot;chat_ui&quot;</text>
+<rect x="217.8" y="298.25" width="99.52000000000001" height="17" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="0.5" />
+<text x="267.56" y="306.75" text-anchor="middle" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">&quot;chat_thread_ui&quot;</text>
+<rect x="229.24" y="372.25" width="76.64" height="17" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="0.5" />
+<text x="267.56" y="380.75" text-anchor="middle" dy="0.35em" font-size="11" font-weight="400" fill="var(--_text-muted)">&quot;top_tagged&quot;</text>
+</svg>

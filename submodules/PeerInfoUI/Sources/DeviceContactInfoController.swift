@@ -406,6 +406,7 @@ private enum DeviceContactInfoEntry: ItemListNodeEntry {
         let arguments = arguments as! DeviceContactInfoControllerArguments
         switch self {
             case let .info(_, _, _, dateTimeFormat, peer, state, jobSummary, _, hiddenAvatar):
+                Logger.shared.log("DeviceContactInfoController:更新信息列表项", "peer: \(peer), state: \(state)")
                 let itemContext: ItemListAvatarAndNameInfoItem.ItemContext
                 if let context = arguments.context as? ShareControllerAppAccountContext {
                     itemContext = .accountContext(context.context)
@@ -420,25 +421,31 @@ private enum DeviceContactInfoEntry: ItemListNodeEntry {
                     }
                 }, context: ItemListAvatarAndNameInfoItemContext(hiddenAvatarRepresentation: hiddenAvatar), call: nil)
             case let .sendMessage(_, _, title):
+                Logger.shared.log("DeviceContactInfoController:更新发送消息列表项", "title: \(title)")
                 return ItemListActionItem(presentationData: presentationData, title: title, kind: .generic, alignment: .natural, sectionId: self.section, style: arguments.isPlain ? .plain : .blocks, action: {
                     arguments.performAction(.sendMessage)
                 })
             case let .invite(_, _, title):
+                Logger.shared.log("DeviceContactInfoController:更新邀请列表项", "title: \(title)")
                 return ItemListActionItem(presentationData: presentationData, title: title, kind: .generic, alignment: .natural, sectionId: self.section, style: arguments.isPlain ? .plain : .blocks, action: {
                     arguments.performAction(.invite)
                 })
             case let .createContact(_, _, title):
+                Logger.shared.log("DeviceContactInfoController:更新创建联系人列表项", "title: \(title)")
                 return ItemListActionItem(presentationData: presentationData, title: title, kind: .generic, alignment: .natural, sectionId: self.section, style: arguments.isPlain ? .plain : .blocks, action: {
                     arguments.performAction(.createContact)
                 })
             case let .addToExisting(_, _, title):
+                Logger.shared.log("DeviceContactInfoController:更新添加到现有联系人列表项", "title: \(title)")
                 return ItemListActionItem(presentationData: presentationData, title: title, kind: .generic, alignment: .natural, sectionId: self.section, style: arguments.isPlain ? .plain : .blocks, action: {
                     arguments.performAction(.addToExisting)
                 })
             case let .company(_, _, title, value, selected):
+                Logger.shared.log("DeviceContactInfoController:更新公司列表项", "value: \(value), label: \(title), selected: \(selected != nil)")            
                 return ItemListTextWithLabelItem(presentationData: presentationData, label: title, text: value, style: arguments.isPlain ? .plain : .blocks, enabledEntityTypes: [], multiline: true, selected: selected, sectionId: self.section, action: {
                 }, tag: nil)
             case let .phoneNumber(_, index, _, title, label, value, selected, isInteractionEnabled):
+                Logger.shared.log("DeviceContactInfoController:更新电话号码列表项", "phoneNumber \(index), value: \(value), label: \(title), selected: \(selected != nil), isInteractionEnabled: \(isInteractionEnabled)")
                 return ItemListTextWithLabelItem(presentationData: presentationData, label: title, text: value, style: arguments.isPlain ? .plain : .blocks, textColor: .accent, enabledEntityTypes: [], multiline: false, selected: selected, sectionId: self.section, action: isInteractionEnabled ? {
                     if selected != nil {
                         arguments.toggleSelection(.phoneNumber(label, value))
@@ -451,14 +458,18 @@ private enum DeviceContactInfoEntry: ItemListNodeEntry {
                     }
                 } : nil, tag: DeviceContactInfoEntryTag.info(index))
             case let .phoneNumberSharingInfo(_, _, text):
+                Logger.shared.log("DeviceContactInfoController:更新手机号分享信息列表项", "text: \(text)")
                 return ItemListTextItem(presentationData: presentationData, text: .markdown(text), sectionId: self.section)
             case let .phoneNumberShareViaException(_, _, text, value):
+                Logger.shared.log("DeviceContactInfoController:更新手机号分享异常开关列表项", "text: \(text), value: \(value)")
                 return ItemListSwitchItem(presentationData: presentationData, title: text, value: value, sectionId: self.section, style: arguments.isPlain ? .plain : .blocks, updated: { value in
                     arguments.updateShareViaException(value)
                 })
             case let .phoneNumberShareViaExceptionInfo(_, _, text):
+                Logger.shared.log("DeviceContactInfoController:更新手机号分享异常信息列表项", "text: \(text)")
                 return ItemListTextItem(presentationData: presentationData, text: .markdown(text), sectionId: self.section)
             case let .editingPhoneNumber(_, _, _, id, title, label, value, hasActiveRevealControls):
+                Logger.shared.log("DeviceContactInfoController:更新手机号列表项", "editing phone \(id), value: \(value), label: \(label), hasActiveRevealControls: \(hasActiveRevealControls)")
                 return UserInfoEditingPhoneItem(presentationData: presentationData, id: id, label: title, value: value, editing: UserInfoEditingPhoneItemEditing(editable: true, hasActiveRevealControls: hasActiveRevealControls), sectionId: self.section, setPhoneIdWithRevealedOptions: { lhs, rhs in
                     arguments.setPhoneIdWithRevealedOptions(lhs, rhs)
                 }, updated: { value in
@@ -469,10 +480,12 @@ private enum DeviceContactInfoEntry: ItemListNodeEntry {
                     arguments.deletePhone(id)
                 }, tag: DeviceContactInfoEntryTag.editingPhone(id))
             case let .addPhoneNumber(_, _, title):
+                Logger.shared.log("DeviceContactInfoController:更新添加手机号列表项", "add phone number")
                 return UserInfoEditingPhoneActionItem(presentationData: presentationData, title: title, sectionId: self.section, action: {
                     arguments.addPhoneNumber()
                 })
             case let .email(_, index, _, title, label, value, selected):
+                Logger.shared.log("DeviceContactInfoController:更新邮箱列表项", "email \(index), value: \(value), label: \(label), selected: \(selected != nil)")
                 return ItemListTextWithLabelItem(presentationData: presentationData, label: title, text: value, style: arguments.isPlain ? .plain : .blocks, textColor: .accent, enabledEntityTypes: [], multiline: false, selected: selected, sectionId: self.section, action: {
                     if selected != nil {
                         arguments.toggleSelection(.email(label, value))
@@ -485,6 +498,7 @@ private enum DeviceContactInfoEntry: ItemListNodeEntry {
                     }
                 }, tag: DeviceContactInfoEntryTag.info(index))
             case let .url(_, index, _, title, label, value, selected):
+                Logger.shared.log("DeviceContactInfoController:更新网址列表项", "url \(index), value: \(value), label: \(label), selected: \(selected != nil)")
                 return ItemListTextWithLabelItem(presentationData: presentationData, label: title, text: value, style: arguments.isPlain ? .plain : .blocks, textColor: .accent, enabledEntityTypes: [], multiline: false, selected: selected, sectionId: self.section, action: {
                     if selected != nil {
                         arguments.toggleSelection(.url(label, value))
@@ -497,6 +511,7 @@ private enum DeviceContactInfoEntry: ItemListNodeEntry {
                     }
                 }, tag: DeviceContactInfoEntryTag.info(index))
             case let .address(_, index, theme, title, value, imageSignal, selected):
+                Logger.shared.log("DeviceContactInfoController:更新地址列表项", "address \(index), value: \(value), selected: \(selected != nil)")
                 var string = ""
                 func combineComponent(string: inout String, component: String) {
                     if !component.isEmpty {
@@ -524,6 +539,7 @@ private enum DeviceContactInfoEntry: ItemListNodeEntry {
                     }
                 }, tag: DeviceContactInfoEntryTag.info(index))
             case let .birthday(_, _, title, value, text, selected):
+                Logger.shared.log("DeviceContactInfoController:更新生日列表项", "birthday value: \(value), selected: \(selected != nil)")
                 return ItemListTextWithLabelItem(presentationData: presentationData, label: title, text: text, style: arguments.isPlain ? .plain : .blocks, textColor: .accent, enabledEntityTypes: [], multiline: true, selected: selected, sectionId: self.section, action: {
                     if selected != nil {
                         arguments.toggleSelection(.birthday)
@@ -553,6 +569,7 @@ private enum DeviceContactInfoEntry: ItemListNodeEntry {
                     }
                 }, tag: DeviceContactInfoEntryTag.birthday)
             case let .socialProfile(_, index, _, title, value, text, selected):
+                Logger.shared.log("DeviceContactInfoController:更新社交资料列表项", "socialProfile \(index), value: \(value), label: \(title), selected: \(selected != nil)")
                 return ItemListTextWithLabelItem(presentationData: presentationData, label: title, text: text, style: arguments.isPlain ? .plain : .blocks, textColor: .accent, enabledEntityTypes: [], multiline: true, selected: selected, sectionId: self.section, action: {
                     if selected != nil {
                         arguments.toggleSelection(.socialProfile(value))
@@ -565,6 +582,7 @@ private enum DeviceContactInfoEntry: ItemListNodeEntry {
                     }
                 }, tag: DeviceContactInfoEntryTag.info(index))
             case let .instantMessenger(_, index, _, title, value, text, selected):
+                Logger.shared.log("DeviceContactInfoController:更新即时通讯资料列表项", "instantMessenger \(index), value: \(value), label: \(title), selected: \(selected != nil)")
                 return ItemListTextWithLabelItem(presentationData: presentationData, label: title, text: text, style: arguments.isPlain ? .plain : .blocks, textColor: .accent, enabledEntityTypes: [], multiline: true, selected: selected, sectionId: self.section, action: {
                     if selected != nil {
                         arguments.toggleSelection(.instantMessenger(value))
@@ -575,6 +593,7 @@ private enum DeviceContactInfoEntry: ItemListNodeEntry {
                     }
                 }, tag: DeviceContactInfoEntryTag.info(index))
             case let .note(_, _, title, text, selected):
+                Logger.shared.log("DeviceContactInfoController:更新备注列表项", "note value: \(text), label: \(title), selected: \(selected != nil)")
                 return ItemListTextWithLabelItem(presentationData: presentationData, label: title, text: text, style: arguments.isPlain ? .plain : .blocks, enabledEntityTypes: [], multiline: true, selected: selected, sectionId: self.section, action: {
                     if selected != nil {
                         arguments.toggleSelection(.note)

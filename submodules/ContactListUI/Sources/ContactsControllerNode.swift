@@ -58,6 +58,7 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     let navigationBarView = ComponentView<Empty>()
     
     // 在controller中设置的回调
+    var requestActivateSearch: (() -> Void)?
     var requestDeactivateSearch: (() -> Void)?
     var requestOpenPeerFromSearch: ((ContactListPeer) -> Void)?
     var requestOpenDisabledPeerFromSearch: ((EnginePeer, ChatListDisabledPeerReason) -> Void)?
@@ -301,7 +302,7 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                         return
                     }
                     
-                    self.contactListNode.activateSearch?()
+                    self.requestActivateSearch?()
                 },
                 openStatusSetup: { _ in
                 },
