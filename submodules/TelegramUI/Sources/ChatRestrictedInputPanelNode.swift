@@ -49,7 +49,7 @@ final class ChatRestrictedInputPanelNode: ChatInputPanelNode {
     }
     
     @objc private func buttonPressed() {
-        self.interfaceInteraction?.openBoostToUnrestrict()
+        return
     }
     
     override func updateLayout(width: CGFloat, leftInset: CGFloat, rightInset: CGFloat, bottomInset: CGFloat, additionalSideInsets: UIEdgeInsets, maxHeight: CGFloat, isSecondary: Bool, transition: ContainedViewLayoutTransition, interfaceState: ChatPresentationInterfaceState, metrics: LayoutMetrics, isMediaInputExpanded: Bool) -> CGFloat {
@@ -71,8 +71,8 @@ final class ChatRestrictedInputPanelNode: ChatInputPanelNode {
         }
         
         var iconImage: UIImage?
-        var iconSpacing: CGFloat = 4.0
-        var isUserInteractionEnabled = false
+        let iconSpacing: CGFloat = 4.0
+        let isUserInteractionEnabled = false
         
         if case let .replyThread(message) = interfaceState.chatLocation, message.peerId == self.context?.account.peerId {
             self.textNode.attributedText = NSAttributedString(string: interfaceState.strings.Chat_PanelStatusAuthorHidden, font: Font.regular(13.0), textColor: interfaceState.theme.chat.inputPanel.secondaryTextColor)
@@ -91,14 +91,7 @@ final class ChatRestrictedInputPanelNode: ChatInputPanelNode {
             } else if personal {
                 self.textNode.attributedText = NSAttributedString(string: interfaceState.strings.Conversation_RestrictedText, font: Font.regular(13.0), textColor: interfaceState.theme.chat.inputPanel.secondaryTextColor)
             } else {
-                if (self.presentationInterfaceState?.boostsToUnrestrict ?? 0) > 0 {
-                    iconSpacing = 0.0
-                    iconImage = PresentationResourcesChat.chatPanelBoostIcon(interfaceState.theme)
-                    self.textNode.attributedText = NSAttributedString(string: interfaceState.strings.Conversation_BoostToUnrestrictText, font: Font.regular(15.0), textColor: interfaceState.theme.chat.inputPanel.panelControlAccentColor)
-                    isUserInteractionEnabled = true
-                } else {
-                    self.textNode.attributedText = NSAttributedString(string: interfaceState.strings.Conversation_DefaultRestrictedText, font: Font.regular(13.0), textColor: interfaceState.theme.chat.inputPanel.secondaryTextColor)
-                }
+                self.textNode.attributedText = NSAttributedString(string: interfaceState.strings.Conversation_DefaultRestrictedText, font: Font.regular(13.0), textColor: interfaceState.theme.chat.inputPanel.secondaryTextColor)
             }
         } else if case let .customChatContents(customChatContents) = interfaceState.subject {
             let displayCount: Int

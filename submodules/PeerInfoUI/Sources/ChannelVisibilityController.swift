@@ -915,17 +915,6 @@ private func channelVisibilityControllerEntries(presentationData: PresentationDa
             }
         }
         
-        let joinToSend: CurrentChannelJoinToSend
-        if let current = state.joinToSend {
-            joinToSend = current
-        } else {
-            if peer.flags.contains(.joinToSend) {
-                joinToSend = .members
-            } else {
-                joinToSend = .everyone
-            }
-        }
-        
         let approveMembers: Bool
         if let enabled = state.approveMembers {
             approveMembers = enabled
@@ -1141,22 +1130,9 @@ private func channelVisibilityControllerEntries(presentationData: PresentationDa
                     }
             }
                         
-            var isDiscussion = false
-            if let cachedData = view.cachedData as? CachedChannelData, case let .known(peerId) = cachedData.linkedDiscussionPeerId, peerId != nil {
-                isDiscussion = true
-            }
-            
-            if isGroup && (selectedType == .publicChannel || isDiscussion) {
-                if isDiscussion {
-                    entries.append(.joinToSendHeader(presentationData.theme, presentationData.strings.Group_Setup_WhoCanSendMessages_Title.uppercased()))
-                    entries.append(.joinToSendEveryone(presentationData.theme, presentationData.strings.Group_Setup_WhoCanSendMessages_Everyone, joinToSend == .everyone))
-                    entries.append(.joinToSendMembers(presentationData.theme, presentationData.strings.Group_Setup_WhoCanSendMessages_OnlyMembers, joinToSend == .members))
-                }
-                    
-                if !isDiscussion || joinToSend == .members {
-                    entries.append(.approveMembers(presentationData.theme, presentationData.strings.Group_Setup_ApproveNewMembers, approveMembers))
-                    entries.append(.approveMembersInfo(presentationData.theme, presentationData.strings.Group_Setup_ApproveNewMembersInfo))
-                }
+            if isGroup && selectedType == .publicChannel {
+                entries.append(.approveMembers(presentationData.theme, presentationData.strings.Group_Setup_ApproveNewMembers, approveMembers))
+                entries.append(.approveMembersInfo(presentationData.theme, presentationData.strings.Group_Setup_ApproveNewMembersInfo))
             }
             
             entries.append(.forwardingHeader(presentationData.theme, isGroup ? presentationData.strings.Group_Setup_ForwardingGroupTitle.uppercased() : presentationData.strings.Group_Setup_ForwardingChannelTitle.uppercased()))

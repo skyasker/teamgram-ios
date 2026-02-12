@@ -417,7 +417,6 @@ private func extractAssociatedData(
     var automaticDownloadPeerId: EnginePeer.Id?
     var automaticMediaDownloadPeerType: MediaAutoDownloadPeerType = .channel
     var contactsPeerIds: Set<PeerId> = Set()
-    var channelDiscussionGroup: ChatMessageItemAssociatedData.ChannelDiscussionGroupStatus = .unknown
     if case let .peer(peerId) = chatLocation {
         automaticDownloadPeerId = peerId
         
@@ -444,15 +443,6 @@ private func extractAssociatedData(
                     if let channel = value as? TelegramChannel, case .group = channel.info {
                         automaticMediaDownloadPeerType = .group
                     }
-                } else if case let .cachedPeerData(dataPeerId, cachedData) = entry, dataPeerId == peerId {
-                    if let cachedData = cachedData as? CachedChannelData {
-                        switch cachedData.linkedDiscussionPeerId {
-                        case let .known(value):
-                            channelDiscussionGroup = .known(value)
-                        case .unknown:
-                            channelDiscussionGroup = .unknown
-                        }
-                    }
                 }
             }
             if automaticMediaDownloadPeerType == .group {
@@ -467,7 +457,7 @@ private func extractAssociatedData(
         automaticDownloadPeerId = message.peerId
     }
     
-    return ChatMessageItemAssociatedData(automaticDownloadPeerType: automaticMediaDownloadPeerType, automaticDownloadPeerId: automaticDownloadPeerId, automaticDownloadNetworkType: automaticDownloadNetworkType, preferredStoryHighQuality: preferredStoryHighQuality, isRecentActions: false, subject: subject, contactsPeerIds: contactsPeerIds, channelDiscussionGroup: channelDiscussionGroup, animatedEmojiStickers: animatedEmojiStickers, additionalAnimatedEmojiStickers: additionalAnimatedEmojiStickers, currentlyPlayingMessageId: currentlyPlayingMessageId, isCopyProtectionEnabled: isCopyProtectionEnabled, availableReactions: availableReactions, availableMessageEffects: availableMessageEffects, savedMessageTags: savedMessageTags, defaultReaction: defaultReaction, isPremium: isPremium, accountPeer: accountPeer, alwaysDisplayTranscribeButton: alwaysDisplayTranscribeButton, topicAuthorId: topicAuthorId, hasBots: hasBots, translateToLanguage: translateToLanguage, maxReadStoryId: maxReadStoryId, recommendedChannels: recommendedChannels, audioTranscriptionTrial: audioTranscriptionTrial, chatThemes: chatThemes, deviceContactsNumbers: deviceContactsNumbers, isInline: isInline, showSensitiveContent: showSensitiveContent)
+    return ChatMessageItemAssociatedData(automaticDownloadPeerType: automaticMediaDownloadPeerType, automaticDownloadPeerId: automaticDownloadPeerId, automaticDownloadNetworkType: automaticDownloadNetworkType, preferredStoryHighQuality: preferredStoryHighQuality, isRecentActions: false, subject: subject, contactsPeerIds: contactsPeerIds, animatedEmojiStickers: animatedEmojiStickers, additionalAnimatedEmojiStickers: additionalAnimatedEmojiStickers, currentlyPlayingMessageId: currentlyPlayingMessageId, isCopyProtectionEnabled: isCopyProtectionEnabled, availableReactions: availableReactions, availableMessageEffects: availableMessageEffects, savedMessageTags: savedMessageTags, defaultReaction: defaultReaction, isPremium: isPremium, accountPeer: accountPeer, alwaysDisplayTranscribeButton: alwaysDisplayTranscribeButton, topicAuthorId: topicAuthorId, hasBots: hasBots, translateToLanguage: translateToLanguage, maxReadStoryId: maxReadStoryId, recommendedChannels: recommendedChannels, audioTranscriptionTrial: audioTranscriptionTrial, chatThemes: chatThemes, deviceContactsNumbers: deviceContactsNumbers, isInline: isInline, showSensitiveContent: showSensitiveContent)
 }
 
 private extension ChatHistoryLocationInput {
@@ -1597,49 +1587,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         }
         |> distinctUntilChanged
         
-        let customChannelDiscussionReadState: Signal<MessageId?, NoError>
-        if case let .peer(peerId) = chatLocation, peerId.namespace == Namespaces.Peer.CloudChannel {
-            customChannelDiscussionReadState = context.engine.data.subscribe(
-                TelegramEngine.EngineData.Item.Peer.LinkedDiscussionPeerId(id: peerId),
-                TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)
-            )
-            |> mapToSignal { linkedDiscussionPeerId, peer -> Signal<PeerId?, NoError> in
-                guard case let .channel(peer) = peer, case .broadcast = peer.info else {
-                    return .single(nil)
-                }
-                guard case let .known(value) = linkedDiscussionPeerId else {
-                    return .single(nil)
-                }
-                return .single(value)
-            }
-            |> distinctUntilChanged
-            |> mapToSignal { discussionPeerId -> Signal<MessageId?, NoError> in
-                guard let discussionPeerId = discussionPeerId else {
-                    return .single(nil)
-                }
-                
-                return context.engine.data.subscribe(TelegramEngine.EngineData.Item.Messages.PeerReadCounters(id: discussionPeerId))
-                |> map { readCounters -> MessageId? in
-                    guard let state = readCounters._asReadCounters() else {
-                        return nil
-                    }
-                    for (namespace, namespaceState) in state.states {
-                        if namespace == Namespaces.Message.Cloud {
-                            switch namespaceState {
-                            case let .idBased(maxIncomingReadId, _, _, _, _):
-                                return MessageId(peerId: discussionPeerId, namespace: Namespaces.Message.Cloud, id: maxIncomingReadId)
-                            default:
-                                break
-                            }
-                        }
-                    }
-                    return nil
-                }
-                |> distinctUntilChanged
-            }
-        } else {
-            customChannelDiscussionReadState = .single(nil)
-        }
+        let customChannelDiscussionReadState: Signal<MessageId?, NoError> = .single(nil)
         
         let customThreadOutgoingReadState: Signal<MessageId?, NoError>
         if case .replyThread = chatLocation {

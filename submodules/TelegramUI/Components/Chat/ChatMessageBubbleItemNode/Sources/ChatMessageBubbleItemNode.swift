@@ -560,7 +560,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
     
     private var boostBadgeNode: TextNode?
     private var boostIconNode: UIImageView?
-    private var boostCount: Int = 0
     
     private var boostButtonNode: HighlightTrackingButtonNode?
     private var boostHighlightNode: ASImageNode?
@@ -1389,8 +1388,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         let nameFont = Font.semibold(fontSize)
 
         let inlineBotPrefixFont = Font.regular(fontSize - 1.0)
-        let boostBadgeFont = Font.regular(fontSize - 1.0)
-        
         let baseWidth = params.width - params.leftInset - params.rightInset
         
         let content = item.content
@@ -2266,7 +2263,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 
                 let attributedString: NSAttributedString
                 var adminBadgeString: NSAttributedString?
-                var boostBadgeString: NSAttributedString?
+                let boostBadgeString: NSAttributedString? = nil
                 if incoming {
                     if let authorRank = authorRank {
                         let string: String
@@ -2324,19 +2321,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     })
                 }
                 
-                var boostCount: Int = 0
-                if incoming {
-                    for attribute in item.message.attributes {
-                        if let attribute = attribute as? BoostCountMessageAttribute {
-                            boostCount = attribute.count
-                        }
-                    }
-                }
- 
-                if boostCount > 1, let authorNameColor = authorNameColor {
-                    boostBadgeString = NSAttributedString(string: "\(boostCount)", font: boostBadgeFont, textColor: authorNameColor)
-                }
-                
                 var boostBadgeWidth: CGFloat = 0.0
                 let boostBadgeSizeAndApply = boostBadgeLayout(TextNodeLayoutArguments(attributedString: boostBadgeString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0, maximumNodeWidth - layoutConstants.text.bubbleInsets.left - layoutConstants.text.bubbleInsets.right), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
                 if boostBadgeSizeAndApply.0.size.width > 0.0 {
@@ -2344,8 +2328,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                         return boostBadgeSizeAndApply.1()
                     })
                     boostBadgeWidth += boostBadgeSizeAndApply.0.size.width + 19.0
-                } else if boostCount == 1 {
-                    boostBadgeWidth = 14.0
                 }
                 
                 let closeButtonWidth: CGFloat = item.message.adAttribute != nil ? 18.0 : 0.0
@@ -3342,16 +3324,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 strongSelf.credibilityHighlightNode = nil
             }
             
-            var boostCount: Int = 0
-            if incoming {
-                for attribute in item.message.attributes {
-                    if let attribute = attribute as? BoostCountMessageAttribute {
-                        boostCount = attribute.count
-                    }
-                }
-            }
-            
-            var rightContentOffset: CGFloat = 0.0
+            let rightContentOffset: CGFloat = 0.0
             if let boostBadgeNode = boostNodeSizeApply.1() {
                 boostBadgeNode.alpha = 0.75
                 strongSelf.boostBadgeNode = boostBadgeNode
@@ -3374,85 +3347,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 strongSelf.boostBadgeNode = nil
             }
             
-            if boostCount > 0 {
-                var boostTotalWidth: CGFloat = 22.0
-                if boostNodeSizeApply.0.width > 0.0 {
-                    boostTotalWidth += boostNodeSizeApply.0.width
-                    rightContentOffset += boostTotalWidth
-                } else {
-                    boostTotalWidth -= 6.0
-                    rightContentOffset += boostTotalWidth - 2.0
-                }
-                
-                
-                let boostIconFrame = CGRect(origin: CGPoint(x: contentUpperRightCorner.x - layoutConstants.text.bubbleInsets.left - boostTotalWidth + 4.0, y: layoutConstants.bubble.contentInsets.top + nameNodeOriginY + 1.0 - UIScreenPixel - 3.0), size: CGSize(width: boostTotalWidth, height: 22.0))
-
-                let previousBoostCount = strongSelf.boostCount
-                
-                let boostIconNode: UIImageView
-                let boostButtonNode: HighlightTrackingButtonNode
-                let boostHighlightNode: ASImageNode
-                if let currentIcon = strongSelf.boostIconNode, let currentButton = strongSelf.boostButtonNode, let currentHighlight = strongSelf.boostHighlightNode {
-                    boostIconNode = currentIcon
-                    boostButtonNode = currentButton
-                    boostHighlightNode = currentHighlight
-                } else {
-                    boostIconNode = UIImageView()
-                    boostIconNode.alpha = 0.75
-                    
-                    strongSelf.clippingNode.view.addSubview(boostIconNode)
-                    strongSelf.boostIconNode = boostIconNode
-                    
-                    boostHighlightNode = ASImageNode()
-                    boostHighlightNode.alpha = 0.0
-                    boostHighlightNode.displaysAsynchronously = false
-                    boostHighlightNode.isUserInteractionEnabled = false
-                    strongSelf.clippingNode.addSubnode(boostHighlightNode)
-                    strongSelf.boostHighlightNode = boostHighlightNode
-                    
-                    boostButtonNode = HighlightTrackingButtonNode()
-                    boostButtonNode.highligthedChanged = { [weak boostHighlightNode] highlighted in
-                        guard let boostHighlightNode else {
-                            return
-                        }
-                        if highlighted {
-                            boostHighlightNode.layer.removeAnimation(forKey: "opacity")
-                            boostHighlightNode.alpha = 1.0
-                        } else {
-                            boostHighlightNode.alpha = 0.0
-                            boostHighlightNode.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2)
-                        }
-                    }
-                    boostButtonNode.addTarget(strongSelf, action: #selector(strongSelf.boostButtonPressed), forControlEvents: .touchUpInside)
-                    strongSelf.clippingNode.addSubnode(boostButtonNode)
-                    strongSelf.boostButtonNode = boostButtonNode
-                }
-                
-                if boostCount != previousBoostCount {
-                    boostIconNode.image = UIImage(bundleImageName: boostCount == 1 ? "Chat/Message/Boost" : "Chat/Message/Boosts")?.withRenderingMode(.alwaysTemplate)
-                }
-                
-                boostIconNode.tintColor = nameColor
-                
-                if let iconSize = boostIconNode.image?.size {
-                    boostIconNode.frame = CGRect(origin: CGPoint(x: boostTotalWidth > 22.0 ? boostIconFrame.minX + 3.0 : boostIconFrame.midX - iconSize.width / 2.0, y: boostIconFrame.midY - iconSize.height / 2.0), size: iconSize)
-                }
-                
-                boostHighlightNode.frame = boostIconFrame
-                boostButtonNode.frame = boostIconFrame.insetBy(dx: -2.0, dy: -3.0)
-                
-                if themeUpdated || boostHighlightNode.image == nil {
-                    boostHighlightNode.image = generateFilledRoundedRectImage(size: CGSize(width: 8.0, height: 8.0), cornerRadius: 4.0, color: nameColor.withAlphaComponent(0.1))?.stretchableImage(withLeftCapWidth: 4, topCapHeight: 4)
-                }
-            } else {
-                strongSelf.boostButtonNode?.removeFromSupernode()
-                strongSelf.boostButtonNode = nil
-                strongSelf.boostHighlightNode?.removeFromSupernode()
-                strongSelf.boostHighlightNode = nil
-                strongSelf.boostIconNode?.removeFromSuperview()
-                strongSelf.boostIconNode = nil
-            }
-            strongSelf.boostCount = boostCount
+            strongSelf.boostButtonNode?.removeFromSupernode()
+            strongSelf.boostButtonNode = nil
+            strongSelf.boostHighlightNode?.removeFromSupernode()
+            strongSelf.boostHighlightNode = nil
+            strongSelf.boostIconNode?.removeFromSuperview()
+            strongSelf.boostIconNode = nil
             
             if let adminBadgeNode = adminNodeSizeApply.1() {
                 strongSelf.adminBadgeNode = adminBadgeNode
@@ -5546,21 +5446,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             }
             item.controllerInteraction.openPremiumStatusInfo(peer.id, credibilityIconView, emojiFileId, peer.nameColor ?? .blue)
         }
-    }
-    
-    @objc private func boostButtonPressed() {
-        guard let item = self.item, let peer = item.message.author else {
-            return
-        }
-        
-        var boostCount: Int = 0
-        for attribute in item.message.attributes {
-            if let attribute = attribute as? BoostCountMessageAttribute {
-                boostCount = attribute.count
-            }
-        }
-        
-        item.controllerInteraction.openGroupBoostInfo(peer.id, boostCount)
     }
     
     private var playedSwipeToReplyHaptic = false

@@ -16,7 +16,7 @@ public final class UserAppearanceScreen: ViewController {
 }
 
 public final class ChannelAppearanceScreen: ViewController {
-    public init(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)? = nil, peerId: EnginePeer.Id, boostStatus: Any? = nil) {
+    public init(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)? = nil, peerId: EnginePeer.Id) {
         super.init(navigationBarPresentationData: nil)
     }
     

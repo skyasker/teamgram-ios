@@ -912,17 +912,11 @@ extension ChatControllerImpl {
             isScheduledMessages: isScheduledMessages, 
             bannedSendPhotos: bannedSendPhotos,
             bannedSendVideos: bannedSendVideos,
-            canBoostToUnrestrict: (self.presentationInterfaceState.boostsToUnrestrict ?? 0) > 0 && bannedSendPhotos?.1 != true && bannedSendVideos?.1 != true,
+            canBoostToUnrestrict: false,
             paidMediaAllowed: paidMediaAllowed,
             subject: subject,
             saveEditedPhotos: saveEditedPhotos
         )
-        controller.openBoost = { [weak self, weak controller] in
-            if let self {
-                controller?.dismiss()
-                self.interfaceInteraction?.openBoostToUnrestrict()
-            }
-        }
         let mediaPickerContext = controller.mediaPickerContext
         controller.openCamera = { [weak self] cameraView in
             if let cameraView = cameraView as? TGAttachmentCameraView {

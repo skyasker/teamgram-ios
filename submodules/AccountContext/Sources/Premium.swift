@@ -107,27 +107,6 @@ public enum PremiumPrivacySubject {
     case readTime
 }
 
-public enum BoostSubject: Equatable {
-    case stories
-    case channelReactions(reactionCount: Int32)
-    case nameColors(colors: PeerNameColor)
-    case nameIcon
-    case profileColors(colors: PeerNameColor)
-    case profileIcon
-    case emojiStatus
-    case wallpaper
-    case customWallpaper
-    case audioTranscription
-    case emojiPack
-    case noAds
-    case wearGift
-
-    // Return 0 to unlock all features without boost requirements
-    public func requiredLevel(group: Bool, context: AccountContext, configuration: PremiumConfiguration) -> Int32 {
-        return 0
-    }
-}
-
 public struct PremiumConfiguration {
     public static var defaultValue: PremiumConfiguration {
         return PremiumConfiguration(

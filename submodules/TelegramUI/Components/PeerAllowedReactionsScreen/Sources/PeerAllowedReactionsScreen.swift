@@ -15,8 +15,6 @@ import MultilineTextComponent
 import Markdown
 import ButtonComponent
 import UndoUI
-import BundleIconComponent
-import AnimatedTextComponent
 import TextFormat
 import AudioToolbox
 import ListSectionComponent
@@ -24,7 +22,7 @@ import ListItemSliderSelectorComponent
 
 final class PeerAllowedReactionsScreenComponent: Component {
     typealias EnvironmentType = ViewControllerComponentContainer.Environment
-    
+
     let context: AccountContext
     let peerId: EnginePeer.Id
     let initialContent: PeerAllowedReactionsScreen.Content
@@ -49,24 +47,24 @@ final class PeerAllowedReactionsScreenComponent: Component {
 
         return true
     }
-    
+
     private struct EmojiSearchResult {
         var groups: [EmojiPagerContentComponent.ItemGroup]
         var id: AnyHashable
         var version: Int
         var isPreset: Bool
     }
-    
+
     private struct EmojiSearchState {
         var result: EmojiSearchResult?
         var isSearching: Bool
-        
+
         init(result: EmojiSearchResult?, isSearching: Bool) {
             self.result = result
             self.isSearching = isSearching
         }
     }
-    
+
     final class View: UIView, UIScrollViewDelegate {
         private let scrollView: UIScrollView
         private let switchItem = ComponentView<Empty>()
@@ -77,29 +75,26 @@ final class PeerAllowedReactionsScreenComponent: Component {
         private var reactionCountSection: ComponentView<Empty>?
         private var paidReactionsSection: ComponentView<Empty>?
         private let actionButton = ComponentView<Empty>()
-        
+
         private var reactionSelectionControl: ComponentView<Empty>?
-        
+
         private var isUpdating: Bool = false
-        
+
         private var component: PeerAllowedReactionsScreenComponent?
         private(set) weak var state: EmptyComponentState?
         private var environment: EnvironmentType?
-        
-        private var boostStatus: ChannelBoostStatus?
-        private var boostStatusDisposable: Disposable?
-        
+
         private var isEnabled: Bool = false
         private var availableReactions: AvailableReactions?
         private var enabledReactions: [EmojiComponentReactionItem]?
         private var allowedReactionCount: Int = 11
         private var appliedReactionSettings: PeerReactionSettings?
-        
+
         private var areStarsReactionsEnabled: Bool = true
-        
+
         private var emojiContent: EmojiPagerContentComponent?
         private var emojiContentDisposable: Disposable?
-        
+
         private let emojiSearchDisposable = MetaDisposable()
         private let emojiSearchState = Promise<EmojiSearchState>(EmojiSearchState(result: nil, isSearching: false))
         private var emojiSearchStateValue = EmojiSearchState(result: nil, isSearching: false) {
@@ -107,25 +102,25 @@ final class PeerAllowedReactionsScreenComponent: Component {
                 self.emojiSearchState.set(.single(self.emojiSearchStateValue))
             }
         }
-        
+
         private var emptyResultEmojis: [TelegramMediaFile] = []
         private var stableEmptyResultEmoji: TelegramMediaFile?
         private let stableEmptyResultEmojiDisposable = MetaDisposable()
-        
+
         private var caretPosition: Int?
-        
+
         private var displayInput: Bool = false
         private var recenterOnCaret: Bool = false
-        
+
         private var isApplyingSettings: Bool = false
         private var applyDisposable: Disposable?
-        
+
         private var resolveStickersBotDisposable: Disposable?
-        
+
         private weak var currentUndoController: UndoOverlayController?
-        
+
         private var cachedChevronImage: (UIImage, PresentationTheme)?
-        
+
         override init(frame: CGRect) {
             self.scrollView = UIScrollView()
             self.scrollView.showsVerticalScrollIndicator = true
@@ -135,28 +130,27 @@ final class PeerAllowedReactionsScreenComponent: Component {
             self.scrollView.canCancelContentTouches = true
             self.scrollView.contentInsetAdjustmentBehavior = .never
             self.scrollView.alwaysBounceVertical = true
-            
+
             super.init(frame: frame)
-            
+
             self.scrollView.delegate = self
             self.addSubview(self.scrollView)
         }
-        
+
         required init?(coder: NSCoder) {
             fatalError("init(coder:) has not been implemented")
         }
-        
+
         deinit {
             self.emojiContentDisposable?.dispose()
             self.applyDisposable?.dispose()
-            self.boostStatusDisposable?.dispose()
             self.resolveStickersBotDisposable?.dispose()
         }
 
         func scrollToTop() {
             self.scrollView.setContentOffset(CGPoint(), animated: true)
         }
-        
+
         func attemptNavigation(complete: @escaping () -> Void) -> Bool {
             guard let component = self.component else {
                 return true
@@ -170,13 +164,13 @@ final class PeerAllowedReactionsScreenComponent: Component {
             if !self.isEnabled {
                 enabledReactions.removeAll()
             }
-            
+
             enabledReactions.removeAll(where: { $0.reaction == .stars })
-            
+
             guard let availableReactions = self.availableReactions else {
                 return true
             }
-            
+
             let allowedReactions: PeerAllowedReactions
             if self.isEnabled {
                 if Set(availableReactions.reactions.filter({ $0.isEnabled }).map(\.value)) == Set(enabledReactions.map(\.reaction)) {
@@ -191,9 +185,9 @@ final class PeerAllowedReactionsScreenComponent: Component {
             } else {
                 allowedReactions = .empty
             }
-            
+
             let reactionSettings = PeerReactionSettings(allowedReactions: allowedReactions, maxReactionCount: self.allowedReactionCount >= 11 ? nil : Int32(self.allowedReactionCount), starsAllowed: self.isEnabled && self.areStarsReactionsEnabled)
-            
+
             if self.appliedReactionSettings != reactionSettings {
                 if case .empty = allowedReactions {
                     self.applySettings(standalone: true)
@@ -213,18 +207,18 @@ final class PeerAllowedReactionsScreenComponent: Component {
                             self.applySettings(standalone: false)
                         })
                     ]), in: .window(.root))
-                    
+
                     return false
                 }
             }
-            
+
             return true
         }
-        
+
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
             self.updateScrolling(transition: .immediate)
         }
-        
+
         private func updateScrolling(transition: ComponentTransition) {
             let navigationAlphaDistance: CGFloat = 16.0
             let navigationAlpha: CGFloat = max(0.0, min(1.0, self.scrollView.contentOffset.y / navigationAlphaDistance))
@@ -233,7 +227,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                 transition.setAlpha(layer: navigationBar.stripeNode.layer, alpha: navigationAlpha)
             }
         }
-        
+
         private func applySettings(standalone: Bool) {
             guard let component = self.component else {
                 return
@@ -245,20 +239,20 @@ final class PeerAllowedReactionsScreenComponent: Component {
                 return
             }
             enabledReactions.removeAll(where: { $0.reaction == .stars })
-            
+
             if !self.isEnabled {
                 enabledReactions.removeAll()
             }
-            
+
             guard let availableReactions = self.availableReactions else {
                 return
             }
-            
+
             self.isApplyingSettings = true
             self.state?.updated(transition: .immediate)
-            
+
             self.applyDisposable?.dispose()
-            
+
             let allowedReactions: PeerAllowedReactions
             if self.isEnabled {
                 if Set(availableReactions.reactions.filter({ $0.isEnabled }).map(\.value)) == Set(enabledReactions.map(\.reaction)) {
@@ -272,7 +266,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                 allowedReactions = .empty
             }
             let reactionSettings = PeerReactionSettings(allowedReactions: allowedReactions, maxReactionCount: self.allowedReactionCount == 11 ? nil : Int32(self.allowedReactionCount), starsAllowed: self.isEnabled && self.areStarsReactionsEnabled)
-            
+
             let applyDisposable = (component.context.engine.peers.updatePeerReactionSettings(peerId: component.peerId, reactionSettings: reactionSettings)
             |> deliverOnMainQueue).start(error: { [weak self] error in
                 guard let self, let component = self.component else {
@@ -280,11 +274,9 @@ final class PeerAllowedReactionsScreenComponent: Component {
                 }
                 self.isApplyingSettings = false
                 self.state?.updated(transition: .immediate)
-                
+
                 if !standalone {
                     switch error {
-                    case .boostRequired:
-                        break
                     case .generic:
                         let presentationData = component.context.sharedContext.currentPresentationData.with { $0 }
                         self.environment?.controller()?.present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: nil, text: presentationData.strings.Login_UnknownError, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), in: .window(.root))
@@ -299,40 +291,32 @@ final class PeerAllowedReactionsScreenComponent: Component {
                     self.environment?.controller()?.dismiss()
                 }
             })
-            
+
             if standalone {
                 let _ = applyDisposable
             } else {
                 self.applyDisposable = applyDisposable
             }
         }
-        
-        private func openBoostStats() {
-            guard let component = self.component, let boostStatus = self.boostStatus else {
-                return
-            }
-            let statsController = component.context.sharedContext.makeChannelStatsController(context: component.context, updatedPresentationData: nil, peerId: component.peerId, boosts: true, boostStatus: boostStatus)
-            self.environment?.controller()?.push(statsController)
-        }
-        
+
         func update(component: PeerAllowedReactionsScreenComponent, availableSize: CGSize, state: EmptyComponentState, environment: Environment<EnvironmentType>, transition: ComponentTransition) -> CGSize {
             self.isUpdating = true
             defer {
                 self.isUpdating = false
             }
-            
+
             let environment = environment[EnvironmentType.self].value
             let themeUpdated = self.environment?.theme !== environment.theme
             self.environment = environment
-            
+
             self.component = component
             self.state = state
-            
+
             let topInset: CGFloat = 24.0
             let bottomInset: CGFloat = 8.0
             let sideInset: CGFloat = 16.0 + environment.safeInsets.left
             let textSideInset: CGFloat = 16.0
-            
+
             let enabledReactions: [EmojiComponentReactionItem]
             if let current = self.enabledReactions {
                 enabledReactions = current
@@ -342,14 +326,14 @@ final class PeerAllowedReactionsScreenComponent: Component {
                 } else {
                     self.areStarsReactionsEnabled = component.initialContent.isStarReactionAvailable
                 }
-                
+
                 var enabledReactionsValue = component.initialContent.enabledReactions
                 if self.areStarsReactionsEnabled {
                     if let item = component.initialContent.availableReactions?.reactions.first(where: { $0.value == .stars }) {
                         enabledReactionsValue.insert(EmojiComponentReactionItem(reaction: item.value, file: item.selectAnimation), at: 0)
                     }
                 }
-                
+
                 enabledReactions = enabledReactionsValue
                 self.enabledReactions = enabledReactions
                 self.availableReactions = component.initialContent.availableReactions
@@ -366,7 +350,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
             var caretPosition = self.caretPosition ?? enabledReactions.count
             caretPosition = max(0, min(enabledReactions.count, caretPosition))
             self.caretPosition = caretPosition
-            
+
             if self.emojiContentDisposable == nil {
                 let emojiContent = EmojiPagerContentComponent.emojiInputData(
                     context: component.context,
@@ -395,7 +379,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                     guard let environment = self.environment else {
                         return
                     }
-                    
+
                     var emojiContent = emojiContent
                     if let emojiSearchResult = emojiSearchState.result {
                         var emptySearchResults: EmojiPagerContentComponent.EmptySearchResults?
@@ -413,12 +397,12 @@ final class PeerAllowedReactionsScreenComponent: Component {
                         emojiContent = emojiContent.withUpdatedItemGroups(panelItemGroups: emojiContent.panelItemGroups, contentItemGroups: emojiSearchResult.groups, itemContentUniqueId: EmojiPagerContentComponent.ContentId(id: emojiSearchResult.id, version: emojiSearchResult.version), emptySearchResults: emptySearchResults, searchState: emojiSearchState.isSearching ? .searching : .active)
                     } else {
                         self.stableEmptyResultEmoji = nil
-                        
+
                         if emojiSearchState.isSearching {
                             emojiContent = emojiContent.withUpdatedItemGroups(panelItemGroups: emojiContent.panelItemGroups, contentItemGroups: emojiContent.contentItemGroups, itemContentUniqueId: emojiContent.itemContentUniqueId, emptySearchResults: emojiContent.emptySearchResults, searchState: .searching)
                         }
                     }
-                    
+
                     emojiContent.inputInteractionHolder.inputInteraction = EmojiPagerContentComponent.InputInteraction(
                         performItemAction: { [weak self] _, item, _, _, _, _ in
                             guard let self, var enabledReactions = self.enabledReactions else {
@@ -430,9 +414,9 @@ final class PeerAllowedReactionsScreenComponent: Component {
                             guard let itemFile = item.itemFile else {
                                 return
                             }
-                            
+
                             AudioServicesPlaySystemSound(0x450)
-                            
+
                             if let index = enabledReactions.firstIndex(where: { $0.file.fileId.id == itemFile.fileId.id }) {
                                 enabledReactions.remove(at: index)
                                 if let caretPosition = self.caretPosition, caretPosition > index {
@@ -441,56 +425,28 @@ final class PeerAllowedReactionsScreenComponent: Component {
                             } else {
                                 if enabledReactions.count >= 100 {
                                     let presentationData = component.context.sharedContext.currentPresentationData.with { $0 }
-                                    
+
                                     var animateAsReplacement = false
                                     if let currentUndoController = self.currentUndoController {
                                         currentUndoController.dismiss()
                                         animateAsReplacement = true
                                     }
-                                    
+
                                     let undoController = UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: presentationData.strings.ChannelReactions_ToastMaxReactionsReached, timeout: nil, customUndoText: nil), elevatedLayout: false, position: .bottom, animateInAsReplacement: animateAsReplacement, action: { _ in return false })
                                     self.currentUndoController = undoController
                                     self.environment?.controller()?.present(undoController, in: .current)
                                     return
                                 }
-                                
+
                                 let reaction: MessageReaction.Reaction
                                 if let availableReactions = self.availableReactions, let reactionItem = availableReactions.reactions.filter({ $0.isEnabled }).first(where: { $0.selectAnimation.fileId.id == itemFile.fileId.id }) {
                                     reaction = reactionItem.value
                                 } else {
                                     reaction = .custom(itemFile.fileId.id)
-                                    
-                                    if let boostStatus = self.boostStatus {
-                                        let enabledCustomReactions = enabledReactions.filter({ item in
-                                            switch item.reaction {
-                                            case .custom:
-                                                return true
-                                            case .builtin:
-                                                return false
-                                            case .stars:
-                                                return false
-                                            }
-                                        })
-                                        
-                                        let nextCustomReactionCount = enabledCustomReactions.count + 1
-                                        if nextCustomReactionCount > boostStatus.level {
-                                            let presentationData = component.context.sharedContext.currentPresentationData.with { $0 }
-                                            
-                                            var animateAsReplacement = false
-                                            if let currentUndoController = self.currentUndoController {
-                                                currentUndoController.dismiss()
-                                                animateAsReplacement = true
-                                            }
-                                            
-                                            let text = presentationData.strings.ChannelReactions_ToastLevelBoostRequiredTemplate(presentationData.strings.ChannelReactions_ToastLevelBoostRequiredTemplateLevel(Int32(nextCustomReactionCount)), presentationData.strings.ChannelReactions_ToastLevelBoostRequiredTemplateEmojiCount(Int32(nextCustomReactionCount))).string
-                                            let undoController = UndoOverlayController(presentationData: presentationData, content: .customEmoji(context: component.context, file: itemFile._parse(), loop: false, title: nil, text: text, undoText: nil, customAction: nil), elevatedLayout: false, position: .bottom, animateInAsReplacement: animateAsReplacement, action: { _ in return false })
-                                            self.currentUndoController = undoController
-                                            self.environment?.controller()?.present(undoController, in: .current)
-                                        }
-                                    }
+
                                 }
                                 let item = EmojiComponentReactionItem(reaction: reaction, file: itemFile)
-                                
+
                                 if let caretPosition = self.caretPosition, caretPosition < enabledReactions.count {
                                     enabledReactions.insert(item, at: caretPosition)
                                     self.caretPosition = caretPosition + 1
@@ -534,21 +490,21 @@ final class PeerAllowedReactionsScreenComponent: Component {
                             guard let self, let component = self.component else {
                                 return
                             }
-                            
+
                             switch query {
                             case .none:
                                 self.emojiSearchDisposable.set(nil)
                                 self.emojiSearchState.set(.single(EmojiSearchState(result: nil, isSearching: false)))
                             case let .text(rawQuery, languageCode):
                                 let query = rawQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-                                
+
                                 if query.isEmpty {
                                     self.emojiSearchDisposable.set(nil)
                                     self.emojiSearchState.set(.single(EmojiSearchState(result: nil, isSearching: false)))
                                 } else {
                                     let context = component.context
                                     let isEmojiOnly = !"".isEmpty
-                                    
+
                                     var signal = context.engine.stickers.searchEmojiKeywords(inputLanguageCode: languageCode, query: query, completeMatch: false)
                                     if !languageCode.lowercased().hasPrefix("en") {
                                         signal = signal
@@ -562,9 +518,9 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                             )
                                         }
                                     }
-                                
+
                                     let hasPremium: Signal<Bool, NoError> = .single(true)
-                                    
+
                                     let resultSignal: Signal<[EmojiPagerContentComponent.ItemGroup], NoError>
                                     do {
                                         let remotePacksSignal: Signal<(sets: FoundStickerSets, isFinalResult: Bool), NoError> = .single((FoundStickerSets(), false))
@@ -574,7 +530,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                             }
                                         )
                                         let localPacksSignal: Signal<FoundStickerSets, NoError> = context.engine.stickers.searchEmojiSets(query: query)
-                                        
+
                                         resultSignal = signal
                                         |> mapToSignal { keywords -> Signal<[EmojiPagerContentComponent.ItemGroup], NoError> in
                                             var allEmoticons: [String: String] = [:]
@@ -622,7 +578,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                                 return .single(resultGroups)
                                             } else {
                                                 let remoteSignal = context.engine.stickers.searchEmoji(query: query, emoticon: Array(allEmoticons.keys), inputLanguageCode: languageCode)
-                                                
+
                                                 return combineLatest(
                                                     context.account.postbox.itemCollectionsView(orderedItemListCollectionIds: [], namespaces: [Namespaces.ItemCollection.CloudEmojiPacks], aroundIndex: nil, count: 10000000) |> take(1),
                                                     context.engine.stickers.availableReactions() |> take(1),
@@ -633,14 +589,14 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                                 )
                                                 |> map { view, availableReactions, hasPremium, foundPacks, foundEmoji, foundLocalPacks -> [EmojiPagerContentComponent.ItemGroup] in
                                                     var result: [(String, TelegramMediaFile.Accessor?, String)] = []
-                                                    
+
                                                     var allEmoticons: [String: String] = [:]
                                                     for keyword in keywords {
                                                         for emoticon in keyword.emoticons {
                                                             allEmoticons[emoticon] = keyword.keyword
                                                         }
                                                     }
-                                                    
+
                                                     for itemFile in foundEmoji.items {
                                                         for attribute in itemFile.attributes {
                                                             switch attribute {
@@ -655,7 +611,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                                             }
                                                         }
                                                     }
-                                                    
+
                                                     for entry in view.entries {
                                                         guard let item = entry.item as? StickerPackItem else {
                                                             continue
@@ -668,9 +624,9 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                                             }
                                                         }
                                                     }
-                                                    
+
                                                     var items: [EmojiPagerContentComponent.Item] = []
-                                                    
+
                                                     var existingIds = Set<MediaId>()
                                                     for item in result {
                                                         if let itemFile = item.1 {
@@ -689,7 +645,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                                             items.append(item)
                                                         }
                                                     }
-                                                    
+
                                                     var resultGroups: [EmojiPagerContentComponent.ItemGroup] = []
                                                     resultGroups.append(EmojiPagerContentComponent.ItemGroup(
                                                         supergroupId: "search",
@@ -709,11 +665,11 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                                         fillWithLoadingPlaceholders: false,
                                                         items: items
                                                     ))
-                                                    
+
                                                     var combinedSets: FoundStickerSets
                                                     combinedSets = foundLocalPacks
                                                     combinedSets = combinedSets.merge(with: foundPacks.sets)
-                                                    
+
                                                     var existingCollectionIds = Set<ItemCollectionId>()
                                                     for (collectionId, info, _, _) in combinedSets.infos {
                                                         if !existingCollectionIds.contains(collectionId) {
@@ -721,7 +677,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                                         } else {
                                                             continue
                                                         }
-                                                        
+
                                                         if let info = info as? StickerPackCollectionInfo {
                                                             var topItems: [StickerPackItem] = []
                                                             for e in combinedSets.entries {
@@ -731,14 +687,14 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                                                     }
                                                                 }
                                                             }
-                                                            
+
                                                             var groupItems: [EmojiPagerContentComponent.Item] = []
                                                             for item in topItems {
                                                                 var tintMode: EmojiPagerContentComponent.Item.TintMode = .none
                                                                 if item.file.isCustomTemplateEmoji {
                                                                     tintMode = .primary
                                                                 }
-                                                                
+
                                                                 let animationData = EntityKeyboardAnimationData(file: item.file)
                                                                 let resultItem = EmojiPagerContentComponent.Item(
                                                                     animationData: animationData,
@@ -748,10 +704,10 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                                                     icon: (!hasPremium && item.file.isPremiumEmoji) ? .locked : .none,
                                                                     tintMode: tintMode
                                                                 )
-                                                                
+
                                                                 groupItems.append(resultItem)
                                                             }
-                                                            
+
                                                             resultGroups.append(EmojiPagerContentComponent.ItemGroup(
                                                                 supergroupId: AnyHashable(info.id),
                                                                 groupId: AnyHashable(info.id),
@@ -777,7 +733,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                             }
                                         }
                                     }
-                                    
+
                                     var version = 0
                                     self.emojiSearchStateValue.isSearching = true
                                     self.emojiSearchDisposable.set((resultSignal
@@ -786,7 +742,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                         guard let self else {
                                             return
                                         }
-                                        
+
                                         self.emojiSearchStateValue = EmojiSearchState(result: EmojiSearchResult(groups: result, id: AnyHashable(query), version: version, isPreset: false), isSearching: false)
                                         version += 1
                                     }))
@@ -797,7 +753,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                     resultSignal = component.context.engine.stickers.searchEmoji(category: value)
                                     |> mapToSignal { files, isFinalResult -> Signal<(items: [EmojiPagerContentComponent.ItemGroup], isFinalResult: Bool), NoError> in
                                         var items: [EmojiPagerContentComponent.Item] = []
-                                        
+
                                         var existingIds = Set<MediaId>()
                                         for itemFile in files {
                                             if existingIds.contains(itemFile.fileId) {
@@ -815,7 +771,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                             )
                                             items.append(item)
                                         }
-                                        
+
                                         return .single(([EmojiPagerContentComponent.ItemGroup(
                                             supergroupId: "search",
                                             groupId: "search",
@@ -836,14 +792,14 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                         )], isFinalResult))
                                     }
                                 }
-                                    
+
                                 var version = 0
                                 self.emojiSearchDisposable.set((resultSignal
                                 |> deliverOnMainQueue).start(next: { [weak self] result in
                                     guard let self else {
                                         return
                                     }
-                                    
+
                                     guard let group = result.items.first else {
                                         return
                                     }
@@ -871,7 +827,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                         ], id: AnyHashable(value.id), version: version, isPreset: true), isSearching: false)
                                         return
                                     }
-                                    
+
                                     self.emojiSearchStateValue = EmojiSearchState(result: EmojiSearchResult(groups: result.items, id: AnyHashable(value.id), version: version, isPreset: true), isSearching: false)
                                     version += 1
                                 }))
@@ -891,36 +847,23 @@ final class PeerAllowedReactionsScreenComponent: Component {
                         stateContext: nil,
                         addImage: nil
                     )
-                    
+
                     self.emojiContent = emojiContent
-                    
+
                     if !self.isUpdating {
                         self.state?.updated(transition: .immediate)
                     }
                 })
             }
-            
-            if self.boostStatusDisposable == nil {
-                self.boostStatusDisposable = (component.context.engine.peers.getChannelBoostStatus(peerId: component.peerId)
-                |> deliverOnMainQueue).start(next: { [weak self] boostStatus in
-                    guard let self else {
-                        return
-                    }
-                    self.boostStatus = boostStatus
-                    if !self.isUpdating {
-                        self.state?.updated(transition: .immediate)
-                    }
-                })
-            }
-            
+
             if themeUpdated {
                 self.backgroundColor = environment.theme.list.blocksBackgroundColor
             }
-            
+
             var contentHeight: CGFloat = 0.0
             contentHeight += environment.navigationHeight
             contentHeight += topInset
-            
+
             let switchSize = self.switchItem.update(
                 transition: transition,
                 component: AnyComponent(ListSwitchItemComponent(
@@ -933,7 +876,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                         }
                         if self.isEnabled != value {
                             self.isEnabled = value
-                            
+
                             if self.isEnabled {
                                 if var enabledReactions = self.enabledReactions, enabledReactions.isEmpty {
                                     if let availableReactions = self.availableReactions {
@@ -952,7 +895,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                             } else {
                                 self.displayInput = false
                             }
-                            
+
                             self.state?.updated(transition: .immediate)
                         }
                     }
@@ -969,7 +912,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
             }
             contentHeight += switchSize.height
             contentHeight += 7.0
-            
+
             let switchInfoTextSize = self.switchInfoText.update(
                 transition: .immediate,
                 component: AnyComponent(MultilineTextComponent(
@@ -994,10 +937,10 @@ final class PeerAllowedReactionsScreenComponent: Component {
             }
             contentHeight += switchInfoTextSize.height
             contentHeight += 37.0
-            
+
             if self.isEnabled {
                 var animateIn = false
-                
+
                 let reactionsTitleText: ComponentView<Empty>
                 if let current = self.reactionsTitleText {
                     reactionsTitleText = current
@@ -1006,7 +949,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                     self.reactionsTitleText = reactionsTitleText
                     animateIn = true
                 }
-                
+
                 let reactionsTitleTextSize = reactionsTitleText.update(
                     transition: .immediate,
                     component: AnyComponent(MultilineTextComponent(
@@ -1026,7 +969,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                         reactionsTitleTextView.layer.anchorPoint = CGPoint()
                         self.scrollView.addSubview(reactionsTitleTextView)
                     }
-                    
+
                     if animateIn {
                         reactionsTitleTextView.frame = reactionsTitleTextFrame
                         if !transition.animation.isImmediate {
@@ -1039,7 +982,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                 }
                 contentHeight += reactionsTitleTextSize.height
                 contentHeight += 6.0
-                
+
                 let reactionInput: ComponentView<Empty>
                 if let current = self.reactionInput {
                     reactionInput = current
@@ -1047,7 +990,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                     reactionInput = ComponentView()
                     self.reactionInput = reactionInput
                 }
-                
+
                 let reactionInputSize = reactionInput.update(
                     transition: animateIn ? .immediate : transition,
                     component: AnyComponent(EmojiListInputComponent(
@@ -1096,7 +1039,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                 }
                 contentHeight += reactionInputSize.height
                 contentHeight += 7.0
-                
+
                 let reactionsInfoText: ComponentView<Empty>
                 if let current = self.reactionsInfoText {
                     reactionsInfoText = current
@@ -1104,7 +1047,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                     reactionsInfoText = ComponentView()
                     self.reactionsInfoText = reactionsInfoText
                 }
-                
+
                 let body = MarkdownAttributeSet(font: UIFont.systemFont(ofSize: 13.0), textColor: environment.theme.list.freeTextColor)
                 let link = MarkdownAttributeSet(font: UIFont.systemFont(ofSize: 13.0), textColor: environment.theme.list.itemAccentColor, additionalAttributes: [:])
                 let attributes = MarkdownAttributes(body: body, bold: body, link: link, linkAttribute: { contents in
@@ -1171,9 +1114,9 @@ final class PeerAllowedReactionsScreenComponent: Component {
                 }
                 contentHeight += reactionsInfoTextSize.height
                 contentHeight += 6.0
-                
+
                 contentHeight += 32.0
-                
+
                 let reactionCountSection: ComponentView<Empty>
                 if let current = self.reactionCountSection {
                     reactionCountSection = current
@@ -1181,7 +1124,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                     reactionCountSection = ComponentView()
                     self.reactionCountSection = reactionCountSection
                 }
-                
+
                 let reactionCountValueList = (1 ... 11).map { i -> String in
                     return "\(i)"
                 }
@@ -1247,10 +1190,10 @@ final class PeerAllowedReactionsScreenComponent: Component {
                     }
                 }
                 contentHeight += reactionCountSectionSize.height
-                
+
                 if component.initialContent.isStarReactionAvailable {
                     contentHeight += 32.0
-                    
+
                     let paidReactionsSection: ComponentView<Empty>
                     if let current = self.paidReactionsSection {
                         paidReactionsSection = current
@@ -1258,7 +1201,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                         paidReactionsSection = ComponentView()
                         self.paidReactionsSection = paidReactionsSection
                     }
-                    
+
                     let parsedString = parseMarkdownIntoAttributedString(environment.strings.PeerInfo_AllowedReactions_StarReactionsFooter, attributes: MarkdownAttributes(
                         body: MarkdownAttributeSet(font: Font.regular(13.0), textColor: environment.theme.list.freeTextColor),
                         bold: MarkdownAttributeSet(font: Font.semibold(13.0), textColor: environment.theme.list.freeTextColor),
@@ -1266,16 +1209,16 @@ final class PeerAllowedReactionsScreenComponent: Component {
                         linkAttribute: { url in
                             return ("URL", url)
                         }))
-                    
+
                     let paidReactionsFooterText = NSMutableAttributedString(attributedString: parsedString)
-                    
+
                     if self.cachedChevronImage == nil || self.cachedChevronImage?.1 !== environment.theme {
                         self.cachedChevronImage = (generateTintedImage(image: UIImage(bundleImageName: "Item List/InlineTextRightArrow"), color: environment.theme.list.itemAccentColor)!, environment.theme)
                     }
                     if let range = paidReactionsFooterText.string.range(of: ">"), let chevronImage = self.cachedChevronImage?.0 {
                         paidReactionsFooterText.addAttribute(.attachment, value: chevronImage, range: NSRange(range, in: paidReactionsFooterText.string))
                     }
-                    
+
                     let paidReactionsSectionSize = paidReactionsSection.update(
                         transition: transition,
                         component: AnyComponent(ListSectionComponent(
@@ -1311,7 +1254,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                             return
                                         }
                                         self.areStarsReactionsEnabled = value
-                                        
+
                                         var enabledReactions = self.enabledReactions ?? []
                                         if self.areStarsReactionsEnabled {
                                             if let item = component.initialContent.availableReactions?.reactions.first(where: { $0.value == .stars }) {
@@ -1328,9 +1271,9 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                                 }
                                             }
                                         }
-                                        
+
                                         self.enabledReactions = enabledReactions
-                                        
+
                                         if !self.isUpdating {
                                             self.state?.updated(transition: .spring(duration: 0.25))
                                         }
@@ -1359,7 +1302,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                     contentHeight += 12.0
                 } else {
                     contentHeight += 12.0
-                    
+
                     if let paidReactionsSection = self.paidReactionsSection {
                         self.paidReactionsSection = nil
                         if let paidReactionsSectionView = paidReactionsSection.view {
@@ -1386,7 +1329,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                         }
                     }
                 }
-                
+
                 if let reactionInput = self.reactionInput {
                     self.reactionInput = nil
                     if let reactionInputView = reactionInput.view {
@@ -1399,7 +1342,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                         }
                     }
                 }
-                
+
                 if let reactionsInfoText = self.reactionsInfoText {
                     self.reactionsInfoText = nil
                     if let reactionsInfoTextView = reactionsInfoText.view {
@@ -1412,7 +1355,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                         }
                     }
                 }
-                
+
                 if let reactionCountSection = self.reactionCountSection {
                     self.reactionCountSection = nil
                     if let reactionCountSectionView = reactionCountSection.view {
@@ -1425,7 +1368,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                         }
                     }
                 }
-                
+
                 if let paidReactionsSection = self.paidReactionsSection {
                     self.paidReactionsSection = nil
                     if let paidReactionsSectionView = paidReactionsSection.view {
@@ -1439,12 +1382,12 @@ final class PeerAllowedReactionsScreenComponent: Component {
                     }
                 }
             }
-            
+
             var buttonContents: [AnyComponentWithIdentity<Empty>] = []
             buttonContents.append(AnyComponentWithIdentity(id: AnyHashable(0 as Int), component: AnyComponent(
                 Text(text: environment.strings.ChannelReactions_SaveAction, font: Font.semibold(17.0), color: environment.theme.list.itemCheckColors.foregroundColor)
             )))
-            
+
             let buttonSize = self.actionButton.update(
                 transition: transition,
                 component: AnyComponent(ButtonComponent(
@@ -1470,7 +1413,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                 containerSize: CGSize(width: availableSize.width - sideInset * 2.0, height: 50.0)
             )
             contentHeight += buttonSize.height
-            
+
             var inputHeight: CGFloat = 0.0
             if self.displayInput, let emojiContent = self.emojiContent {
                 let reactionSelectionControl: ComponentView<Empty>
@@ -1512,11 +1455,11 @@ final class PeerAllowedReactionsScreenComponent: Component {
                                 self.recenterOnCaret = true
                             }
                             self.enabledReactions = enabledReactions
-                            
+
                             if !enabledReactions.contains(where: { $0.reaction == .stars }) {
                                 self.areStarsReactionsEnabled = false
                             }
-                            
+
                             if !self.isUpdating {
                                 self.state?.updated(transition: .spring(duration: 0.25))
                             }
@@ -1546,21 +1489,21 @@ final class PeerAllowedReactionsScreenComponent: Component {
                     })
                 }
             }
-            
+
             let buttonY: CGFloat
-            
+
             if self.displayInput {
                 contentHeight += bottomInset + 8.0
                 contentHeight += inputHeight
-                
+
                 buttonY = availableSize.height - bottomInset - 8.0 - inputHeight - buttonSize.height
             } else {
                 contentHeight += bottomInset
                 contentHeight += environment.safeInsets.bottom
-                
+
                 buttonY = availableSize.height - bottomInset - environment.safeInsets.bottom - buttonSize.height
             }
-            
+
             let buttonFrame = CGRect(origin: CGPoint(x: sideInset, y: buttonY), size: buttonSize)
             if let buttonView = self.actionButton.view {
                 if buttonView.superview == nil {
@@ -1569,7 +1512,7 @@ final class PeerAllowedReactionsScreenComponent: Component {
                 transition.setFrame(view: buttonView, frame: buttonFrame)
                 transition.setAlpha(view: buttonView, alpha: self.isEnabled ? 1.0 : 0.0)
             }
-            
+
             let contentSize = CGSize(width: availableSize.width, height: contentHeight)
             if self.scrollView.frame != CGRect(origin: CGPoint(), size: availableSize) {
                 self.scrollView.frame = CGRect(origin: CGPoint(), size: availableSize)
@@ -1581,10 +1524,10 @@ final class PeerAllowedReactionsScreenComponent: Component {
             if self.scrollView.scrollIndicatorInsets != scrollInsets {
                 self.scrollView.scrollIndicatorInsets = scrollInsets
             }
-            
+
             if self.recenterOnCaret {
                 self.recenterOnCaret = false
-                
+
                 if let reactionInputView = self.reactionInput?.view as? EmojiListInputComponent.View, let localCaretRect = reactionInputView.caretRect() {
                     let caretRect = reactionInputView.convert(localCaretRect, to: self.scrollView)
                     var scrollViewBounds = self.scrollView.bounds
@@ -1600,17 +1543,17 @@ final class PeerAllowedReactionsScreenComponent: Component {
                     }
                 }
             }
-            
+
             self.updateScrolling(transition: transition)
-            
+
             return availableSize
         }
     }
-    
+
     func makeView() -> View {
         return View()
     }
-    
+
     func update(view: View, availableSize: CGSize, state: EmptyComponentState, environment: Environment<EnvironmentType>, transition: ComponentTransition) -> CGSize {
         return view.update(component: self, availableSize: availableSize, state: state, environment: environment, transition: transition)
     }
@@ -1623,7 +1566,7 @@ public class PeerAllowedReactionsScreen: ViewControllerComponentContainer {
         public let availableReactions: AvailableReactions?
         public let reactionSettings: PeerReactionSettings?
         public let isStarReactionAvailable: Bool
-        
+
         init(
             isEnabled: Bool,
             enabledReactions: [EmojiComponentReactionItem],
@@ -1637,7 +1580,7 @@ public class PeerAllowedReactionsScreen: ViewControllerComponentContainer {
             self.reactionSettings = reactionSettings
             self.isStarReactionAvailable = isStarReactionAvailable
         }
-        
+
         public static func ==(lhs: Content, rhs: Content) -> Bool {
             if lhs === rhs {
                 return true
@@ -1660,56 +1603,56 @@ public class PeerAllowedReactionsScreen: ViewControllerComponentContainer {
             return true
         }
     }
-    
+
     private let context: AccountContext
     private var isDismissed: Bool = false
-    
+
     public init(
         context: AccountContext,
         peerId: EnginePeer.Id,
         initialContent: Content
     ) {
         self.context = context
-        
+
         super.init(context: context, component: PeerAllowedReactionsScreenComponent(
             context: context,
             peerId: peerId,
             initialContent: initialContent
         ), navigationBarAppearance: .default, theme: .default)
-        
+
         self.title = context.sharedContext.currentPresentationData.with({ $0 }).strings.ChannelReactions_Reactions
-        
+
         self.scrollToTop = { [weak self] in
             guard let self, let componentView = self.node.hostView.componentView as? PeerAllowedReactionsScreenComponent.View else {
                 return
             }
             componentView.scrollToTop()
         }
-        
+
         self.attemptNavigation = { [weak self] complete in
             guard let self, let componentView = self.node.hostView.componentView as? PeerAllowedReactionsScreenComponent.View else {
                 return true
             }
-            
+
             return componentView.attemptNavigation(complete: complete)
         }
     }
-    
+
     required public init(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
-    
+
     deinit {
     }
-    
+
     @objc private func cancelPressed() {
         self.dismiss()
     }
-    
+
     override public func containerLayoutUpdated(_ layout: ContainerViewLayout, transition: ContainedViewLayoutTransition) {
         super.containerLayoutUpdated(layout, transition: transition)
     }
-    
+
     public static func content(context: AccountContext, peerId: EnginePeer.Id) -> Signal<Content, NoError> {
         return combineLatest(
             context.engine.stickers.availableReactions(),
@@ -1719,10 +1662,10 @@ public class PeerAllowedReactionsScreen: ViewControllerComponentContainer {
             guard let cachedDataView = combinedView.views[.cachedPeerData(peerId: peerId)] as? CachedPeerDataView, let cachedData = cachedDataView.cachedPeerData as? CachedChannelData else {
                 return .complete()
             }
-            
+
             var reactions: [MessageReaction.Reaction] = []
             var isEnabled = false
-            
+
             let reactionSettings = cachedData.reactionSettings.knownValue
             if let reactionSettings {
                 switch reactionSettings.allowedReactions {
@@ -1741,7 +1684,7 @@ public class PeerAllowedReactionsScreen: ViewControllerComponentContainer {
                     isEnabled = true
                 }
             }
-            
+
             var missingReactionFiles: [Int64] = []
             for reaction in reactions {
                 if let availableReactions, let _ = availableReactions.reactions.filter({ $0.isEnabled }).first(where: { $0.value == reaction }) {
@@ -1753,11 +1696,11 @@ public class PeerAllowedReactionsScreen: ViewControllerComponentContainer {
                     }
                 }
             }
-            
+
             return context.engine.stickers.resolveInlineStickers(fileIds: missingReactionFiles)
             |> map { files -> Content in
                 var result: [EmojiComponentReactionItem] = []
-                
+
                 for reaction in reactions {
                     if let availableReactions, let item = availableReactions.reactions.filter({ $0.isEnabled }).first(where: { $0.value == reaction }) {
                         result.append(EmojiComponentReactionItem(reaction: reaction, file: item.selectAnimation))
@@ -1769,7 +1712,7 @@ public class PeerAllowedReactionsScreen: ViewControllerComponentContainer {
                         }
                     }
                 }
-                
+
                 return Content(isEnabled: isEnabled, enabledReactions: result, availableReactions: availableReactions, reactionSettings: reactionSettings, isStarReactionAvailable: cachedData.flags.contains(.paidMediaAllowed))
             }
         }

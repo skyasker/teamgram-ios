@@ -87,7 +87,6 @@ import ChatHistorySearchContainerNode
 import PeerInfoPaneNode
 import MediaPickerUI
 import AttachmentUI
-import BoostLevelIconComponent
 import PeerInfoChatPaneNode
 import PeerInfoChatListPaneNode
 import GroupStickerPackSetupController
@@ -530,7 +529,6 @@ private enum PeerInfoReportType {
 
 private enum TopicsLimitedReason {
     case participants(Int)
-    case discussion
 }
 
 private final class PeerInfoInteraction {
@@ -553,7 +551,6 @@ private final class PeerInfoInteraction {
     let editingOpenPublicLinkSetup: () -> Void
     let editingOpenNameColorSetup: () -> Void
     let editingOpenInviteLinksSetup: () -> Void
-    let editingOpenDiscussionGroupSetup: () -> Void
     let editingOpenRevenue: () -> Void
     let openParticipantsSection: (PeerInfoParticipantsSection) -> Void
     let openRecentActions: () -> Void
@@ -618,7 +615,6 @@ private final class PeerInfoInteraction {
         editingOpenPublicLinkSetup: @escaping () -> Void,
         editingOpenNameColorSetup: @escaping () -> Void,
         editingOpenInviteLinksSetup: @escaping () -> Void,
-        editingOpenDiscussionGroupSetup: @escaping () -> Void,
         editingOpenRevenue: @escaping () -> Void,
         openParticipantsSection: @escaping (PeerInfoParticipantsSection) -> Void,
         openRecentActions: @escaping () -> Void,
@@ -682,7 +678,6 @@ private final class PeerInfoInteraction {
         self.editingOpenPublicLinkSetup = editingOpenPublicLinkSetup
         self.editingOpenNameColorSetup = editingOpenNameColorSetup
         self.editingOpenInviteLinksSetup = editingOpenInviteLinksSetup
-        self.editingOpenDiscussionGroupSetup = editingOpenDiscussionGroupSetup
         self.editingOpenRevenue = editingOpenRevenue
         self.openParticipantsSection = openParticipantsSection
         self.openRecentActions = openRecentActions
@@ -1744,7 +1739,6 @@ private func editingItems(data: PeerInfoScreenData?, state: PeerInfoState, chatL
                 let ItemUsername = 1
                 let ItemPeerColor = 2
                 let ItemInviteLinks = 3
-                let ItemDiscussionGroup = 4
                 let ItemDeleteChannel = 5
                 let ItemReactions = 6
                 let ItemAdmins = 7
@@ -1776,27 +1770,6 @@ private func editingItems(data: PeerInfoScreenData?, state: PeerInfoState, chatL
                     }
                     items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemInviteLinks, label: .text(invitesText), text: presentationData.strings.GroupInfo_InviteLinks, icon: UIImage(bundleImageName: "Chat/Info/GroupLinksIcon"), action: {
                         interaction.editingOpenInviteLinksSetup()
-                    }))
-                }
-                
-                if isCreator || (channel.adminRights?.rights.contains(.canChangeInfo) == true) {
-                    let discussionGroupTitle: String
-                    if let _ = data.cachedData as? CachedChannelData {
-                        if let peer = data.linkedDiscussionPeer {
-                            if let addressName = peer.addressName, !addressName.isEmpty {
-                                discussionGroupTitle = "@\(addressName)"
-                            } else {
-                                discussionGroupTitle = EnginePeer(peer).displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)
-                            }
-                        } else {
-                            discussionGroupTitle = presentationData.strings.Channel_DiscussionGroupAdd
-                        }
-                    } else {
-                        discussionGroupTitle = "..."
-                    }
-                    
-                    items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemDiscussionGroup, label: .text(discussionGroupTitle), text: presentationData.strings.Channel_DiscussionGroup, icon: UIImage(bundleImageName: "Chat/Info/GroupDiscussionIcon"), action: {
-                        interaction.editingOpenDiscussionGroupSetup()
                     }))
                 }
                 
@@ -1841,29 +1814,24 @@ private func editingItems(data: PeerInfoScreenData?, state: PeerInfoState, chatL
                     }
                     let colorImage = generateSettingsMenuPeerColorsLabelIcon(colors: colors)
                     
-                    var boostIcon: UIImage?
-                    if let approximateBoostLevel = channel.approximateBoostLevel, approximateBoostLevel < 1 {
-                        boostIcon = generateDisclosureActionBoostLevelBadgeImage(text: presentationData.strings.Channel_Info_BoostLevelPlusBadge("1").string)
-                    } else {
-                        let labelText = NSAttributedString(string: presentationData.strings.Settings_New, font: Font.medium(11.0), textColor: presentationData.theme.list.itemCheckColors.foregroundColor)
-                        let labelBounds = labelText.boundingRect(with: CGSize(width: 100.0, height: 100.0), options: [.usesLineFragmentOrigin], context: nil)
-                        let labelSize = CGSize(width: ceil(labelBounds.width), height: ceil(labelBounds.height))
-                        let badgeSize = CGSize(width: labelSize.width + 8.0, height: labelSize.height + 2.0 + 1.0)
-                        boostIcon = generateImage(badgeSize, rotatedContext: { size, context in
-                            context.clear(CGRect(origin: CGPoint(), size: size))
-                            
-                            let rect = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: size.width, height: size.height - UIScreenPixel * 2.0))
-                            
-                            context.addPath(UIBezierPath(roundedRect: rect, cornerRadius: 5.0).cgPath)
-                            context.setFillColor(presentationData.theme.list.itemCheckColors.fillColor.cgColor)
-                            context.fillPath()
-                            
-                            UIGraphicsPushContext(context)
-                            labelText.draw(at: CGPoint(x: 4.0, y: 1.0 + UIScreenPixel))
-                            UIGraphicsPopContext()
-                        })
-                    }
-                    items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemPeerColor, label: .image(colorImage, colorImage.size), additionalBadgeIcon: boostIcon, text: presentationData.strings.Channel_Info_AppearanceItem, icon: UIImage(bundleImageName: "Chat/Info/NameColorIcon"), action: {
+                    let labelText = NSAttributedString(string: presentationData.strings.Settings_New, font: Font.medium(11.0), textColor: presentationData.theme.list.itemCheckColors.foregroundColor)
+                    let labelBounds = labelText.boundingRect(with: CGSize(width: 100.0, height: 100.0), options: [.usesLineFragmentOrigin], context: nil)
+                    let labelSize = CGSize(width: ceil(labelBounds.width), height: ceil(labelBounds.height))
+                    let badgeSize = CGSize(width: labelSize.width + 8.0, height: labelSize.height + 2.0 + 1.0)
+                    let appearanceBadgeIcon = generateImage(badgeSize, rotatedContext: { size, context in
+                        context.clear(CGRect(origin: CGPoint(), size: size))
+
+                        let rect = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: size.width, height: size.height - UIScreenPixel * 2.0))
+
+                        context.addPath(UIBezierPath(roundedRect: rect, cornerRadius: 5.0).cgPath)
+                        context.setFillColor(presentationData.theme.list.itemCheckColors.fillColor.cgColor)
+                        context.fillPath()
+
+                        UIGraphicsPushContext(context)
+                        labelText.draw(at: CGPoint(x: 4.0, y: 1.0 + UIScreenPixel))
+                        UIGraphicsPopContext()
+                    })
+                    items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemPeerColor, label: .image(colorImage, colorImage.size), additionalBadgeIcon: appearanceBadgeIcon, text: presentationData.strings.Channel_Info_AppearanceItem, icon: UIImage(bundleImageName: "Chat/Info/NameColorIcon"), action: {
                         interaction.editingOpenNameColorSetup()
                     }))
                 }
@@ -1927,7 +1895,6 @@ private func editingItems(data: PeerInfoScreenData?, state: PeerInfoState, chatL
             case .group:
                 let ItemUsername = 101
                 let ItemInviteLinks = 102
-                let ItemLinkedChannel = 103
                 let ItemPreHistory = 104
                 let ItemMembers = 106
                 let ItemPermissions = 107
@@ -2004,18 +1971,6 @@ private func editingItems(data: PeerInfoScreenData?, state: PeerInfoState, chatL
                     }
                             
                     if (isCreator || (channel.adminRights != nil && channel.hasPermission(.pinMessages))) && cachedData.peerGeoLocation == nil {
-                        if let linkedDiscussionPeer = data.linkedDiscussionPeer {
-                            let peerTitle: String
-                            if let addressName = linkedDiscussionPeer.addressName, !addressName.isEmpty {
-                                peerTitle = "@\(addressName)"
-                            } else {
-                                peerTitle = EnginePeer(linkedDiscussionPeer).displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)
-                            }
-                            items[.peerDataSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemLinkedChannel, label: .text(peerTitle), text: presentationData.strings.Group_LinkedChannel, icon: UIImage(bundleImageName: "Chat/Info/GroupLinkedChannelIcon"), action: {
-                                interaction.editingOpenDiscussionGroupSetup()
-                            }))
-                        }
-                        
                         if isCreator || (channel.adminRights?.rights.contains(.canChangeInfo) == true) {
                             let label: String
                             if let cachedData = data.cachedData as? CachedChannelData, case let .known(reactionSettings) = cachedData.reactionSettings {
@@ -2065,34 +2020,29 @@ private func editingItems(data: PeerInfoScreenData?, state: PeerInfoState, chatL
                         }
                         let colorImage = generateSettingsMenuPeerColorsLabelIcon(colors: colors)
                         
-                        var boostIcon: UIImage?
-                        if let approximateBoostLevel = channel.approximateBoostLevel, approximateBoostLevel < 1 {
-                            boostIcon = generateDisclosureActionBoostLevelBadgeImage(text: presentationData.strings.Channel_Info_BoostLevelPlusBadge("1").string)
-                        } else {
-                            let labelText = NSAttributedString(string: presentationData.strings.Settings_New, font: Font.medium(11.0), textColor: presentationData.theme.list.itemCheckColors.foregroundColor)
-                            let labelBounds = labelText.boundingRect(with: CGSize(width: 100.0, height: 100.0), options: [.usesLineFragmentOrigin], context: nil)
-                            let labelSize = CGSize(width: ceil(labelBounds.width), height: ceil(labelBounds.height))
-                            let badgeSize = CGSize(width: labelSize.width + 8.0, height: labelSize.height + 2.0 + 1.0)
-                            boostIcon = generateImage(badgeSize, rotatedContext: { size, context in
-                                context.clear(CGRect(origin: CGPoint(), size: size))
-                                
-                                let rect = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: size.width, height: size.height - UIScreenPixel * 2.0))
-                                
-                                context.addPath(UIBezierPath(roundedRect: rect, cornerRadius: 5.0).cgPath)
-                                context.setFillColor(presentationData.theme.list.itemCheckColors.fillColor.cgColor)
-                                context.fillPath()
-                                
-                                UIGraphicsPushContext(context)
-                                labelText.draw(at: CGPoint(x: 4.0, y: 1.0 + UIScreenPixel))
-                                UIGraphicsPopContext()
-                            })
-                        }
-                        items[.peerDataSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemAppearance, label: .image(colorImage, colorImage.size), additionalBadgeIcon: boostIcon, text: presentationData.strings.Channel_Info_AppearanceItem, icon: UIImage(bundleImageName: "Chat/Info/NameColorIcon"), action: {
+                        let labelText = NSAttributedString(string: presentationData.strings.Settings_New, font: Font.medium(11.0), textColor: presentationData.theme.list.itemCheckColors.foregroundColor)
+                        let labelBounds = labelText.boundingRect(with: CGSize(width: 100.0, height: 100.0), options: [.usesLineFragmentOrigin], context: nil)
+                        let labelSize = CGSize(width: ceil(labelBounds.width), height: ceil(labelBounds.height))
+                        let badgeSize = CGSize(width: labelSize.width + 8.0, height: labelSize.height + 2.0 + 1.0)
+                        let appearanceBadgeIcon = generateImage(badgeSize, rotatedContext: { size, context in
+                            context.clear(CGRect(origin: CGPoint(), size: size))
+
+                            let rect = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: size.width, height: size.height - UIScreenPixel * 2.0))
+
+                            context.addPath(UIBezierPath(roundedRect: rect, cornerRadius: 5.0).cgPath)
+                            context.setFillColor(presentationData.theme.list.itemCheckColors.fillColor.cgColor)
+                            context.fillPath()
+
+                            UIGraphicsPushContext(context)
+                            labelText.draw(at: CGPoint(x: 4.0, y: 1.0 + UIScreenPixel))
+                            UIGraphicsPopContext()
+                        })
+                        items[.peerDataSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemAppearance, label: .image(colorImage, colorImage.size), additionalBadgeIcon: appearanceBadgeIcon, text: presentationData.strings.Channel_Info_AppearanceItem, icon: UIImage(bundleImageName: "Chat/Info/NameColorIcon"), action: {
                             interaction.editingOpenNameColorSetup()
                         }))
                     }
                     
-                    if (isCreator || (channel.adminRights != nil && channel.hasPermission(.banMembers))) && cachedData.peerGeoLocation == nil, !isPublic, case .known(nil) = cachedData.linkedDiscussionPeerId, !channel.flags.contains(.isForum) {
+                    if (isCreator || (channel.adminRights != nil && channel.hasPermission(.banMembers))) && cachedData.peerGeoLocation == nil, !isPublic, !channel.flags.contains(.isForum) {
                         items[.peerPublicSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemPreHistory, label: .text(cachedData.flags.contains(.preHistoryEnabled) ? presentationData.strings.GroupInfo_GroupHistoryVisible : presentationData.strings.GroupInfo_GroupHistoryHidden), text: presentationData.strings.GroupInfo_GroupHistoryShort, icon: UIImage(bundleImageName: "Chat/Info/GroupDiscussionIcon"), action: {
                             interaction.editingOpenPreHistorySetup()
                         }))
@@ -2108,9 +2058,6 @@ private func editingItems(data: PeerInfoScreenData?, state: PeerInfoState, chatL
                         var topicsLimitedReason: TopicsLimitedReason?
                         if channel.flags.contains(.isForum) {
                             canSetupTopics = true
-                        } else if case let .known(value) = cachedData.linkedDiscussionPeerId, value != nil {
-                            canSetupTopics = true
-                            topicsLimitedReason = .discussion
                         } else if let memberCount = cachedData.participantsSummary.memberCount {
                             canSetupTopics = true
                             if Int(memberCount) < minParticipants {
@@ -2468,9 +2415,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
     private var didPlayBirthdayAnimation = false
     private weak var birthdayOverlayNode: PeerInfoBirthdayOverlay?
     
-    private var boostStatus: ChannelBoostStatus?
-    private var boostStatusDisposable: Disposable?
-    
     private var postingAvailabilityDisposable: Disposable?
     
     private var personalChannelsDisposable: Disposable?
@@ -2569,9 +2513,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             editingOpenInviteLinksSetup: { [weak self] in
                 self?.editingOpenInviteLinksSetup()
             },
-            editingOpenDiscussionGroupSetup: { [weak self] in
-                self?.editingOpenDiscussionGroupSetup()
-            },
             editingOpenRevenue: { [weak self] in
                 self?.editingOpenRevenue()
             },
@@ -2669,8 +2610,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 switch reason {
                 case let .participants(minCount):
                     text = self.presentationData.strings.PeerInfo_TopicsLimitedParticipantCountText(Int32(minCount))
-                case .discussion:
-                    text = self.presentationData.strings.PeerInfo_TopicsLimitedDiscussionGroups
                 }
                 self.controller?.present(UndoOverlayController(presentationData: presentationData, content: .universal(animation: "anim_topics", scale: 0.066, colors: [:], title: nil, text: text, customUndoText: nil, timeout: nil), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
             },
@@ -4238,23 +4177,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             
             let _ = context.engine.peers.requestRecommendedChannels(peerId: peerId, forceUpdate: true).startStandalone()
             
-            self.boostStatusDisposable = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
-            |> mapToSignal { peer -> Signal<ChannelBoostStatus?, NoError> in
-                if case let .channel(channel) = peer {
-                    if case .broadcast = channel.info, (channel.flags.contains(.isCreator) || channel.adminRights != nil) {
-                        return context.engine.peers.getChannelBoostStatus(peerId: peerId)
-                    } else if case .group = channel.info {
-                        return context.engine.peers.getChannelBoostStatus(peerId: peerId)
-                    }
-                }
-                return .single(nil)
-            }
-            |> deliverOnMainQueue).start(next: { [weak self] boostStatus in
-                guard let self else {
-                    return
-                }
-                self.boostStatus = boostStatus
-            })
         }
     }
     
@@ -4283,7 +4205,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         self.postingAvailabilityDisposable?.dispose()
         self.updateAvatarDisposable.dispose()
         self.joinChannelDisposable.dispose()
-        self.boostStatusDisposable?.dispose()
         self.personalChannelsDisposable?.dispose()
     }
     
@@ -4799,18 +4720,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                         navigationController.setViewControllers(viewControllers, animated: false)
                     }
                 }))
-            }
-        case .discussion:
-            if let cachedData = self.data?.cachedData as? CachedChannelData, case let .known(maybeLinkedDiscussionPeerId) = cachedData.linkedDiscussionPeerId, let linkedDiscussionPeerId = maybeLinkedDiscussionPeerId {
-                let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: linkedDiscussionPeerId))
-                |> deliverOnMainQueue).startStandalone(next: { [weak self] linkedDiscussionPeer in
-                    guard let self, let linkedDiscussionPeer else {
-                        return
-                    }
-                    if let navigationController = controller.navigationController as? NavigationController {
-                        self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: self.context, chatLocation: .peer(linkedDiscussionPeer)))
-                    }
-                })
             }
         case .mute:
             var displayCustomNotificationSettings = false
@@ -5397,21 +5306,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                     }
                 } else if let channel = peer as? TelegramChannel {
                     if let cachedData = strongSelf.data?.cachedData as? CachedChannelData {
-                        let boostTitle: String
-                        switch channel.info {
-                        case .group:
-                            boostTitle = presentationData.strings.PeerInfo_Group_Boost
-                        case .broadcast:
-                            boostTitle = presentationData.strings.PeerInfo_Channel_Boost
-                        }
-                        items.append(.action(ContextMenuActionItem(text: boostTitle, badge: nil, icon: { theme in
-                            generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Boost"), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] _, f in
-                            f(.dismissWithoutContent)
-                            
-                            self?.openBoost()
-                        })))
-                                                
                         if cachedData.flags.contains(.canViewStats) {
                             items.append(.action(ContextMenuActionItem(text: presentationData.strings.ChannelInfo_Stats, icon: { theme in
                                 generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Statistics"), color: theme.contextMenu.primaryColor)
@@ -6071,6 +5965,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             let namePart = pathComponents[1]
             progress?.set(.single(true))
             let _ = (self.context.sharedContext.makeCollectibleItemInfoScreenInitialData(context: self.context, peerId: self.peerId, subject: .username(namePart))
+            |> timeout(1.5, queue: Queue.mainQueue(), alternate: .single(nil))
+            |> take(1)
             |> deliverOnMainQueue).start(next: { [weak self] initialData in
                 guard let self else {
                     return
@@ -6886,7 +6782,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
     }
     
     
-    private func openStats(section: ChannelStatsSection, boostStatus: ChannelBoostStatus? = nil) {
+    private func openStats(section: ChannelStatsSection) {
         guard let controller = self.controller, let data = self.data, let peer = data.peer else {
             return
         }
@@ -6896,26 +6792,9 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         if let channel = peer as? TelegramChannel, case .group = channel.info {
             statsController = groupStatsController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: peer.id)
         } else {
-            statsController = channelStatsController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: peer.id, section: section, boostStatus: boostStatus)
+            statsController = channelStatsController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: peer.id, section: section)
         }
         controller.push(statsController)
-    }
-    
-    private func openBoost() {
-        guard let peer = self.data?.peer, let channel = peer as? TelegramChannel, let controller = self.controller else {
-            return
-        }
-        
-        if channel.flags.contains(.isCreator) || (channel.adminRights?.rights.contains(.canInviteUsers) == true) {
-            let boostsController = channelStatsController(context: self.context, updatedPresentationData: controller.updatedPresentationData, peerId: self.peerId, section: .boosts, boostStatus: self.boostStatus, boostStatusUpdated: { [weak self] boostStatus in
-                if let self {
-                    self.boostStatus = boostStatus
-                }
-            })
-            controller.push(boostsController)
-        } else {
-            return
-        }
     }
     
     private func openVoiceChatOptions(defaultJoinAsPeerId: PeerId?, gesture: ContextGesture? = nil, contextController: ContextControllerProtocol? = nil) {
@@ -7129,7 +7008,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             let controller = UserAppearanceScreen(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData)
             self.controller?.push(controller)
         } else if let peer = self.data?.peer, peer is TelegramChannel {
-            self.controller?.push(ChannelAppearanceScreen(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: self.peerId, boostStatus: self.boostStatus))
+            self.controller?.push(ChannelAppearanceScreen(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: self.peerId))
         }
     }
     
@@ -7169,13 +7048,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         
     private func editingOpenInviteLinksSetup() {
         self.controller?.push(inviteLinkListController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: self.peerId, admin: nil))
-    }
-    
-    private func editingOpenDiscussionGroupSetup() {
-        guard let data = self.data, let peer = data.peer else {
-            return
-        }
-        self.controller?.push(channelDiscussionGroupSetupController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: peer.id))
     }
     
     private func editingOpenRevenue() {

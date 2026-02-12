@@ -586,9 +586,6 @@ func openResolvedUrlImpl(
         case .chatFolder:
             dismissInput()
             showUnsupported()
-        case .boost:
-            dismissInput()
-            showUnsupported()
         case .premiumGiftCode:
             dismissInput()
             showUnsupported()

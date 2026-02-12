@@ -36,7 +36,6 @@ swift_library(
         "//submodules/InviteLinksUI",
         "//submodules/ShareController",
         "//submodules/TextFormat",
-        "//submodules/TelegramUI/Components/Settings/BoostLevelIconComponent",
         "//submodules/TelegramUI/Components/PlainButtonComponent",
         "//submodules/TelegramUI/Components/EmojiTextAttachmentView",
         "//submodules/Components/SheetComponent",

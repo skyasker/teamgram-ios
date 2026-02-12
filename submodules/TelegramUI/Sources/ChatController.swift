@@ -968,13 +968,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                             }
                             if let peer = peer as? TelegramChannel {
                                 if peer.flags.contains(.isCreator) || peer.adminRights?.rights.contains(.canChangeInfo) == true {
-                                    let _ = (context.engine.peers.getChannelBoostStatus(peerId: peer.id)
-                                    |> deliverOnMainQueue).start(next: { [weak self] boostStatus in
-                                        guard let self else {
-                                            return
-                                        }
-                                        self.push(ChannelAppearanceScreen(context: self.context, updatedPresentationData: self.updatedPresentationData, peerId: peer.id, boostStatus: boostStatus))
-                                    })
+                                    self.push(ChannelAppearanceScreen(context: self.context, updatedPresentationData: self.updatedPresentationData, peerId: peer.id))
                                 }
                                 return true
                             }
@@ -1084,9 +1078,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                                     openMessageByAction = true
                                 }
                             }
-                        case .boostsApplied:
-                            self.controllerInteraction?.openGroupBoostInfo(nil, 0)
-                            return true
                         default:
                             break
                     }
@@ -1730,12 +1721,11 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 return false
             }
             
-            if let peer = strongSelf.presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, peer.hasBannedPermission(.banSendStickers) != nil {
-                if !canBypassRestrictions(chatPresentationInterfaceState: strongSelf.presentationInterfaceState) {
-                    strongSelf.interfaceInteraction?.openBoostToUnrestrict()
-                    return false
+                if let peer = strongSelf.presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, peer.hasBannedPermission(.banSendStickers) != nil {
+                    if !canBypassRestrictions(chatPresentationInterfaceState: strongSelf.presentationInterfaceState) {
+                        return false
+                    }
                 }
-            }
             
             var attributes: [MessageAttribute] = []
             if let query = query {
@@ -1884,7 +1874,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 
                 if let peer = strongSelf.presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, peer.hasBannedPermission(.banSendGifs) != nil {
                     if !canBypassRestrictions(chatPresentationInterfaceState: strongSelf.presentationInterfaceState) {
-                        strongSelf.interfaceInteraction?.openBoostToUnrestrict()
                         return false
                     }
                 }
@@ -1935,7 +1924,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             
             if let peer = strongSelf.presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, peer.hasBannedPermission(.banSendGifs) != nil {
                 if !canBypassRestrictions(chatPresentationInterfaceState: strongSelf.presentationInterfaceState) {
-                    strongSelf.interfaceInteraction?.openBoostToUnrestrict()
                     return false
                 }
             }
@@ -4597,16 +4585,13 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                             }
                         }
                         var starGiftsAvailable = false
-                        var peerDiscussionId: PeerId?
+                        let peerDiscussionId: PeerId? = nil
                         var peerGeoLocation: PeerGeoLocation?
                         if let peer = peerView.peers[peerView.peerId] as? TelegramChannel, let cachedData = peerView.cachedData as? CachedChannelData {
                             if case .broadcast = peer.info {
                                 starGiftsAvailable = cachedData.flags.contains(.starGiftsAvailable)
                             } else {
                                 peerGeoLocation = cachedData.peerGeoLocation
-                            }
-                            if case let .known(value) = cachedData.linkedDiscussionPeerId {
-                                peerDiscussionId = value
                             }
                         }
                         var renderedPeer: RenderedPeer?
@@ -4774,13 +4759,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                             }
                         }
                         
-                        var appliedBoosts: Int32?
-                        var boostsToUnrestrict: Int32?
-                        if let cachedChannelData = peerView.cachedData as? CachedChannelData {
-                            appliedBoosts = cachedChannelData.appliedBoosts
-                            boostsToUnrestrict = cachedChannelData.boostsToUnrestrict
-                        }
-                        
                         var adMessage = adMessage
                         if peerView.peers[peerView.peerId] is TelegramUser {
                             adMessage = nil
@@ -4813,8 +4791,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                              .updatedHasSearchTags(hasSearchTags)
                              .updatedIsPremiumRequiredForMessaging(isPremiumRequiredForMessaging)
                              .updatedHasSavedChats(hasSavedChats)
-                             .updatedAppliedBoosts(appliedBoosts)
-                             .updatedBoostsToUnrestrict(boostsToUnrestrict)
                              .updatedHasBirthdayToday(hasBirthdayToday)
                              .updatedBusinessIntro(businessIntro)
                              .updatedAdMessage(adMessage)
@@ -5333,16 +5309,13 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                                 (strongSelf.chatInfoNavigationButton?.buttonItem.customDisplayNode as? ChatAvatarNavigationNode)?.contextActionIsEnabled = true
                             }
                             
-                            var peerDiscussionId: PeerId?
+                            let peerDiscussionId: PeerId? = nil
                             var peerGeoLocation: PeerGeoLocation?
                             var currentSendAsPeerId: PeerId?
                             if let peer = peerView.peers[peerView.peerId] as? TelegramChannel, let cachedData = peerView.cachedData as? CachedChannelData {
                                 currentSendAsPeerId = cachedData.sendAsPeerId
                                 if case .group = peer.info {
                                     peerGeoLocation = cachedData.peerGeoLocation
-                                }
-                                if case let .known(value) = cachedData.linkedDiscussionPeerId {
-                                    peerDiscussionId = value
                                 }
                             }
                             
@@ -5425,13 +5398,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                                 }
                             }
                             
-                            var appliedBoosts: Int32?
-                            var boostsToUnrestrict: Int32?
-                            if let cachedChannelData = peerView.cachedData as? CachedChannelData {
-                                appliedBoosts = cachedChannelData.appliedBoosts
-                                boostsToUnrestrict = cachedChannelData.boostsToUnrestrict
-                            }
-                            
                             hasBots = false
                             
                             strongSelf.updateChatPresentationInterfaceState(animated: animated, interactive: false, {
@@ -5442,8 +5408,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                                     .updatedHasSearchTags(hasSearchTags)
                                     .updatedIsPremiumRequiredForMessaging(isPremiumRequiredForMessaging)
                                     .updatedHasSavedChats(hasSavedChats)
-                                    .updatedAppliedBoosts(appliedBoosts)
-                                    .updatedBoostsToUnrestrict(boostsToUnrestrict)
                                     .updatedBusinessIntro(businessIntro)
                                     .updatedInterfaceState { interfaceState in
                                         var interfaceState = interfaceState

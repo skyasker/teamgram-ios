@@ -321,7 +321,6 @@ final class PeerInfoScreenData {
     let globalNotificationSettings: EngineGlobalNotificationSettings?
     let availablePanes: [PeerInfoPaneKey]
     let groupsInCommon: GroupsInCommonContext?
-    let linkedDiscussionPeer: Peer?
     let members: PeerInfoMembersData?
     let globalSettings: TelegramGlobalSettings?
     let invitations: PeerExportedInvitationsState?
@@ -359,7 +358,6 @@ final class PeerInfoScreenData {
         isContact: Bool,
         availablePanes: [PeerInfoPaneKey],
         groupsInCommon: GroupsInCommonContext?,
-        linkedDiscussionPeer: Peer?,
         members: PeerInfoMembersData?,
         globalSettings: TelegramGlobalSettings?,
         invitations: PeerExportedInvitationsState?,
@@ -385,7 +383,6 @@ final class PeerInfoScreenData {
         self._isContact = isContact
         self.availablePanes = availablePanes
         self.groupsInCommon = groupsInCommon
-        self.linkedDiscussionPeer = linkedDiscussionPeer
         self.members = members
         self.globalSettings = globalSettings
         self.invitations = invitations
@@ -779,7 +776,6 @@ func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePeer.Id, 
             isContact: false,
             availablePanes: [],
             groupsInCommon: nil,
-            linkedDiscussionPeer: nil,
             members: nil,
             globalSettings: globalSettings,
             invitations: nil,
@@ -816,7 +812,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 isContact: false,
                 availablePanes: [],
                 groupsInCommon: nil,
-                linkedDiscussionPeer: nil,
                 members: nil,
                 globalSettings: nil,
                 invitations: nil,
@@ -1134,7 +1129,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     isContact: peerView.peerIsContact,
                     availablePanes: availablePanes ?? [],
                     groupsInCommon: groupsInCommon,
-                    linkedDiscussionPeer: nil,
                     members: nil,
                     globalSettings: globalSettings,
                     invitations: nil,
@@ -1265,11 +1259,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     }
                 }
                 
-                var discussionPeer: Peer?
-                if case let .known(maybeLinkedDiscussionPeerId) = (peerView.cachedData as? CachedChannelData)?.linkedDiscussionPeerId, let linkedDiscussionPeerId = maybeLinkedDiscussionPeerId, let peer = peerView.peers[linkedDiscussionPeerId] {
-                    discussionPeer = peer
-                }
-                
                 var canManageInvitations = false
                 if let channel = peerViewMainPeer(peerView) as? TelegramChannel, let _ = peerView.cachedData as? CachedChannelData, channel.flags.contains(.isCreator) || (channel.adminRights?.rights.contains(.canInviteUsers) == true) {
                     canManageInvitations = true
@@ -1302,7 +1291,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     isContact: peerView.peerIsContact,
                     availablePanes: availablePanes ?? [],
                     groupsInCommon: nil,
-                    linkedDiscussionPeer: discussionPeer,
                     members: nil,
                     globalSettings: nil,
                     invitations: invitations,
@@ -1512,11 +1500,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 hasSavedMessageTags
             )
             |> mapToSignal { peerView, availablePanes, globalNotificationSettings, status, membersData, currentInvitationsContext, invitations, currentRequestsContext, requests, threadData, preferencesView, accountIsPremium, hasSavedMessages, hasSavedMessagesChats, hasSavedMessageTags -> Signal<PeerInfoScreenData, NoError> in
-                var discussionPeer: Peer?
-                if case let .known(maybeLinkedDiscussionPeerId) = (peerView.cachedData as? CachedChannelData)?.linkedDiscussionPeerId, let linkedDiscussionPeerId = maybeLinkedDiscussionPeerId, let peer = peerView.peers[linkedDiscussionPeerId] {
-                    discussionPeer = peer
-                }
-                                
                 var availablePanes = availablePanes
                 if let membersData = membersData, case .longList = membersData {
                     if availablePanes != nil {
@@ -1585,7 +1568,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     isContact: peerView.peerIsContact,
                     availablePanes: availablePanes ?? [],
                     groupsInCommon: nil,
-                    linkedDiscussionPeer: discussionPeer,
                     members: membersData,
                     globalSettings: nil,
                     invitations: invitations,
@@ -1735,14 +1717,14 @@ func peerInfoHeaderButtonIsHiddenWhileExpanded(buttonKey: PeerInfoHeaderButtonKe
     var hiddenWhileExpanded = false
     if isOpenedFromChat {
         switch buttonKey {
-        case .message, .search, .addMember, .leave, .discussion:
+        case .message, .search, .addMember, .leave:
             hiddenWhileExpanded = true
         default:
             hiddenWhileExpanded = false
         }
     } else {
         switch buttonKey {
-        case .search, .addMember, .leave, .discussion:
+        case .search, .addMember, .leave:
             hiddenWhileExpanded = true
         default:
             hiddenWhileExpanded = false
@@ -1791,14 +1773,6 @@ func peerInfoHeaderButtons(peer: Peer?, cachedData: CachedPeerData?, isOpenedFro
         } else {
             let canManage = channel.flags.contains(.isCreator) || channel.adminRights != nil
             
-            let hasDiscussion: Bool
-            switch channel.info {
-            case let .broadcast(info):
-                hasDiscussion = info.flags.contains(.hasDiscussionGroup)
-            case .group:
-                hasDiscussion = false
-            }
-            
             let canLeave: Bool
             switch channel.participationStatus {
             case .member:
@@ -1815,9 +1789,6 @@ func peerInfoHeaderButtons(peer: Peer?, cachedData: CachedPeerData?, isOpenedFro
             }
             
             result.append(.mute)
-            if hasDiscussion {
-                result.append(.discussion)
-            }
             result.append(.search)
             if canLeave {
                 result.append(.leave)
@@ -1832,14 +1803,6 @@ func peerInfoHeaderButtons(peer: Peer?, cachedData: CachedPeerData?, isOpenedFro
             if canReport || canViewStats {
                 hasMore = true
                 result.append(.more)
-            }
-            
-            if hasDiscussion && isExpanded && result.count >= 5 {
-                result.removeAll(where: { $0 == .search })
-                if !hasMore {
-                    hasMore = true
-                    result.append(.more)
-                }
             }
             
             if canLeave && isExpanded && (canManage || result.count >= 5) {

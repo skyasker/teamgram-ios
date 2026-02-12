@@ -486,17 +486,6 @@ public extension TelegramEngine {
             return _internal_removePeerMember(account: self.account, peerId: peerId, memberId: memberId)
         }
 
-        public func availableGroupsForChannelDiscussion() -> Signal<[EnginePeer], AvailableChannelDiscussionGroupError> {
-            return _internal_availableGroupsForChannelDiscussion(accountPeerId: self.account.peerId, postbox: self.account.postbox, network: self.account.network)
-            |> map { peers -> [EnginePeer] in
-                return peers.map(EnginePeer.init)
-            }
-        }
-
-        public func updateGroupDiscussionForChannel(channelId: PeerId?, groupId: PeerId?) -> Signal<Bool, ChannelDiscussionGroupError> {
-            return _internal_updateGroupDiscussionForChannel(network: self.account.network, postbox: self.account.postbox, channelId: channelId, groupId: groupId)
-        }
-
         public func addGroupAdmin(peerId: PeerId, adminId: PeerId) -> Signal<Void, AddGroupAdminError> {
             return _internal_addGroupAdmin(account: self.account, peerId: peerId, adminId: adminId)
         }
@@ -1304,18 +1293,6 @@ public extension TelegramEngine {
         
         public func tokenizeSearchString(string: String, transliteration: EngineStringIndexTokenTransliteration) -> [EngineDataBuffer] {
             return stringIndexTokens(string, transliteration: transliteration)
-        }
-        
-        public func getChannelBoostStatus(peerId: EnginePeer.Id) -> Signal<ChannelBoostStatus?, NoError> {
-            return _internal_getChannelBoostStatus(account: self.account, peerId: peerId)
-        }
-        
-        public func getMyBoostStatus() -> Signal<MyBoostStatus?, NoError> {
-            return _internal_getMyBoostStatus(account: self.account)
-        }
-
-        public func applyChannelBoost(peerId: EnginePeer.Id, slots: [Int32]) -> Signal<MyBoostStatus?, NoError> {
-            return _internal_applyChannelBoost(account: self.account, peerId: peerId, slots: slots)
         }
         
         public func recommendedChannels(peerId: EnginePeer.Id?) -> Signal<RecommendedChannels?, NoError> {

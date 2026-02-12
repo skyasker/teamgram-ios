@@ -1669,16 +1669,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         return DismissOnAppearController()
     }
 
-    public func makePremiumBoostLevelsController(context: AccountContext, peerId: EnginePeer.Id, subject: BoostSubject, boostStatus: ChannelBoostStatus, myBoostStatus: MyBoostStatus, forceDark: Bool, openStats: (() -> Void)?) -> ViewController {
-        let _ = peerId
-        let _ = subject
-        let _ = boostStatus
-        let _ = myBoostStatus
-        let _ = forceDark
-        let _ = openStats
-        return DismissOnAppearController()
-    }
-
     public func makeStickerPackScreen(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?, mainStickerPack: StickerPackReference, stickerPacks: [StickerPackReference], loadedStickerPacks: [LoadedStickerPack], actionTitle: String?, isEditing: Bool, expandIfNeeded: Bool, parentNavigationController: NavigationController?, sendSticker: ((FileMediaReference, UIView, CGRect) -> Bool)?, actionPerformed: ((Bool) -> Void)?) -> ViewController {
         return StickerPackScreen(context: context, updatedPresentationData: updatedPresentationData, mainStickerPack: mainStickerPack, stickerPacks: stickerPacks, loadedStickerPacks: loadedStickerPacks, actionTitle: actionTitle, isEditing: isEditing, expandIfNeeded: expandIfNeeded, parentNavigationController: parentNavigationController, sendSticker: sendSticker, actionPerformed: { actions in
             if let (_, _, action) = actions.first {
@@ -1815,8 +1805,8 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         return installedStickerPacksController(context: context, mode: mode, forceTheme: forceTheme)
     }
 
-    public func makeChannelStatsController(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?, peerId: EnginePeer.Id, boosts: Bool, boostStatus: ChannelBoostStatus?) -> ViewController {
-        return channelStatsController(context: context, updatedPresentationData: updatedPresentationData, peerId: peerId, section: boosts ? .boosts : .stats, boostStatus: boostStatus)
+    public func makeChannelStatsController(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?, peerId: EnginePeer.Id) -> ViewController {
+        return channelStatsController(context: context, updatedPresentationData: updatedPresentationData, peerId: peerId, section: .stats)
     }
 
     public func makeMessagesStatsController(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?, messageId: EngineMessage.Id) -> ViewController {
@@ -1828,12 +1818,100 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makeContentReportScreen(context: AccountContext, subject: ReportContentSubject, forceDark: Bool, present: @escaping (ViewController) -> Void, completion: @escaping () -> Void, requestSelectMessages: ((String, Data, String?) -> Void)?) {
-        let _ = (context.engine.messages.reportContent(subject: subject, option: nil, message: nil)
-        |> deliverOnMainQueue).startStandalone(next: { result in
-            if case let .options(title, options) = result {
-                present(ContentReportScreen(context: context, subject: subject, title: title, options: options, forceDark: forceDark, completed: completion, requestSelectMessages: requestSelectMessages))
+        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+        
+        let presentReportSuccess: () -> Void = { [weak self] in
+            guard let self, let navigationController = self.mainWindow?.viewController as? NavigationController else {
+                return
             }
-        })
+            (navigationController.viewControllers.last as? ViewController)?.present(
+                UndoOverlayController(
+                    presentationData: presentationData,
+                    content: .emoji(name: "PoliceCar", text: presentationData.strings.Report_Succeed),
+                    elevatedLayout: false,
+                    action: { _ in return false }
+                ),
+                in: .current
+            )
+        }
+        
+        let presentReportError: () -> Void = { [weak self] in
+            guard let self, let navigationController = self.mainWindow?.viewController as? NavigationController else {
+                return
+            }
+            (navigationController.viewControllers.last as? ViewController)?.present(
+                textAlertController(
+                    context: context,
+                    title: nil,
+                    text: presentationData.strings.Login_UnknownError,
+                    actions: [
+                        TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
+                    ]
+                ),
+                in: .window(.root)
+            )
+        }
+        
+        func request(currentSubject: ReportContentSubject, allowFallbackToPeer: Bool) {
+            let _ = (context.engine.messages.reportContent(subject: currentSubject, option: nil, message: nil)
+            |> deliverOnMainQueue).startStandalone(next: { result in
+                switch result {
+                case let .options(title, options):
+                    present(
+                        ContentReportScreen(
+                            context: context,
+                            subject: currentSubject,
+                            title: title,
+                            options: options,
+                            forceDark: forceDark,
+                            completed: completion,
+                            requestSelectMessages: requestSelectMessages
+                        )
+                    )
+                case let .addComment(isOptional, option):
+                    let _ = (context.engine.messages.reportContent(subject: currentSubject, option: option, message: isOptional ? nil : "")
+                    |> deliverOnMainQueue).startStandalone(next: { nextResult in
+                        switch nextResult {
+                        case .reported:
+                            completion()
+                            presentReportSuccess()
+                        case let .options(title, options):
+                            present(
+                                ContentReportScreen(
+                                    context: context,
+                                    subject: currentSubject,
+                                    title: title,
+                                    options: options,
+                                    forceDark: forceDark,
+                                    completed: completion,
+                                    requestSelectMessages: requestSelectMessages
+                                )
+                            )
+                        case .addComment:
+                            completion()
+                            presentReportError()
+                        }
+                    }, error: { _ in
+                        completion()
+                        presentReportError()
+                    })
+                case .reported:
+                    completion()
+                    presentReportSuccess()
+                }
+            }, error: { error in
+                if case .messageIdRequired = error, allowFallbackToPeer {
+                    if case let .messages(messageIds) = currentSubject, let peerId = messageIds.first?.peerId {
+                        request(currentSubject: .peer(peerId), allowFallbackToPeer: false)
+                        return
+                    }
+                }
+                completion()
+                presentReportError()
+            })
+        }
+        
+        request(currentSubject: subject, allowFallbackToPeer: true)
     }
 
     public func makeShareController(context: AccountContext, subject: ShareControllerSubject, forceExternal: Bool, shareStory: (() -> Void)?, enqueued: (([PeerId], [Int64]) -> Void)?, actionCompleted: (() -> Void)?) -> ViewController {

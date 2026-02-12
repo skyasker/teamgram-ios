@@ -11,7 +11,6 @@ public enum StatsSubject {
 
 public enum ChannelStatsSection {
     case stats
-    case boosts
 }
 
 public func messageStatsController(
@@ -26,9 +25,7 @@ public func channelStatsController(
     context: AccountContext,
     updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)? = nil,
     peerId: EnginePeer.Id,
-    section: ChannelStatsSection = .stats,
-    boostStatus: ChannelBoostStatus? = nil,
-    boostStatusUpdated: ((ChannelBoostStatus) -> Void)? = nil
+    section: ChannelStatsSection = .stats
 ) -> ViewController {
     return ViewController(navigationBarPresentationData: nil)
 }

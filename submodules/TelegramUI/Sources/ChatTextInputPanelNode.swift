@@ -520,7 +520,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
     let textInputBackgroundNode: ASImageNode
     private var transparentTextInputBackgroundImage: UIImage?
     let actionButtons: ChatTextInputActionButtonsNode
-    private let slowModeButton: BoostSlowModeButton
+    private let slowModeButton: SlowModeButton
     var mediaRecordingAccessibilityArea: AccessibilityAreaNode?
     private let counterTextNode: ImmediateTextNode
     
@@ -822,7 +822,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         self.counterTextNode = ImmediateTextNode()
         self.counterTextNode.textAlignment = .center
         
-        self.slowModeButton = BoostSlowModeButton()
+        self.slowModeButton = SlowModeButton()
         self.slowModeButton.alpha = 0.0
         
         self.viewOnceButton = ChatRecordingViewOnceButtonNode(icon: .viewOnce)
@@ -1788,12 +1788,9 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         }
         self.leftMenuInset = leftMenuInset
         
-        var rightSlowModeInset: CGFloat = 0.0
-        var slowModeButtonSize: CGSize = .zero
-        if let presentationInterfaceState = self.presentationInterfaceState, (presentationInterfaceState.boostsToUnrestrict ?? 0) > 0 {
-            slowModeButtonSize = self.slowModeButton.update(size: CGSize(width: width, height: 44.0), interfaceState: presentationInterfaceState)
-            rightSlowModeInset = max(0.0, slowModeButtonSize.width - 33.0)
-        }
+        let rightSlowModeInset: CGFloat = 0.0
+        let slowModeButtonSize: CGSize = .zero
+        let _ = slowModeButtonSize
         self.rightSlowModeInset = rightSlowModeInset
         
         if buttonTitleUpdated && !transition.isAnimated {
@@ -2605,7 +2602,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
     }
     
     @objc private func slowModeButtonPressed() {
-        self.interfaceInteraction?.openBoostToUnrestrict()
+        return
     }
     
     @objc private func viewOncePressed() {
@@ -4490,7 +4487,7 @@ private func generateClearImage(color: UIColor) -> UIImage? {
 }
 
 
-private final class BoostSlowModeButton: HighlightTrackingButtonNode {
+private final class SlowModeButton: HighlightTrackingButtonNode {
     let containerNode: ASDisplayNode
     let backgroundNode: ASImageNode
     let textNode: ImmediateAnimatedCountLabelNode

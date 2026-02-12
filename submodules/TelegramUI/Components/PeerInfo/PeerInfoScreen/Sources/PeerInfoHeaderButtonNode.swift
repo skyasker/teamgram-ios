@@ -10,7 +10,6 @@ import LottieComponent
 
 enum PeerInfoHeaderButtonKey: Hashable {
     case message
-    case discussion
     case mute
     case more
     case addMember

@@ -34,7 +34,7 @@ import ChatControllerInteraction
 import ChatMessageItemCommon
 import ChatMessageItemView
 import ChatMessageBubbleItemNode
- 
+
 private struct MessageContextMenuData {
     let starStatus: Bool?
     let canReply: Bool
@@ -52,7 +52,7 @@ func canEditMessage(context: AccountContext, limitsConfiguration: EngineConfigur
 private func canEditMessage(accountPeerId: PeerId, limitsConfiguration: EngineConfiguration.Limits, message: Message, reschedule: Bool = false) -> Bool {
     var hasEditRights = false
     var unlimitedInterval = reschedule
-    
+
     if message.id.namespace == Namespaces.Message.ScheduledCloud {
         if let peer = message.peers[message.id.peerId], let channel = peer as? TelegramChannel {
             switch channel.info {
@@ -109,9 +109,9 @@ private func canEditMessage(accountPeerId: PeerId, limitsConfiguration: EngineCo
             }
         }
     }
-    
+
     var hasUneditableAttributes = false
-    
+
     if hasEditRights {
         for attribute in message.attributes {
             if let _ = attribute as? InlineBotMessageAttribute {
@@ -122,7 +122,7 @@ private func canEditMessage(accountPeerId: PeerId, limitsConfiguration: EngineCo
         if message.forwardInfo != nil {
             hasUneditableAttributes = true
         }
-        
+
         for media in message.media {
             if let file = media as? TelegramMediaFile {
                 if file.isSticker || file.isAnimatedSticker || file.isInstantVideo {
@@ -146,7 +146,7 @@ private func canEditMessage(accountPeerId: PeerId, limitsConfiguration: EngineCo
                 break
             }
         }
-        
+
         if !hasUneditableAttributes || reschedule {
             if canPerformEditingActions(limits: limitsConfiguration._asLimits(), accountPeerId: accountPeerId, message: message, unlimitedInterval: unlimitedInterval) {
                 return true
@@ -258,7 +258,7 @@ func canReplyInChat(_ chatPresentationInterfaceState: ChatPresentationInterfaceS
     guard let peer = chatPresentationInterfaceState.renderedPeer?.peer else {
         return false
     }
-    
+
     if case .scheduledMessages = chatPresentationInterfaceState.subject {
         return false
     }
@@ -282,7 +282,7 @@ func canReplyInChat(_ chatPresentationInterfaceState: ChatPresentationInterfaceS
             return false
         }
     }
-    
+
     if let channel = peer as? TelegramChannel, channel.flags.contains(.isForum) {
         if let threadData = chatPresentationInterfaceState.threadData {
             if threadData.isClosed {
@@ -294,14 +294,14 @@ func canReplyInChat(_ chatPresentationInterfaceState: ChatPresentationInterfaceS
                 } else if threadData.isOwnedByMe {
                     canManage = true
                 }
-                
+
                 if !canManage {
                     return false
                 }
             }
         }
     }
-    
+
     var canReply = false
     switch chatPresentationInterfaceState.chatLocation {
     case .peer:
@@ -339,9 +339,9 @@ func messageMediaEditingOptions(message: Message) -> MessageMediaEditingOptions 
             return []
         }
     }
-    
+
     var options: MessageMediaEditingOptions = []
-    
+
     for media in message.media {
         if let _ = media as? TelegramMediaImage {
             options.formUnion([.imageOrVideo, .file])
@@ -375,11 +375,11 @@ func messageMediaEditingOptions(message: Message) -> MessageMediaEditingOptions 
             options.formUnion([.imageOrVideo, .file])
         }
     }
-    
+
     if message.groupingKey != nil {
         options.remove(.file)
     }
-    
+
     return options
 }
 
@@ -415,12 +415,12 @@ func updatedChatEditInterfaceMessageState(context: AccountContext, state: ChatPr
         content = .media(mediaOptions: messageMediaEditingOptions(message: message))
     }
     updated = updated.updatedEditMessageState(ChatEditInterfaceMessageState(content: content, mediaReference: nil))
-    
+
     var previewState: (UrlPreviewState?, Disposable)?
     if let (updatedEditingUrlPreviewState, _) = urlPreviewStateForInputText(updated.interfaceState.editMessage?.inputState.inputText, context: context, currentQuery: nil, forPeerId: state.chatLocation.peerId) {
         previewState = (updatedEditingUrlPreviewState, EmptyDisposable)
     }
-    
+
     return (
         updated,
         previewState
@@ -434,22 +434,22 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
     if let message = messages.first, message.id.namespace < 0 {
         return .single(ContextController.Items(content: .list([])))
     }
-    
+
     var isEmbeddedMode = false
     if case .standard(.embedded) = chatPresentationInterfaceState.mode {
         isEmbeddedMode = true
     }
-    
+
     if case let .customChatContents(customChatContents) = chatPresentationInterfaceState.subject, case .hashTagSearch = customChatContents.kind {
         isEmbeddedMode = true
     }
-    
+
     var hasExpandedAudioTranscription = false
     if let messageNode = messageNode as? ChatMessageBubbleItemNode {
         hasExpandedAudioTranscription = messageNode.hasExpandedAudioTranscription()
     }
 
-    
+
     var loadStickerSaveStatus: MediaId?
     var loadCopyMediaResource: MediaResource?
     var isAction = false
@@ -474,19 +474,19 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
         }
     }
-    
+
     var canReply = canReplyInChat(chatPresentationInterfaceState, accountPeerId: context.account.peerId)
     var canPin = false
     let canSelect = !isAction
-    
+
     let message = messages[0]
-    
+
     if case .peer = chatPresentationInterfaceState.chatLocation, let channel = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramChannel, channel.flags.contains(.isForum) {
         if message.threadId == nil {
             canReply = false
         }
     }
-    
+
     if Namespaces.Message.allNonRegular.contains(message.id.namespace) || message.id.peerId.isRepliesOrVerificationCodes {
         canReply = false
         canPin = false
@@ -520,8 +520,8 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         canReply = false
         canPin = false
     }
-    
-    
+
+
     if let peer = messages[0].peers[messages[0].id.peerId] {
         if peer.isDeleted {
             canPin = false
@@ -531,52 +531,48 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             canReply = false
         }
     }
-    
+
     if !canSendMessagesToChat(chatPresentationInterfaceState) && (chatPresentationInterfaceState.copyProtectionEnabled || message.isCopyProtected()) {
         canReply = false
     }
-    
+
     var loadStickerSaveStatusSignal: Signal<Bool?, NoError> = .single(nil)
     if let loadStickerSaveStatus = loadStickerSaveStatus {
         loadStickerSaveStatusSignal = context.engine.stickers.isStickerSaved(id: loadStickerSaveStatus)
         |> map(Optional.init)
     }
-    
+
     var loadResourceStatusSignal: Signal<MediaResourceStatus?, NoError> = .single(nil)
     if let loadCopyMediaResource = loadCopyMediaResource {
         loadResourceStatusSignal = context.account.postbox.mediaBox.resourceStatus(loadCopyMediaResource)
         |> take(1)
         |> map(Optional.init)
     }
-    
+
     let loadLimits = context.engine.data.get(
         TelegramEngine.EngineData.Item.Configuration.Limits(),
         TelegramEngine.EngineData.Item.Configuration.App()
     )
-    
+
     struct InfoSummaryData {
-        var linkedDiscusionPeerId: EnginePeerCachedInfoItem<EnginePeer.Id?>
         var canViewStats: Bool
         var participantCount: Int?
         var messageReadStatsAreHidden: Bool?
-        
-        init(linkedDiscusionPeerId: EnginePeerCachedInfoItem<EnginePeer.Id?>, canViewStats: Bool, participantCount: Int?, messageReadStatsAreHidden: Bool?) {
-            self.linkedDiscusionPeerId = linkedDiscusionPeerId
+
+        init(canViewStats: Bool, participantCount: Int?, messageReadStatsAreHidden: Bool?) {
             self.canViewStats = canViewStats
             self.participantCount = participantCount
             self.messageReadStatsAreHidden = messageReadStatsAreHidden
         }
     }
-    
+
     let infoSummaryData = context.engine.data.get(
-        TelegramEngine.EngineData.Item.Peer.LinkedDiscussionPeerId(id: messages[0].id.peerId),
         TelegramEngine.EngineData.Item.Peer.CanViewStats(id: messages[0].id.peerId),
         TelegramEngine.EngineData.Item.Peer.ParticipantCount(id: messages[0].id.peerId),
         TelegramEngine.EngineData.Item.Peer.MessageReadStatsAreHidden(id: messages[0].id.peerId)
     )
-    |> map { linkedDiscusionPeerId, canViewStats, participantCount, messageReadStatsAreHidden -> InfoSummaryData in
+    |> map { canViewStats, participantCount, messageReadStatsAreHidden -> InfoSummaryData in
         return InfoSummaryData(
-            linkedDiscusionPeerId: linkedDiscusionPeerId,
             canViewStats: canViewStats,
             participantCount: participantCount,
             messageReadStatsAreHidden: messageReadStatsAreHidden
@@ -598,9 +594,9 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             return readCounters.isOutgoingMessageIndexRead(message.index)
         }
     }
-    
+
     let isScheduled = chatPresentationInterfaceState.subject == .scheduledMessages
-    
+
     let dataSignal: Signal<(MessageContextMenuData, [MessageId: ChatUpdatingMessageMedia], InfoSummaryData, AppConfiguration, Bool, Int32, AvailableReactions?, TranslationSettings, LoggingSettings, NotificationSoundList?, EnginePeer?), NoError> = combineLatest(
         loadLimits,
         loadStickerSaveStatusSignal,
@@ -623,21 +619,21 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             let message = messages[0]
             canEdit = canEditMessage(context: context, limitsConfiguration: limitsConfiguration, message: message)
         }
-        
+
         let translationSettings: TranslationSettings
         if let current = sharedData.entries[ApplicationSpecificSharedDataKeys.translationSettings]?.get(TranslationSettings.self) {
             translationSettings = current
         } else {
             translationSettings = TranslationSettings.defaultSettings
         }
-        
+
         let loggingSettings: LoggingSettings
         if let current = sharedData.entries[SharedDataKeys.loggingSettings]?.get(LoggingSettings.self) {
             loggingSettings = current
         } else {
             loggingSettings = LoggingSettings.defaultSettings
         }
-        
+
         var messageActions = messageActions
         if isEmbeddedMode {
             messageActions = ChatAvailableMessageActions(
@@ -653,7 +649,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             messageActions.setTag = false
             messageActions.editTags = Set()
         }
-        
+
         let data = MessageContextMenuData(
             starStatus: stickerSaveStatus,
             canReply: canReply,
@@ -663,21 +659,21 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             resourceStatus: resourceStatus,
             messageActions: messageActions
         )
-        
+
         return (data, updatingMessageMedia, infoSummaryData, appConfig, isMessageRead, messageViewsPrivacyTips, availableReactions, translationSettings, loggingSettings, notificationSoundList, accountPeer)
     }
-    
+
     return dataSignal
     |> deliverOnMainQueue
     |> map { dataTuple -> ContextController.Items in
         let (data, updatingMessageMedia, infoSummaryData, appConfig, isMessageRead, _, availableReactions, translationSettings, loggingSettings, notificationSoundList, _) = dataTuple
         var actions: [ContextMenuItem] = []
-        
+
         var isPinnedMessages = false
         if case .pinnedMessages = chatPresentationInterfaceState.subject {
             isPinnedMessages = true
         }
-        
+
         if let starStatus = data.starStatus {
             actions.append(.action(ContextMenuActionItem(text: starStatus ? chatPresentationInterfaceState.strings.Stickers_RemoveFromFavorites : chatPresentationInterfaceState.strings.Stickers_AddToFavorites, icon: { theme in
                 return generateTintedImage(image: starStatus ? UIImage(bundleImageName: "Chat/Context Menu/Unfave") : UIImage(bundleImageName: "Chat/Context Menu/Fave"), color: theme.actionSheet.primaryTextColor)
@@ -686,7 +682,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 f(.default)
             })))
         }
-        
+
         var audioTranscription: AudioTranscriptionMessageAttribute?
         var didRateAudioTranscription = false
         for attribute in message.attributes {
@@ -696,7 +692,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 break
             }
         }
-        
+
         var hasRateTranscription = false
         if hasExpandedAudioTranscription, let audioTranscription = audioTranscription, !didRateAudioTranscription {
             hasRateTranscription = true
@@ -704,35 +700,35 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 guard let context = context else {
                     return
                 }
-                
+
                 let _ = context.engine.messages.rateAudioTranscription(messageId: message.id, id: audioTranscription.id, isGood: value).startStandalone()
-                
+
                 let presentationData = context.sharedContext.currentPresentationData.with { $0 }
                 let content: UndoOverlayContent = .info(title: nil, text: presentationData.strings.Chat_AudioTranscriptionFeedbackTip, timeout: nil, customUndoText: nil)
                 controllerInteraction.displayUndo(content)
             }), false), at: 0)
             actions.insert(.separator, at: 1)
         }
-        
+
         if !hasRateTranscription && message.minAutoremoveOrClearTimeout == nil {
             for media in message.media {
                 if let file = media as? TelegramMediaFile, let size = file.size, size < 1 * 1024 * 1024, let duration = file.duration, duration < 60, (["audio/mpeg", "audio/mp3", "audio/mpeg3", "audio/ogg"] as [String]).contains(file.mimeType.lowercased()) {
                     let fileName = file.fileName ?? "Tone"
-                    
+
                     var isAlreadyAdded = false
                     if let notificationSoundList = notificationSoundList, notificationSoundList.sounds.contains(where: { $0.file.fileId == file.fileId }) {
                         isAlreadyAdded = true
                     }
-                    
+
                     if !isAlreadyAdded {
                         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
                         actions.append(.action(ContextMenuActionItem(text: presentationData.strings.Chat_SaveForNotifications, icon: { theme in
                             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/DownloadTone"), color: theme.actionSheet.primaryTextColor)
                         }, action: { action in
                             action.dismissWithResult(.default)
-                            
+
                             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                            
+
                             let settings = NotificationSoundSettings.extract(from: context.currentAppConfiguration.with({ $0 }))
                             if size > settings.maxSize {
                                 controllerInteraction.displayUndo(.info(title: presentationData.strings.Notifications_UploadError_TooLarge_Title, text: presentationData.strings.Notifications_UploadError_TooLarge_Text(dataSizeString(Int64(settings.maxSize), formatting: DataSizeStringFormatting(presentationData: presentationData))).string, timeout: nil, customUndoText: nil))
@@ -752,7 +748,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 }
             }
         }
-        
+
         let resourceAvailable: Bool
         if let resourceStatus = data.resourceStatus {
             if case .Local = resourceStatus {
@@ -763,12 +759,12 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         } else {
             resourceAvailable = false
         }
-        
+
         var isReplyThreadHead = false
         if case let .replyThread(replyThreadMessage) = chatPresentationInterfaceState.chatLocation {
             isReplyThreadHead = messages[0].id == replyThreadMessage.effectiveTopId
         }
-        
+
         if !isPinnedMessages, !isReplyThreadHead, data.canReply {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuReply, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Reply"), color: theme.actionSheet.primaryTextColor)
@@ -780,7 +776,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 })
             })))
         }
-        
+
         if data.messageActions.options.contains(.sendScheduledNow) {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.ScheduledMessages_SendNow, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Resend"), color: theme.actionSheet.primaryTextColor)
@@ -788,7 +784,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 if messages.contains(where: { $0.pendingProcessingAttribute != nil }) {
                     c?.dismiss(completion: {
                         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                        
+
                         controllerInteraction.presentController(standardTextAlertController(
                             theme: AlertControllerTheme(presentationData: presentationData),
                             title: presentationData.strings.Chat_ScheduledForceSendProcessingVideo_Title,
@@ -808,7 +804,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 }
             })))
         }
-        
+
         if data.messageActions.options.contains(.editScheduledTime) {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.ScheduledMessages_EditTime, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Schedule"), color: theme.actionSheet.primaryTextColor)
@@ -817,7 +813,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 f(.dismissWithoutContent)
             })))
         }
-        
+
         var messageText: String = ""
         for message in messages {
             if !message.text.isEmpty {
@@ -829,7 +825,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 }
             }
         }
-        
+
         for attribute in message.attributes {
             if hasExpandedAudioTranscription, let attribute = attribute as? AudioTranscriptionMessageAttribute {
                 if !messageText.isEmpty {
@@ -839,7 +835,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 break
             }
         }
-        
+
         var isPoll = false
         if messageText.isEmpty {
             for media in message.media {
@@ -854,7 +850,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 }
             }
         }
-        
+
         let message = messages[0]
         var isExpired = false
         var isImage = false
@@ -866,7 +862,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 isImage = true
             }
         }
-        
+
         let isCopyProtected = chatPresentationInterfaceState.copyProtectionEnabled || message.isCopyProtected()
         if !messageText.isEmpty || (resourceAvailable && isImage) || diceEmoji != nil {
             if !isExpired {
@@ -889,7 +885,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                                             restrictedText = attribute.platformText(platform: "ios", contentSettings: context.currentContentSettings.with { $0 }) ?? ""
                                         }
                                     }
-                                    
+
                                     if let restrictedText = restrictedText {
                                         storeMessageTextInPasteboard(restrictedText, entities: nil)
                                     } else {
@@ -900,7 +896,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                                             storeMessageTextInPasteboard(messageText, entities: messageEntities)
                                         }
                                     }
-                                    
+
                                     Queue.mainQueue().after(0.2, {
                                         let content: UndoOverlayContent = .copy(text: chatPresentationInterfaceState.strings.Conversation_MessageCopied)
                                         controllerInteraction.displayUndo(content)
@@ -918,7 +914,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                                                             copyTextWithEntities()
                                                         } else {
                                                             UIPasteboard.general.image = image
-                                                            
+
                                                             Queue.mainQueue().after(0.2, {
                                                                 let content: UndoOverlayContent = .copy(text: chatPresentationInterfaceState.strings.Conversation_ImageCopied)
                                                                 controllerInteraction.displayUndo(content)
@@ -945,12 +941,12 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                         })))
                     }
                 }
-                
+
                 var showTranslateIfTopical = false
                 if let peer = chatPresentationInterfaceState.renderedPeer?.chatMainPeer as? TelegramChannel, !(peer.addressName ?? "").isEmpty {
                     showTranslateIfTopical = true
                 }
-                
+
                 let (canTranslate, _) = canTranslateText(context: context, text: messageText, showTranslate: translationSettings.showTranslate, showTranslateIfTopical: showTranslateIfTopical, ignoredLanguages: translationSettings.ignoredLanguages)
                 if canTranslate {
                     actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuTranslate, icon: { theme in
@@ -960,7 +956,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                         f(.default)
                     })))
                 }
-                
+
                 if isSpeakSelectionEnabled() && !messageText.isEmpty {
                     actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuSpeak, icon: { theme in
                         return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Message"), color: theme.actionSheet.primaryTextColor)
@@ -976,7 +972,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 }
             }
         }
-        
+
         if resourceAvailable, !message.containsSecretMedia && !isCopyProtected {
             var mediaReference: AnyMediaReference?
             var isVideo = false
@@ -1005,7 +1001,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 })))
             }
         }
-        
+
         var downloadableMediaResourceInfos: [String] = []
         for media in message.media {
             if let file = media as? TelegramMediaFile {
@@ -1020,7 +1016,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 }
             }
         }
-        
+
         if !isCopyProtected {
             for media in message.media {
                 if let file = media as? TelegramMediaFile {
@@ -1036,7 +1032,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 }
             }
         }
-        
+
         if (loggingSettings.logToFile || loggingSettings.logToConsole) && !downloadableMediaResourceInfos.isEmpty {
             actions.append(.action(ContextMenuActionItem(text: "Send Logs", icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Message"), color: theme.actionSheet.primaryTextColor)
@@ -1047,21 +1043,12 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 f(.default)
             })))
         }
-        
+
         var threadId: Int64?
         var threadMessageCount: Int = 0
         if case .peer = chatPresentationInterfaceState.chatLocation, let channel = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramChannel, case .group = channel.info {
-            if case let .known(maybeValue) = infoSummaryData.linkedDiscusionPeerId, let _ = maybeValue {
-                if let value = messages[0].threadId {
-                    threadId = value
-                } else {
-                    for attribute in messages[0].attributes {
-                        if let attribute = attribute as? ReplyThreadMessageAttribute, attribute.count > 0 {
-                            threadId = Int64(messages[0].id.id)
-                            threadMessageCount = Int(attribute.count)
-                        }
-                    }
-                }
+            if let value = messages[0].threadId {
+                threadId = value
             } else {
                 for attribute in messages[0].attributes {
                     if let attribute = attribute as? ReplyThreadMessageAttribute, attribute.count > 0 {
@@ -1071,7 +1058,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 }
             }
         }
-        
+
         if let _ = threadId, !isPinnedMessages {
             let text: String
             if threadMessageCount != 0 {
@@ -1087,14 +1074,14 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 })
             })))
         }
-        
+
         let isMigrated: Bool
         if chatPresentationInterfaceState.renderedPeer?.peer is TelegramChannel && message.id.peerId.namespace == Namespaces.Peer.CloudGroup {
             isMigrated = true
         } else {
             isMigrated = false
         }
-                
+
         if data.canEdit && !isPinnedMessages && !isMigrated {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_MessageDialogEdit, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Edit"), color: theme.actionSheet.primaryTextColor)
@@ -1104,7 +1091,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 })
             })))
         }
-        
+
         var activePoll: TelegramMediaPoll?
         for media in message.media {
             if let poll = media as? TelegramMediaPoll, !poll.isClosed, message.id.namespace == Namespaces.Message.Cloud, poll.pollId.namespace == Namespaces.Media.CloudPoll {
@@ -1113,7 +1100,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 }
             }
         }
-        
+
         if let activePoll = activePoll, let voters = activePoll.results.voters {
             var hasSelected = false
             for result in voters {
@@ -1130,7 +1117,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 })))
             }
         }
-        
+
         var canPin = data.canPin
         if case let .replyThread(message) = chatPresentationInterfaceState.chatLocation {
             if !message.isForumPost {
@@ -1140,7 +1127,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         if isMigrated {
             canPin = false
         }
-        
+
         if canPin {
             var pinnedSelectedMessageId: MessageId?
             for message in messages {
@@ -1149,7 +1136,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                     break
                 }
             }
-            
+
             if let pinnedSelectedMessageId = pinnedSelectedMessageId {
                 actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_Unpin, icon: { theme in
                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Unpin"), color: theme.actionSheet.primaryTextColor)
@@ -1164,7 +1151,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 })))
             }
         }
-        
+
         if let activePoll = activePoll, messages[0].forwardInfo == nil {
             var canStopPoll = false
             if !messages[0].flags.contains(.Incoming) {
@@ -1182,12 +1169,12 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                         }
                     }
                 }
-                
+
                 if hasEditRights {
                     canStopPoll = true
                 }
             }
-            
+
             if canStopPoll {
                 let stopPollAction: String
                 switch activePoll.kind {
@@ -1204,7 +1191,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 })))
             }
         }
-        
+
         if let message = messages.first, message.id.namespace == Namespaces.Message.Cloud, let channel = message.peers[message.id.peerId] as? TelegramChannel, !(message.media.first is TelegramMediaAction), !isReplyThreadHead, !isMigrated {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuCopyLink, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Link"), color: theme.actionSheet.primaryTextColor)
@@ -1220,9 +1207,9 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 |> deliverOnMainQueue).startStandalone(next: { link in
                     if let link = link {
                         UIPasteboard.general.string = link
-                        
+
                         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                        
+
                         var warnAboutPrivate = false
                         if case .peer = chatPresentationInterfaceState.chatLocation {
                             if channel.addressName == nil {
@@ -1241,11 +1228,11 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 f(.default)
             })))
         }
-        
+
         var isUnremovableAction = false
         if messages.count == 1 {
             let message = messages[0]
-            
+
             var hasAutoremove = false
             for attribute in message.attributes {
                 if let _ = attribute as? AutoremoveTimeoutMessageAttribute {
@@ -1256,7 +1243,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                     break
                 }
             }
-            
+
             if !hasAutoremove {
                 for media in message.media {
                     if let action = media as? TelegramMediaAction {
@@ -1319,7 +1306,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 }
             }
         }
-        
+
         if data.messageActions.options.contains(.viewStickerPack) {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.StickerPack_ViewPack, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Sticker"), color: theme.actionSheet.primaryTextColor)
@@ -1339,12 +1326,72 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 })))
             }
         }
-        
+
         if data.messageActions.options.contains(.report) {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuReport, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Report"), color: theme.actionSheet.primaryTextColor)
             }, action: { controller, f in
-                interfaceInteraction.reportMessages(messages, controller)
+                guard let adAttribute = message.adAttribute else {
+                    interfaceInteraction.reportMessages(messages, controller)
+                    return
+                }
+
+                let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+
+                var processReportResult: ((ReportAdMessageResult, ContextControllerProtocol?) -> Void)?
+                processReportResult = { result, controller in
+                    switch result {
+                    case let .options(_, options):
+                        guard let controller, !options.isEmpty else {
+                            interfaceInteraction.reportMessages(messages, controller)
+                            return
+                        }
+
+                        var subItems: [ContextMenuItem] = []
+                        subItems.append(.action(ContextMenuActionItem(text: presentationData.strings.Common_Back, textColor: .primary, icon: { theme in
+                            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Back"), color: theme.actionSheet.primaryTextColor)
+                        }, iconSource: nil, iconPosition: .left, action: { c, _ in
+                            c?.popItems()
+                        })))
+
+                        subItems.append(.separator)
+
+                        for option in options {
+                            subItems.append(.action(ContextMenuActionItem(text: option.text, textColor: .primary, textLayout: .multiline, icon: { _ in
+                                return nil
+                            }, iconSource: nil, action: { c, _ in
+                                let _ = (context.engine.messages.reportAdMessage(
+                                    peerId: message.id.peerId,
+                                    opaqueId: adAttribute.opaqueId,
+                                    option: option.option
+                                )
+                                |> deliverOnMainQueue).startStandalone(next: { nextResult in
+                                    processReportResult?(nextResult, c)
+                                }, error: { _ in
+                                    interfaceInteraction.reportMessages(messages, c)
+                                })
+                            })))
+                        }
+
+                        controller.pushItems(items: .single(ContextController.Items(content: .list(subItems))))
+                    case .adsHidden, .reported:
+                        controllerInteraction.removeAd(adAttribute.opaqueId)
+                        controller?.dismiss(completion: {
+                            controllerInteraction.displayUndo(.info(title: nil, text: presentationData.strings.Report_Succeed, timeout: nil, customUndoText: nil))
+                        })
+                    }
+                }
+
+                let _ = (context.engine.messages.reportAdMessage(
+                    peerId: message.id.peerId,
+                    opaqueId: adAttribute.opaqueId,
+                    option: nil
+                )
+                |> deliverOnMainQueue).startStandalone(next: { result in
+                    processReportResult?(result, controller)
+                }, error: { _ in
+                    interfaceInteraction.reportMessages(messages, controller)
+                })
             })))
         } else if message.id.peerId.isReplies {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuBlock, textColor: .destructive, icon: { theme in
@@ -1353,7 +1400,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 interfaceInteraction.blockMessageAuthor(message, controller)
             })))
         }
-        
+
         var clearCacheAsDelete = false
         if let channel = message.peers[message.id.peerId] as? TelegramChannel, case .broadcast = channel.info, !isMigrated {
             var views: Int = 0
@@ -1366,7 +1413,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                     forwards = attribute.count
                 }
             }
-            
+
             if infoSummaryData.canViewStats, forwards >= 1 || views >= 100 {
                 actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextViewStats, icon: { theme in
                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Statistics"), color: theme.actionSheet.primaryTextColor)
@@ -1376,16 +1423,16 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                     })
                 })))
             }
-            
+
             clearCacheAsDelete = true
         }
-        
+
         if message.id.namespace == Namespaces.Message.Cloud, let channel = message.peers[message.id.peerId] as? TelegramChannel, case .broadcast = channel.info, canEditFactCheck(appConfig: appConfig) {
             var canAddFactCheck = true
             if message.media.contains(where: { $0 is TelegramMediaAction }) {
                 canAddFactCheck = false
             }
-            
+
             if canAddFactCheck {
                 let sortedMessages = messages.sorted(by: { $0.id < $1.id })
                 let hasFactCheck = sortedMessages[0].factCheckAttribute != nil
@@ -1404,7 +1451,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 })))
             }
         }
-        
+
         if isReplyThreadHead {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ViewInChannel, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/GoToMessage"), color: theme.actionSheet.primaryTextColor)
@@ -1505,14 +1552,14 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 })))
             }
         }
-        
+
         let canViewStats: Bool
         if let messageReadStatsAreHidden = infoSummaryData.messageReadStatsAreHidden, !messageReadStatsAreHidden {
             canViewStats = canViewReadStats(message: message, participantCount: infoSummaryData.participantCount, isMessageRead: isMessageRead, appConfig: appConfig)
         } else {
             canViewStats = false
         }
-        
+
         var reactionCount = 0
         for reaction in mergedMessageReactionsAndPeers(accountPeerId: context.account.peerId, accountPeer: nil, message: message).reactions {
             reactionCount += Int(reaction.count)
@@ -1522,14 +1569,14 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 reactionCount = 0
             }
         }
-        
+
         let isEdited = message.attributes.contains(where: { attribute in
             if let attribute = attribute as? EditedMessageAttribute, !attribute.isHidden, attribute.date != 0 {
                 return true
             }
             return false
         })
-        
+
         if isEdited {
             if !actions.isEmpty {
                 actions.insert(.separator, at: 0)
@@ -1564,7 +1611,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 if !actions.isEmpty {
                     actions.insert(.separator, at: 0)
                 }
-                
+
                 var readStats = readStats
                 if !(hasReadReports || reactionCount != 0) {
                     readStats = MessageReadStats(reactionCount: 0, peers: [], readTimestamps: [:])
@@ -1582,7 +1629,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                         })
                     } else if (stats != nil && !stats!.peers.isEmpty) || reactionCount != 0 {
                         let tip: ContextController.Tip? = nil
-                        
+
                         var displayReadTimestamps = false
                         if let stats, !stats.readTimestamps.isEmpty {
                             displayReadTimestamps = true
@@ -1597,7 +1644,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                         if allItemsHaveTimestamp {
                             displayReadTimestamps = true
                         }
-                        
+
                         c.pushItems(items: .single(ContextController.Items(content: .custom(ReactionListContextMenuContent(
                             context: context,
                             displayReadTimestamps: displayReadTimestamps,
@@ -1622,11 +1669,11 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 }), false), at: 0)
             }
         }
-        
+
         if !actions.isEmpty, case .separator = actions[0] {
             actions.removeFirst()
         }
-        
+
         if let message = messages.first, case let .customChatContents(customChatContents) = chatPresentationInterfaceState.subject {
             switch customChatContents.kind {
             case .hashTagSearch:
@@ -1647,7 +1694,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                                 restrictedText = attribute.platformText(platform: "ios", contentSettings: context.currentContentSettings.with { $0 }) ?? ""
                             }
                         }
-                        
+
                         if let restrictedText = restrictedText {
                             storeMessageTextInPasteboard(restrictedText, entities: nil)
                         } else {
@@ -1658,16 +1705,16 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                                 storeMessageTextInPasteboard(message.text, entities: messageEntities)
                             }
                         }
-                        
+
                         Queue.mainQueue().after(0.2, {
                             let content: UndoOverlayContent = .copy(text: chatPresentationInterfaceState.strings.Conversation_MessageCopied)
                             controllerInteraction.displayUndo(content)
                         })
-                        
+
                         f(.default)
                     })))
                 }
-                
+
                 if message.id.namespace == Namespaces.Message.QuickReplyCloud {
                     if data.canEdit {
                         actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_MessageDialogEdit, icon: { theme in
@@ -1679,7 +1726,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                         })))
                     }
                 }
-                
+
                 if message.id.id < Int32.max - 1000 {
                     if !actions.isEmpty {
                         actions.append(.separator)
@@ -1688,7 +1735,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                         return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.actionSheet.destructiveActionTextColor)
                     }, action: { [weak customChatContents] _, f in
                         f(.dismissWithoutContent)
-                        
+
                         guard let customChatContents else {
                             return
                         }
@@ -1699,7 +1746,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 actions.removeAll()
             }
         }
-        
+
         return ContextController.Items(content: .list(actions), tip: nil)
     }
 }
@@ -1708,16 +1755,16 @@ func canPerformEditingActions(limits: LimitsConfiguration, accountPeerId: PeerId
     if message.id.peerId == accountPeerId {
         return true
     }
-    
+
     if unlimitedInterval {
         return true
     }
-    
+
     let timestamp = Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
     if Int64(message.timestamp) + Int64(limits.maxMessageEditingInterval) > Int64(timestamp) {
         return true
     }
-    
+
     return false
 }
 
@@ -1725,7 +1772,7 @@ private func canPerformDeleteActions(limits: LimitsConfiguration, accountPeerId:
     if message.id.peerId == accountPeerId {
         return true
     }
-    
+
     if !message.flags.contains(.Incoming) {
         let timestamp = Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
         if message.id.peerId.namespace == Namespaces.Peer.CloudUser {
@@ -1738,7 +1785,7 @@ private func canPerformDeleteActions(limits: LimitsConfiguration, accountPeerId:
             }
         }
     }
-    
+
     return false
 }
 
@@ -1760,10 +1807,10 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
         var isCopyProtected = false
         let isShareProtected = false
         let isExternalShareProtected = false
-        
+
         var setTag = false
         var commonTags: Set<MessageReaction.Reaction>?
-        
+
         func getPeer(_ peerId: PeerId) -> Peer? {
             if let maybePeer = peerMap[peerId], let peer = maybePeer {
                 return peer._asPeer()
@@ -1773,7 +1820,7 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
                 return nil
             }
         }
-        
+
         func getMessage(_ messageId: MessageId) -> Message? {
             if let maybeMessage = messageMap[messageId], let message = maybeMessage {
                 return message._asMessage()
@@ -1783,8 +1830,8 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
                 return nil
             }
         }
-        
-        
+
+
         for id in messageIds {
             let isScheduled = id.namespace == Namespaces.Message.ScheduledCloud
             if optionsMap[id] == nil {
@@ -1793,7 +1840,7 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
             if let message = getMessage(id) {
                 if message.areReactionsTags(accountPeerId: accountPeerId) {
                     setTag = true
-                    
+
                     var messageReactions = Set<MessageReaction.Reaction>()
                     if let reactionsAttribute = mergedMessageReactions(attributes: message.attributes, isTags: message.areReactionsTags(accountPeerId: accountPeerId)) {
                         for reaction in reactionsAttribute.reactions {
@@ -1809,7 +1856,7 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
                         commonTags = messageReactions
                     }
                 }
-                
+
                 if message.isCopyProtected() || message.containsSecretMedia {
                     isCopyProtected = true
                 }
@@ -1876,7 +1923,7 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
                                         } else if banPeer?.id != message.author?.id {
                                             banPeer = nil
                                         }
-                                        
+
                                         if !banPeers.contains(where: { $0.id == author.id }) {
                                             banPeers.append(author)
                                         }
@@ -1887,7 +1934,7 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
                                         } else if banPeer?.id != message.author?.id {
                                             banPeer = nil
                                         }
-                                        
+
                                         if !banPeers.contains(where: { $0.id == author.id }) {
                                             banPeers.append(author)
                                         }
@@ -1975,12 +2022,12 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
                     optionsMap[id]!.insert(.deleteLocally)
                 }
             }
-            
+
             if !isShareProtected && !isExternalShareProtected {
                 optionsMap[id]!.insert(.externalShare)
             }
         }
-                
+
         if !optionsMap.isEmpty {
             var reducedOptions = optionsMap.values.first!
             for value in optionsMap.values {
@@ -1989,7 +2036,7 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
             if hadPersonalIncoming && optionsMap.values.contains(where: { $0.contains(.deleteGlobally) }) && !reducedOptions.contains(.deleteGlobally) {
                 reducedOptions.insert(.unsendPersonal)
             }
-            
+
             return ChatAvailableMessageActions(options: reducedOptions, banAuthor: banPeer, banAuthors: banPeers, disableDelete: disableDelete, isCopyProtected: isCopyProtected, setTag: setTag, editTags: commonTags ?? Set())
         } else {
             return ChatAvailableMessageActions(options: [], banAuthor: nil, banAuthors: [], disableDelete: false, isCopyProtected: isCopyProtected, setTag: false, editTags: Set())
@@ -2000,12 +2047,12 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
 final class ChatDeleteMessageContextItem: ContextMenuCustomItem {
     fileprivate let timestamp: Double
     fileprivate let action: (ContextControllerProtocol, @escaping (ContextMenuActionResult) -> Void) -> Void
-    
+
     init(timestamp: Double, action: @escaping (ContextControllerProtocol, @escaping (ContextMenuActionResult) -> Void) -> Void) {
         self.timestamp = timestamp
         self.action = action
     }
-    
+
     func node(presentationData: PresentationData, getController: @escaping () -> ContextControllerProtocol?, actionSelected: @escaping (ContextMenuActionResult) -> Void) -> ContextMenuCustomNode {
         return ChatDeleteMessageContextItemNode(presentationData: presentationData, item: self, getController: getController, actionSelected: actionSelected)
     }
@@ -2018,7 +2065,7 @@ private final class ChatDeleteMessageContextItemNode: ASDisplayNode, ContextMenu
     private let presentationData: PresentationData
     private let getController: () -> ContextControllerProtocol?
     private let actionSelected: (ContextMenuActionResult) -> Void
-    
+
     private let backgroundNode: ASDisplayNode
     private let highlightedBackgroundNode: ASDisplayNode
     private let textNode: ImmediateTextNode
@@ -2026,9 +2073,9 @@ private final class ChatDeleteMessageContextItemNode: ASDisplayNode, ContextMenu
     private let iconNode: ASImageNode
     private let textIconNode: ASImageNode
     private let buttonNode: HighlightTrackingButtonNode
-    
+
     private var timer: SwiftSignalKit.Timer?
-    
+
     private var pointerInteraction: PointerInteraction?
 
     var isActionEnabled: Bool {
@@ -2040,10 +2087,10 @@ private final class ChatDeleteMessageContextItemNode: ASDisplayNode, ContextMenu
         self.presentationData = presentationData
         self.getController = getController
         self.actionSelected = actionSelected
-        
+
         let textFont = Font.regular(presentationData.listsFontSize.baseDisplaySize)
         let subtextFont = Font.regular(presentationData.listsFontSize.baseDisplaySize * 13.0 / 17.0)
-        
+
         self.backgroundNode = ASDisplayNode()
         self.backgroundNode.isAccessibilityElement = false
         self.backgroundNode.backgroundColor = presentationData.theme.contextMenu.itemBackgroundColor
@@ -2051,13 +2098,13 @@ private final class ChatDeleteMessageContextItemNode: ASDisplayNode, ContextMenu
         self.highlightedBackgroundNode.isAccessibilityElement = false
         self.highlightedBackgroundNode.backgroundColor = presentationData.theme.contextMenu.itemHighlightedBackgroundColor
         self.highlightedBackgroundNode.alpha = 0.0
-        
+
         self.textNode = ImmediateTextNode()
         self.textNode.isAccessibilityElement = false
         self.textNode.isUserInteractionEnabled = false
         self.textNode.displaysAsynchronously = false
         self.textNode.attributedText = NSAttributedString(string: presentationData.strings.Conversation_ContextMenuDelete, font: textFont, textColor: presentationData.theme.contextMenu.destructiveColor)
-        
+
         self.textNode.maximumNumberOfLines = 1
         let statusNode = ImmediateTextNode()
         statusNode.isAccessibilityElement = false
@@ -2066,19 +2113,19 @@ private final class ChatDeleteMessageContextItemNode: ASDisplayNode, ContextMenu
         statusNode.attributedText = NSAttributedString(string: stringForRemainingTime(Int32(max(0.0, self.item.timestamp - Date().timeIntervalSince1970)), strings: presentationData.strings), font: subtextFont, textColor: presentationData.theme.contextMenu.destructiveColor)
         statusNode.maximumNumberOfLines = 1
         self.statusNode = statusNode
-        
+
         self.buttonNode = HighlightTrackingButtonNode()
         self.buttonNode.isAccessibilityElement = true
         self.buttonNode.accessibilityLabel = presentationData.strings.VoiceChat_StopRecording
-        
+
         self.iconNode = ASImageNode()
         self.iconNode.image = generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: presentationData.theme.actionSheet.destructiveActionTextColor)
-        
+
         self.textIconNode = ASImageNode()
         self.textIconNode.image = generateTintedImage(image: UIImage(bundleImageName: "Chat/Message/SelfExpiring"), color: presentationData.theme.actionSheet.destructiveActionTextColor)
-        
+
         super.init()
-        
+
         self.addSubnode(self.backgroundNode)
         self.addSubnode(self.highlightedBackgroundNode)
         self.addSubnode(self.textNode)
@@ -2086,7 +2133,7 @@ private final class ChatDeleteMessageContextItemNode: ASDisplayNode, ContextMenu
         self.addSubnode(self.iconNode)
         self.addSubnode(self.textIconNode)
         self.addSubnode(self.buttonNode)
-        
+
         self.buttonNode.highligthedChanged = { [weak self] highligted in
             guard let strongSelf = self else {
                 return
@@ -2100,14 +2147,14 @@ private final class ChatDeleteMessageContextItemNode: ASDisplayNode, ContextMenu
         }
         self.buttonNode.addTarget(self, action: #selector(self.buttonPressed), forControlEvents: .touchUpInside)
     }
-    
+
     deinit {
         self.timer?.invalidate()
     }
-    
+
     override func didLoad() {
         super.didLoad()
-        
+
         self.pointerInteraction = PointerInteraction(node: self.buttonNode, style: .hover, willEnter: { [weak self] in
             if let strongSelf = self {
                 strongSelf.highlightedBackgroundNode.alpha = 0.75
@@ -2117,45 +2164,45 @@ private final class ChatDeleteMessageContextItemNode: ASDisplayNode, ContextMenu
                 strongSelf.highlightedBackgroundNode.alpha = 0.0
             }
         })
-        
+
         let timer = SwiftSignalKit.Timer(timeout: 0.5, repeat: true, completion: { [weak self] in
             self?.updateTime(transition: .immediate)
         }, queue: Queue.mainQueue())
         self.timer = timer
         timer.start()
     }
-    
+
     private var validLayout: CGSize?
     func updateTime(transition: ContainedViewLayoutTransition) {
         guard let size = self.validLayout else {
             return
         }
-        
+
         let subtextFont = Font.regular(self.presentationData.listsFontSize.baseDisplaySize * 13.0 / 17.0)
         self.statusNode.attributedText = NSAttributedString(string: stringForRemainingTime(Int32(max(0.0, self.item.timestamp - Date().timeIntervalSince1970)), strings: presentationData.strings), font: subtextFont, textColor: presentationData.theme.contextMenu.destructiveColor)
-        
+
         let sideInset: CGFloat = 16.0
         let statusSize = self.statusNode.updateLayout(CGSize(width: size.width - sideInset - 32.0 + 4.0, height: .greatestFiniteMagnitude))
         transition.updateFrameAdditive(node: self.statusNode, frame: CGRect(origin: CGPoint(x: self.statusNode.frame.minX, y: self.statusNode.frame.minY), size: statusSize))
     }
-    
+
     func updateLayout(constrainedWidth: CGFloat, constrainedHeight: CGFloat) -> (CGSize, (CGSize, ContainedViewLayoutTransition) -> Void) {
         let sideInset: CGFloat = 16.0
         let iconSideInset: CGFloat = 12.0
         let verticalInset: CGFloat = 12.0
-        
+
         let iconSize: CGSize = self.iconNode.image?.size ?? CGSize(width: 10.0, height: 10.0)
         let textIconSize: CGSize = self.textIconNode.image?.size ?? CGSize(width: 2.0, height: 2.0)
-        
+
         let standardIconWidth: CGFloat = 32.0
         var rightTextInset: CGFloat = sideInset
         if !iconSize.width.isZero {
             rightTextInset = max(iconSize.width, standardIconWidth) + iconSideInset + sideInset
         }
-        
+
         let textSize = self.textNode.updateLayout(CGSize(width: constrainedWidth - sideInset - rightTextInset, height: .greatestFiniteMagnitude))
         let statusSize = self.statusNode.updateLayout(CGSize(width: constrainedWidth - sideInset - rightTextInset - textIconSize.width + 2.0, height: .greatestFiniteMagnitude))
-        
+
         let verticalSpacing: CGFloat = 2.0
         let combinedTextHeight = textSize.height + verticalSpacing + statusSize.height
         return (CGSize(width: max(textSize.width, statusSize.width) + sideInset + rightTextInset, height: verticalInset * 2.0 + combinedTextHeight), { size, transition in
@@ -2163,35 +2210,35 @@ private final class ChatDeleteMessageContextItemNode: ASDisplayNode, ContextMenu
             let verticalOrigin = floor((size.height - combinedTextHeight) / 2.0)
             let textFrame = CGRect(origin: CGPoint(x: sideInset, y: verticalOrigin), size: textSize)
             transition.updateFrameAdditive(node: self.textNode, frame: textFrame)
-            
+
             transition.updateFrame(node: self.textIconNode, frame: CGRect(origin: CGPoint(x: sideInset, y: verticalOrigin + verticalSpacing + textSize.height + floorToScreenPixels((statusSize.height - textIconSize.height) / 2.0) + 1.0), size: textIconSize))
             transition.updateFrameAdditive(node: self.statusNode, frame: CGRect(origin: CGPoint(x: sideInset + textIconSize.width + 2.0, y: verticalOrigin + verticalSpacing + textSize.height), size: statusSize))
-            
+
             if !iconSize.width.isZero {
                 transition.updateFrameAdditive(node: self.iconNode, frame: CGRect(origin: CGPoint(x: size.width - standardIconWidth - iconSideInset + floor((standardIconWidth - iconSize.width) / 2.0), y: floor((size.height - iconSize.height) / 2.0)), size: iconSize))
             }
-            
+
             transition.updateFrame(node: self.backgroundNode, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: size.width, height: size.height)))
             transition.updateFrame(node: self.highlightedBackgroundNode, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: size.width, height: size.height)))
             transition.updateFrame(node: self.buttonNode, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: size.width, height: size.height)))
         })
     }
-    
+
     func updateTheme(presentationData: PresentationData) {
         self.backgroundNode.backgroundColor = presentationData.theme.contextMenu.itemBackgroundColor
         self.highlightedBackgroundNode.backgroundColor = presentationData.theme.contextMenu.itemHighlightedBackgroundColor
-        
+
         let textFont = Font.regular(presentationData.listsFontSize.baseDisplaySize)
         let subtextFont = Font.regular(presentationData.listsFontSize.baseDisplaySize * 13.0 / 17.0)
-        
+
         self.textNode.attributedText = NSAttributedString(string: self.textNode.attributedText?.string ?? "", font: textFont, textColor: presentationData.theme.contextMenu.primaryColor)
         self.statusNode.attributedText = NSAttributedString(string: self.statusNode.attributedText?.string ?? "", font: subtextFont, textColor: presentationData.theme.contextMenu.secondaryColor)
     }
-    
+
     @objc private func buttonPressed() {
         self.performAction()
     }
-    
+
     func performAction() {
         guard let controller = self.getController() else {
             return
@@ -2200,7 +2247,7 @@ private final class ChatDeleteMessageContextItemNode: ASDisplayNode, ContextMenu
             self?.actionSelected(result)
         })
     }
-    
+
     func setIsHighlighted(_ value: Bool) {
         if value {
             self.highlightedBackgroundNode.alpha = 1.0
@@ -2208,15 +2255,15 @@ private final class ChatDeleteMessageContextItemNode: ASDisplayNode, ContextMenu
             self.highlightedBackgroundNode.alpha = 0.0
         }
     }
-    
+
     func canBeHighlighted() -> Bool {
         return self.isActionEnabled
     }
-    
+
     func updateIsHighlighted(isHighlighted: Bool) {
         self.setIsHighlighted(isHighlighted)
     }
-    
+
     func actionNode(at point: CGPoint) -> ContextActionNodeProtocol {
         return self
     }
@@ -2271,7 +2318,7 @@ private final class ChatReadReportContextItemNode: ASDisplayNode, ContextMenuCus
 
     private var disposable: Disposable?
     private var currentStats: MessageReadStats?
-    
+
     private var customEmojiPacksDisposable: Disposable?
     private var customEmojiPacks: [StickerPackCollectionInfo] = []
     private var firstCustomEmojiReaction: TelegramMediaFile?
@@ -2352,17 +2399,17 @@ private final class ChatReadReportContextItemNode: ASDisplayNode, ContextMenuCus
             }
         }
         self.buttonNode.addTarget(self, action: #selector(self.buttonPressed), forControlEvents: .touchUpInside)
-        
+
         var reactionCount = 0
         var customEmojiFiles = Set<Int64>()
         for reaction in mergedMessageReactionsAndPeers(accountPeerId: item.context.account.peerId, accountPeer: nil, message: self.item.message).reactions {
             reactionCount += Int(reaction.count)
-            
+
             if case let .custom(fileId) = reaction.value {
                 customEmojiFiles.insert(fileId)
             }
         }
-        
+
         if !customEmojiFiles.isEmpty {
             self.customEmojiPacksDisposable = (item.context.engine.stickers.resolveInlineStickers(fileIds: Array(customEmojiFiles))
             |> mapToSignal { customEmoji -> Signal<([StickerPackCollectionInfo], TelegramMediaFile?), NoError> in
@@ -2376,7 +2423,7 @@ private final class ChatReadReportContextItemNode: ASDisplayNode, ContextMenuCus
                                 if firstCustomEmojiReaction == nil {
                                     firstCustomEmojiReaction = file
                                 }
-                                
+
                                 existingIds.insert(id)
                                 stickerPackSignals.append(item.context.engine.stickers.loadedStickerPack(reference: packReference, forceActualized: false)
                                 |> filter { result in
@@ -2431,7 +2478,7 @@ private final class ChatReadReportContextItemNode: ASDisplayNode, ContextMenuCus
                 }
             })
         }
-        
+
         if !self.item.isEdit {
             item.context.account.viewTracker.updateReactionsForMessageIds(messageIds: [item.message.id], force: true)
         }
@@ -2479,7 +2526,7 @@ private final class ChatReadReportContextItemNode: ASDisplayNode, ContextMenuCus
         let sideInset: CGFloat = 14.0
         let verticalInset: CGFloat
         let rightTextInset: CGFloat
-        
+
         if self.item.message.id.peerId.namespace == Namespaces.Peer.CloudUser {
             verticalInset = 7.0
             rightTextInset = 8.0
@@ -2493,18 +2540,18 @@ private final class ChatReadReportContextItemNode: ASDisplayNode, ContextMenuCus
         let calculatedWidth = min(constrainedWidth, 250.0)
 
         let textFont = Font.regular(self.presentationData.listsFontSize.baseDisplaySize)
-        
+
         var reactionCount = 0
         for reaction in mergedMessageReactionsAndPeers(accountPeerId: self.item.context.account.peerId, accountPeer: nil, message: self.item.message).reactions {
             reactionCount += Int(reaction.count)
         }
-        
+
         var showReadBadge = false
         var animatePositions = true
 
         if let currentStats = self.currentStats {
             reactionCount = currentStats.reactionCount
-            
+
             if currentStats.peers.isEmpty {
                 if self.item.isEdit, let attribute = self.item.message.attributes.first(where: { $0 is EditedMessageAttribute }) as? EditedMessageAttribute, !attribute.isHidden, attribute.date != 0 {
                     let dateText = humanReadableStringForTimestamp(strings: self.presentationData.strings, dateTimeFormat: self.presentationData.dateTimeFormat, timestamp: attribute.date, alwaysShowTime: true, allowYesterday: true, format: HumanReadableStringFormat(
@@ -2521,7 +2568,7 @@ private final class ChatReadReportContextItemNode: ASDisplayNode, ContextMenuCus
                             return PresentationStrings.FormattedString(string: self.presentationData.strings.Chat_PrivateMessageEditTimestamp_YesterdayAt(value).string, ranges: [])
                         }
                     )).string
-                    
+
                     self.textNode.attributedText = NSAttributedString(string: dateText, font: Font.regular(floor(self.presentationData.listsFontSize.baseDisplaySize * 0.8)), textColor: self.presentationData.theme.contextMenu.primaryColor)
                 } else if self.item.message.id.peerId.namespace == Namespaces.Peer.CloudUser {
                     let text = NSAttributedString(string: self.presentationData.strings.Chat_ContextMenuReadDate_ReadAvailablePrefix, font: Font.regular(floor(self.presentationData.listsFontSize.baseDisplaySize * 0.8)), textColor: self.presentationData.theme.contextMenu.primaryColor)
@@ -2545,7 +2592,7 @@ private final class ChatReadReportContextItemNode: ASDisplayNode, ContextMenuCus
                                 }
                             }
                         }
-                        
+
                         self.textNode.attributedText = NSAttributedString(string: text, font: textFont, textColor: self.presentationData.theme.contextMenu.secondaryColor)
                     }
                 }
@@ -2564,7 +2611,7 @@ private final class ChatReadReportContextItemNode: ASDisplayNode, ContextMenuCus
                         return PresentationStrings.FormattedString(string: self.presentationData.strings.Chat_PrivateMessageSeenTimestamp_YesterdayAt(value).string, ranges: [])
                     }
                 )).string
-                
+
                 self.textNode.attributedText = NSAttributedString(string: dateText, font: Font.regular(floor(self.presentationData.listsFontSize.baseDisplaySize * 0.8)), textColor: self.presentationData.theme.contextMenu.primaryColor)
             } else {
                 if reactionCount != 0 {
@@ -2597,7 +2644,7 @@ private final class ChatReadReportContextItemNode: ASDisplayNode, ContextMenuCus
         let textSize = self.textNode.updateLayout(CGSize(width: calculatedWidth - sideInset - rightTextInset - iconSize.width - 4.0, height: .greatestFiniteMagnitude))
 
         let placeholderTextSize = self.placeholderCalculationTextNode.updateLayout(CGSize(width: calculatedWidth - sideInset - rightTextInset - iconSize.width - 4.0, height: .greatestFiniteMagnitude))
-        
+
         var badgeTextSize: CGSize?
         if showReadBadge {
             let badgeBackground: UIImageView
@@ -2609,7 +2656,7 @@ private final class ChatReadReportContextItemNode: ASDisplayNode, ContextMenuCus
                 self.badgeBackground = badgeBackground
                 self.view.addSubview(badgeBackground)
             }
-            
+
             let badgeText: ImmediateTextNode
             if let current = self.badgeText {
                 badgeText = current
@@ -2619,9 +2666,9 @@ private final class ChatReadReportContextItemNode: ASDisplayNode, ContextMenuCus
                 self.badgeText = badgeText
                 self.addSubnode(badgeText)
             }
-            
+
             badgeText.attributedText = NSAttributedString(string: self.presentationData.strings.Chat_ContextMenuReadDate_ReadAvailableBadge, font: Font.regular(self.presentationData.listsFontSize.baseDisplaySize * 11.0 / 17.0), textColor: self.presentationData.theme.contextMenu.primaryColor)
-            
+
             badgeTextSize = badgeText.updateLayout(CGSize(width: calculatedWidth - sideInset - rightTextInset - iconSize.width - 4.0 - textSize.width - 12.0, height: 100.0))
         } else {
             if let badgeBackground = self.badgeBackground {
@@ -2637,33 +2684,33 @@ private final class ChatReadReportContextItemNode: ASDisplayNode, ContextMenuCus
         let combinedTextHeight = textSize.height
         return (CGSize(width: calculatedWidth, height: verticalInset * 2.0 + combinedTextHeight), { size, transition in
             self.validLayout = (calculatedWidth: calculatedWidth, size: size)
-            
+
             let positionTransition: ContainedViewLayoutTransition = animatePositions ? transition : .immediate
-            
+
             let verticalOrigin = floor((size.height - combinedTextHeight) / 2.0)
             var textFrame = CGRect(origin: CGPoint(x: sideInset + iconSize.width + 4.0, y: verticalOrigin), size: textSize)
-            
+
             if self.item.isEdit {
                 textFrame.origin.x -= 2.0
             }
-            
+
             positionTransition.updateFrameAdditive(node: self.textNode, frame: textFrame)
             transition.updateAlpha(node: self.textNode, alpha: self.currentStats == nil ? 0.0 : 1.0)
-            
+
             if let badgeTextSize, let badgeText = self.badgeText, let badgeBackground = self.badgeBackground {
                 let backgroundSideInset: CGFloat = 5.0
                 let backgroundVerticalInset: CGFloat = 3.0
                 let badgeTextFrame = CGRect(origin: CGPoint(x: textFrame.maxX + 5.0 + backgroundSideInset, y: textFrame.minY + floor((textFrame.height - badgeTextSize.height) * 0.5)), size: badgeTextSize)
                 positionTransition.updateFrameAdditive(node: badgeText, frame: badgeTextFrame)
                 transition.updateAlpha(node: badgeText, alpha: self.currentStats == nil ? 0.0 : 1.0)
-                
+
                 let badgeBackgroundFrame = badgeTextFrame.insetBy(dx: -backgroundSideInset, dy: -backgroundVerticalInset).offsetBy(dx: 0.0, dy: 1.0)
-                
+
                 if badgeBackground.image?.size.height != ceil(badgeBackgroundFrame.height) {
                     badgeBackground.image = generateStretchableFilledCircleImage(diameter: ceil(badgeBackgroundFrame.height), color: .white, strokeColor: nil, strokeWidth: nil, backgroundColor: nil)?.withRenderingMode(.alwaysTemplate)
                 }
                 badgeBackground.tintColor = self.presentationData.theme.contextMenu.primaryColor.withMultipliedAlpha(0.05)
-                
+
                 positionTransition.updateFrame(view: badgeBackground, frame: badgeBackgroundFrame)
                 transition.updateAlpha(layer: badgeBackground.layer, alpha: self.currentStats == nil ? 0.0 : 1.0)
             }
@@ -2721,7 +2768,7 @@ private final class ChatReadReportContextItemNode: ASDisplayNode, ContextMenuCus
                 }
             }
             avatarsContent = self.avatarsContext.update(peers: avatarsPeers, animated: false)
-            
+
             if self.item.message.id.peerId.namespace == Namespaces.Peer.CloudUser {
                 placeholderAvatarsContent = self.avatarsContext.updatePlaceholder(color: shimmeringForegroundColor, count: 0, animated: false)
             } else {
@@ -2758,11 +2805,11 @@ private final class ChatReadReportContextItemNode: ASDisplayNode, ContextMenuCus
     }
 
     private var actionTemporarilyDisabled: Bool = false
-    
+
     func canBeHighlighted() -> Bool {
         return self.isActionEnabled
     }
-    
+
     func updateIsHighlighted(isHighlighted: Bool) {
         self.setIsHighlighted(isHighlighted)
     }
@@ -2808,7 +2855,7 @@ private final class ChatReadReportContextItemNode: ASDisplayNode, ContextMenuCus
             self.highlightedBackgroundNode.alpha = 0.0
         }
     }
-    
+
     func actionNode(at point: CGPoint) -> ContextActionNodeProtocol {
         return self
     }
@@ -2856,7 +2903,7 @@ private final class ChatRateTranscriptionContextItemNode: ASDisplayNode, Context
 
     private let backgroundNode: ASDisplayNode
     private let textNode: ImmediateTextNode
-    
+
     private let upButtonImageNode: ASImageNode
     private let downButtonImageNode: ASImageNode
     private let upButtonNode: HighlightableButtonNode
@@ -2881,18 +2928,18 @@ private final class ChatRateTranscriptionContextItemNode: ASDisplayNode, Context
         self.textNode.displaysAsynchronously = false
         self.textNode.attributedText = NSAttributedString(string: self.presentationData.strings.Chat_AudioTranscriptionRateAction, font: textFont, textColor: presentationData.theme.contextMenu.secondaryColor)
         self.textNode.maximumNumberOfLines = 1
-        
+
         self.upButtonImageNode = ASImageNode()
         self.upButtonImageNode.image = generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/ThumbsDown"), color: presentationData.theme.contextMenu.primaryColor, backgroundColor: nil)
         self.upButtonImageNode.isUserInteractionEnabled = false
-        
+
         self.downButtonImageNode = ASImageNode()
         self.downButtonImageNode.image = generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/ThumbsUp"), color: presentationData.theme.contextMenu.primaryColor, backgroundColor: nil)
         self.downButtonImageNode.isUserInteractionEnabled = false
-        
+
         self.upButtonNode = HighlightableButtonNode()
         self.upButtonNode.addSubnode(self.upButtonImageNode)
-        
+
         self.downButtonNode = HighlightableButtonNode()
         self.downButtonNode.addSubnode(self.downButtonImageNode)
 
@@ -2900,10 +2947,10 @@ private final class ChatRateTranscriptionContextItemNode: ASDisplayNode, Context
 
         self.addSubnode(self.backgroundNode)
         self.addSubnode(self.textNode)
-        
+
         self.addSubnode(self.upButtonNode)
         self.addSubnode(self.downButtonNode)
-        
+
         self.upButtonNode.addTarget(self, action: #selector(self.upPressed), forControlEvents: .touchUpInside)
         self.downButtonNode.addTarget(self, action: #selector(self.downPressed), forControlEvents: .touchUpInside)
     }
@@ -2914,12 +2961,12 @@ private final class ChatRateTranscriptionContextItemNode: ASDisplayNode, Context
     override func didLoad() {
         super.didLoad()
     }
-    
+
     @objc private func upPressed() {
         self.action(true)
         self.getController()?.dismiss(completion: nil)
     }
-    
+
     @objc private func downPressed() {
         self.action(false)
         self.getController()?.dismiss(completion: nil)
@@ -2938,14 +2985,14 @@ private final class ChatRateTranscriptionContextItemNode: ASDisplayNode, Context
             let verticalOrigin = verticalInset
             let textFrame = CGRect(origin: CGPoint(x: floor((size.width - textSize.width) / 2.0), y: verticalOrigin), size: textSize)
             transition.updateFrameAdditive(node: self.textNode, frame: textFrame)
-            
+
             let buttonArea = CGRect(origin: CGPoint(x: 0.0, y: size.height - 35.0 - 6.0), size: CGSize(width: size.width, height: 35.0))
-            
+
             self.upButtonNode.frame = CGRect(origin: CGPoint(x: buttonArea.minX, y: buttonArea.minY), size: CGSize(width: floor(buttonArea.size.width / 2.0), height: buttonArea.height))
             self.downButtonNode.frame = CGRect(origin: CGPoint(x: buttonArea.minX + floor(buttonArea.size.width / 2.0), y: buttonArea.minY), size: CGSize(width: floor(buttonArea.size.width / 2.0), height: buttonArea.height))
-            
+
             let spacing: CGFloat = 56.0
-            
+
             if let image = self.upButtonImageNode.image {
                 self.upButtonImageNode.frame = CGRect(origin: CGPoint(x: floor(buttonArea.width / 2.0) - floor(spacing / 2.0) - image.size.width, y: floor((buttonArea.height - image.size.height) / 2.0)), size: image.size)
             }
@@ -2966,11 +3013,11 @@ private final class ChatRateTranscriptionContextItemNode: ASDisplayNode, Context
 
         self.textNode.attributedText = NSAttributedString(string: self.textNode.attributedText?.string ?? "", font: textFont, textColor: presentationData.theme.contextMenu.primaryColor)
     }
-    
+
     func canBeHighlighted() -> Bool {
         return self.isActionEnabled
     }
-    
+
     func updateIsHighlighted(isHighlighted: Bool) {
         self.setIsHighlighted(isHighlighted)
     }
@@ -2984,7 +3031,7 @@ private final class ChatRateTranscriptionContextItemNode: ASDisplayNode, Context
 
     func setIsHighlighted(_ value: Bool) {
     }
-    
+
     func actionNode(at point: CGPoint) -> ContextActionNodeProtocol {
         return self
     }

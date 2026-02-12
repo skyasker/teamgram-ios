@@ -1284,8 +1284,6 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
                         break
                     case .startAttach:
                         break
-                    case .boost:
-                        break
                     case .premiumGiftCode:
                         break
                     case .premiumMultiGift:

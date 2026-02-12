@@ -68,7 +68,6 @@ public enum ParsedInternalPeerUrlParameter {
     case replyThread(Int32, Int32)
     case voiceChat(String?)
     case appStart(String, String?, ResolvedStartAppMode)
-    case boost
     case text(String)
     case profile
     case referrer(String)
@@ -244,13 +243,6 @@ public func parseInternalUrl(sharedContext: SharedAccountContext, context: Accou
                             }
                         }
                         return .share(url: url, text: text, to: to)
-                    } else if peerName == "boost" {
-                        for queryItem in queryItems {
-                            if queryItem.name == "c", let value = queryItem.value, let channelId = Int64(value), channelId > 0 {
-                                let peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
-                                return .peer(.id(peerId), .boost)
-                            }
-                        }
                     } else {
                         for queryItem in queryItems {
                             if let value = queryItem.value {
@@ -336,8 +328,6 @@ public func parseInternalUrl(sharedContext: SharedAccountContext, context: Accou
                                     }
                                 }
                                 return .peer(.name(peerName), .groupBotStart("", botAdminRights))
-                            } else if queryItem.name == "boost" {
-                                return .peer(.name(peerName), .boost)
                             } else if queryItem.name == "profile" {
                                 return .peer(.name(peerName), .profile)
                             } else if queryItem.name == "startapp" {
@@ -512,8 +502,6 @@ public func parseInternalUrl(sharedContext: SharedAccountContext, context: Accou
                     return .collectible(slug: pathComponents[1])
                 } else if pathComponents[0] == "addlist" || pathComponents[0] == "folder" || pathComponents[0] == "list" {
                     return .chatFolder(slug: pathComponents[1])
-                } else if pathComponents[0] == "boost", pathComponents.count == 2 {
-                    return .peer(.name(pathComponents[1]), .boost)
                 } else if pathComponents[0] == "giftcode", pathComponents.count == 2 {
                     return .premiumGiftCode(slug: pathComponents[1])
                 } else if pathComponents[0] == "m" {
@@ -564,7 +552,6 @@ public func parseInternalUrl(sharedContext: SharedAccountContext, context: Accou
                 } else if pathComponents.count == 2 && pathComponents[0] == "c" {
                     if let channelId = Int64(pathComponents[1]), channelId > 0 {
                         var threadId: Int32?
-                        var boost: Bool = false
                         if let queryItems = components.queryItems {
                             for queryItem in queryItems {
                                 if let value = queryItem.value {
@@ -573,18 +560,12 @@ public func parseInternalUrl(sharedContext: SharedAccountContext, context: Accou
                                             threadId = intValue
                                         }
                                     }
-                                } else {
-                                    if queryItem.name == "boost" {
-                                        boost = true
-                                    }
                                 }
                             }
                         }
                         
                         let peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
-                        if boost {
-                            return .peer(.id(peerId), .boost)
-                        } else if let threadId = threadId {
+                        if let threadId = threadId {
                             return .peer(.id(peerId), .replyThread(threadId, threadId))
                         } else {
                             return nil
@@ -789,17 +770,6 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
                                 }
                             case .voiceChat:
                                 return .single(.result(.peer(peer._asPeer(), .chat(textInputState: nil, subject: nil, peekData: nil))))
-                            case .boost:
-                                return .single(.progress) 
-                                |> then(
-                                    combineLatest(
-                                        context.engine.peers.getChannelBoostStatus(peerId: peer.id),
-                                        context.engine.peers.getMyBoostStatus()
-                                    )
-                                    |> map { boostStatus, myBoostStatus -> ResolveInternalUrlResult in
-                                        return .result(.boost(peerId: peer.id, status: boostStatus, myBoostStatus: myBoostStatus))
-                                    }
-                                )
                             case .referrer:
                                 return .single(.result(.peer(peer._asPeer(), .chat(textInputState: nil, subject: nil, peekData: nil))))
                         }
@@ -807,11 +777,7 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
                         return .single(.result(.peer(peer._asPeer(), .chat(textInputState: nil, subject: nil, peekData: nil))))
                     }
                 } else {
-                    if case .boost = parameter {
-                        return .single(.result(.boost(peerId: nil, status: nil, myBoostStatus: nil)))
-                    } else {
-                        return .single(.result(.peer(nil, .info(nil))))
-                    }
+                    return .single(.result(.peer(nil, .info(nil))))
                 }
             }
         case let .peerId(peerId):

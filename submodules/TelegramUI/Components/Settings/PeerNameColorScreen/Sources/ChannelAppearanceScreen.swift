@@ -14,7 +14,6 @@ import AccountContext
 import UndoUI
 import EntityKeyboard
 import ComponentFlow
-import BundleIconComponent
 import AnimatedTextComponent
 import ViewControllerComponent
 import ButtonComponent
@@ -30,28 +29,22 @@ import WallpaperResources
 import MediaPickerUI
 import WallpaperGalleryScreen
 import WallpaperGridScreen
-import BoostLevelIconComponent
-import BundleIconComponent
-import Markdown
 import GroupStickerPackSetupController
 import PeerNameColorItem
 import EmojiActionIconComponent
 
 final class ChannelAppearanceScreenComponent: Component {
     typealias EnvironmentType = ViewControllerComponentContainer.Environment
-    
+
     let context: AccountContext
     let peerId: EnginePeer.Id
-    let boostStatus: ChannelBoostStatus?
 
     init(
         context: AccountContext,
-        peerId: EnginePeer.Id,
-        boostStatus: ChannelBoostStatus?
+        peerId: EnginePeer.Id
     ) {
         self.context = context
         self.peerId = peerId
-        self.boostStatus = boostStatus
     }
 
     static func ==(lhs: ChannelAppearanceScreenComponent, rhs: ChannelAppearanceScreenComponent) -> Bool {
@@ -64,7 +57,7 @@ final class ChannelAppearanceScreenComponent: Component {
 
         return true
     }
-    
+
     private final class ContentsData {
         let peer: EnginePeer?
         let peerWallpaper: TelegramWallpaper?
@@ -72,7 +65,7 @@ final class ChannelAppearanceScreenComponent: Component {
         let peerStickerPack: StickerPackCollectionInfo?
         let subscriberCount: Int?
         let availableThemes: [TelegramTheme]
-        
+
         init(peer: EnginePeer?, peerWallpaper: TelegramWallpaper?, canSetStickerPack: Bool, peerStickerPack: StickerPackCollectionInfo?, subscriberCount: Int?, availableThemes: [TelegramTheme]) {
             self.peer = peer
             self.peerWallpaper = peerWallpaper
@@ -81,7 +74,7 @@ final class ChannelAppearanceScreenComponent: Component {
             self.subscriberCount = subscriberCount
             self.availableThemes = availableThemes
         }
-        
+
         static func get(context: AccountContext, peerId: EnginePeer.Id) -> Signal<ContentsData, NoError> {
             return combineLatest(
                 context.engine.data.subscribe(
@@ -106,36 +99,36 @@ final class ChannelAppearanceScreenComponent: Component {
             }
         }
     }
-    
+
     private final class ScrollView: UIScrollView {
         override func touchesShouldCancel(in view: UIView) -> Bool {
             return true
         }
     }
-    
+
     private struct ResolvedState {
         struct Changes: OptionSet {
             var rawValue: Int32
-            
+
             init(rawValue: Int32) {
                 self.rawValue = rawValue
             }
-            
+
             static let nameColor = Changes(rawValue: 1 << 0)
             static let profileColor = Changes(rawValue: 1 << 1)
             static let replyFileId = Changes(rawValue: 1 << 2)
             static let backgroundFileId = Changes(rawValue: 1 << 3)
             static let wallpaper = Changes(rawValue: 1 << 4)
         }
-        
+
         var nameColor: PeerNameColor
         var profileColor: PeerNameColor?
         var replyFileId: Int64?
         var backgroundFileId: Int64?
         var wallpaper: TelegramWallpaper?
-        
+
         var changes: Changes
-        
+
         init(
             nameColor: PeerNameColor,
             profileColor: PeerNameColor?,
@@ -152,61 +145,52 @@ final class ChannelAppearanceScreenComponent: Component {
             self.changes = changes
         }
     }
-    
+
     final class View: UIView, UIScrollViewDelegate {
         private let topOverscrollLayer = SimpleLayer()
         private let scrollView: ScrollView
         private let actionButton = ComponentView<Empty>()
         private let bottomPanelBackgroundView: BlurredBackgroundView
         private let bottomPanelSeparator: SimpleLayer
-        
+
         private let backButton = PeerInfoHeaderNavigationButton()
         private let navigationTitle = ComponentView<Empty>()
-        
+
         private let previewSection = ComponentView<Empty>()
-        private let boostSection = ComponentView<Empty>()
         private let bannerSection = ComponentView<Empty>()
         private let replySection = ComponentView<Empty>()
         private let wallpaperSection = ComponentView<Empty>()
         private let resetColorSection = ComponentView<Empty>()
         private let stickerPackSection = ComponentView<Empty>()
-                
+
         private var isUpdating: Bool = false
-        
+
         private var component: ChannelAppearanceScreenComponent?
         private(set) weak var state: EmptyComponentState?
         private var environment: EnvironmentType?
-        
+
         let isReady = ValuePromise<Bool>(false, ignoreRepeated: true)
         private var contentsData: ContentsData?
         private var contentsDataDisposable: Disposable?
-        
+
         private var cachedIconFiles: [Int64: TelegramMediaFile] = [:]
-        
+
         private var updatedPeerNameColor: PeerNameColor?
         private var updatedPeerNameEmoji: Int64??
         private var updatedPeerProfileColor: PeerNameColor??
         private var updatedPeerProfileEmoji: Int64??
         private var updatedPeerWallpaper: WallpaperSelectionResult?
         private var temporaryPeerWallpaper: TelegramWallpaper?
-        
-        private var requiredBoostSubject: BoostSubject?
-        
+
         private var currentTheme: PresentationThemeReference?
         private var resolvedCurrentTheme: (reference: PresentationThemeReference, isDark: Bool, theme: PresentationTheme, wallpaper: TelegramWallpaper?)?
         private var resolvingCurrentTheme: (reference: PresentationThemeReference, isDark: Bool, disposable: Disposable)?
-        
-        private var premiumConfiguration: PremiumConfiguration?
-        private var boostLevel: Int?
-        private var boostStatus: ChannelBoostStatus?
-        private var myBoostStatus: MyBoostStatus?
-        private var boostStatusDisposable: Disposable?
-        
+
         private var isApplyingSettings: Bool = false
         private var applyDisposable: Disposable?
-        
+
         private weak var emojiStatusSelectionController: ViewController?
-        
+
         override init(frame: CGRect) {
             self.scrollView = ScrollView()
             self.scrollView.showsVerticalScrollIndicator = true
@@ -219,42 +203,41 @@ final class ChannelAppearanceScreenComponent: Component {
                 self.scrollView.automaticallyAdjustsScrollIndicatorInsets = false
             }
             self.scrollView.alwaysBounceVertical = true
-            
+
             self.bottomPanelBackgroundView = BlurredBackgroundView(color: .clear, enableBlur: true)
             self.bottomPanelSeparator = SimpleLayer()
-            
+
             super.init(frame: frame)
-            
+
             self.scrollView.delegate = self
             self.addSubview(self.scrollView)
-            
+
             self.scrollView.layer.addSublayer(self.topOverscrollLayer)
-            
+
             self.addSubview(self.bottomPanelBackgroundView)
             self.layer.addSublayer(self.bottomPanelSeparator)
-            
+
             self.backButton.action = { [weak self] _, _ in
                 if let self, let controller = self.environment?.controller() {
                     controller.navigationController?.popViewController(animated: true)
                 }
             }
         }
-        
+
         required init?(coder: NSCoder) {
             fatalError("init(coder:) has not been implemented")
         }
-        
+
         deinit {
             self.contentsDataDisposable?.dispose()
             self.applyDisposable?.dispose()
-            self.boostStatusDisposable?.dispose()
             self.resolvingCurrentTheme?.disposable.dispose()
         }
 
         func scrollToTop() {
             self.scrollView.setContentOffset(CGPoint(), animated: true)
         }
-        
+
         func attemptNavigation(complete: @escaping () -> Void) -> Bool {
             guard let component = self.component, let resolvedState = self.resolveState() else {
                 return true
@@ -262,15 +245,8 @@ final class ChannelAppearanceScreenComponent: Component {
             if self.isApplyingSettings {
                 return false
             }
-            
+
             if !resolvedState.changes.isEmpty {
-                if let premiumConfiguration = self.premiumConfiguration, let requiredBoostSubject = self.requiredBoostSubject {
-                    let requiredLevel = requiredBoostSubject.requiredLevel(group: self.isGroup, context: component.context, configuration: premiumConfiguration)
-                    if let boostLevel = self.boostLevel, requiredLevel > boostLevel {
-                        return true
-                    }
-                }
-                
                 let presentationData = component.context.sharedContext.currentPresentationData.with { $0 }
                 self.environment?.controller()?.present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: presentationData.strings.Channel_Appearance_UnsavedChangesAlertTitle, text: presentationData.strings.Channel_Appearance_UnsavedChangesAlertText, actions: [
                     TextAlertAction(type: .genericAction, title: presentationData.strings.Channel_Appearance_UnsavedChangesAlertDiscard, action: { [weak self] in
@@ -286,17 +262,17 @@ final class ChannelAppearanceScreenComponent: Component {
                         self.applySettings()
                     })
                 ]), in: .window(.root))
-                
+
                 return false
             }
-            
+
             return true
         }
-        
+
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
             self.updateScrolling(transition: .immediate)
         }
-        
+
         var scrolledUp = true
         private func updateScrolling(transition: ComponentTransition) {
             let navigationAlphaDistance: CGFloat = 16.0
@@ -305,39 +281,39 @@ final class ChannelAppearanceScreenComponent: Component {
                 transition.setAlpha(layer: navigationBar.backgroundNode.layer, alpha: navigationAlpha)
                 transition.setAlpha(layer: navigationBar.stripeNode.layer, alpha: navigationAlpha)
             }
-            
+
             var scrolledUp = false
             if navigationAlpha < 0.5 {
                 scrolledUp = true
             } else if navigationAlpha > 0.5 {
                 scrolledUp = false
             }
-            
+
             if self.scrolledUp != scrolledUp {
                 self.scrolledUp = scrolledUp
                 if !self.isUpdating {
                     self.state?.updated()
                 }
             }
-            
+
             if let navigationTitleView = self.navigationTitle.view {
                 transition.setAlpha(view: navigationTitleView, alpha: navigationAlpha)
             }
-            
+
             let bottomNavigationAlphaDistance: CGFloat = 16.0
             let bottomNavigationAlpha: CGFloat = max(0.0, min(1.0, (self.scrollView.contentSize.height - self.scrollView.bounds.maxY) / bottomNavigationAlphaDistance))
-            
+
             transition.setAlpha(view: self.bottomPanelBackgroundView, alpha: bottomNavigationAlpha)
             transition.setAlpha(layer: self.bottomPanelSeparator, alpha: bottomNavigationAlpha)
         }
-        
+
         private func resolveState() -> ResolvedState? {
             guard let contentsData = self.contentsData, let peer = contentsData.peer else {
                 return nil
             }
-            
+
             var changes: ResolvedState.Changes = []
-            
+
             let nameColor: PeerNameColor
             if let updatedPeerNameColor = self.updatedPeerNameColor {
                 nameColor = updatedPeerNameColor
@@ -349,7 +325,7 @@ final class ChannelAppearanceScreenComponent: Component {
             if nameColor != peer.nameColor {
                 changes.insert(.nameColor)
             }
-            
+
             let profileColor: PeerNameColor?
             if case let .some(value) = self.updatedPeerProfileColor {
                 profileColor = value
@@ -361,7 +337,7 @@ final class ChannelAppearanceScreenComponent: Component {
             if profileColor != peer.profileColor {
                 changes.insert(.profileColor)
             }
-            
+
             let replyFileId: Int64?
             if case let .some(value) = self.updatedPeerNameEmoji {
                 replyFileId = value
@@ -371,7 +347,7 @@ final class ChannelAppearanceScreenComponent: Component {
             if replyFileId != peer.backgroundEmojiId {
                 changes.insert(.replyFileId)
             }
-            
+
             let backgroundFileId: Int64?
             if case let .some(value) = self.updatedPeerProfileEmoji {
                 backgroundFileId = value
@@ -381,7 +357,7 @@ final class ChannelAppearanceScreenComponent: Component {
             if backgroundFileId != peer.profileBackgroundEmojiId {
                 changes.insert(.backgroundFileId)
             }
-            
+
             let wallpaper: TelegramWallpaper?
             if let updatedPeerWallpaper = self.updatedPeerWallpaper {
                 switch updatedPeerWallpaper {
@@ -396,7 +372,7 @@ final class ChannelAppearanceScreenComponent: Component {
             } else {
                 wallpaper = contentsData.peerWallpaper
             }
-            
+
             return ResolvedState(
                 nameColor: nameColor,
                 profileColor: profileColor,
@@ -406,9 +382,9 @@ final class ChannelAppearanceScreenComponent: Component {
                 changes: changes
             )
         }
-        
+
         private func applySettings() {
-            guard let component = self.component, let resolvedState = self.resolveState(), let premiumConfiguration = self.premiumConfiguration, let requiredBoostSubject = self.requiredBoostSubject else {
+            guard let component = self.component, let resolvedState = self.resolveState() else {
                 return
             }
             if self.isApplyingSettings {
@@ -418,22 +394,16 @@ final class ChannelAppearanceScreenComponent: Component {
                 self.environment?.controller()?.dismiss()
                 return
             }
-            
-            let requiredLevel = requiredBoostSubject.requiredLevel(group: self.isGroup, context: component.context, configuration: premiumConfiguration)
-            if let boostLevel = self.boostLevel, requiredLevel > boostLevel {
-                self.displayBoostLevels(subject: requiredBoostSubject)
-                return
-            }
-                        
+
             self.isApplyingSettings = true
             self.state?.updated(transition: .immediate)
-            
+
             self.applyDisposable?.dispose()
-            
+
             enum ApplyError {
                 case generic
             }
-            
+
             var signals: [Signal<Never, ApplyError>] = []
             if !resolvedState.changes.intersection([.nameColor, .replyFileId]).isEmpty {
                 signals.append(component.context.engine.peers.updatePeerNameColor(peerId: component.peerId, nameColor: resolvedState.nameColor, backgroundEmojiId: resolvedState.replyFileId)
@@ -469,28 +439,28 @@ final class ChannelAppearanceScreenComponent: Component {
                     }
                 }
             }
-            
+
             self.applyDisposable = (combineLatest(signals)
             |> deliverOnMainQueue).start(error: { [weak self] _ in
                 guard let self, let component = self.component else {
                     return
                 }
-                
+
                 let presentationData = component.context.sharedContext.currentPresentationData.with { $0 }
                 self.environment?.controller()?.present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: nil, text: presentationData.strings.Login_UnknownError, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), in: .window(.root))
-                
+
                 self.isApplyingSettings = false
                 self.state?.updated(transition: .immediate)
             }, completed: { [weak self] in
                 guard let self else {
                     return
                 }
-                
+
                 let presentationData = component.context.sharedContext.currentPresentationData.with { $0 }
                 let navigationController: NavigationController? = self.environment?.controller()?.navigationController as? NavigationController
-                
+
                 self.environment?.controller()?.dismiss()
-                
+
                 if let lastController = navigationController?.viewControllers.last as? ViewController {
                     let tipController = UndoOverlayController(presentationData: presentationData, content: .actionSucceeded(title: nil, text: presentationData.strings.Channel_Appearance_ToastAppliedText, cancel: nil, destructive: false), elevatedLayout: false, position: .bottom, animateInAsReplacement: false, action: { _ in return false })
                     lastController.present(tipController, in: .window(.root))
@@ -498,38 +468,21 @@ final class ChannelAppearanceScreenComponent: Component {
             })
         }
 
-        private func displayBoostLevels(subject: BoostSubject?) {
-            // Boost levels screen removed - all features are unlocked
-            self.openBoostStats()
-        }
-
-        private func openBoostStats() {
-            guard let component = self.component, let boostStatus = self.boostStatus else {
-                return
-            }
-            let statsController = component.context.sharedContext.makeChannelStatsController(context: component.context, updatedPresentationData: nil, peerId: component.peerId, boosts: true, boostStatus: boostStatus)
-            self.environment?.controller()?.push(statsController)
-        }
-        
         private func openCustomWallpaperSetup() {
-            guard let component = self.component, let contentsData = self.contentsData, let peer = contentsData.peer, let premiumConfiguration = self.premiumConfiguration, let boostStatus = self.boostStatus else {
+            guard let component = self.component, let contentsData = self.contentsData, let peer = contentsData.peer else {
                 return
             }
-            
-            let level = boostStatus.level
-            let requiredCustomWallpaperLevel = Int(BoostSubject.customWallpaper.requiredLevel(group: self.isGroup, context: component.context, configuration: premiumConfiguration))
-            
+
             let controller = MediaPickerScreenImpl(context: component.context, peer: nil, threadTitle: nil, chatLocation: nil, bannedSendPhotos: nil, bannedSendVideos: nil, subject: .assets(nil, .wallpaper))
             controller.customSelection = { [weak self] _, asset in
                 guard let self, let asset = asset as? PHAsset else {
                     return
                 }
                 let controller = WallpaperGalleryController(context: component.context, source: .asset(asset), mode: .peer(peer, false))
-                controller.requiredLevel = level < requiredCustomWallpaperLevel ? requiredCustomWallpaperLevel : nil
                 controller.apply = { [weak self] wallpaperEntry, options, editedImage, cropRect, brightness, _ in
                     if let self {
                         self.updatedPeerWallpaper = .custom(wallpaperEntry: wallpaperEntry, options: options, editedImage: editedImage, cropRect: cropRect, brightness: brightness)
-                        
+
                         let _ = (getTemporaryCustomPeerWallpaper(context: component.context, wallpaper: wallpaperEntry, mode: options, editedImage: editedImage, cropRect: cropRect, brightness: brightness)
                         |> deliverOnMainQueue).startStandalone(next: { [weak self] wallpaper in
                             self?.temporaryPeerWallpaper = wallpaper
@@ -537,7 +490,7 @@ final class ChannelAppearanceScreenComponent: Component {
                         })
                         self.currentTheme = nil
                         self.state?.updated(transition: .immediate)
-                        
+
                         Queue.mainQueue().after(0.15) {
                             if let navigationController = self.environment?.controller()?.navigationController as? NavigationController {
                                 var controllers = navigationController.viewControllers.filter({ controller in
@@ -562,41 +515,41 @@ final class ChannelAppearanceScreenComponent: Component {
             }
             self.environment?.controller()?.push(controller)
         }
-        
+
         private func openStickerPackSetup() {
             guard let component = self.component, let environment = self.environment, let contentsData = self.contentsData else {
                 return
             }
-            
+
             let controller = groupStickerPackSetupController(context: component.context, peerId: component.peerId, currentPackInfo: contentsData.peerStickerPack)
             environment.controller()?.push(controller)
         }
-        
+
         private enum EmojiSetupSubject {
             case reply
             case profile
         }
-                
+
         private var previousEmojiSetupTimestamp: Double?
         private func openEmojiSetup(sourceView: UIView, currentFileId: Int64?, color: UIColor?, subject: EmojiSetupSubject) {
             guard let component = self.component, let environment = self.environment else {
                 return
             }
-            
+
             let currentTimestamp = CACurrentMediaTime()
             if let previousTimestamp = self.previousEmojiSetupTimestamp, currentTimestamp < previousTimestamp + 1.0 {
                 return
             }
             self.previousEmojiSetupTimestamp = currentTimestamp
-            
+
             self.emojiStatusSelectionController?.dismiss()
             var selectedItems = Set<MediaId>()
             if let currentFileId {
                 selectedItems.insert(MediaId(namespace: Namespaces.Media.CloudFile, id: currentFileId))
             }
-            
+
             let mappedSubject: EmojiPagerContentComponent.Subject = .backgroundIcon
-            
+
             let mappedMode: EmojiStatusSelectionController.Mode = .backgroundSelection(completion: { [weak self] result in
                 guard let self else {
                     return
@@ -620,7 +573,7 @@ final class ChannelAppearanceScreenComponent: Component {
                 }
                 self.state?.updated(transition: .spring(duration: 0.4))
             })
-            
+
             let controller = EmojiStatusSelectionController(
                 context: component.context,
                 mode: mappedMode,
@@ -652,7 +605,7 @@ final class ChannelAppearanceScreenComponent: Component {
             self.emojiStatusSelectionController = controller
             environment.controller()?.present(controller, in: .window(.root))
         }
-        
+
         private var isGroup: Bool {
             guard let contentsData = self.contentsData, let peer = contentsData.peer else {
                 return false
@@ -662,30 +615,22 @@ final class ChannelAppearanceScreenComponent: Component {
             }
             return false
         }
-        
+
         func update(component: ChannelAppearanceScreenComponent, availableSize: CGSize, state: EmptyComponentState, environment: Environment<EnvironmentType>, transition: ComponentTransition) -> CGSize {
             self.isUpdating = true
             defer {
                 self.isUpdating = false
             }
-            
+
             let environment = environment[EnvironmentType.self].value
             let themeUpdated = self.environment?.theme !== environment.theme
             self.environment = environment
-            
+
             self.component = component
             self.state = state
-            
+
             if themeUpdated {
                 self.backgroundColor = environment.theme.list.blocksBackgroundColor
-            }
-            
-            let premiumConfiguration: PremiumConfiguration
-            if let current = self.premiumConfiguration {
-                premiumConfiguration = current
-            } else {
-                premiumConfiguration = PremiumConfiguration.with(appConfiguration: component.context.currentAppConfiguration.with { $0 })
-                self.premiumConfiguration = premiumConfiguration
             }
 
             if self.contentsDataDisposable == nil {
@@ -693,14 +638,6 @@ final class ChannelAppearanceScreenComponent: Component {
                 |> deliverOnMainQueue).start(next: { [weak self] contentsData in
                     guard let self, let component = self.component else {
                         return
-                    }
-                    if self.contentsData == nil && self.boostStatus == nil {
-                        if let boostStatus = component.boostStatus {
-                            self.boostStatus = boostStatus
-                            self.boostLevel = boostStatus.level
-                        } else if case let .channel(channel) = contentsData.peer {
-                            self.boostLevel = channel.approximateBoostLevel.flatMap(Int.init)
-                        }
                     }
                     if self.contentsData == nil, let peerWallpaper = contentsData.peerWallpaper {
                         for cloudTheme in contentsData.availableThemes {
@@ -711,65 +648,34 @@ final class ChannelAppearanceScreenComponent: Component {
                         }
                     }
                     self.contentsData = contentsData
-                    
+
                     if !self.isUpdating {
                         self.state?.updated(transition: .immediate)
                     }
                     self.isReady.set(true)
                 })
             }
-            if self.boostStatusDisposable == nil {
-                self.boostStatusDisposable = combineLatest(queue: Queue.mainQueue(),
-                    component.context.engine.peers.getChannelBoostStatus(peerId: component.peerId),
-                    component.context.engine.peers.getMyBoostStatus()
-                ).start(next: { [weak self] boostStatus, myBoostStatus in
-                    guard let self else {
-                        return
-                    }
-                    self.boostLevel = boostStatus?.level
-                    self.boostStatus = boostStatus
-                    self.myBoostStatus = myBoostStatus
-                    
-                    if !self.isUpdating {
-                        self.state?.updated(transition: .immediate)
-                    }
-                })
-            }
-            
+
             guard let contentsData = self.contentsData, var peer = contentsData.peer, let resolvedState = self.resolveState() else {
                 return availableSize
             }
-            
+
             let isGroup = self.isGroup
-            
-            var requiredBoostSubjects: [BoostSubject] = []
-            if !isGroup {
-                requiredBoostSubjects.append(.nameColors(colors: resolvedState.nameColor))
-            }
             let replyFileId = resolvedState.replyFileId
-            if replyFileId != nil {
-                requiredBoostSubjects.append(.nameIcon)
-            }
-            
+
             let profileColor = resolvedState.profileColor
-            if let profileColor {
-                requiredBoostSubjects.append(.profileColors(colors: profileColor))
-            }
-            
+
             let backgroundFileId = resolvedState.backgroundFileId
-            if backgroundFileId != nil {
-                requiredBoostSubjects.append(.profileIcon)
-            }
-            
+
             let cloudThemes: [PresentationThemeReference] = contentsData.availableThemes.map { .cloud(PresentationCloudTheme(theme: $0, resolvedWallpaper: nil, creatorAccountId: $0.isCreator ? component.context.account.id : nil)) }
             let chatThemes = cloudThemes.filter { $0.emoticon != nil }
-                        
+
             if let currentTheme = self.currentTheme, (self.resolvedCurrentTheme?.reference != currentTheme || self.resolvedCurrentTheme?.isDark != environment.theme.overallDarkAppearance), (self.resolvingCurrentTheme?.reference != currentTheme || self.resolvingCurrentTheme?.isDark != environment.theme.overallDarkAppearance) {
                 self.resolvingCurrentTheme?.disposable.dispose()
-                
+
                 let disposable = MetaDisposable()
                 self.resolvingCurrentTheme = (currentTheme, environment.theme.overallDarkAppearance, disposable)
-                
+
                 var presentationTheme: PresentationTheme?
                 switch currentTheme {
                 case .builtin:
@@ -807,15 +713,7 @@ final class ChannelAppearanceScreenComponent: Component {
                 self.resolvingCurrentTheme = nil
                 self.resolvedCurrentTheme = nil
             }
-            
-            if let wallpaper = resolvedState.wallpaper {
-                if wallpaper.isEmoticon {
-                    requiredBoostSubjects.append(.wallpaper)
-                } else {
-                    requiredBoostSubjects.append(.customWallpaper)
-                }
-            }
-            
+
             if case let .user(user) = peer {
                 peer = .user(user
                     .withUpdatedNameColor(resolvedState.nameColor)
@@ -831,20 +729,8 @@ final class ChannelAppearanceScreenComponent: Component {
                     .withUpdatedProfileBackgroundEmojiId(backgroundFileId)
                 )
             }
-            
-            let replyIconLevel = Int(BoostSubject.nameIcon.requiredLevel(group: isGroup, context: component.context, configuration: premiumConfiguration))
-            let profileIconLevel = Int(BoostSubject.profileIcon.requiredLevel(group: isGroup, context: component.context, configuration: premiumConfiguration))
-            let customWallpaperLevel = Int(BoostSubject.customWallpaper.requiredLevel(group: isGroup, context: component.context, configuration: premiumConfiguration))
-            
-            let requiredBoostSubject: BoostSubject
-            if let maxBoostSubject = requiredBoostSubjects.max(by: { $0.requiredLevel(group: isGroup, context: component.context, configuration: premiumConfiguration) < $1.requiredLevel(group: isGroup, context: component.context, configuration: premiumConfiguration) }) {
-                requiredBoostSubject = maxBoostSubject
-            } else {
-                requiredBoostSubject = .nameColors(colors: resolvedState.nameColor)
-            }
-            self.requiredBoostSubject = requiredBoostSubject
-            
-            
+
+
             let headerColor: UIColor
             if let profileColor {
                 let headerBackgroundColors = component.context.peerNameColors.getProfile(profileColor, dark: environment.theme.overallDarkAppearance, subject: .background)
@@ -853,13 +739,13 @@ final class ChannelAppearanceScreenComponent: Component {
                 headerColor = .clear
             }
             self.topOverscrollLayer.backgroundColor = headerColor.cgColor
-            
+
             let backSize = self.backButton.update(key: .back, presentationData: component.context.sharedContext.currentPresentationData.with { $0 }, height: 44.0)
             var scrolledUp = self.scrolledUp
             if profileColor == nil {
                 scrolledUp = false
             }
-            
+
             if let controller = self.environment?.controller() as? ChannelAppearanceScreen {
                 controller.statusBar.updateStatusBarStyle(scrolledUp ? .White : .Ignore, animated: true)
             }
@@ -871,7 +757,7 @@ final class ChannelAppearanceScreenComponent: Component {
                     navigationBar.view.addSubview(self.backButton.view)
                 }
             }
-            
+
             let navigationTitleSize = self.navigationTitle.update(
                 transition: transition,
                 component: AnyComponent(MultilineTextComponent(
@@ -890,18 +776,18 @@ final class ChannelAppearanceScreenComponent: Component {
                 }
                 transition.setFrame(view: navigationTitleView, frame: navigationTitleFrame)
             }
-            
+
             let bottomContentInset: CGFloat = 24.0
             let bottomInset: CGFloat = 8.0
             let sideInset: CGFloat = 16.0 + environment.safeInsets.left
             let sectionSpacing: CGFloat = 32.0
-            
+
             let listItemParams = ListViewItemLayoutParams(width: availableSize.width - sideInset * 2.0, leftInset: 0.0, rightInset: 0.0, availableHeight: 10000.0, isStandalone: true)
-            
+
             var contentHeight: CGFloat = 0.0
-            
+
             let presentationData = component.context.sharedContext.currentPresentationData.with { $0 }
-                        
+
             let previewSectionSize = self.previewSection.update(
                 transition: transition,
                 component: AnyComponent(ListSectionComponent(
@@ -944,59 +830,9 @@ final class ChannelAppearanceScreenComponent: Component {
             }
             contentHeight += previewSectionSize.height
             contentHeight += sectionSpacing - 15.0
-            
-            var boostContents: [AnyComponentWithIdentity<Empty>] = []
-            boostContents.append(AnyComponentWithIdentity(id: 0, component: AnyComponent(BundleIconComponent(
-                name: "Premium/Boost",
-                tintColor: environment.theme.list.itemAccentColor
-            ))))
-            boostContents.append(AnyComponentWithIdentity(id: 1, component: AnyComponent(MultilineTextComponent(
-                text: .markdown(
-                    text: isGroup ? environment.strings.Group_Appearance_BoostInfo : environment.strings.Channel_Appearance_BoostInfo,
-                    attributes: MarkdownAttributes(
-                        body: MarkdownAttributeSet(font: Font.regular(presentationData.listsFontSize.baseDisplaySize / 17.0 * 14.0), textColor: environment.theme.list.itemPrimaryTextColor),
-                        bold: MarkdownAttributeSet(font: Font.semibold(presentationData.listsFontSize.baseDisplaySize / 17.0 * 14.0), textColor: environment.theme.list.itemPrimaryTextColor),
-                        link: MarkdownAttributeSet(font: Font.regular(presentationData.listsFontSize.baseDisplaySize / 17.0 * 14.0), textColor: environment.theme.list.itemAccentColor),
-                        linkAttribute: { _ in
-                            return nil
-                        }
-                    )
-                ),
-                maximumNumberOfLines: 0
-            ))))
-            let boostSectionSize = self.boostSection.update(
-                transition: transition,
-                component: AnyComponent(ListSectionComponent(
-                    theme: environment.theme,
-                    background: .all,
-                    header: nil,
-                    footer: nil,
-                    items: [
-                        AnyComponentWithIdentity(id: 0, component: AnyComponent(ListActionItemComponent(
-                            theme: environment.theme,
-                            title: AnyComponent(HStack(boostContents, spacing: 12.0)),
-                            icon: nil,
-                            action: { [weak self] _ in
-                                self?.displayBoostLevels(subject: nil)
-                            }
-                        )))
-                    ],
-                    displaySeparators: false,
-                    extendsItemHighlightToSection: true
-                )),
-                environment: {},
-                containerSize: CGSize(width: availableSize.width - sideInset * 2.0, height: 1000.0)
-            )
-            let boostSectionFrame = CGRect(origin: CGPoint(x: sideInset, y: contentHeight), size: boostSectionSize)
-            if let boostSectionView = self.boostSection.view {
-                if boostSectionView.superview == nil {
-                    self.scrollView.addSubview(boostSectionView)
-                }
-                transition.setFrame(view: boostSectionView, frame: boostSectionFrame)
-            }
-            contentHeight += boostSectionSize.height
+
             contentHeight += sectionSpacing - 8.0
-            
+
             var profileLogoContents: [AnyComponentWithIdentity<Empty>] = []
             profileLogoContents.append(AnyComponentWithIdentity(id: 0, component: AnyComponent(MultilineTextComponent(
                 text: .plain(NSAttributedString(
@@ -1006,12 +842,6 @@ final class ChannelAppearanceScreenComponent: Component {
                 )),
                 maximumNumberOfLines: 0
             ))))
-            if let boostLevel = self.boostLevel, boostLevel < (isGroup ? premiumConfiguration.minGroupProfileIconLevel : premiumConfiguration.minChannelProfileIconLevel) {
-                profileLogoContents.append(AnyComponentWithIdentity(id: 1, component: AnyComponent(BoostLevelIconComponent(
-                    strings: environment.strings,
-                    level: profileIconLevel
-                ))))
-            }
             let bannerSectionSize = self.bannerSection.update(
                 transition: transition,
                 component: AnyComponent(ListSectionComponent(
@@ -1059,7 +889,7 @@ final class ChannelAppearanceScreenComponent: Component {
                                 guard let self, let resolvedState = self.resolveState(), let view = view as? ListActionItemComponent.View, let iconView = view.iconView else {
                                     return
                                 }
-                                
+
                                 self.openEmojiSetup(sourceView: iconView, currentFileId: resolvedState.backgroundFileId, color: resolvedState.profileColor.flatMap {
                                     component.context.peerNameColors.getProfile($0, dark: environment.theme.overallDarkAppearance, subject: .palette).main
                                 } ?? environment.theme.list.itemAccentColor, subject: .profile)
@@ -1081,7 +911,7 @@ final class ChannelAppearanceScreenComponent: Component {
             }
             contentHeight += bannerSectionSize.height
             contentHeight += sectionSpacing
-                        
+
             let resetColorSectionSize = self.resetColorSection.update(
                 transition: transition,
                 component: AnyComponent(ListSectionComponent(
@@ -1105,7 +935,7 @@ final class ChannelAppearanceScreenComponent: Component {
                                 guard let self else {
                                     return
                                 }
-                                
+
                                 self.updatedPeerProfileColor = .some(nil)
                                 self.updatedPeerProfileEmoji = .some(nil)
                                 self.state?.updated(transition: .spring(duration: 0.4))
@@ -1118,9 +948,9 @@ final class ChannelAppearanceScreenComponent: Component {
                 environment: {},
                 containerSize: CGSize(width: availableSize.width - sideInset * 2.0, height: 1000.0)
             )
-            
+
             let displayResetProfileColor = profileColor != nil || backgroundFileId != nil
-            
+
             let resetColorSectionFrame = CGRect(origin: CGPoint(x: sideInset, y: contentHeight), size: resetColorSectionSize)
             if let resetColorSectionView = self.resetColorSection.view {
                 if resetColorSectionView.superview == nil {
@@ -1135,7 +965,7 @@ final class ChannelAppearanceScreenComponent: Component {
                 contentHeight += resetColorSectionSize.height
                 contentHeight += sectionSpacing
             }
-            
+
             if isGroup && contentsData.canSetStickerPack {
                 var stickerPackContents: [AnyComponentWithIdentity<Empty>] = []
                 stickerPackContents.append(AnyComponentWithIdentity(id: 0, component: AnyComponent(MultilineTextComponent(
@@ -1146,12 +976,12 @@ final class ChannelAppearanceScreenComponent: Component {
                     )),
                     maximumNumberOfLines: 0
                 ))))
-                
+
                 var stickerPackFile: TelegramMediaFile?
                 if let peerStickerPack = contentsData.peerStickerPack, let thumbnail = peerStickerPack.thumbnail {
                     stickerPackFile = TelegramMediaFile(fileId: MediaId(namespace: 0, id: peerStickerPack.id.id), partialReference: nil, resource: thumbnail.resource, previewRepresentations: [], videoThumbnails: [], immediateThumbnailData: thumbnail.immediateThumbnailData, mimeType: "", size: nil, attributes: [], alternativeRepresentations: [])
                 }
-                
+
                 let stickerPackSectionSize = self.stickerPackSection.update(
                     transition: transition,
                     component: AnyComponent(ListSectionComponent(
@@ -1199,7 +1029,7 @@ final class ChannelAppearanceScreenComponent: Component {
                 contentHeight += stickerPackSectionSize.height
                 contentHeight += sectionSpacing
             }
-            
+
             var chatPreviewTheme: PresentationTheme = environment.theme
             var chatPreviewWallpaper: TelegramWallpaper = presentationData.chatWallpaper
             if let updatedWallpaper = self.updatedPeerWallpaper, case .remove = updatedWallpaper {
@@ -1213,7 +1043,7 @@ final class ChannelAppearanceScreenComponent: Component {
             } else if let initialWallpaper = contentsData.peerWallpaper, !initialWallpaper.isEmoticon {
                 chatPreviewWallpaper = initialWallpaper
             }
-            
+
             if !isGroup {
                 let messageItem = PeerNameColorChatPreviewItem.MessageItem(
                     outgoing: false,
@@ -1226,7 +1056,7 @@ final class ChannelAppearanceScreenComponent: Component {
                     linkPreview: (environment.strings.Channel_Appearance_ExampleLinkWebsite, environment.strings.Channel_Appearance_ExampleLinkTitle, environment.strings.Channel_Appearance_ExampleLinkText),
                     text: environment.strings.Channel_Appearance_ExampleText
                 )
-                
+
                 var replyLogoContents: [AnyComponentWithIdentity<Empty>] = []
                 replyLogoContents.append(AnyComponentWithIdentity(id: 0, component: AnyComponent(MultilineTextComponent(
                     text: .plain(NSAttributedString(
@@ -1236,13 +1066,7 @@ final class ChannelAppearanceScreenComponent: Component {
                     )),
                     maximumNumberOfLines: 0
                 ))))
-                if let boostLevel = self.boostLevel, boostLevel < premiumConfiguration.minChannelNameIconLevel {
-                    replyLogoContents.append(AnyComponentWithIdentity(id: 1, component: AnyComponent(BoostLevelIconComponent(
-                        strings: environment.strings,
-                        level: replyIconLevel
-                    ))))
-                }
-                                
+
                 let replySectionSize = self.replySection.update(
                     transition: transition,
                     component: AnyComponent(ListSectionComponent(
@@ -1303,7 +1127,7 @@ final class ChannelAppearanceScreenComponent: Component {
                                     guard let self, let resolvedState = self.resolveState(), let view = view as? ListActionItemComponent.View, let iconView = view.iconView else {
                                         return
                                     }
-                                    
+
                                     self.openEmojiSetup(sourceView: iconView, currentFileId: resolvedState.replyFileId, color: component.context.peerNameColors.get(resolvedState.nameColor, dark: environment.theme.overallDarkAppearance).main, subject: .reply)
                                 }
                             )))
@@ -1324,7 +1148,7 @@ final class ChannelAppearanceScreenComponent: Component {
                 contentHeight += replySectionSize.height
                 contentHeight += sectionSpacing
             }
-            
+
             if !chatThemes.isEmpty {
                 var wallpaperLogoContents: [AnyComponentWithIdentity<Empty>] = []
                 wallpaperLogoContents.append(AnyComponentWithIdentity(id: 0, component: AnyComponent(MultilineTextComponent(
@@ -1335,13 +1159,7 @@ final class ChannelAppearanceScreenComponent: Component {
                     )),
                     maximumNumberOfLines: 0
                 ))))
-                if let boostLevel = self.boostLevel, boostLevel < (isGroup ? premiumConfiguration.minGroupCustomWallpaperLevel : premiumConfiguration.minChannelCustomWallpaperLevel) {
-                    wallpaperLogoContents.append(AnyComponentWithIdentity(id: 1, component: AnyComponent(BoostLevelIconComponent(
-                        strings: environment.strings,
-                        level: customWallpaperLevel
-                    ))))
-                }
-                
+
                 var currentTheme = self.currentTheme
                 var selectedWallpaper: TelegramWallpaper?
                 if currentTheme == nil, let wallpaper = resolvedState.wallpaper, !wallpaper.isEmoticon {
@@ -1349,7 +1167,7 @@ final class ChannelAppearanceScreenComponent: Component {
                     currentTheme = theme
                     selectedWallpaper = wallpaper
                 }
-                
+
                 var wallpaperItems: [AnyComponentWithIdentity<Empty>] = []
                 if isGroup {
                     let incomingMessageItem = PeerNameColorChatPreviewItem.MessageItem(
@@ -1363,7 +1181,7 @@ final class ChannelAppearanceScreenComponent: Component {
                         linkPreview: nil,
                         text: environment.strings.Appearance_PreviewIncomingText
                     )
-                    
+
                     let outgoingMessageItem = PeerNameColorChatPreviewItem.MessageItem(
                         outgoing: true,
                         peerId: EnginePeer.Id(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(1)),
@@ -1375,7 +1193,7 @@ final class ChannelAppearanceScreenComponent: Component {
                         linkPreview: nil,
                         text: environment.strings.Appearance_PreviewOutgoingText
                     )
-                    
+
                     wallpaperItems.append(
                         AnyComponentWithIdentity(id: 0, component: AnyComponent(ListItemComponentAdaptor(
                             itemGenerator: PeerNameColorChatPreviewItem(
@@ -1429,7 +1247,7 @@ final class ChannelAppearanceScreenComponent: Component {
                         params: listItemParams
                     )))
                 )
-                
+
                 wallpaperItems.append(
                     AnyComponentWithIdentity(id: 2, component: AnyComponent(ListActionItemComponent(
                         theme: environment.theme,
@@ -1443,7 +1261,7 @@ final class ChannelAppearanceScreenComponent: Component {
                         }
                     )))
                 )
-                
+
                 let wallpaperSectionSize = self.wallpaperSection.update(
                     transition: transition,
                     component: AnyComponent(ListSectionComponent(
@@ -1474,9 +1292,9 @@ final class ChannelAppearanceScreenComponent: Component {
                 contentHeight += wallpaperSectionSize.height
                 contentHeight += sectionSpacing
             }
-                        
+
             contentHeight += bottomContentInset
-            
+
             var buttonContents: [AnyComponentWithIdentity<Empty>] = []
             buttonContents.append(AnyComponentWithIdentity(id: AnyHashable(0 as Int), component: AnyComponent(
                 Text(text: environment.strings.Channel_Appearance_ApplyButton, font: Font.semibold(17.0), color: environment.theme.list.itemCheckColors.foregroundColor)
@@ -1507,12 +1325,12 @@ final class ChannelAppearanceScreenComponent: Component {
                 containerSize: CGSize(width: availableSize.width - sideInset * 2.0, height: 50.0)
             )
             contentHeight += buttonSize.height
-            
+
             contentHeight += bottomInset
             contentHeight += environment.safeInsets.bottom
-            
+
             let buttonY = availableSize.height - bottomInset - environment.safeInsets.bottom - buttonSize.height
-            
+
             let buttonFrame = CGRect(origin: CGPoint(x: sideInset, y: buttonY), size: buttonSize)
             if let buttonView = self.actionButton.view {
                 if buttonView.superview == nil {
@@ -1521,17 +1339,17 @@ final class ChannelAppearanceScreenComponent: Component {
                 transition.setFrame(view: buttonView, frame: buttonFrame)
                 transition.setAlpha(view: buttonView, alpha: 1.0)
             }
-            
+
             let bottomPanelFrame = CGRect(origin: CGPoint(x: 0.0, y: buttonY - 8.0), size: CGSize(width: availableSize.width, height: availableSize.height - buttonY + 8.0))
             transition.setFrame(view: self.bottomPanelBackgroundView, frame: bottomPanelFrame)
             self.bottomPanelBackgroundView.updateColor(color: environment.theme.rootController.navigationBar.blurredBackgroundColor, transition: .immediate)
             self.bottomPanelBackgroundView.update(size: bottomPanelFrame.size, transition: transition.containedViewLayoutTransition)
-            
+
             self.bottomPanelSeparator.backgroundColor = environment.theme.rootController.navigationBar.separatorColor.cgColor
             transition.setFrame(layer: self.bottomPanelSeparator, frame: CGRect(origin: CGPoint(x: bottomPanelFrame.minX, y: bottomPanelFrame.minY), size: CGSize(width: bottomPanelFrame.width, height: UIScreenPixel)))
-            
+
             let previousBounds = self.scrollView.bounds
-            
+
             let contentSize = CGSize(width: availableSize.width, height: contentHeight)
             if self.scrollView.frame != CGRect(origin: CGPoint(), size: availableSize) {
                 self.scrollView.frame = CGRect(origin: CGPoint(), size: availableSize)
@@ -1543,7 +1361,7 @@ final class ChannelAppearanceScreenComponent: Component {
             if self.scrollView.scrollIndicatorInsets != scrollInsets {
                 self.scrollView.scrollIndicatorInsets = scrollInsets
             }
-                        
+
             if !previousBounds.isEmpty, !transition.animation.isImmediate {
                 let bounds = self.scrollView.bounds
                 if bounds.maxY != previousBounds.maxY {
@@ -1551,19 +1369,19 @@ final class ChannelAppearanceScreenComponent: Component {
                     transition.animateBoundsOrigin(view: self.scrollView, from: CGPoint(x: 0.0, y: offsetY), to: CGPoint(), additive: true)
                 }
             }
-            
+
             self.topOverscrollLayer.frame = CGRect(origin: CGPoint(x: 0.0, y: -3000.0), size: CGSize(width: availableSize.width, height: 3000.0))
-            
+
             self.updateScrolling(transition: transition)
-            
+
             return availableSize
         }
     }
-    
+
     func makeView() -> View {
         return View()
     }
-    
+
     func update(view: View, availableSize: CGSize, state: EmptyComponentState, environment: Environment<EnvironmentType>, transition: ComponentTransition) -> CGSize {
         return view.update(component: self, availableSize: availableSize, state: state, environment: environment, transition: transition)
     }
@@ -1571,60 +1389,58 @@ final class ChannelAppearanceScreenComponent: Component {
 
 public class ChannelAppearanceScreen: ViewControllerComponentContainer {
     private let context: AccountContext
-    
+
     private var didSetReady: Bool = false
-    
+
     public init(
         context: AccountContext,
         updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?,
-        peerId: EnginePeer.Id,
-        boostStatus: ChannelBoostStatus?
+        peerId: EnginePeer.Id
     ) {
         self.context = context
-        
+
         super.init(context: context, component: ChannelAppearanceScreenComponent(
             context: context,
-            peerId: peerId,
-            boostStatus: boostStatus
+            peerId: peerId
         ), navigationBarAppearance: .default, theme: .default, updatedPresentationData: updatedPresentationData)
-        
+
         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
         self.title = ""
         self.navigationItem.backBarButtonItem = UIBarButtonItem(title: presentationData.strings.Common_Back, style: .plain, target: nil, action: nil)
         self.navigationItem.leftBarButtonItem = UIBarButtonItem(customView: UIView())
-        
+
         self.ready.set(.never())
-        
+
         self.scrollToTop = { [weak self] in
             guard let self, let componentView = self.node.hostView.componentView as? ChannelAppearanceScreenComponent.View else {
                 return
             }
             componentView.scrollToTop()
         }
-        
+
         self.attemptNavigation = { [weak self] complete in
             guard let self, let componentView = self.node.hostView.componentView as? ChannelAppearanceScreenComponent.View else {
                 return true
             }
-            
+
             return componentView.attemptNavigation(complete: complete)
         }
     }
-    
+
     required public init(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
-    
+
     deinit {
     }
-    
+
     @objc private func cancelPressed() {
         self.dismiss()
     }
-    
+
     override public func containerLayoutUpdated(_ layout: ContainerViewLayout, transition: ContainedViewLayoutTransition) {
         super.containerLayoutUpdated(layout, transition: transition)
-        
+
         if let componentView = self.node.hostView.componentView as? ChannelAppearanceScreenComponent.View {
             if !self.didSetReady {
                 self.didSetReady = true

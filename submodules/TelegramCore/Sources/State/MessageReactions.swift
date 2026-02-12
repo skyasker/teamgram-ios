@@ -656,7 +656,6 @@ public final class EngineMessageReactionListContext {
 
 public enum UpdatePeerAllowedReactionsError {
     case generic
-    case boostRequired
 }
 
 func _internal_updatePeerReactionSettings(account: Account, peerId: PeerId, reactionSettings: PeerReactionSettings) -> Signal<Never, UpdatePeerAllowedReactionsError> {
@@ -694,8 +693,6 @@ func _internal_updatePeerReactionSettings(account: Account, peerId: PeerId, reac
         |> `catch` { error -> Signal<Api.Updates?, UpdatePeerAllowedReactionsError> in
             if error.errorDescription == "CHAT_NOT_MODIFIED" {
                 return .single(nil)
-            } else if error.errorDescription == "BOOSTS_REQUIRED" {
-                return .fail(.boostRequired)
             } else {
                 return .fail(.generic)
             }

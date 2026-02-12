@@ -10,11 +10,6 @@ import TelegramPresentationData
 import TelegramUIPreferences
 
 public final class ChatMessageItemAssociatedData: Equatable {
-    public enum ChannelDiscussionGroupStatus: Equatable {
-        case unknown
-        case known(EnginePeer.Id?)
-    }
-    
     public struct DisplayTranscribeButton: Equatable {
         public let canBeDisplayed: Bool
         public let displayForNotConsumed: Bool
@@ -38,7 +33,6 @@ public final class ChatMessageItemAssociatedData: Equatable {
     public let isRecentActions: Bool
     public let subject: ChatControllerSubject?
     public let contactsPeerIds: Set<EnginePeer.Id>
-    public let channelDiscussionGroup: ChannelDiscussionGroupStatus
     public let animatedEmojiStickers: [String: [StickerPackItem]]
     public let additionalAnimatedEmojiStickers: [String: [Int: StickerPackItem]]
     public let forcedResourceStatus: FileMediaResourceStatus?
@@ -72,7 +66,6 @@ public final class ChatMessageItemAssociatedData: Equatable {
         isRecentActions: Bool = false,
         subject: ChatControllerSubject? = nil,
         contactsPeerIds: Set<EnginePeer.Id> = Set(),
-        channelDiscussionGroup: ChannelDiscussionGroupStatus = .unknown,
         animatedEmojiStickers: [String: [StickerPackItem]] = [:],
         additionalAnimatedEmojiStickers: [String: [Int: StickerPackItem]] = [:],
         forcedResourceStatus: FileMediaResourceStatus? = nil,
@@ -105,7 +98,6 @@ public final class ChatMessageItemAssociatedData: Equatable {
         self.isRecentActions = isRecentActions
         self.subject = subject
         self.contactsPeerIds = contactsPeerIds
-        self.channelDiscussionGroup = channelDiscussionGroup
         self.animatedEmojiStickers = animatedEmojiStickers
         self.additionalAnimatedEmojiStickers = additionalAnimatedEmojiStickers
         self.forcedResourceStatus = forcedResourceStatus
@@ -152,9 +144,6 @@ public final class ChatMessageItemAssociatedData: Equatable {
             return false
         }
         if lhs.contactsPeerIds != rhs.contactsPeerIds {
-            return false
-        }
-        if lhs.channelDiscussionGroup != rhs.channelDiscussionGroup {
             return false
         }
         if lhs.animatedEmojiStickers != rhs.animatedEmojiStickers {
