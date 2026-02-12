@@ -260,7 +260,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
             guard let strongSelf = self else {
                 return
             }
-            if case .empty(false, _) = state, let (layout, navigationBarHeight, actualNavigationBarHeight) = strongSelf.containerLayout {
+            if case .empty(false) = state, let (layout, navigationBarHeight, actualNavigationBarHeight) = strongSelf.containerLayout {
                 strongSelf.isEmpty = true
                 strongSelf.controller?.navigationBar?.setContentNode(nil, animated: false)
                 strongSelf.containerLayoutUpdated(layout, navigationBarHeight: navigationBarHeight, actualNavigationBarHeight: actualNavigationBarHeight, transition: .immediate)

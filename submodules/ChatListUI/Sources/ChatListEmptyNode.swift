@@ -11,20 +11,17 @@ import ActivityIndicator
 import AccountContext
 import TelegramCore
 import ComponentFlow
-import ArchiveInfoScreen
 import ComponentDisplayAdapters
 import SwiftSignalKit
 import ChatListHeaderComponent
 
 final class ChatListEmptyNode: ASDisplayNode {
     enum Subject {
-        case chats(hasArchive: Bool)
-        case archive
+        case chats
         case forum(hasGeneral: Bool)
     }
     private let action: () -> Void
     private let secondaryAction: () -> Void
-    private let openArchiveSettings: () -> Void
     
     private let context: AccountContext
     private var theme: PresentationTheme
@@ -39,25 +36,19 @@ final class ChatListEmptyNode: ASDisplayNode {
     private let secondaryButtonNode: HighlightableButtonNode
     private let activityIndicator: ActivityIndicator
     
-    private var emptyArchive: ComponentView<Empty>?
-    
     private var animationSize: CGSize = CGSize()
     private var buttonIsHidden: Bool
     
     private var validLayout: (size: CGSize, insets: UIEdgeInsets)?
     private var scrollingOffset: (navigationHeight: CGFloat, offset: CGFloat)?
     
-    private var globalPrivacySettings: GlobalPrivacySettings = .default
-    private var archiveSettingsDisposable: Disposable?
-    
-    init(context: AccountContext, subject: Subject, isLoading: Bool, theme: PresentationTheme, strings: PresentationStrings, action: @escaping () -> Void, secondaryAction: @escaping () -> Void, openArchiveSettings: @escaping () -> Void) {
+    init(context: AccountContext, subject: Subject, isLoading: Bool, theme: PresentationTheme, strings: PresentationStrings, action: @escaping () -> Void, secondaryAction: @escaping () -> Void) {
         self.context = context
         self.theme = theme
         self.strings = strings
         
         self.action = action
         self.secondaryAction = secondaryAction
-        self.openArchiveSettings = openArchiveSettings
         self.subject = subject
         self.isLoading = isLoading
         
@@ -77,12 +68,7 @@ final class ChatListEmptyNode: ASDisplayNode {
         self.descriptionNode.textAlignment = .center
         self.descriptionNode.lineSpacing = 0.1
         
-        var gloss = true
-        if case .chats(true) = subject {
-            gloss = false
-        }
-        
-        self.buttonNode = SolidRoundedButtonNode(theme: SolidRoundedButtonTheme(theme: theme), cornerRadius: 11.0, gloss: gloss)
+        self.buttonNode = SolidRoundedButtonNode(theme: SolidRoundedButtonTheme(theme: theme), cornerRadius: 11.0, gloss: true)
         
         self.secondaryButtonNode = HighlightableButtonNode()
         
@@ -96,18 +82,15 @@ final class ChatListEmptyNode: ASDisplayNode {
         
         self.animationSize = CGSize(width: 124.0, height: 124.0)
         
-        if case .archive = subject {
-        } else {
-            self.addSubnode(self.animationNode)
-            self.addSubnode(self.textNode)
-            self.addSubnode(self.descriptionNode)
-            self.addSubnode(self.buttonNode)
-            self.addSubnode(self.secondaryButtonNode)
-            self.addSubnode(self.activityIndicator)
-            
-            self.animationNode.setup(source: AnimatedStickerNodeLocalFileSource(name: animationName), width: 248, height: 248, playbackMode: .once, mode: .direct(cachePathPrefix: nil))
-            self.animationNode.visibility = true
-        }
+        self.addSubnode(self.animationNode)
+        self.addSubnode(self.textNode)
+        self.addSubnode(self.descriptionNode)
+        self.addSubnode(self.buttonNode)
+        self.addSubnode(self.secondaryButtonNode)
+        self.addSubnode(self.activityIndicator)
+        
+        self.animationNode.setup(source: AnimatedStickerNodeLocalFileSource(name: animationName), width: 248, height: 248, playbackMode: .once, mode: .direct(cachePathPrefix: nil))
+        self.animationNode.visibility = true
         
         self.animationNode.isHidden = self.isLoading
         self.textNode.isHidden = self.isLoading
@@ -126,26 +109,6 @@ final class ChatListEmptyNode: ASDisplayNode {
         
         self.animationNode.view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.animationTapGesture(_:))))
         
-        if case .archive = subject {
-            let _ = self.context.engine.privacy.updateGlobalPrivacySettings().startStandalone()
-            
-            self.archiveSettingsDisposable = (context.engine.data.subscribe(
-                TelegramEngine.EngineData.Item.Configuration.GlobalPrivacy()
-            )
-            |> deliverOnMainQueue).startStrict(next: { [weak self] settings in
-                guard let self else {
-                    return
-                }
-                self.globalPrivacySettings = settings
-                if let (size, insets) = self.validLayout {
-                    self.updateLayout(size: size, insets: insets, transition: .immediate)
-                }
-            })
-        }
-    }
-    
-    deinit {
-        self.archiveSettingsDisposable?.dispose()
     }
     
     @objc private func buttonPressed() {
@@ -176,12 +139,9 @@ final class ChatListEmptyNode: ASDisplayNode {
         var descriptionText = ""
         let buttonText: String?
         switch self.subject {
-            case let .chats(hasArchive):
-                text = hasArchive ? strings.ChatList_EmptyChatListWithArchive : strings.ChatList_EmptyChatList
-                buttonText = strings.ChatList_EmptyChatListNewMessage
-            case .archive:
+            case .chats:
                 text = strings.ChatList_EmptyChatList
-                buttonText = nil
+                buttonText = strings.ChatList_EmptyChatListNewMessage
             case .forum:
                 text = strings.ChatList_EmptyTopicsTitle
                 buttonText = strings.ChatList_EmptyTopicsCreate
@@ -293,55 +253,9 @@ final class ChatListEmptyNode: ASDisplayNode {
         guard let (size, _) = self.validLayout else {
             return
         }
-        
-        if case .archive = self.subject {
-            let emptyArchive: ComponentView<Empty>
-            if let current = self.emptyArchive {
-                emptyArchive = current
-            } else {
-                emptyArchive = ComponentView()
-                self.emptyArchive = emptyArchive
-            }
-            let emptyArchiveSize = emptyArchive.update(
-                transition: ComponentTransition(transition),
-                component: AnyComponent(ArchiveInfoContentComponent(
-                    theme: self.theme,
-                    strings: self.strings,
-                    settings: self.globalPrivacySettings,
-                    openSettings: { [weak self] in
-                        guard let self else {
-                            return
-                        }
-                        self.openArchiveSettings()
-                    }
-                )),
-                environment: {
-                },
-                containerSize: CGSize(width: size.width, height: 10000.0)
-            )
-            if let emptyArchiveView = emptyArchive.view {
-                if emptyArchiveView.superview == nil {
-                    self.view.addSubview(emptyArchiveView)
-                }
-                
-                let cancelledOutHeight: CGFloat = max(0.0, ChatListNavigationBar.searchScrollHeight - offset)
-                let visibleNavigationHeight: CGFloat = navigationHeight - ChatListNavigationBar.searchScrollHeight + cancelledOutHeight
-                
-                let additionalOffset = min(0.0, -offset + ChatListNavigationBar.searchScrollHeight)
-                
-                var archiveFrame = CGRect(origin: CGPoint(x: 0.0, y: visibleNavigationHeight + floorToScreenPixels((size.height - visibleNavigationHeight - emptyArchiveSize.height - 50.0) * 0.5)), size: emptyArchiveSize)
-                archiveFrame.origin.y = max(archiveFrame.origin.y, visibleNavigationHeight + 20.0)
-                
-                if size.height - visibleNavigationHeight - emptyArchiveSize.height - 20.0 < 0.0 {
-                    archiveFrame.origin.y += additionalOffset
-                }
-                
-                transition.updateFrame(view: emptyArchiveView, frame: archiveFrame)
-            }
-        } else if let emptyArchive = self.emptyArchive {
-            self.emptyArchive = nil
-            emptyArchive.view?.removeFromSuperview()
-        }
+        let _ = size
+        let _ = navigationHeight
+        let _ = offset
     }
     
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
@@ -350,11 +264,6 @@ final class ChatListEmptyNode: ASDisplayNode {
         }
         if self.secondaryButtonNode.frame.contains(point), !self.secondaryButtonNode.isHidden {
             return self.secondaryButtonNode.view.hitTest(self.view.convert(point, to: self.secondaryButtonNode.view), with: event)
-        }
-        if let emptyArchiveView = self.emptyArchive?.view {
-            if let result = emptyArchiveView.hitTest(self.view.convert(point, to: emptyArchiveView), with: event) {
-                return result
-            }
         }
         return nil
     }

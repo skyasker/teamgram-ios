@@ -30,7 +30,6 @@ final class ChatListContainerItemNode: ASDisplayNode {
     private let becameEmpty: () -> Void
     private let emptyAction: () -> Void
     private let secondaryEmptyAction: () -> Void
-    private let openArchiveSettings: () -> Void
     private let isInlineMode: Bool
     
     private var floatingHeaderOffset: CGFloat?
@@ -49,7 +48,7 @@ final class ChatListContainerItemNode: ASDisplayNode {
     private(set) var validLayout: (size: CGSize, insets: UIEdgeInsets, visualNavigationHeight: CGFloat, originalNavigationHeight: CGFloat, inlineNavigationLocation: ChatListControllerLocation?, inlineNavigationTransitionFraction: CGFloat, storiesInset: CGFloat)?
     private var scrollingOffset: (navigationHeight: CGFloat, offset: CGFloat)?
     
-    init(context: AccountContext, controller: ChatListControllerImpl?, location: ChatListControllerLocation, chatListMode: ChatListNodeMode, previewing: Bool, isInlineMode: Bool, controlsHistoryPreload: Bool, presentationData: PresentationData, animationCache: AnimationCache, animationRenderer: MultiAnimationRenderer, becameEmpty: @escaping () -> Void, emptyAction: @escaping () -> Void, secondaryEmptyAction: @escaping () -> Void, openArchiveSettings: @escaping () -> Void, autoSetReady: Bool, isMainTab: Bool?) {
+    init(context: AccountContext, controller: ChatListControllerImpl?, location: ChatListControllerLocation, chatListMode: ChatListNodeMode, previewing: Bool, isInlineMode: Bool, controlsHistoryPreload: Bool, presentationData: PresentationData, animationCache: AnimationCache, animationRenderer: MultiAnimationRenderer, becameEmpty: @escaping () -> Void, emptyAction: @escaping () -> Void, secondaryEmptyAction: @escaping () -> Void, autoSetReady: Bool, isMainTab: Bool?) {
         self.context = context
         self.controller = controller
         self.location = location
@@ -59,7 +58,6 @@ final class ChatListContainerItemNode: ASDisplayNode {
         self.becameEmpty = becameEmpty
         self.emptyAction = emptyAction
         self.secondaryEmptyAction = secondaryEmptyAction
-        self.openArchiveSettings = openArchiveSettings
         self.isInlineMode = isInlineMode
         
         self.listNode = ChatListNode(context: context, location: location, previewing: previewing, fillPreloadItems: controlsHistoryPreload, mode: chatListMode, theme: presentationData.theme, fontSize: presentationData.listsFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameSortOrder: presentationData.nameSortOrder, nameDisplayOrder: presentationData.nameDisplayOrder, animationCache: animationCache, animationRenderer: animationRenderer, disableAnimations: true, isInlineMode: isInlineMode, autoSetReady: autoSetReady, isMainTab: isMainTab)
@@ -77,18 +75,14 @@ final class ChatListContainerItemNode: ASDisplayNode {
                 return
             }
             var needsShimmerNode = false
-            var shimmerNodeOffset: CGFloat = 0.0
+            let shimmerNodeOffset: CGFloat = 0.0
             
             var needsEmptyNode = false
-            var hasOnlyArchive = false
             var hasOnlyGeneralThread = false
             var isLoading = false
             
             switch isEmptyState {
-            case let .empty(isLoadingValue, hasArchiveInfo):
-                if hasArchiveInfo {
-                    shimmerNodeOffset = 253.0
-                }
+            case let .empty(isLoadingValue):
                 if isLoadingValue {
                     needsShimmerNode = true
                     needsEmptyNode = false
@@ -99,9 +93,8 @@ final class ChatListContainerItemNode: ASDisplayNode {
                 if !isLoadingValue {
                     strongSelf.becameEmpty()
                 }
-            case let .notEmpty(_, onlyHasArchiveValue, onlyGeneralThreadValue):
-                needsEmptyNode = onlyHasArchiveValue || onlyGeneralThreadValue
-                hasOnlyArchive = onlyHasArchiveValue
+            case let .notEmpty(_, onlyGeneralThreadValue):
+                needsEmptyNode = onlyGeneralThreadValue
                 hasOnlyGeneralThread = onlyGeneralThreadValue
             }
             
@@ -113,19 +106,13 @@ final class ChatListContainerItemNode: ASDisplayNode {
                     if case .forum = location {
                         subject = .forum(hasGeneral: hasOnlyGeneralThread)
                     } else {
-                        if case .chatList(groupId: .archive) = location {
-                            subject = .archive
-                        } else {
-                            subject = .chats(hasArchive: hasOnlyArchive)
-                        }
+                        subject = .chats
                     }
                     
                     let emptyNode = ChatListEmptyNode(context: context, subject: subject, isLoading: isLoading, theme: strongSelf.presentationData.theme, strings: strongSelf.presentationData.strings, action: {
                         self?.emptyAction()
                     }, secondaryAction: {
                         self?.secondaryEmptyAction()
-                    }, openArchiveSettings: {
-                        self?.openArchiveSettings()
                     })
                     strongSelf.emptyNode = emptyNode
                     strongSelf.listNode.addSubnode(emptyNode)

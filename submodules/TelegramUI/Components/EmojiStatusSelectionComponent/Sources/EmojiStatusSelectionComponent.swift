@@ -1172,51 +1172,10 @@ public final class EmojiStatusSelectionController: ViewController {
                                 return
                             }
                             
-                            if let result, let previewItem = strongSelf.previewItem {
-                                let expirationDate: Int32? = result.timestamp
-                                var emojiString: String?
-                                if let itemFile = previewItem.item.itemFile {
-                                    if let alt = itemFile.customEmojiAlt {
-                                        emojiString = alt
-                                    }
-                                }
-                                
-                                let context = strongSelf.context
-                                let _ = (context.engine.stickers.availableReactions()
-                                |> take(1)
-                                |> mapToSignal { availableReactions -> Signal<String?, NoError> in
-                                    guard let emojiString = emojiString, let availableReactions = availableReactions else {
-                                        return .single(nil)
-                                    }
-                                    for reaction in availableReactions.reactions {
-                                        if case let .builtin(value) = reaction.value, value == emojiString {
-                                            if let aroundAnimation = reaction.aroundAnimation?._parse() {
-                                                return context.account.postbox.mediaBox.resourceData(aroundAnimation.resource)
-                                                |> take(1)
-                                                |> map { data -> String? in
-                                                    if data.complete {
-                                                        return data.path
-                                                    } else {
-                                                        return nil
-                                                    }
-                                                }
-                                            } else {
-                                                return .single(nil)
-                                            }
-                                        }
-                                    }
-                                    return .single(nil)
-                                }
-                                |> deliverOnMainQueue).start(next: { filePath in
-                                    guard let strongSelf = self, let previewItem = strongSelf.previewItem, let destinationView = strongSelf.controller?.destinationItemView() else {
-                                        return
-                                    }
-                                    
-                                    let _ = (strongSelf.context.engine.accountData.setEmojiStatus(file: previewItem.item.itemFile?._parse(), expirationDate: expirationDate)
-                                    |> deliverOnMainQueue).start()
-                                    
-                                    strongSelf.animateOutToStatus(item: previewItem.item, sourceLayer: result.sourceView.layer, customEffectFile: filePath, destinationView: destinationView, fromBackground: true)
-                                })
+                            if let _ = result {
+                                strongSelf.dismissedPreviewItem = strongSelf.previewItem
+                                strongSelf.previewItem = nil
+                                strongSelf.refreshLayout(transition: .immediate)
                             } else {
                                 strongSelf.dismissedPreviewItem = strongSelf.previewItem
                                 strongSelf.previewItem = nil
@@ -1282,31 +1241,17 @@ public final class EmojiStatusSelectionController: ViewController {
             } else {
                 self.freezeUpdates = true
                 
-                if case .statusSelection = controller.mode, let item = item, let currentSelection = self.currentSelection, item.itemFile?.fileId.id == currentSelection {
-                    let _ = (self.context.engine.accountData.setEmojiStatus(file: nil, expirationDate: nil)
-                    |> deliverOnMainQueue).start()
-                    controller.dismiss()
-                    return
-                }
-                
                 var animateOutToView = false
                 switch controller.mode {
-                case .backgroundSelection, .customStatusSelection, .quickReactionSelection:
+                case .backgroundSelection, .quickReactionSelection:
                     if let itemFile = item?.itemFile, itemFile.fileId.id != 0 {
                         animateOutToView = true
                     }
-                case .statusSelection:
-                    animateOutToView = true
                 }
                                 
                 switch controller.mode {
-                case .statusSelection:
-                    let _ = (self.context.engine.accountData.setEmojiStatus(file: item?.itemFile?._parse(), expirationDate: nil)
-                    |> deliverOnMainQueue).start()
                 case let .backgroundSelection(completion):
                     completion(item?.itemFile?._parse())
-                case let .customStatusSelection(completion):
-                    completion(item?.itemFile?._parse(), nil)
                 case let .quickReactionSelection(completion):
                     if let item = item, let itemFile = item.itemFile {
                         var selectedReaction: MessageReaction.Reaction?
@@ -1396,9 +1341,7 @@ public final class EmojiStatusSelectionController: ViewController {
     }
     
     public enum Mode {
-        case statusSelection
         case backgroundSelection(completion: (TelegramMediaFile?) -> Void)
-        case customStatusSelection(completion: (TelegramMediaFile?, Int32?) -> Void)
         case quickReactionSelection(completion: () -> Void)
     }
     

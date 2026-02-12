@@ -308,30 +308,6 @@ final class EmojisChatInputContextPanelNode: ChatInputContextPanelNode {
                         controller.controllerInteraction?.sendEmoji(text, emojiAttribute, true)
                     }
                 }
-                let setStatus: (TelegramMediaFile) -> Void = { file in
-                    guard let self else {
-                        return
-                    }
-                    guard let controller = (self.interfaceInteraction?.chatController() as? ChatControllerImpl) else {
-                        return
-                    }
-                    
-                    let _ = self.context.engine.accountData.setEmojiStatus(file: file, expirationDate: nil).startStandalone()
-                    
-                    var animateInAsReplacement = false
-                    animateInAsReplacement = false
-                    /*if let currentUndoOverlayController = strongSelf.currentUndoOverlayController {
-                        currentUndoOverlayController.dismissWithCommitActionAndReplacementAnimation()
-                        strongSelf.currentUndoOverlayController = nil
-                        animateInAsReplacement = true
-                    }*/
-                                                
-                    let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
-                    
-                    let undoController = UndoOverlayController(presentationData: presentationData, content: .sticker(context: self.context, file: file, loop: true, title: nil, text: presentationData.strings.EmojiStatus_AppliedText, undoText: nil, customAction: nil), elevatedLayout: false, animateInAsReplacement: animateInAsReplacement, action: { _ in return false })
-                    //strongSelf.currentUndoOverlayController = controller
-                    controller.controllerInteraction?.presentController(undoController, nil)
-                }
                 let copyEmoji: (TelegramMediaFile) -> Void = { file in
                     var text = "."
                     var emojiAttribute: ChatTextInputTextCustomEmojiAttribute?
@@ -367,13 +343,6 @@ final class EmojisChatInputContextPanelNode: ChatInputContextPanelNode {
                 }, action: { _, f in
                     sendEmoji(file)
                     f(.default)
-                })))
-                
-                menuItems.append(.action(ContextMenuActionItem(text: presentationData.strings.EmojiPreview_SetAsStatus, icon: { theme in
-                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Smile"), color: theme.actionSheet.primaryTextColor)
-                }, action: { _, f in
-                    f(.default)
-                    setStatus(file)
                 })))
                 
                 menuItems.append(.action(ContextMenuActionItem(text: presentationData.strings.EmojiPreview_CopyEmoji, icon: { theme in

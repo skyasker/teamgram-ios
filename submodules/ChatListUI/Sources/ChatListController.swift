@@ -30,8 +30,6 @@ import LottieAnimationComponent
 import ProgressIndicatorComponent
 import AnimationCache
 import MultiAnimationRenderer
-import EmojiStatusSelectionComponent
-import EntityKeyboard
 import TelegramStringFormatting
 import ForumCreateTopicScreen
 import AnimationUI
@@ -41,7 +39,6 @@ import ComponentDisplayAdapters
 import ChatListHeaderComponent
 import ChatListTitleView
 import FullScreenEffectView
-import ArchiveInfoScreen
 import BirthdayPickerScreen
 import OldChannelsController
 import TextFormat
@@ -130,9 +127,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     private var suggestLocalizationDisposable = MetaDisposable()
     private var didSuggestLocalization = false
     
-    private let suggestAutoarchiveDisposable = MetaDisposable()
-    private let dismissAutoarchiveDisposable = MetaDisposable()
-    private var didSuggestAutoarchive = false
     
     // 是个类,在TelegramPresentationData包
     private var presentationData: PresentationData
@@ -152,8 +146,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     private var hasDownloads: Bool = false
     private var activeDownloadsDisposable: Disposable?
     private var clearUnseenDownloadsTimer: SwiftSignalKit.Timer?
-    
-    private weak var emojiStatusSelectionController: ViewController?
     
     // 在TelegramCore中
     private var forumChannelTracker: ForumChannelTopics?
@@ -207,7 +199,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             if groupId == .root {
                 title = self.presentationData.strings.DialogList_Title
             } else {
-                title = self.presentationData.strings.ChatList_ArchivedChatsTitle
+                title = self.presentationData.strings.DialogList_Title
             }
             self.plainTitle = title
         case let .forum(peerId):
@@ -658,8 +650,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         self.badgeIconDisposable?.dispose()
         self.passcodeLockTooltipDisposable.dispose()
         self.suggestLocalizationDisposable.dispose()
-        self.suggestAutoarchiveDisposable.dispose()
-        self.dismissAutoarchiveDisposable.dispose()
         self.presentationDataDisposable?.dispose()
         self.stateDisposable.dispose()
         self.activeDownloadsDisposable?.dispose()
@@ -707,54 +697,8 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         return componentView.findTitleView()
     }
     
-    private var previousEmojiSetupTimestamp: Double?
     func openStatusSetup(sourceView: UIView) {
-        let currentTimestamp = CACurrentMediaTime()
-        if let previousTimestamp = self.previousEmojiSetupTimestamp, currentTimestamp < previousTimestamp + 1.0 {
-            return
-        }
-        self.previousEmojiSetupTimestamp = currentTimestamp
-        
-        self.emojiStatusSelectionController?.dismiss()
-        var selectedItems = Set<MediaId>()
-        var topStatusTitle = self.presentationData.strings.PeerStatusSetup_NoTimerTitle
-        var currentSelection: Int64?
-        if let emojiStatus = self.chatListHeaderView()?.emojiStatus() {
-            selectedItems.insert(MediaId(namespace: Namespaces.Media.CloudFile, id: emojiStatus.fileId))
-            currentSelection = emojiStatus.fileId
-            
-            if let timestamp = emojiStatus.expirationDate {
-                topStatusTitle = peerStatusExpirationString(statusTimestamp: timestamp, relativeTo: Int32(Date().timeIntervalSince1970), strings: self.presentationData.strings, dateTimeFormat: self.presentationData.dateTimeFormat)
-            }
-        }
-        let controller = EmojiStatusSelectionController(
-            context: self.context,
-            mode: .statusSelection,
-            sourceView: sourceView,
-            emojiContent: EmojiPagerContentComponent.emojiInputData(
-                context: self.context,
-                animationCache: self.animationCache,
-                animationRenderer: self.animationRenderer,
-                isStandalone: false,
-                subject: .status,
-                hasTrending: false,
-                topReactionItems: [],
-                areUnicodeEmojiEnabled: false,
-                areCustomEmojiEnabled: true,
-                chatPeerId: self.context.account.peerId,
-                selectedItems: selectedItems,
-                topStatusTitle: topStatusTitle
-            ),
-            currentSelection: currentSelection,
-            destinationItemView: { [weak sourceView] in
-                return sourceView
-            }
-        )
-        controller.pushController = { [weak self] c in
-            self?.push(c)
-        }
-        self.emojiStatusSelectionController = controller
-        self.present(controller, in: .window(.root))
+        let _ = sourceView
     }
     
     func allowAutomaticOrder() {
@@ -826,13 +770,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             if let strongSelf = self {
                 strongSelf.push(c)
             }
-        }
-        
-        self.chatListDisplayNode.mainContainerNode.toggleArchivedFolderHiddenByDefault = { [weak self] in
-            guard let strongSelf = self else {
-                return
-            }
-            strongSelf.toggleArchivedFolderHiddenByDefault()
         }
         
         self.chatListDisplayNode.mainContainerNode.hidePsa = { [weak self] peerId in
@@ -960,57 +897,12 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             })
         }
         
-        self.chatListDisplayNode.mainContainerNode.groupSelected = { [weak self] groupId in
-            guard let self else {
-                return
-            }
-            
-            let _ = self.context.engine.privacy.updateGlobalPrivacySettings().startStandalone()
-            let _ = (combineLatest(
-                ApplicationSpecificNotice.displayChatListArchiveTooltip(accountManager: self.context.sharedContext.accountManager),
-                self.context.engine.data.get(
-                    TelegramEngine.EngineData.Item.Configuration.GlobalPrivacy()
-                )
-            )
-            |> deliverOnMainQueue).startStandalone(next: { [weak self] didDisplayTip, settings in
-                guard let self else {
-                    return
-                }
-                
-                self.chatListDisplayNode.mainContainerNode.currentItemNode.clearHighlightAnimated(true)
-                
-                if let navigationController = self.navigationController as? NavigationController {
-                    let chatListController = ChatListControllerImpl(context: self.context, location: .chatList(groupId: groupId), controlsHistoryPreload: false, enableDebugActions: false)
-                    chatListController.navigationPresentation = .master
-                    navigationController.pushViewController(chatListController)
-                }
-                
-                if !didDisplayTip {
-                    #if DEBUG
-                    #else
-                    let _ = ApplicationSpecificNotice.setDisplayChatListArchiveTooltip(accountManager: self.context.sharedContext.accountManager).startStandalone()
-                    #endif
-                    
-                    self.push(ArchiveInfoScreen(context: self.context, settings: settings))
-                }
-            })
+        self.chatListDisplayNode.mainContainerNode.groupSelected = { [weak self] _ in
+            self?.chatListDisplayNode.mainContainerNode.currentItemNode.clearHighlightAnimated(true)
         }
         
-        self.chatListDisplayNode.mainContainerNode.updatePeerGrouping = { [weak self] peerId, group in
-            guard let strongSelf = self else {
-                return
-            }
-            if group {
-                strongSelf.archiveChats(peerIds: [peerId])
-            } else {
-                strongSelf.chatListDisplayNode.mainContainerNode.currentItemNode.setCurrentRemovingItemId(ChatListNodeState.ItemId(peerId: peerId, threadId: nil))
-                let _ = strongSelf.context.engine.peers.updatePeersGroupIdInteractively(peerIds: [peerId], groupId: group ? .archive : .root).startStandalone(completed: {
-                    guard let strongSelf = self else {
-                        return
-                    }
-                    strongSelf.chatListDisplayNode.mainContainerNode.currentItemNode.setCurrentRemovingItemId(nil)
-                })
-            }
+        self.chatListDisplayNode.mainContainerNode.updatePeerGrouping = { [weak self] _, _ in
+            self?.chatListDisplayNode.mainContainerNode.currentItemNode.clearHighlightAnimated(true)
         }
         
         self.chatListDisplayNode.mainContainerNode.openBirthdaySetup = { [weak self] in
@@ -1253,11 +1145,8 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             switch item.content {
             case .loading:
                 break
-            case let .groupReference(groupReference):
-                let chatListController = ChatListControllerImpl(context: strongSelf.context, location: .chatList(groupId: groupReference.groupId), controlsHistoryPreload: false, hideNetworkActivityStatus: true, previewing: true, enableDebugActions: false)
-                chatListController.navigationPresentation = .master
-                let contextController = ContextController(presentationData: strongSelf.presentationData, source: .controller(ContextControllerContentSourceImpl(controller: chatListController, sourceNode: node, navigationController: strongSelf.navigationController as? NavigationController)), items: archiveContextMenuItems(context: strongSelf.context, groupId: groupReference.groupId._asGroup(), chatListController: strongSelf) |> map { ContextController.Items(content: .list($0)) }, gesture: gesture)
-                strongSelf.presentInGlobalOverlay(contextController)
+            case .groupReference:
+                break
             case let .peer(peerData):
                 let peer = peerData.peer
                 let threadInfo = peerData.threadInfo
@@ -1530,35 +1419,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 }
             }))
             
-            self.suggestAutoarchiveDisposable.set((self.context.engine.notices.getServerProvidedSuggestions()
-            |> deliverOnMainQueue).startStrict(next: { [weak self] values in
-                guard let strongSelf = self else {
-                    return
-                }
-                if strongSelf.didSuggestAutoarchive {
-                    return
-                }
-                if !values.contains(.autoarchivePopular) {
-                    return
-                }
-                strongSelf.didSuggestAutoarchive = true
-                strongSelf.present(standardTextAlertController(theme: AlertControllerTheme(presentationData: strongSelf.presentationData), title: strongSelf.presentationData.strings.ChatList_AutoarchiveSuggestion_Title, text: strongSelf.presentationData.strings.ChatList_AutoarchiveSuggestion_Text, actions: [
-                    TextAlertAction(type: .genericAction, title: strongSelf.presentationData.strings.Common_Cancel, action: {
-                        guard let strongSelf = self else {
-                            return
-                        }
-                        strongSelf.dismissAutoarchiveDisposable.set(strongSelf.context.engine.notices.dismissServerProvidedSuggestion(suggestion: .autoarchivePopular).startStrict())
-                    }),
-                    TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.ChatList_AutoarchiveSuggestion_OpenSettings, action: {
-                        guard let strongSelf = self else {
-                            return
-                        }
-                        strongSelf.dismissAutoarchiveDisposable.set(strongSelf.context.engine.notices.dismissServerProvidedSuggestion(suggestion: .autoarchivePopular).startStrict())
-                        strongSelf.push(strongSelf.context.sharedContext.makePrivacyAndSecurityController(context: strongSelf.context))
-                    })
-                ], actionLayout: .vertical, parseMarkdown: true), in: .window(.root))
-            }))
-            
             Queue.mainQueue().after(1.0, {
                 let _ = (
                     self.context.engine.data.get(
@@ -1645,24 +1505,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             self.onDidAppear?()
         }
         
-        self.chatListDisplayNode.mainContainerNode.addedVisibleChatsWithPeerIds = { [weak self] peerIds in
-            guard let strongSelf = self else {
-                return
-            }
-            
-            strongSelf.forEachController({ controller in
-                if let controller = controller as? UndoOverlayController {
-                    switch controller.content {
-                        case let .archivedChat(peerId, _, _, _):
-                            if peerIds.contains(PeerId(peerId)) {
-                                controller.dismiss()
-                            }
-                        default:
-                            break
-                    }
-                }
-                return true
-            })
+        self.chatListDisplayNode.mainContainerNode.addedVisibleChatsWithPeerIds = { _ in
         }
                 
     }
@@ -1675,10 +1518,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             return true
         })
         
-        if let emojiStatusSelectionController = self.emojiStatusSelectionController {
-            self.emojiStatusSelectionController = nil
-            emojiStatusSelectionController.dismiss()
-        }
     }
     
     override public func viewWillDisappear(_ animated: Bool) {
@@ -1716,13 +1555,9 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                     backTitle = self.presentationData.strings.Common_Close
                 }
             }
-            var navigationBackTitle: String?
-            if case .chatList(.archive) = self.location {
-                navigationBackTitle = self.presentationData.strings.Common_Back
-            }
             primaryContent = ChatListHeaderComponent.Content(
                 title: self.plainTitle,
-                navigationBackTitle: navigationBackTitle,
+                navigationBackTitle: nil,
                 titleComponent: primaryContext.chatTitleComponent.flatMap { AnyComponent<Empty>($0) },
                 chatListTitle: primaryContext.chatListTitle,
                 leftButton: primaryContext.leftButton,
@@ -2089,66 +1924,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
             let contextController = ContextController(presentationData: presentationData, source: .reference(HeaderContextReferenceContentSource(controller: sourceController, sourceView: sourceView)), items: .single(ContextController.Items(content: .list(items))), gesture: gesture)
             sourceController.presentInGlobalOverlay(contextController)
-        })
-    }
-    
-    func openArchiveMoreMenu(sourceView: UIView, gesture: ContextGesture?) {
-        let _ = self.context.engine.privacy.updateGlobalPrivacySettings().startStandalone()
-        
-        let _ = (
-            self.context.engine.messages.chatList(group: .archive, count: 10) |> take(1)
-        |> deliverOnMainQueue).startStandalone(next: { [weak self] archiveChatList in
-            guard let self else {
-                return
-            }
-            let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
-            
-            var items: [ContextMenuItem] = []
-            
-            items.append(.action(ContextMenuActionItem(text: presentationData.strings.ChatList_Archive_ContextSettings, icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Customize"), color: theme.contextMenu.primaryColor)
-            }, action: { [weak self] _, a in
-                a(.default)
-                
-                guard let self else {
-                    return
-                }
-                self.push(self.context.sharedContext.makeArchiveSettingsController(context: self.context))
-            })))
-            
-            if !archiveChatList.items.isEmpty {
-                items.append(.action(ContextMenuActionItem(text: presentationData.strings.ChatList_Archive_ContextInfo, icon: { theme in
-                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Message/Question"), color: theme.contextMenu.primaryColor)
-                }, action: { [weak self] _, a in
-                    a(.default)
-                    
-                    guard let self else {
-                        return
-                    }
-                    let _ = (self.context.engine.data.get(
-                        TelegramEngine.EngineData.Item.Configuration.GlobalPrivacy()
-                    )
-                    |> deliverOnMainQueue).startStandalone(next: { [weak self] settings in
-                        guard let self else {
-                            return
-                        }
-                        self.push(ArchiveInfoScreen(context: self.context, settings: settings))
-                    })
-                })))
-                items.append(.action(ContextMenuActionItem(text: presentationData.strings.ChatList_ContextSelectChats, icon: { theme in
-                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Select"), color: theme.contextMenu.primaryColor)
-                }, action: { [weak self] _, a in
-                    a(.default)
-                    
-                    guard let self else {
-                        return
-                    }
-                    self.editPressed()
-                })))
-            }
-
-            let contextController = ContextController(presentationData: presentationData, source: .reference(HeaderContextReferenceContentSource(controller: self, sourceView: sourceView)), items: .single(ContextController.Items(content: .list(items))), gesture: gesture)
-            self.presentInGlobalOverlay(contextController)
         })
     }
     
@@ -2693,22 +2468,8 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             switch self.chatListDisplayNode.effectiveContainerNode.location {
             case let .chatList(groupId):
                 if !peerIds.isEmpty {
-                    if groupId == .root {
-                        self.donePressed()
-                        self.archiveChats(peerIds: Array(peerIds))
-                    } else {
-                        if !peerIds.isEmpty {
-                            self.chatListDisplayNode.effectiveContainerNode.currentItemNode.setCurrentRemovingItemId(ChatListNodeState.ItemId(peerId: peerIds.first!, threadId: nil))
-                            let _ = (self.context.engine.peers.updatePeersGroupIdInteractively(peerIds: Array(peerIds), groupId: .root)
-                            |> deliverOnMainQueue).startStandalone(completed: { [weak self] in
-                                guard let strongSelf = self else {
-                                    return
-                                }
-                                strongSelf.chatListDisplayNode.effectiveContainerNode.currentItemNode.setCurrentRemovingItemId(nil)
-                                strongSelf.donePressed()
-                            })
-                        }
-                    }
+                    let _ = groupId
+                    self.donePressed()
                 }
             case let .forum(peerId):
                 let presentationData = self.presentationData
@@ -2773,56 +2534,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 break
             }
         }
-    }
-    
-    func toggleArchivedFolderHiddenByDefault() {
-        var updatedValue = false
-        let _ = (updateChatArchiveSettings(engine: self.context.engine, { settings in
-            var settings = settings
-            settings.isHiddenByDefault = !settings.isHiddenByDefault
-            updatedValue = settings.isHiddenByDefault
-            return settings
-        })
-        |> deliverOnMainQueue).startStandalone(completed: { [weak self] in
-            guard let strongSelf = self else {
-                return
-            }
-            strongSelf.chatListDisplayNode.mainContainerNode.updateState { state in
-                var state = state
-                if updatedValue {
-                    state.hiddenItemShouldBeTemporaryRevealed = false
-                }
-                state.peerIdWithRevealedOptions = nil
-                return state
-            }
-            strongSelf.forEachController({ controller in
-                if let controller = controller as? UndoOverlayController {
-                    controller.dismissWithCommitActionAndReplacementAnimation()
-                }
-                return true
-            })
-            
-            if updatedValue {
-                strongSelf.present(UndoOverlayController(presentationData: strongSelf.context.sharedContext.currentPresentationData.with { $0 }, content: .hidArchive(title: strongSelf.presentationData.strings.ChatList_UndoArchiveHiddenTitle, text: strongSelf.presentationData.strings.ChatList_UndoArchiveHiddenText, undo: false), elevatedLayout: false, animateInAsReplacement: true, action: { [weak self] value in
-                    guard let strongSelf = self else {
-                        return false
-                    }
-                    if value == .undo {
-                        let _ = updateChatArchiveSettings(engine: strongSelf.context.engine, { settings in
-                            var settings = settings
-                            settings.isHiddenByDefault = false
-                            return settings
-                        }).startStandalone()
-                        
-                        return true
-                    }
-                    return false
-                }), in: .current)
-            } else {
-                strongSelf.present(UndoOverlayController(presentationData: strongSelf.context.sharedContext.currentPresentationData.with { $0 }, content: .revealedArchive(title: strongSelf.presentationData.strings.ChatList_UndoArchiveRevealedTitle, text: strongSelf.presentationData.strings.ChatList_UndoArchiveRevealedText, undo: false), elevatedLayout: false, animateInAsReplacement: true, action: { _ in return false
-                }), in: .current)
-            }
-        })
     }
     
     func hidePsa(_ id: PeerId) {
@@ -3333,80 +3044,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         }
     }
     
-    func archiveChats(peerIds: [PeerId]) {
-        guard !peerIds.isEmpty else {
-            return
-        }
-        let engine = self.context.engine
-        
-        let hasArchived = engine.messages.chatList(group: .archive, count: 10)
-        |> take(1)
-        |> map { list -> Bool in
-            return !list.items.isEmpty
-        }
-        
-        self.chatListDisplayNode.mainContainerNode.currentItemNode.setCurrentRemovingItemId(ChatListNodeState.ItemId(peerId: peerIds[0], threadId: nil))
-        let _ = (combineLatest(
-            ApplicationSpecificNotice.incrementArchiveChatTips(accountManager: self.context.sharedContext.accountManager, count: 1),
-            hasArchived
-        )
-        |> deliverOnMainQueue).startStandalone(next: { [weak self] previousHintCount, hasArchived in
-            let _ = (engine.peers.updatePeersGroupIdInteractively(peerIds: peerIds, groupId: .archive)
-            |> deliverOnMainQueue).startStandalone(completed: {
-                guard let strongSelf = self else {
-                    return
-                }
-                strongSelf.chatListDisplayNode.mainContainerNode.currentItemNode.setCurrentRemovingItemId(nil)
-        
-                for peerId in peerIds {
-                    deleteSendMessageIntents(peerId: peerId)
-                }
-                
-                let action: (UndoOverlayAction) -> Bool = { value in
-                    guard let strongSelf = self else {
-                        return false
-                    }
-                    if value == .undo {
-                        strongSelf.chatListDisplayNode.effectiveContainerNode.currentItemNode.setCurrentRemovingItemId(ChatListNodeState.ItemId(peerId: peerIds[0], threadId: nil))
-                        let _ = (engine.peers.updatePeersGroupIdInteractively(peerIds: peerIds, groupId: .root)
-                        |> deliverOnMainQueue).startStandalone(completed: {
-                            guard let strongSelf = self else {
-                                return
-                            }
-                            strongSelf.chatListDisplayNode.effectiveContainerNode.currentItemNode.setCurrentRemovingItemId(nil)
-                        })
-                        return true
-                    } else {
-                        return false
-                    }
-                }
-        
-                strongSelf.forEachController({ controller in
-                    if let controller = controller as? UndoOverlayController {
-                        controller.dismissWithCommitActionAndReplacementAnimation()
-                    }
-                    return true
-                })
-        
-                var title = peerIds.count == 1 ? strongSelf.presentationData.strings.ChatList_UndoArchiveTitle : strongSelf.presentationData.strings.ChatList_UndoArchiveMultipleTitle
-                let text: String
-                let undo: Bool
-                if hasArchived || previousHintCount != 0 {
-                    text = title
-                    title = ""
-                    undo = true
-                } else {
-                    text = strongSelf.presentationData.strings.ChatList_UndoArchiveText1
-                    undo = false
-                }
-                let controller = UndoOverlayController(presentationData: strongSelf.context.sharedContext.currentPresentationData.with { $0 }, content: .archivedChat(peerId: peerIds[0].toInt64(), title: title, text: text, undo: undo), elevatedLayout: false, animateInAsReplacement: true, action: action)
-                strongSelf.present(controller, in: .current)
-                
-                strongSelf.chatListDisplayNode.playArchiveAnimation()
-            })
-        })
-    }
-    
     private func schedulePeerChatRemoval(peer: EngineRenderedPeer, type: InteractiveMessagesDeletionType, deleteGloballyIfPossible: Bool, completion: @escaping () -> Void) {
         guard let chatPeer = peer.peers[peer.peerId] else {
             return
@@ -3720,9 +3357,7 @@ private final class ChatListLocationContext {
                 guard case let .user(user) = peer else {
                     return nil
                 }
-                if let emojiStatus = user.emojiStatus {
-                    return .emoji(emojiStatus)
-                } else if user.isPremium {
+                if user.isPremium {
                     return .premium
                 } else {
                     return nil
@@ -3924,7 +3559,7 @@ private final class ChatListLocationContext {
                 return
             }
             var toolbar: Toolbar?
-            if let (options, peerIds, _) = peerIdsAndOptions {
+            if let (options, _, _) = peerIdsAndOptions {
                 if case .chatList(.root) = location {
                     let leftAction: ToolbarAction
                     switch options.read {
@@ -3933,19 +3568,7 @@ private final class ChatListLocationContext {
                     case let .selective(enabled):
                         leftAction = ToolbarAction(title: presentationData.strings.ChatList_Read, isEnabled: enabled)
                     }
-                    var archiveEnabled = options.delete
-                    if archiveEnabled {
-                        for peerId in peerIds {
-                            if peerId == PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(777000)) {
-                                archiveEnabled = false
-                                break
-                            } else if peerId == strongSelf.context.account.peerId {
-                                archiveEnabled = false
-                                break
-                            }
-                        }
-                    }
-                    toolbar = Toolbar(leftAction: leftAction, rightAction: ToolbarAction(title: presentationData.strings.Common_Delete, isEnabled: options.delete), middleAction: ToolbarAction(title: presentationData.strings.ChatList_ArchiveAction, isEnabled: archiveEnabled))
+                    toolbar = Toolbar(leftAction: leftAction, rightAction: ToolbarAction(title: presentationData.strings.Common_Delete, isEnabled: options.delete), middleAction: nil)
                 } else if case .forum = strongSelf.location {
                     let leftAction: ToolbarAction
                     switch options.read {
@@ -3956,7 +3579,6 @@ private final class ChatListLocationContext {
                     }
                     toolbar = Toolbar(leftAction: leftAction, rightAction: ToolbarAction(title: presentationData.strings.Common_Delete, isEnabled: options.delete), middleAction: nil)
                 } else {
-                    let middleAction = ToolbarAction(title: presentationData.strings.ChatList_UnarchiveAction, isEnabled: !peerIds.isEmpty)
                     let leftAction: ToolbarAction
                     switch options.read {
                     case .all:
@@ -3964,7 +3586,7 @@ private final class ChatListLocationContext {
                     case let .selective(enabled):
                         leftAction = ToolbarAction(title: presentationData.strings.ChatList_Read, isEnabled: enabled)
                     }
-                    toolbar = Toolbar(leftAction: leftAction, rightAction: ToolbarAction(title: presentationData.strings.Common_Delete, isEnabled: options.delete), middleAction: middleAction)
+                    toolbar = Toolbar(leftAction: leftAction, rightAction: ToolbarAction(title: presentationData.strings.Common_Delete, isEnabled: options.delete), middleAction: nil)
                 }
             } else if let peerView = peerView, let channel = peerView.peers[peerView.peerId] as? TelegramChannel {
                 switch channel.participationStatus {
@@ -4019,7 +3641,7 @@ private final class ChatListLocationContext {
             if groupId == .root {
                 defaultTitle = presentationData.strings.DialogList_Title
             } else {
-                defaultTitle = presentationData.strings.ChatList_ArchivedChatsTitle
+                defaultTitle = presentationData.strings.DialogList_Title
             }
         case .forum:
             defaultTitle = ""
@@ -4085,7 +3707,8 @@ private final class ChatListLocationContext {
                         guard let self, let parentController = self.parentController else {
                             return
                         }
-                        parentController.openArchiveMoreMenu(sourceView: sourceView, gesture: gesture)
+                        let _ = gesture
+                        parentController.primaryContext?.performMoreAction(sourceView: sourceView)
                     }
                 )))
             }
@@ -4269,10 +3892,8 @@ private final class ChatListLocationContext {
             return
         }
         switch self.location {
-        case let .chatList(mode):
-            if case .archive = mode {
-                parentController.openArchiveMoreMenu(sourceView: sourceView, gesture: nil)
-            }
+        case .chatList:
+            break
         case let .forum(peerId):
             ChatListControllerImpl.openMoreMenu(context: self.context, peerId: peerId, sourceController: parentController, isViewingAsTopics: true, sourceView: sourceView, gesture: nil)
         case .savedMessagesChats:

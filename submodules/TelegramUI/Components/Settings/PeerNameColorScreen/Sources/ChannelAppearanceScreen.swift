@@ -24,7 +24,6 @@ import MultilineTextComponent
 import ThemeCarouselItem
 import ListActionItemComponent
 import EmojiStatusSelectionComponent
-import EmojiStatusComponent
 import DynamicCornerRadiusView
 import ComponentDisplayAdapters
 import WallpaperResources
@@ -69,16 +68,14 @@ final class ChannelAppearanceScreenComponent: Component {
     private final class ContentsData {
         let peer: EnginePeer?
         let peerWallpaper: TelegramWallpaper?
-        let peerEmojiPack: StickerPackCollectionInfo?
         let canSetStickerPack: Bool
         let peerStickerPack: StickerPackCollectionInfo?
         let subscriberCount: Int?
         let availableThemes: [TelegramTheme]
         
-        init(peer: EnginePeer?, peerWallpaper: TelegramWallpaper?, peerEmojiPack: StickerPackCollectionInfo?, canSetStickerPack: Bool, peerStickerPack: StickerPackCollectionInfo?, subscriberCount: Int?, availableThemes: [TelegramTheme]) {
+        init(peer: EnginePeer?, peerWallpaper: TelegramWallpaper?, canSetStickerPack: Bool, peerStickerPack: StickerPackCollectionInfo?, subscriberCount: Int?, availableThemes: [TelegramTheme]) {
             self.peer = peer
             self.peerWallpaper = peerWallpaper
-            self.peerEmojiPack = peerEmojiPack
             self.canSetStickerPack = canSetStickerPack
             self.peerStickerPack = peerStickerPack
             self.subscriberCount = subscriberCount
@@ -90,7 +87,6 @@ final class ChannelAppearanceScreenComponent: Component {
                 context.engine.data.subscribe(
                     TelegramEngine.EngineData.Item.Peer.Peer(id: peerId),
                     TelegramEngine.EngineData.Item.Peer.ParticipantCount(id: peerId),
-                    TelegramEngine.EngineData.Item.Peer.EmojiPack(id: peerId),
                     TelegramEngine.EngineData.Item.Peer.CanSetStickerPack(id: peerId),
                     TelegramEngine.EngineData.Item.Peer.StickerPack(id: peerId),
                     TelegramEngine.EngineData.Item.Peer.Wallpaper(id: peerId)
@@ -98,11 +94,10 @@ final class ChannelAppearanceScreenComponent: Component {
                 telegramThemes(postbox: context.account.postbox, network: context.account.network, accountManager: context.sharedContext.accountManager)
             )
             |> map { peerData, cloudThemes -> ContentsData in
-                let (peer, subscriberCount, emojiPack, canSetStickerPack, stickerPack, wallpaper) = peerData
+                let (peer, subscriberCount, canSetStickerPack, stickerPack, wallpaper) = peerData
                 return ContentsData(
                     peer: peer,
                     peerWallpaper: wallpaper,
-                    peerEmojiPack: emojiPack,
                     canSetStickerPack: canSetStickerPack,
                     peerStickerPack: stickerPack,
                     subscriberCount: subscriberCount,
@@ -130,18 +125,14 @@ final class ChannelAppearanceScreenComponent: Component {
             static let profileColor = Changes(rawValue: 1 << 1)
             static let replyFileId = Changes(rawValue: 1 << 2)
             static let backgroundFileId = Changes(rawValue: 1 << 3)
-            static let emojiStatus = Changes(rawValue: 1 << 4)
-            static let wallpaper = Changes(rawValue: 1 << 5)
-            static let emojiPack = Changes(rawValue: 1 << 6)
+            static let wallpaper = Changes(rawValue: 1 << 4)
         }
         
         var nameColor: PeerNameColor
         var profileColor: PeerNameColor?
         var replyFileId: Int64?
         var backgroundFileId: Int64?
-        var emojiStatus: PeerEmojiStatus?
         var wallpaper: TelegramWallpaper?
-        var emojiPack: StickerPackCollectionInfo?
         
         var changes: Changes
         
@@ -150,18 +141,14 @@ final class ChannelAppearanceScreenComponent: Component {
             profileColor: PeerNameColor?,
             replyFileId: Int64?,
             backgroundFileId: Int64?,
-            emojiStatus: PeerEmojiStatus?,
             wallpaper: TelegramWallpaper?,
-            emojiPack: StickerPackCollectionInfo?,
             changes: Changes
         ) {
             self.nameColor = nameColor
             self.profileColor = profileColor
             self.replyFileId = replyFileId
             self.backgroundFileId = backgroundFileId
-            self.emojiStatus = emojiStatus
             self.wallpaper = wallpaper
-            self.emojiPack = emojiPack
             self.changes = changes
         }
     }
@@ -182,8 +169,6 @@ final class ChannelAppearanceScreenComponent: Component {
         private let replySection = ComponentView<Empty>()
         private let wallpaperSection = ComponentView<Empty>()
         private let resetColorSection = ComponentView<Empty>()
-        private let emojiStatusSection = ComponentView<Empty>()
-        private let emojiPackSection = ComponentView<Empty>()
         private let stickerPackSection = ComponentView<Empty>()
                 
         private var isUpdating: Bool = false
@@ -202,9 +187,7 @@ final class ChannelAppearanceScreenComponent: Component {
         private var updatedPeerNameEmoji: Int64??
         private var updatedPeerProfileColor: PeerNameColor??
         private var updatedPeerProfileEmoji: Int64??
-        private var updatedPeerStatus: PeerEmojiStatus??
         private var updatedPeerWallpaper: WallpaperSelectionResult?
-        private var updatedPeerEmojiPack: StickerPackCollectionInfo??
         private var temporaryPeerWallpaper: TelegramWallpaper?
         
         private var requiredBoostSubject: BoostSubject?
@@ -399,26 +382,6 @@ final class ChannelAppearanceScreenComponent: Component {
                 changes.insert(.backgroundFileId)
             }
             
-            let emojiStatus: PeerEmojiStatus?
-            if case let .some(value) = self.updatedPeerStatus {
-                emojiStatus = value
-            } else {
-                emojiStatus = peer.emojiStatus
-            }
-            if emojiStatus != peer.emojiStatus {
-                changes.insert(.emojiStatus)
-            }
-            
-            let emojiPack: StickerPackCollectionInfo?
-            if case let .some(value) = self.updatedPeerEmojiPack {
-                emojiPack = value
-            } else {
-                emojiPack = contentsData.peerEmojiPack
-            }
-            if emojiPack != contentsData.peerEmojiPack {
-                changes.insert(.emojiPack)
-            }
-            
             let wallpaper: TelegramWallpaper?
             if let updatedPeerWallpaper = self.updatedPeerWallpaper {
                 switch updatedPeerWallpaper {
@@ -439,9 +402,7 @@ final class ChannelAppearanceScreenComponent: Component {
                 profileColor: profileColor,
                 replyFileId: replyFileId,
                 backgroundFileId: backgroundFileId,
-                emojiStatus: emojiStatus,
                 wallpaper: wallpaper,
-                emojiPack: emojiPack,
                 changes: changes
             )
         }
@@ -469,8 +430,6 @@ final class ChannelAppearanceScreenComponent: Component {
             
             self.applyDisposable?.dispose()
             
-            let statusFileId = resolvedState.emojiStatus?.fileId
-            
             enum ApplyError {
                 case generic
             }
@@ -485,20 +444,6 @@ final class ChannelAppearanceScreenComponent: Component {
             }
             if !resolvedState.changes.intersection([.profileColor, .backgroundFileId]).isEmpty {
                 signals.append(component.context.engine.peers.updatePeerProfileColor(peerId: component.peerId, profileColor: resolvedState.profileColor, profileBackgroundEmojiId: resolvedState.backgroundFileId)
-                |> ignoreValues
-                |> mapError { _ -> ApplyError in
-                    return .generic
-                })
-            }
-            if resolvedState.changes.contains(.emojiStatus) {
-                signals.append(component.context.engine.peers.updatePeerEmojiStatus(peerId: component.peerId, fileId: statusFileId, expirationDate: nil)
-                |> ignoreValues
-                |> mapError { _ -> ApplyError in
-                    return .generic
-                })
-            }
-            if resolvedState.changes.contains(.emojiPack) {
-                signals.append(component.context.engine.peers.updateGroupSpecificEmojiset(peerId: component.peerId, info: resolvedState.emojiPack)
                 |> ignoreValues
                 |> mapError { _ -> ApplyError in
                     return .generic
@@ -627,23 +572,9 @@ final class ChannelAppearanceScreenComponent: Component {
             environment.controller()?.push(controller)
         }
         
-        private func openEmojiPackSetup() {
-            guard let component = self.component, let environment = self.environment, let resolvedState = self.resolveState() else {
-                return
-            }
-            let controller = groupStickerPackSetupController(context: component.context, peerId: component.peerId, isEmoji: true, currentPackInfo: resolvedState.emojiPack, completion: { [weak self] emojiPack in
-                if let self {
-                    self.updatedPeerEmojiPack = emojiPack
-                    self.state?.updated(transition: .spring(duration: 0.4))
-                }
-            })
-            environment.controller()?.push(controller)
-        }
-        
         private enum EmojiSetupSubject {
             case reply
             case profile
-            case status
         }
                 
         private var previousEmojiSetupTimestamp: Double?
@@ -664,59 +595,31 @@ final class ChannelAppearanceScreenComponent: Component {
                 selectedItems.insert(MediaId(namespace: Namespaces.Media.CloudFile, id: currentFileId))
             }
             
-            let mappedSubject: EmojiPagerContentComponent.Subject
-            switch subject {
-            case .reply, .profile:
-                mappedSubject = .backgroundIcon
-            case .status:
-                mappedSubject = .channelStatus
-            }
+            let mappedSubject: EmojiPagerContentComponent.Subject = .backgroundIcon
             
-            let mappedMode: EmojiStatusSelectionController.Mode
-            switch subject {
-            case .status:
-                mappedMode = .customStatusSelection(completion: { [weak self] result, timestamp in
-                    guard let self else {
-                        return
-                    }
+            let mappedMode: EmojiStatusSelectionController.Mode = .backgroundSelection(completion: { [weak self] result in
+                guard let self else {
+                    return
+                }
+                if let result {
+                    self.cachedIconFiles[result.fileId.id] = result
+                }
+                switch subject {
+                case .reply:
                     if let result {
-                        self.cachedIconFiles[result.fileId.id] = result
-                    }
-           
-                    if let result {
-                        self.updatedPeerStatus = PeerEmojiStatus(content: .emoji(fileId: result.fileId.id), expirationDate: timestamp)
+                        self.updatedPeerNameEmoji = result.fileId.id
                     } else {
-                        self.updatedPeerStatus = .some(nil)
+                        self.updatedPeerNameEmoji = .some(nil)
                     }
-                    self.state?.updated(transition: .spring(duration: 0.4))
-                })
-            default:
-                mappedMode = .backgroundSelection(completion: { [weak self] result in
-                    guard let self else {
-                        return
-                    }
+                case .profile:
                     if let result {
-                        self.cachedIconFiles[result.fileId.id] = result
+                        self.updatedPeerProfileEmoji = result.fileId.id
+                    } else {
+                        self.updatedPeerProfileEmoji = .some(nil)
                     }
-                    switch subject {
-                    case .reply:
-                        if let result {
-                            self.updatedPeerNameEmoji = result.fileId.id
-                        } else {
-                            self.updatedPeerNameEmoji = .some(nil)
-                        }
-                    case .profile:
-                        if let result {
-                            self.updatedPeerProfileEmoji = result.fileId.id
-                        } else {
-                            self.updatedPeerProfileEmoji = .some(nil)
-                        }
-                    default:
-                        break
-                    }
-                    self.state?.updated(transition: .spring(duration: 0.4))
-                })
-            }
+                }
+                self.state?.updated(transition: .spring(duration: 0.4))
+            })
             
             let controller = EmojiStatusSelectionController(
                 context: component.context,
@@ -858,18 +761,6 @@ final class ChannelAppearanceScreenComponent: Component {
                 requiredBoostSubjects.append(.profileIcon)
             }
             
-            let emojiStatus = resolvedState.emojiStatus
-            if emojiStatus != nil {
-                requiredBoostSubjects.append(.emojiStatus)
-            }
-            
-            let emojiPack = resolvedState.emojiPack
-            if emojiPack != nil {
-                requiredBoostSubjects.append(.emojiPack)
-            }
-            
-            let statusFileId = emojiStatus?.fileId
-            
             let cloudThemes: [PresentationThemeReference] = contentsData.availableThemes.map { .cloud(PresentationCloudTheme(theme: $0, resolvedWallpaper: nil, creatorAccountId: $0.isCreator ? component.context.account.id : nil)) }
             let chatThemes = cloudThemes.filter { $0.emoticon != nil }
                         
@@ -929,7 +820,6 @@ final class ChannelAppearanceScreenComponent: Component {
                 peer = .user(user
                     .withUpdatedNameColor(resolvedState.nameColor)
                     .withUpdatedProfileColor(profileColor)
-                    .withUpdatedEmojiStatus(emojiStatus)
                     .withUpdatedBackgroundEmojiId(replyFileId)
                     .withUpdatedProfileBackgroundEmojiId(backgroundFileId)
                 )
@@ -937,7 +827,6 @@ final class ChannelAppearanceScreenComponent: Component {
                 peer = .channel(channel
                     .withUpdatedNameColor(resolvedState.nameColor)
                     .withUpdatedProfileColor(profileColor)
-                    .withUpdatedEmojiStatus(emojiStatus)
                     .withUpdatedBackgroundEmojiId(replyFileId)
                     .withUpdatedProfileBackgroundEmojiId(backgroundFileId)
                 )
@@ -945,8 +834,6 @@ final class ChannelAppearanceScreenComponent: Component {
             
             let replyIconLevel = Int(BoostSubject.nameIcon.requiredLevel(group: isGroup, context: component.context, configuration: premiumConfiguration))
             let profileIconLevel = Int(BoostSubject.profileIcon.requiredLevel(group: isGroup, context: component.context, configuration: premiumConfiguration))
-            let emojiStatusLevel = Int(BoostSubject.emojiStatus.requiredLevel(group: isGroup, context: component.context, configuration: premiumConfiguration))
-            let emojiPackLevel = Int(BoostSubject.emojiPack.requiredLevel(group: isGroup, context: component.context, configuration: premiumConfiguration))
             let customWallpaperLevel = Int(BoostSubject.customWallpaper.requiredLevel(group: isGroup, context: component.context, configuration: premiumConfiguration))
             
             let requiredBoostSubject: BoostSubject
@@ -1249,140 +1136,6 @@ final class ChannelAppearanceScreenComponent: Component {
                 contentHeight += sectionSpacing
             }
             
-            if isGroup {
-                var emojiPackContents: [AnyComponentWithIdentity<Empty>] = []
-                emojiPackContents.append(AnyComponentWithIdentity(id: 0, component: AnyComponent(MultilineTextComponent(
-                    text: .plain(NSAttributedString(
-                        string: environment.strings.Group_Appearance_GroupEmoji,
-                        font: Font.regular(presentationData.listsFontSize.baseDisplaySize),
-                        textColor: environment.theme.list.itemPrimaryTextColor
-                    )),
-                    maximumNumberOfLines: 0
-                ))))
-                if let boostLevel = self.boostLevel, boostLevel < premiumConfiguration.minGroupEmojiPackLevel {
-                    emojiPackContents.append(AnyComponentWithIdentity(id: 1, component: AnyComponent(BoostLevelIconComponent(
-                        strings: environment.strings,
-                        level: emojiPackLevel
-                    ))))
-                }
-                
-                var emojiPackFile: TelegramMediaFile?
-                if let thumbnail = emojiPack?.thumbnail {
-                    emojiPackFile = TelegramMediaFile(fileId: MediaId(namespace: 0, id: 0), partialReference: nil, resource: thumbnail.resource, previewRepresentations: [], videoThumbnails: [], immediateThumbnailData: thumbnail.immediateThumbnailData, mimeType: "", size: nil, attributes: [], alternativeRepresentations: [])
-                }
-                
-                let emojiPackSectionSize = self.emojiPackSection.update(
-                    transition: transition,
-                    component: AnyComponent(ListSectionComponent(
-                        theme: environment.theme,
-                        header: nil,
-                        footer: AnyComponent(MultilineTextComponent(
-                            text: .plain(NSAttributedString(
-                                string: environment.strings.Group_Appearance_GroupEmojiFooter,
-                                font: Font.regular(presentationData.listsFontSize.itemListBaseHeaderFontSize),
-                                textColor: environment.theme.list.freeTextColor
-                            )),
-                            maximumNumberOfLines: 0
-                        )),
-                        items: [
-                            AnyComponentWithIdentity(id: 0, component: AnyComponent(ListActionItemComponent(
-                                theme: environment.theme,
-                                title: AnyComponent(HStack(emojiPackContents, spacing: 6.0)),
-                                icon: ListActionItemComponent.Icon(component: AnyComponentWithIdentity(id: 0, component: AnyComponent(EmojiActionIconComponent(
-                                    context: component.context,
-                                    color: environment.theme.list.itemAccentColor,
-                                    fileId: emojiPack?.thumbnailFileId,
-                                    file: emojiPackFile
-                                )))),
-                                action: { [weak self] view in
-                                    guard let self, let resolvedState = self.resolveState() else {
-                                        return
-                                    }
-                                    let _ = resolvedState
-                                    self.openEmojiPackSetup()
-                                }
-                            )))
-                        ],
-                        displaySeparators: false,
-                        extendsItemHighlightToSection: true
-                    )),
-                    environment: {},
-                    containerSize: CGSize(width: availableSize.width - sideInset * 2.0, height: 1000.0)
-                )
-                let emojiPackSectionFrame = CGRect(origin: CGPoint(x: sideInset, y: contentHeight), size: emojiPackSectionSize)
-                if let emojiPackSectionView = self.emojiPackSection.view {
-                    if emojiPackSectionView.superview == nil {
-                        self.scrollView.addSubview(emojiPackSectionView)
-                    }
-                    transition.setFrame(view: emojiPackSectionView, frame: emojiPackSectionFrame)
-                }
-                contentHeight += emojiPackSectionSize.height
-                contentHeight += sectionSpacing
-            }
-            
-            var emojiStatusContents: [AnyComponentWithIdentity<Empty>] = []
-            emojiStatusContents.append(AnyComponentWithIdentity(id: 0, component: AnyComponent(MultilineTextComponent(
-                text: .plain(NSAttributedString(
-                    string: isGroup ? environment.strings.Group_Appearance_Status : environment.strings.Channel_Appearance_Status,
-                    font: Font.regular(presentationData.listsFontSize.baseDisplaySize),
-                    textColor: environment.theme.list.itemPrimaryTextColor
-                )),
-                maximumNumberOfLines: 0
-            ))))
-            if let boostLevel = self.boostLevel, boostLevel < (isGroup ? premiumConfiguration.minGroupEmojiStatusLevel : premiumConfiguration.minChannelEmojiStatusLevel) {
-                emojiStatusContents.append(AnyComponentWithIdentity(id: 1, component: AnyComponent(BoostLevelIconComponent(
-                    strings: environment.strings,
-                    level: emojiStatusLevel
-                ))))
-            }
-            let emojiStatusSectionSize = self.emojiStatusSection.update(
-                transition: transition,
-                component: AnyComponent(ListSectionComponent(
-                    theme: environment.theme,
-                    header: nil,
-                    footer: AnyComponent(MultilineTextComponent(
-                        text: .plain(NSAttributedString(
-                            string: isGroup ? environment.strings.Group_Appearance_StatusFooter : environment.strings.Channel_Appearance_StatusFooter,
-                            font: Font.regular(presentationData.listsFontSize.itemListBaseHeaderFontSize),
-                            textColor: environment.theme.list.freeTextColor
-                        )),
-                        maximumNumberOfLines: 0
-                    )),
-                    items: [
-                        AnyComponentWithIdentity(id: 0, component: AnyComponent(ListActionItemComponent(
-                            theme: environment.theme,
-                            title: AnyComponent(HStack(emojiStatusContents, spacing: 6.0)),
-                            icon: ListActionItemComponent.Icon(component: AnyComponentWithIdentity(id: 0, component: AnyComponent(EmojiActionIconComponent(
-                                context: component.context,
-                                color: environment.theme.list.itemAccentColor,
-                                fileId: statusFileId,
-                                file: statusFileId.flatMap { self.cachedIconFiles[$0] }
-                            )))),
-                            action: { [weak self] view in
-                                guard let self, let resolvedState = self.resolveState(), let view = view as? ListActionItemComponent.View, let iconView = view.iconView else {
-                                    return
-                                }
-                                
-                                self.openEmojiSetup(sourceView: iconView, currentFileId: resolvedState.emojiStatus?.fileId, color: nil, subject: .status)
-                            }
-                        )))
-                    ],
-                    displaySeparators: false,
-                    extendsItemHighlightToSection: true
-                )),
-                environment: {},
-                containerSize: CGSize(width: availableSize.width - sideInset * 2.0, height: 1000.0)
-            )
-            let emojiStatusSectionFrame = CGRect(origin: CGPoint(x: sideInset, y: contentHeight), size: emojiStatusSectionSize)
-            if let emojiStatusSectionView = self.emojiStatusSection.view {
-                if emojiStatusSectionView.superview == nil {
-                    self.scrollView.addSubview(emojiStatusSectionView)
-                }
-                transition.setFrame(view: emojiStatusSectionView, frame: emojiStatusSectionFrame)
-            }
-            contentHeight += emojiStatusSectionSize.height
-            contentHeight += sectionSpacing
-    
             if isGroup && contentsData.canSetStickerPack {
                 var stickerPackContents: [AnyComponentWithIdentity<Empty>] = []
                 stickerPackContents.append(AnyComponentWithIdentity(id: 0, component: AnyComponent(MultilineTextComponent(

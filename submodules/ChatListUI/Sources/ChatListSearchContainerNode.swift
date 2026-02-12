@@ -36,7 +36,6 @@ import MultiAnimationRenderer
 import AvatarNode
 
 private enum ChatListTokenId: Int32 {
-    case archive
     case forum
     case filter
     case peer
@@ -547,11 +546,6 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
             tokensIdSet.insert(token.id)
         }
         
-        if case .chatList(.archive) = self.location, !tokens.contains(where: { $0.id == AnyHashable(ChatListTokenId.archive.rawValue) }) {
-            self.location = .chatList(groupId: .root)
-            self.paneContainerNode.location = self.location
-        }
-        
         if !tokensIdSet.contains(ChatListTokenId.date.rawValue) && updatedOptions?.date != nil {
              updatedOptions = updatedOptions?.withUpdatedDate(nil)
         }
@@ -564,10 +558,8 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
     private func updateSearchOptions(_ options: ChatListSearchOptions?, clearQuery: Bool = false) {
         var options = options
         var tokens: [SearchBarToken] = []
-        if case .chatList(.archive) = self.location {
-            tokens.append(SearchBarToken(id: ChatListTokenId.archive.rawValue, icon: UIImage(bundleImageName: "Chat List/Search/Archive"), iconOffset: -1.0, title: self.presentationData.strings.ChatList_Archive, permanent: false))
-        } else if case .forum = self.location, let forumPeer = self.forumPeer {
-            tokens.append(SearchBarToken(id: ChatListTokenId.forum.rawValue, icon: nil, iconOffset: -1.0, peer: (forumPeer, self.context, self.presentationData.theme), title: self.presentationData.strings.ChatList_Archive, permanent: true))
+        if case .forum = self.location, let forumPeer = self.forumPeer {
+            tokens.append(SearchBarToken(id: ChatListTokenId.forum.rawValue, icon: nil, iconOffset: -1.0, peer: (forumPeer, self.context, self.presentationData.theme), title: forumPeer.displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder), permanent: true))
         }
         
         if options?.isEmpty ?? true {
@@ -693,10 +685,8 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         self.searchTextUpdated(text: query ?? "")
         
         var tokens: [SearchBarToken] = []
-        if case .chatList(.archive) = self.location {
-            tokens.append(SearchBarToken(id: ChatListTokenId.archive.rawValue, icon: UIImage(bundleImageName: "Chat List/Search/Archive"), iconOffset: -1.0, title: self.presentationData.strings.ChatList_Archive, permanent: false))
-        } else if case .forum = self.location, let forumPeer = self.forumPeer {
-            tokens.append(SearchBarToken(id: ChatListTokenId.forum.rawValue, icon: nil, iconOffset: -1.0, peer: (forumPeer, self.context, self.presentationData.theme), title: self.presentationData.strings.ChatList_Archive, permanent: true))
+        if case .forum = self.location, let forumPeer = self.forumPeer {
+            tokens.append(SearchBarToken(id: ChatListTokenId.forum.rawValue, icon: nil, iconOffset: -1.0, peer: (forumPeer, self.context, self.presentationData.theme), title: forumPeer.displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder), permanent: true))
         }
         self.setQuery?(nil, tokens, query ?? "")
     }

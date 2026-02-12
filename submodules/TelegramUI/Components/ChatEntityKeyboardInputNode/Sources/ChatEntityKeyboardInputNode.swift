@@ -509,25 +509,6 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
                             interaction.sendEmoji(text, emojiAttribute, true)
                         }
                     },
-                    setStatus: { [weak self] file in
-                        guard let strongSelf = self else {
-                            return
-                        }
-                        let _ = strongSelf.context.engine.accountData.setEmojiStatus(file: file, expirationDate: nil).start()
-                        
-                        var animateInAsReplacement = false
-                        if let currentUndoOverlayController = strongSelf.currentUndoOverlayController {
-                            currentUndoOverlayController.dismissWithCommitActionAndReplacementAnimation()
-                            strongSelf.currentUndoOverlayController = nil
-                            animateInAsReplacement = true
-                        }
-                                                    
-                        let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                        
-                        let controller = UndoOverlayController(presentationData: presentationData, content: .sticker(context: context, file: file, loop: true, title: nil, text: presentationData.strings.EmojiStatus_AppliedText, undoText: nil, customAction: nil), elevatedLayout: false, animateInAsReplacement: animateInAsReplacement, action: { _ in return false })
-                        strongSelf.currentUndoOverlayController = controller
-                        interaction.presentController(controller, nil)
-                    },
                     copyEmoji: { [weak self] file in
                         guard let strongSelf = self else {
                             return
@@ -2178,11 +2159,6 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
         })
     }
     
-    public func scrollToGroupEmoji() {
-        if let pagerView = self.entityKeyboardView.componentView as? EntityKeyboardComponent.View {
-            pagerView.scrollToItemGroup(contentId: "emoji", groupId: "peerSpecific", subgroupId: nil)
-        }
-    }
 }
 
 private final class ContextControllerContentSourceImpl: ContextControllerContentSource {
@@ -2511,17 +2487,15 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
     public class Interaction {
         public let sendSticker: (FileMediaReference, Bool, Bool, String?, Bool, UIView, CGRect, CALayer?, [ItemCollectionId]) -> Bool
         public let sendEmoji: (TelegramMediaFile) -> Void
-        public let setStatus: (TelegramMediaFile) -> Void
         public let copyEmoji: (TelegramMediaFile) -> Void
         public let presentController: (ViewController, Any?) -> Void
         public let presentGlobalOverlayController: (ViewController, Any?) -> Void
         public let navigationController: () -> NavigationController?
         public let updateIsPreviewing: (Bool) -> Void
         
-        public init(sendSticker: @escaping (FileMediaReference, Bool, Bool, String?, Bool, UIView, CGRect, CALayer?, [ItemCollectionId]) -> Bool, sendEmoji: @escaping (TelegramMediaFile) -> Void, setStatus: @escaping (TelegramMediaFile) -> Void, copyEmoji: @escaping (TelegramMediaFile) -> Void, presentController: @escaping (ViewController, Any?) -> Void, presentGlobalOverlayController: @escaping (ViewController, Any?) -> Void, navigationController: @escaping () -> NavigationController?, updateIsPreviewing: @escaping (Bool) -> Void) {
+        public init(sendSticker: @escaping (FileMediaReference, Bool, Bool, String?, Bool, UIView, CGRect, CALayer?, [ItemCollectionId]) -> Bool, sendEmoji: @escaping (TelegramMediaFile) -> Void, copyEmoji: @escaping (TelegramMediaFile) -> Void, presentController: @escaping (ViewController, Any?) -> Void, presentGlobalOverlayController: @escaping (ViewController, Any?) -> Void, navigationController: @escaping () -> NavigationController?, updateIsPreviewing: @escaping (Bool) -> Void) {
             self.sendSticker = sendSticker
             self.sendEmoji = sendEmoji
-            self.setStatus = setStatus
             self.copyEmoji = copyEmoji
             self.presentController = presentController
             self.presentGlobalOverlayController = presentGlobalOverlayController
@@ -2614,9 +2588,6 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                             let sendEmoji: (TelegramMediaFile) -> Void = { file in
                                 interaction.sendEmoji(file)
                             }
-                            let setStatus: (TelegramMediaFile) -> Void = { file in
-                                interaction.setStatus(file)
-                            }
                             let copyEmoji: (TelegramMediaFile) -> Void = { file in
                                 interaction.copyEmoji(file)
                             }
@@ -2637,15 +2608,6 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                                 }, action: { _, f in
                                     sendEmoji(file)
                                     f(.default)
-                                })))
-                                
-                                menuItems.append(.action(ContextMenuActionItem(text: presentationData.strings.EmojiPreview_SetAsStatus, icon: { theme in
-                                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Smile"), color: theme.actionSheet.primaryTextColor)
-                                }, action: { _, f in
-                                    f(.default)
-                                    if hasPremium {
-                                        setStatus(file)
-                                    }
                                 })))
                                 
                                 menuItems.append(.action(ContextMenuActionItem(text: presentationData.strings.EmojiPreview_CopyEmoji, icon: { theme in

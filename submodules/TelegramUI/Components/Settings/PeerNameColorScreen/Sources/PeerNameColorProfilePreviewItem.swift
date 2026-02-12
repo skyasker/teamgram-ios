@@ -295,7 +295,6 @@ final class PeerNameColorProfilePreviewItemNode: ListViewItemNode {
                     case verified
                     case fake
                     case scam
-                    case emojiStatus(PeerEmojiStatus)
                 }
                 
                 let credibilityIcon: CredibilityIcon
@@ -304,10 +303,6 @@ final class PeerNameColorProfilePreviewItemNode: ListViewItemNode {
                         credibilityIcon = .fake
                     } else if peer.isScam {
                         credibilityIcon = .scam
-                    } else if case let .user(user) = peer, let emojiStatus = user.emojiStatus {
-                        credibilityIcon = .emojiStatus(emojiStatus)
-                    } else if case let .channel(channel) = peer, let emojiStatus = channel.emojiStatus {
-                        credibilityIcon = .emojiStatus(emojiStatus)
                     } else if peer.isVerified {
                         credibilityIcon = .verified
                     } else if peer.isPremium && !premiumConfiguration.isPremiumDisabled && (peer.id != item.context.account.peerId) {
@@ -338,8 +333,6 @@ final class PeerNameColorProfilePreviewItemNode: ListViewItemNode {
                     emojiStatusContent = .text(color: item.theme.chat.message.incoming.scamColor, string: item.strings.Message_FakeAccount.uppercased())
                 case .scam:
                     emojiStatusContent = .text(color: item.theme.chat.message.incoming.scamColor, string: item.strings.Message_ScamAccount.uppercased())
-                case let .emojiStatus(emojiStatus):
-                    emojiStatusContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 80.0, height: 80.0), placeholderColor: item.theme.list.mediaPlaceholderColor, themeColor: statusColor, loopMode: .forever)
                 }
                 
                 let backgroundColor: UIColor

@@ -61,10 +61,6 @@ import TooltipUI
 import QrCodeUI
 import TranslateUI
 import ChatPresentationInterfaceState
-import EmojiStatusSelectionComponent
-import AnimationCache
-import MultiAnimationRenderer
-import EntityKeyboard
 import AvatarNode
 import ComponentFlow
 import EmojiStatusComponent
@@ -519,7 +515,6 @@ private enum PeerInfoSettingsSection {
     case addAccount
     case logout
     case rememberPassword
-    case emojiStatus
     case powerSaving
     case businessSetup
     case profile
@@ -766,27 +761,6 @@ private func settingsItems(data: PeerInfoScreenData?, context: AccountContext, p
     } else {
         setPhotoTitle = presentationData.strings.Settings_SetProfilePhotoOrVideo
         displaySetPhoto = true
-    }
-    
-    var setStatusTitle: String = ""
-    let displaySetStatus: Bool
-    var hasEmojiStatus = false
-    if let peer = data.peer as? TelegramUser {
-        if peer.emojiStatus != nil {
-            hasEmojiStatus = true
-            setStatusTitle = presentationData.strings.PeerInfo_ChangeEmojiStatus
-        } else {
-            setStatusTitle = presentationData.strings.PeerInfo_SetEmojiStatus
-        }
-        displaySetStatus = true
-    } else {
-        displaySetStatus = false
-    }
-    
-    if displaySetStatus {
-        items[.edit]!.append(PeerInfoScreenActionItem(id: 0, text: setStatusTitle, icon: UIImage(bundleImageName: hasEmojiStatus ? "Settings/EditEmojiStatus" : "Settings/SetEmojiStatus"), action: {
-            interaction.openSettings(.emojiStatus)
-        }))
     }
     
     if displaySetPhoto {
@@ -2480,7 +2454,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
     private let cachedFaq = Promise<ResolvedUrl?>(nil)
     
     private weak var copyProtectionTooltipController: TooltipController?
-    weak var emojiStatusSelectionController: ViewController?
     
     private var forumTopicNotificationExceptions: [EngineMessageHistoryThread.NotificationException] = []
     private var forumTopicNotificationExceptionsDisposable: Disposable?
@@ -4086,63 +4059,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 }))
             }
             
-            var previousTimestamp: Double?
-            self.headerNode.displayPremiumIntro = { [weak self] sourceView, peerStatus, _, _ in
-                guard let strongSelf = self else {
-                    return
-                }
-                let currentTimestamp = CACurrentMediaTime()
-                if let previousTimestamp, currentTimestamp < previousTimestamp + 1.0 {
-                    return
-                }
-                previousTimestamp = currentTimestamp
-                
-                let animationCache = context.animationCache
-                let animationRenderer = context.animationRenderer
-                
-                strongSelf.emojiStatusSelectionController?.dismiss()
-                var selectedItems = Set<MediaId>()
-                var currentSelectedFileId: Int64?
-                var topStatusTitle = strongSelf.presentationData.strings.PeerStatusSetup_NoTimerTitle
-                let activeStatus = peerStatus ?? strongSelf.data?.peer?.emojiStatus
-                if let emojiStatus = activeStatus {
-                    selectedItems.insert(MediaId(namespace: Namespaces.Media.CloudFile, id: emojiStatus.fileId))
-                    currentSelectedFileId = emojiStatus.fileId
-                    
-                    if let timestamp = emojiStatus.expirationDate {
-                        topStatusTitle = peerStatusExpirationString(statusTimestamp: timestamp, relativeTo: Int32(Date().timeIntervalSince1970), strings: strongSelf.presentationData.strings, dateTimeFormat: strongSelf.presentationData.dateTimeFormat)
-                    }
-                }
-                
-                let emojiStatusSelectionController = EmojiStatusSelectionController(
-                    context: strongSelf.context,
-                    mode: .statusSelection,
-                    sourceView: sourceView,
-                    emojiContent: EmojiPagerContentComponent.emojiInputData(
-                        context: strongSelf.context,
-                        animationCache: animationCache,
-                        animationRenderer: animationRenderer,
-                        isStandalone: false,
-                        subject: .status,
-                        hasTrending: false,
-                        topReactionItems: [],
-                        areUnicodeEmojiEnabled: false,
-                        areCustomEmojiEnabled: true,
-                        chatPeerId: strongSelf.context.account.peerId,
-                        selectedItems: selectedItems,
-                        topStatusTitle: topStatusTitle
-                    ),
-                    currentSelection: currentSelectedFileId,
-                    destinationItemView: { [weak sourceView] in
-                        return sourceView
-                    }
-                )
-                emojiStatusSelectionController.pushController = { [weak self] c in
-                    self?.controller?.push(c)
-                }
-                strongSelf.emojiStatusSelectionController = emojiStatusSelectionController
-                strongSelf.controller?.present(emojiStatusSelectionController, in: .window(.root))
-            }
+            self.headerNode.displayPremiumIntro = nil
         } else {
             if peerId == context.account.peerId {
                 self.privacySettings.set(.single(nil) |> then(context.engine.privacy.requestAccountPrivacySettings() |> map(Optional.init)))
@@ -4152,66 +4069,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             
             screenData = peerInfoScreenData(context: context, peerId: peerId, strings: self.presentationData.strings, dateTimeFormat: self.presentationData.dateTimeFormat, isSettings: self.isSettings, isMyProfile: self.isMyProfile, hintGroupInCommon: hintGroupInCommon, existingRequestsContext: requestsContext, chatLocation: self.chatLocation, chatLocationContextHolder: self.chatLocationContextHolder, privacySettings: self.privacySettings.get())
                        
-            var previousTimestamp: Double?
-            self.headerNode.displayPremiumIntro = { [weak self] sourceView, peerStatus, _, _ in
-                guard let strongSelf = self else {
-                    return
-                }
-                guard strongSelf.peerId == strongSelf.context.account.peerId else {
-                    return
-                }
-                let currentTimestamp = CACurrentMediaTime()
-                if let previousTimestamp, currentTimestamp < previousTimestamp + 1.0 {
-                    return
-                }
-                previousTimestamp = currentTimestamp
-                
-                let animationCache = context.animationCache
-                let animationRenderer = context.animationRenderer
-                
-                strongSelf.emojiStatusSelectionController?.dismiss()
-                var selectedItems = Set<MediaId>()
-                var currentSelectedFileId: Int64?
-                var topStatusTitle = strongSelf.presentationData.strings.PeerStatusSetup_NoTimerTitle
-                let activeStatus = peerStatus ?? strongSelf.data?.peer?.emojiStatus
-                if let emojiStatus = activeStatus {
-                    selectedItems.insert(MediaId(namespace: Namespaces.Media.CloudFile, id: emojiStatus.fileId))
-                    currentSelectedFileId = emojiStatus.fileId
-                    
-                    if let timestamp = emojiStatus.expirationDate {
-                        topStatusTitle = peerStatusExpirationString(statusTimestamp: timestamp, relativeTo: Int32(Date().timeIntervalSince1970), strings: strongSelf.presentationData.strings, dateTimeFormat: strongSelf.presentationData.dateTimeFormat)
-                    }
-                }
-                
-                let emojiStatusSelectionController = EmojiStatusSelectionController(
-                    context: strongSelf.context,
-                    mode: .statusSelection,
-                    sourceView: sourceView,
-                    emojiContent: EmojiPagerContentComponent.emojiInputData(
-                        context: strongSelf.context,
-                        animationCache: animationCache,
-                        animationRenderer: animationRenderer,
-                        isStandalone: false,
-                        subject: .status,
-                        hasTrending: false,
-                        topReactionItems: [],
-                        areUnicodeEmojiEnabled: false,
-                        areCustomEmojiEnabled: true,
-                        chatPeerId: strongSelf.context.account.peerId,
-                        selectedItems: selectedItems,
-                        topStatusTitle: topStatusTitle
-                    ),
-                    currentSelection: currentSelectedFileId,
-                    destinationItemView: { [weak sourceView] in
-                        return sourceView
-                    }
-                )
-                emojiStatusSelectionController.pushController = { [weak self] c in
-                    self?.controller?.push(c)
-                }
-                strongSelf.emojiStatusSelectionController = emojiStatusSelectionController
-                strongSelf.controller?.present(emojiStatusSelectionController, in: .window(.root))
-            }
+            self.headerNode.displayPremiumIntro = nil
             
             self.headerNode.displayUniqueGiftInfo = { [weak self] sourceView, text in
                 guard let self, let controller = self.controller else {
@@ -8288,8 +8146,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 let _ = context.engine.notices.dismissServerProvidedSuggestion(suggestion: .validatePassword).startStandalone()
             }
             push(controller)
-        case .emojiStatus:
-            self.headerNode.invokeDisplayPremiumIntro()
         case .powerSaving:
             push(energySavingSettingsScreen(context: self.context))
         case .businessSetup:
@@ -10626,10 +10482,6 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
         
         self.dismissAllTooltips()
         
-        if let emojiStatusSelectionController = self.controllerNode.emojiStatusSelectionController {
-            self.controllerNode.emojiStatusSelectionController = nil
-            emojiStatusSelectionController.dismiss()
-        }
     }
     
     public func openAvatarSetup(completedWithUploadingImage: @escaping (UIImage, Signal<PeerInfoAvatarUploadStatus, NoError>) -> UIView?) {
@@ -11832,7 +11684,7 @@ private final class AccountPeerContextItemNode: ASDisplayNode, ContextMenuCustom
         
         self.avatarNode.setPeer(context: self.item.context, account: self.item.account, theme: self.presentationData.theme, peer: self.item.peer)
         
-        if self.item.peer.emojiStatus != nil {
+        if case let .user(user) = self.item.peer, user.isPremium {
             rightTextInset += 32.0
         }
     
@@ -11845,14 +11697,8 @@ private final class AccountPeerContextItemNode: ASDisplayNode, ContextMenuCustom
             
             var iconContent: EmojiStatusComponent.Content?
             if case let .user(user) = self.item.peer {
-                if let emojiStatus = user.emojiStatus {
-                    iconContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 28.0, height: 28.0), placeholderColor: self.presentationData.theme.list.mediaPlaceholderColor, themeColor: self.presentationData.theme.list.itemAccentColor, loopMode: .forever)
-                } else if user.isPremium {
+                if user.isPremium {
                     iconContent = .premium(color: self.presentationData.theme.list.itemAccentColor)
-                }
-            } else if case let .channel(channel) = self.item.peer {
-                if let emojiStatus = channel.emojiStatus {
-                    iconContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 28.0, height: 28.0), placeholderColor: self.presentationData.theme.list.mediaPlaceholderColor, themeColor: self.presentationData.theme.list.itemAccentColor, loopMode: .forever)
                 }
             }
             if let iconContent {
@@ -11875,6 +11721,8 @@ private final class AccountPeerContextItemNode: ASDisplayNode, ContextMenuCustom
                     }
                     transition.updateFrame(view: view, frame: CGRect(origin: CGPoint(x: textFrame.maxX + 2.0, y: textFrame.minY + floor((textFrame.height - emojiStatusSize.height) / 2.0)), size: emojiStatusSize))
                 }
+            } else if let view = self.emojiStatusView.view {
+                view.removeFromSuperview()
             }
             
             transition.updateFrame(node: self.avatarNode, frame: CGRect(origin: CGPoint(x: size.width - standardIconWidth - iconSideInset + floor((standardIconWidth - iconSize.width) / 2.0), y: floor((size.height - iconSize.height) / 2.0)), size: iconSize))

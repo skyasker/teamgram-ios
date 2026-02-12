@@ -87,8 +87,6 @@ public struct Namespaces {
         public static let CloudFeaturedGroupPhotoEmoji: Int32 = 24
         public static let NewSessionReviews: Int32 = 25
         public static let CloudFeaturedBackgroundIconEmoji: Int32 = 26
-        public static let CloudFeaturedChannelStatusEmoji: Int32 = 27
-        public static let CloudDisabledChannelStatusEmoji: Int32 = 28
         public static let CloudDefaultTagReactions: Int32 = 29
     }
     

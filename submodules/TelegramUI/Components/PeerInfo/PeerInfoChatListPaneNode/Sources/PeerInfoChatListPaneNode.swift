@@ -231,7 +231,7 @@ public final class PeerInfoChatListPaneNode: ASDisplayNode, PeerInfoPaneNode, AS
             let shimmerNodeOffset: CGFloat = 0.0
             
             switch isEmptyState {
-            case let .empty(isLoadingValue, _):
+            case let .empty(isLoadingValue):
                 if isLoadingValue {
                     needsShimmerNode = true
                 }

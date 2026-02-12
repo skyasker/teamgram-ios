@@ -28,7 +28,6 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
     private let filterBecameEmpty: () -> Void
     private let filterEmptyAction: () -> Void
     private let secondaryEmptyAction: () -> Void
-    private let openArchiveSettings: () -> Void
 
     private var presentationData: PresentationData
 
@@ -87,9 +86,6 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         }
         itemNode.listNode.push = { [weak self] c in
             self?.push?(c)
-        }
-        itemNode.listNode.toggleArchivedFolderHiddenByDefault = { [weak self] in
-            self?.toggleArchivedFolderHiddenByDefault?()
         }
         itemNode.listNode.hidePsa = { [weak self] peerId in
             self?.hidePsa?(peerId)
@@ -254,7 +250,6 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
     var presentAlert: ((String) -> Void)?
     var present: ((ViewController) -> Void)?
     var push: ((ViewController) -> Void)?
-    var toggleArchivedFolderHiddenByDefault: (() -> Void)?
     var hidePsa: ((EnginePeer.Id) -> Void)?
     var deletePeerChat: ((EnginePeer.Id, Bool) -> Void)?
     var deletePeerThread: ((EnginePeer.Id, Int64) -> Void)?
@@ -294,8 +289,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         animationRenderer: MultiAnimationRenderer,
         filterBecameEmpty: @escaping () -> Void,
         filterEmptyAction: @escaping () -> Void,
-        secondaryEmptyAction: @escaping () -> Void,
-        openArchiveSettings: @escaping () -> Void)
+        secondaryEmptyAction: @escaping () -> Void)
     {
         self.context = context
         self.controller = controller
@@ -306,7 +300,6 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         self.filterBecameEmpty = filterBecameEmpty
         self.filterEmptyAction = filterEmptyAction
         self.secondaryEmptyAction = secondaryEmptyAction
-        self.openArchiveSettings = openArchiveSettings
         self.controlsHistoryPreload = controlsHistoryPreload
 
         self.presentationData = presentationData
@@ -325,8 +318,6 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
             self?.filterEmptyAction()
         }, secondaryEmptyAction: { [weak self] in
             self?.secondaryEmptyAction()
-        }, openArchiveSettings: { [weak self] in
-            self?.openArchiveSettings()
         }, autoSetReady: true, isMainTab: nil)
 
         self.backgroundColor = presentationData.theme.chatList.backgroundColor
@@ -370,14 +361,6 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         self.leftSeparatorLayer.backgroundColor = self.presentationData.theme.rootController.navigationBar.separatorColor.cgColor
 
         self.itemNode.updatePresentationData(presentationData)
-    }
-
-    func playArchiveAnimation() {
-        self.itemNode.listNode.forEachVisibleItemNode { node in
-            if let node = node as? ChatListItemNode {
-                node.playArchiveAnimation()
-            }
-        }
     }
 
     public func scrollToTop(animated: Bool, adjustForTempInset: Bool) {
@@ -497,15 +480,12 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         var filterBecameEmpty: (() -> Void)?
         var filterEmptyAction: (() -> Void)?
         var secondaryEmptyAction: (() -> Void)?
-        var openArchiveSettings: (() -> Void)?
         self.mainContainerNode = ChatListContainerNode(context: context, controller: controller, location: location, previewing: previewing, controlsHistoryPreload: controlsHistoryPreload, isInlineMode: false, presentationData: presentationData, animationCache: animationCache, animationRenderer: animationRenderer, filterBecameEmpty: {
             filterBecameEmpty?()
         }, filterEmptyAction: {
             filterEmptyAction?()
         }, secondaryEmptyAction: {
             secondaryEmptyAction?()
-        }, openArchiveSettings: {
-            openArchiveSettings?()
         })
         
         self.controller = controller
@@ -538,14 +518,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         
         self.addSubnode(self.debugListView)
         
-        filterBecameEmpty = { [weak self] in
-            guard let strongSelf = self else {
-                return
-            }
-            if case .chatList(.archive) = strongSelf.location {
-                strongSelf.dismissSelfIfCompletedPresentation?()
-            }
-        }
+        filterBecameEmpty = {}
         filterEmptyAction = { [weak self] in
             guard let strongSelf = self else {
                 return
@@ -560,13 +533,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             
             let chatController = strongSelf.context.sharedContext.makeChatController(context: strongSelf.context, chatLocation: .peer(id: peerId), subject: nil, botStart: nil, mode: .standard(.default), params: nil)
             (controller.navigationController as? NavigationController)?.replaceController(controller, with: chatController, animated: false)
-        }
-        
-        openArchiveSettings = { [weak self] in
-            guard let self, let controller = self.controller else {
-                return
-            }
-            controller.push(self.context.sharedContext.makeArchiveSettingsController(context: self.context))
         }
         
         self.mainContainerNode.canExpandHiddenItems = {
@@ -1161,7 +1127,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         
         let inlineStackContainerNode = ChatListContainerNode(context: self.context, controller: self.controller, location: location, previewing: false, controlsHistoryPreload: false, isInlineMode: true, presentationData: self.presentationData, animationCache: self.animationCache, animationRenderer: self.animationRenderer, filterBecameEmpty: {}, filterEmptyAction: { [weak self] in
             self?.emptyListAction?(forumPeerId)
-        }, secondaryEmptyAction: {}, openArchiveSettings: {})
+        }, secondaryEmptyAction: {})
         return inlineStackContainerNode
     }
     
@@ -1255,10 +1221,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 }
             }
         }
-    }
-    
-    func playArchiveAnimation() {
-        self.mainContainerNode.playArchiveAnimation()
     }
     
     func scrollToTop() {

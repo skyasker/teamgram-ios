@@ -1078,61 +1078,24 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 revenueContextAndState
             )
             |> map { peerView, availablePanes, globalNotificationSettings, status, accountIsPremium, savedMessagesPeer, hasSavedMessagesChats, hasSavedMessages, hasSavedMessageTags, personalChannel, privacySettings, revenueContextAndState -> PeerInfoScreenData in
-//                var availablePanes = availablePanes
-//                if isMyProfile {
-//                    availablePanes?.insert(.stories, at: 0)
-//                    }
-//                    if availablePanes != nil, profileGiftsContext != nil, let cachedData = peerView.cachedData as? CachedUserData {
-//                        if let starGiftsCount = cachedData.starGiftsCount, starGiftsCount > 0 {
-//                        }
-//                    }
-//                } else if let hasStories {
-//                    if hasStories, peerView.peers[peerView.peerId] is TelegramUser, peerView.peerId != context.account.peerId {
-//                        availablePanes?.insert(.stories, at: 0)
-//                    }
-//                    
-//                    if availablePanes != nil, profileGiftsContext != nil, let cachedData = peerView.cachedData as? CachedUserData, peerView.peerId != context.account.peerId {
-//                        if let starGiftsCount = cachedData.starGiftsCount, starGiftsCount > 0 {
-//                            availablePanes?.insert(.gifts, at: hasStories ? 1 : 0)
-//                        }
-//                    }
-//                    
-//                    if availablePanes != nil, groupsInCommon != nil, let cachedData = peerView.cachedData as? CachedUserData {
-//                        if cachedData.commonGroupCount != 0 {
-//                            availablePanes?.append(.groupsInCommon)
-//                        }
-//                    }
-//                    
-//                    if case .peer = chatLocation {
-//                        if peerId == context.account.peerId {
-//                            if hasSavedMessagesChats {
-//                                availablePanes?.insert(.savedMessagesChats, at: 0)
-//                            }
-//                        } else if hasSavedMessages && hasSavedMessagesChats {
-//                            if var availablePanesValue = availablePanes {
-//                                if let index = availablePanesValue.firstIndex(of: .media) {
-//                                    availablePanesValue.insert(.savedMessages, at: index + 1)
-//                                } else {
-//                                    availablePanesValue.insert(.savedMessages, at: 0)
-//                                }
-//                                availablePanes = availablePanesValue
-//                            }
-//                        }
-//                        
-//                        if let user = peerView.peers[peerView.peerId] as? TelegramUser, let botInfo = user.botInfo, botInfo.flags.contains(.hasWebApp), botInfo.flags.contains(.canEdit) {
-//                            availablePanes?.insert(.botPreview, at: 0)
-//                        } else if let cachedData = peerView.cachedData as? CachedUserData, let botPreview = cachedData.botPreview, !botPreview.items.isEmpty {
-//                            availablePanes?.insert(.botPreview, at: 0)
-//                        }
-//                    }
-//                    
-//                    if let recommendedBots, recommendedBots.count > 0 {
-//                        availablePanes?.append(.similarBots)
-//                    }
-//                } else {
-//                    availablePanes = nil
-//                }
-//                
+                var availablePanes = availablePanes
+                if case .peer = chatLocation {
+                    if peerId == context.account.peerId {
+                        if hasSavedMessagesChats {
+                            availablePanes?.insert(.savedMessagesChats, at: 0)
+                        }
+                    } else if hasSavedMessages && hasSavedMessagesChats {
+                        if var availablePanesValue = availablePanes {
+                            if let index = availablePanesValue.firstIndex(of: .media) {
+                                availablePanesValue.insert(.savedMessages, at: index + 1)
+                            } else {
+                                availablePanesValue.insert(.savedMessages, at: 0)
+                            }
+                            availablePanes = availablePanesValue
+                        }
+                    }
+                }
+                
                 let peer = peerView.peers[userPeerId]
                 
                 var globalSettings: TelegramGlobalSettings?
@@ -1290,37 +1253,18 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 revenueContextAndState
             )
             |> map { peerView, availablePanes, globalNotificationSettings, status, currentInvitationsContext, invitations, currentRequestsContext, requests,  accountIsPremium, recommendedChannels, hasSavedMessages, hasSavedMessagesChats, hasSavedMessageTags, revenueContextAndState -> PeerInfoScreenData in
-//                var availablePanes = availablePanes
-//                if let hasStories {
-//                    if hasStories {
-//                        availablePanes?.insert(.stories, at: 0)
-//                    }
-//                    if let recommendedChannels, !recommendedChannels.channels.isEmpty {
-//                        availablePanes?.append(.similarChannels)
-//                    }
-//                    
-//                    if case .peer = chatLocation {
-//                        if hasSavedMessages, hasSavedMessagesChats, var availablePanesValue = availablePanes {
-//                            if let index = availablePanesValue.firstIndex(of: .media) {
-//                                availablePanesValue.insert(.savedMessages, at: index + 1)
-//                            } else if let index = availablePanesValue.firstIndex(of: .stories) {
-//                                availablePanesValue.insert(.savedMessages, at: index + 1)
-//                            } else {
-//                                availablePanesValue.insert(.savedMessages, at: 0)
-//                            }
-//                            availablePanes = availablePanesValue
-//                        }
-//                    }
-//                    
-//                    if availablePanes != nil, let cachedData = peerView.cachedData as? CachedChannelData {
-//                        if (cachedData.starGiftsCount ?? 0) > 0 || (profileGiftsState.count ?? 0) > 0 || forceHasGifts {
-//                            availablePanes?.insert(.gifts, at: hasStories ? 1 : 0)
-//                        }
-//                    }
-//                } else {
-//                    availablePanes = nil
-//                }
-//                
+                var availablePanes = availablePanes
+                if case .peer = chatLocation, hasSavedMessages, hasSavedMessagesChats {
+                    if var availablePanesValue = availablePanes {
+                        if let index = availablePanesValue.firstIndex(of: .media) {
+                            availablePanesValue.insert(.savedMessages, at: index + 1)
+                        } else {
+                            availablePanesValue.insert(.savedMessages, at: 0)
+                        }
+                        availablePanes = availablePanesValue
+                    }
+                }
+                
                 var discussionPeer: Peer?
                 if case let .known(maybeLinkedDiscussionPeerId) = (peerView.cachedData as? CachedChannelData)?.linkedDiscussionPeerId, let linkedDiscussionPeerId = maybeLinkedDiscussionPeerId, let peer = peerView.peers[linkedDiscussionPeerId] {
                     discussionPeer = peer
@@ -1356,7 +1300,7 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     threadNotificationSettings: nil,
                     globalNotificationSettings: globalNotificationSettings,
                     isContact: peerView.peerIsContact,
-                    availablePanes: [],
+                    availablePanes: availablePanes ?? [],
                     groupsInCommon: nil,
                     linkedDiscussionPeer: discussionPeer,
                     members: nil,
@@ -1582,24 +1526,17 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     }
                 }
                 
-//                if let hasStories {
-//                    if hasStories {
-//                        availablePanes?.insert(.stories, at: 0)
-//                    }
-//                    if case .peer = chatLocation {
-//                        if hasSavedMessages, hasSavedMessagesChats, var availablePanesValue = availablePanes {
-//                            if let index = availablePanesValue.firstIndex(of: .media) {
-//                                availablePanesValue.insert(.savedMessages, at: index + 1)
-//                            } else if let index = availablePanesValue.firstIndex(of: .stories) {
-//                                availablePanesValue.insert(.savedMessages, at: index + 1)
-//                            } else {
-//                                availablePanesValue.insert(.savedMessages, at: 0)
-//                            }
-//                            availablePanes = availablePanesValue
-//                        }
-//                    }
-//                }
-//                                
+                if case .peer = chatLocation, hasSavedMessages, hasSavedMessagesChats {
+                    if var availablePanesValue = availablePanes {
+                        if let index = availablePanesValue.firstIndex(of: .media) {
+                            availablePanesValue.insert(.savedMessages, at: index + 1)
+                        } else {
+                            availablePanesValue.insert(.savedMessages, at: 0)
+                        }
+                        availablePanes = availablePanesValue
+                    }
+                }
+                                
                 var canManageInvitations = false
                 if let group = peerViewMainPeer(peerView) as? TelegramGroup {
                     let previousValue = wasUpgradedGroup.swap(group.migrationReference != nil)

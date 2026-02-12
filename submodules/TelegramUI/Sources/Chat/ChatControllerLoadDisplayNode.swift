@@ -1440,14 +1440,6 @@ extension ChatControllerImpl {
                         |> delay(4.0, queue: Queue.mainQueue())
                     ))
                     
-                    if !strongSelf.didDisplayGroupEmojiTip, value {
-                        strongSelf.didDisplayGroupEmojiTip = true
-                        
-                        Queue.mainQueue().after(2.0) {
-                            strongSelf.displayGroupEmojiTooltip()
-                        }
-                    }
-                    
                     if !strongSelf.didDisplaySendWhenOnlineTip, value {
                         strongSelf.didDisplaySendWhenOnlineTip = true
                         

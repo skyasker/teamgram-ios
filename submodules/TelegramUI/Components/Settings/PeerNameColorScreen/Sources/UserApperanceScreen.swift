@@ -23,7 +23,6 @@ import ListSectionComponent
 import MultilineTextComponent
 import ListActionItemComponent
 import EmojiStatusSelectionComponent
-import EmojiStatusComponent
 import DynamicCornerRadiusView
 import ComponentDisplayAdapters
 import BundleIconComponent
@@ -88,14 +87,12 @@ final class UserAppearanceScreenComponent: Component {
             static let profileColor = Changes(rawValue: 1 << 1)
             static let replyFileId = Changes(rawValue: 1 << 2)
             static let backgroundFileId = Changes(rawValue: 1 << 3)
-            static let emojiStatus = Changes(rawValue: 1 << 4)
         }
         
         var nameColor: PeerNameColor
         var profileColor: PeerNameColor?
         var replyFileId: Int64?
         var backgroundFileId: Int64?
-        var emojiStatus: PeerEmojiStatus?
         
         var changes: Changes
         
@@ -104,14 +101,12 @@ final class UserAppearanceScreenComponent: Component {
             profileColor: PeerNameColor?,
             replyFileId: Int64?,
             backgroundFileId: Int64?,
-            emojiStatus: PeerEmojiStatus?,
             changes: Changes
         ) {
             self.nameColor = nameColor
             self.profileColor = profileColor
             self.replyFileId = replyFileId
             self.backgroundFileId = backgroundFileId
-            self.emojiStatus = emojiStatus
             self.changes = changes
         }
     }
@@ -151,7 +146,6 @@ final class UserAppearanceScreenComponent: Component {
         
         private var updatedPeerProfileColor: PeerNameColor??
         private var updatedPeerProfileEmoji: Int64??
-        private var updatedPeerStatus: PeerEmojiStatus??
         
         private var currentTheme: PresentationThemeReference?
         private var resolvedCurrentTheme: (reference: PresentationThemeReference, isDark: Bool, theme: PresentationTheme, wallpaper: TelegramWallpaper?)?
@@ -326,22 +320,11 @@ final class UserAppearanceScreenComponent: Component {
                 changes.insert(.backgroundFileId)
             }
             
-            let emojiStatus: PeerEmojiStatus?
-            if case let .some(value) = self.updatedPeerStatus {
-                emojiStatus = value
-            } else {
-                emojiStatus = peer.emojiStatus
-            }
-            if emojiStatus != peer.emojiStatus {
-                changes.insert(.emojiStatus)
-            }
-                        
             return ResolvedState(
                 nameColor: nameColor,
                 profileColor: profileColor,
                 replyFileId: replyFileId,
                 backgroundFileId: backgroundFileId,
-                emojiStatus: emojiStatus,
                 changes: changes
             )
         }
@@ -375,20 +358,6 @@ final class UserAppearanceScreenComponent: Component {
                     return .generic
                 })
             }
-            if resolvedState.changes.contains(.emojiStatus) {
-                let signal: Signal<Never, NoError>
-                if let emojiStatus = resolvedState.emojiStatus {
-                    if case let .emoji(fileId) = emojiStatus.content, let file = self.cachedIconFiles[fileId] {
-                        signal = component.context.engine.accountData.setEmojiStatus(file: file, expirationDate: emojiStatus.expirationDate)
-                    } else {
-                        signal = .complete()
-                    }
-                } else {
-                    signal = component.context.engine.accountData.setEmojiStatus(file: nil, expirationDate: nil)
-                }
-                signals.append(signal
-                |> castError(ApplyError.self))
-            }
             
             self.applyDisposable = (combineLatest(signals)
             |> deliverOnMainQueue).start(error: { [weak self] _ in
@@ -420,7 +389,6 @@ final class UserAppearanceScreenComponent: Component {
         private enum EmojiSetupSubject {
             case reply
             case profile
-            case status
         }
                 
         private var previousEmojiSetupTimestamp: Double?
@@ -441,59 +409,30 @@ final class UserAppearanceScreenComponent: Component {
                 selectedItems.insert(MediaId(namespace: Namespaces.Media.CloudFile, id: currentFileId))
             }
             
-            let mappedSubject: EmojiPagerContentComponent.Subject
-            switch subject {
-            case .reply, .profile:
-                mappedSubject = .backgroundIcon
-            case .status:
-                mappedSubject = .channelStatus
-            }
-            
-            let mappedMode: EmojiStatusSelectionController.Mode
-            switch subject {
-            case .status:
-                mappedMode = .customStatusSelection(completion: { [weak self] result, timestamp in
-                    guard let self else {
-                        return
-                    }
+            let mappedSubject: EmojiPagerContentComponent.Subject = .backgroundIcon
+            let mappedMode: EmojiStatusSelectionController.Mode = .backgroundSelection(completion: { [weak self] result in
+                guard let self else {
+                    return
+                }
+                if let result {
+                    self.cachedIconFiles[result.fileId.id] = result
+                }
+                switch subject {
+                case .reply:
                     if let result {
-                        self.cachedIconFiles[result.fileId.id] = result
-                    }
-           
-                    if let result {
-                        self.updatedPeerStatus = PeerEmojiStatus(content: .emoji(fileId: result.fileId.id), expirationDate: timestamp)
+                        self.updatedPeerNameEmoji = result.fileId.id
                     } else {
-                        self.updatedPeerStatus = .some(nil)
+                        self.updatedPeerNameEmoji = .some(nil)
                     }
-                    self.state?.updated(transition: .spring(duration: 0.4))
-                })
-            default:
-                mappedMode = .backgroundSelection(completion: { [weak self] result in
-                    guard let self else {
-                        return
-                    }
+                case .profile:
                     if let result {
-                        self.cachedIconFiles[result.fileId.id] = result
+                        self.updatedPeerProfileEmoji = result.fileId.id
+                    } else {
+                        self.updatedPeerProfileEmoji = .some(nil)
                     }
-                    switch subject {
-                    case .reply:
-                        if let result {
-                            self.updatedPeerNameEmoji = result.fileId.id
-                        } else {
-                            self.updatedPeerNameEmoji = .some(nil)
-                        }
-                    case .profile:
-                        if let result {
-                            self.updatedPeerProfileEmoji = result.fileId.id
-                        } else {
-                            self.updatedPeerProfileEmoji = .some(nil)
-                        }
-                    default:
-                        break
-                    }
-                    self.state?.updated(transition: .spring(duration: 0.4))
-                })
-            }
+                }
+                self.state?.updated(transition: .spring(duration: 0.4))
+            })
             
             let controller = EmojiStatusSelectionController(
                 context: component.context,
@@ -620,7 +559,6 @@ final class UserAppearanceScreenComponent: Component {
                 peer = .user(user
                     .withUpdatedNameColor(resolvedState.nameColor)
                     .withUpdatedProfileColor(resolvedState.profileColor)
-                    .withUpdatedEmojiStatus(resolvedState.emojiStatus)
                     .withUpdatedBackgroundEmojiId(resolvedState.replyFileId)
                     .withUpdatedProfileBackgroundEmojiId(resolvedState.backgroundFileId)
                 )

@@ -90,7 +90,6 @@ swift_library(
         "//submodules/QrCodeUI",
         "//submodules/TelegramUI/Components/ActionPanelComponent",
         "//submodules/TelegramUI/Components/FullScreenEffectView",
-        "//submodules/TelegramUI/Components/Settings/ArchiveInfoScreen",
         "//submodules/TelegramUI/Components/Settings/NewSessionInfoScreen",
         "//submodules/TelegramUI/Components/Settings/PeerNameColorItem",
         "//submodules/TelegramUI/Components/Settings/BirthdayPickerScreen",

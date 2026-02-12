@@ -568,8 +568,6 @@ private let groupIcon = ItemListRevealOptionIcon.animation(animation: "anim_grou
 private let ungroupIcon = ItemListRevealOptionIcon.animation(animation: "anim_ungroup", scale: 1.0, offset: 0.0, replaceColors: nil, flip: false)
 private let readIcon = ItemListRevealOptionIcon.animation(animation: "anim_read", scale: 1.0, offset: 0.0, replaceColors: nil, flip: false)
 private let unreadIcon = ItemListRevealOptionIcon.animation(animation: "anim_unread", scale: 1.0, offset: 0.0, replaceColors: [0x2194fa], flip: false)
-private let archiveIcon = ItemListRevealOptionIcon.animation(animation: "anim_archive", scale: 1.0, offset: 2.0, replaceColors: [0xa9a9ad], flip: false)
-private let unarchiveIcon = ItemListRevealOptionIcon.animation(animation: "anim_unarchive", scale: 0.642, offset: -9.0, replaceColors: [0xa9a9ad], flip: false)
 private let hideIcon = ItemListRevealOptionIcon.animation(animation: "anim_hide", scale: 1.0, offset: 2.0, replaceColors: [0xbdbdc2], flip: false)
 private let unhideIcon = ItemListRevealOptionIcon.animation(animation: "anim_hide", scale: 1.0, offset: -20.0, replaceColors: [0xbdbdc2], flip: true)
 private let startIcon = ItemListRevealOptionIcon.animation(animation: "anim_play", scale: 1.0, offset: 0.0, replaceColors: [0xbdbdc2], flip: false)
@@ -584,8 +582,6 @@ private enum RevealOptionKey: Int32 {
     case group
     case ungroup
     case toggleMarkedUnread
-    case archive
-    case unarchive
     case hide
     case unhide
     case hidePsa
@@ -594,21 +590,8 @@ private enum RevealOptionKey: Int32 {
     case edit
 }
 
-private func canArchivePeer(id: EnginePeer.Id, accountPeerId: EnginePeer.Id) -> Bool {
-    if id.isTelegramNotifications {
-        return false
-    }
-    if id == accountPeerId {
-        return false
-    }
-    return true
-}
-
 public struct ChatListItemFilterData: Equatable {
-    public var excludesArchived: Bool
-    
-    public init(excludesArchived: Bool) {
-        self.excludesArchived = excludesArchived
+    public init() {
     }
 }
 
@@ -616,12 +599,6 @@ private func revealOptions(strings: PresentationStrings, theme: PresentationThem
     var options: [ItemListRevealOption] = []
     if !isEditing {
         if case .savedMessagesChats = location {
-            if isPinned {
-                options.append(ItemListRevealOption(key: RevealOptionKey.unpin.rawValue, title: strings.DialogList_Unpin, icon: unpinIcon, color: theme.list.itemDisclosureActions.constructive.fillColor, textColor: theme.list.itemDisclosureActions.constructive.foregroundColor))
-            } else {
-                options.append(ItemListRevealOption(key: RevealOptionKey.pin.rawValue, title: strings.DialogList_Pin, icon: pinIcon, color: theme.list.itemDisclosureActions.constructive.fillColor, textColor: theme.list.itemDisclosureActions.constructive.foregroundColor))
-            }
-        } else if case .chatList(.archive) = location {
             if isPinned {
                 options.append(ItemListRevealOption(key: RevealOptionKey.unpin.rawValue, title: strings.DialogList_Unpin, icon: unpinIcon, color: theme.list.itemDisclosureActions.constructive.fillColor, textColor: theme.list.itemDisclosureActions.constructive.foregroundColor))
             } else {
@@ -640,33 +617,9 @@ private func revealOptions(strings: PresentationStrings, theme: PresentationThem
     if canDelete {
         options.append(ItemListRevealOption(key: RevealOptionKey.delete.rawValue, title: strings.Common_Delete, icon: deleteIcon, color: theme.list.itemDisclosureActions.destructive.fillColor, textColor: theme.list.itemDisclosureActions.destructive.foregroundColor))
     }
-    if case .savedMessagesChats = location {
-    } else {
-        if !isEditing {
-            var canArchive = false
-            var canUnarchive = false
-            if let filterData = filterData {
-                if filterData.excludesArchived {
-                    canArchive = true
-                }
-            } else {
-                if case let .chatList(groupId) = location {
-                    if case .root = groupId {
-                        canArchive = true
-                    } else {
-                        canUnarchive = true
-                    }
-                }
-            }
-            if canArchive {
-                if canArchivePeer(id: peerId, accountPeerId: accountPeerId) {
-                    options.append(ItemListRevealOption(key: RevealOptionKey.archive.rawValue, title: strings.ChatList_ArchiveAction, icon: archiveIcon, color: theme.list.itemDisclosureActions.inactive.fillColor, textColor: theme.list.itemDisclosureActions.inactive.foregroundColor))
-                }
-            } else if canUnarchive {
-                options.append(ItemListRevealOption(key: RevealOptionKey.unarchive.rawValue, title: strings.ChatList_UnarchiveAction, icon: unarchiveIcon, color: theme.list.itemDisclosureActions.inactive.fillColor, textColor: theme.list.itemDisclosureActions.inactive.foregroundColor))
-            }
-        }
-    }
+    let _ = filterData
+    let _ = peerId
+    let _ = accountPeerId
     return options
 }
 
@@ -1318,8 +1271,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 case .loading:
                     return nil
                 case let .groupReference(groupReferenceData):
-                    var result = item.presentationData.strings.ChatList_ArchivedChatsTitle
-                let allCount = groupReferenceData.unreadCount
+                    var result = item.presentationData.strings.DialogList_Title
+                    let allCount = groupReferenceData.unreadCount
                     if allCount > 0 {
                         result += "\n\(item.presentationData.strings.VoiceOver_Chat_UnreadMessages(Int32(allCount)))"
                     }
@@ -1649,7 +1602,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 UIView.transition(with: self.avatarNode.view, duration: 0.3, options: [.transitionCrossDissolve], animations: {
                 }, completion: nil)
             }
-            self.avatarNode.setPeer(context: item.context, theme: item.presentationData.theme, peer: peer, overrideImage: .archivedChatsIcon(hiddenByDefault: groupReferenceData.hiddenByDefault), emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, synchronousLoad: synchronousLoads)
+            self.avatarNode.setPeer(context: item.context, theme: item.presentationData.theme, peer: peer, overrideImage: nil, emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, synchronousLoad: synchronousLoads)
         }
         
         if item.interaction.activateChatPreview == nil {
@@ -2019,8 +1972,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             var currentMutedIconImage: UIImage?
             var currentCredibilityIconContent: EmojiStatusComponent.Content?
             var currentVerifiedIconContent: EmojiStatusComponent.Content?
-            var currentStatusIconContent: EmojiStatusComponent.Content?
-            var currentStatusIconParticleColor: UIColor?
+            let currentStatusIconContent: EmojiStatusComponent.Content? = nil
+            let currentStatusIconParticleColor: UIColor? = nil
             let currentSecretIconImage: UIImage? = nil
             var currentForwardedIcon: UIImage?
             var currentLocationIcon: UIImage?
@@ -2667,7 +2620,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     } else if let message = messages.last, case let .user(author) = message.author, displayAsMessage {
                         titleAttributedString = NSAttributedString(string: author.id == account.peerId ? item.presentationData.strings.DialogList_You : EnginePeer.user(author).displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder), font: titleFont, textColor: theme.titleColor)
                     } else if isPeerGroup {
-                        titleAttributedString = NSAttributedString(string: item.presentationData.strings.ChatList_ArchivedChatsTitle, font: titleFont, textColor: theme.titleColor)
+                        titleAttributedString = NSAttributedString(string: item.presentationData.strings.DialogList_Title, font: titleFont, textColor: theme.titleColor)
                     } else if itemPeer.chatMainPeer?.id == item.context.account.peerId {
                         if case .savedMessagesChats = item.chatListLocation {
                             titleAttributedString = NSAttributedString(string: item.presentationData.strings.DialogList_MyNotes, font: titleFont, textColor: theme.titleColor)
@@ -2682,7 +2635,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         titleAttributedString = NSAttributedString(string: displayTitle, font: titleFont, textColor: theme.titleColor)
                     }
                 case .group:
-                    titleAttributedString = NSAttributedString(string: item.presentationData.strings.ChatList_ArchivedChatsTitle, font: titleFont, textColor: theme.titleColor)
+                    titleAttributedString = NSAttributedString(string: item.presentationData.strings.DialogList_Title, font: titleFont, textColor: theme.titleColor)
             }
             
             textAttributedString = attributedText
@@ -2801,11 +2754,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
 
             if !isPeerGroup {
                 if hasUnseenMentions {
-                    if case .chatList(.archive) = item.chatListLocation {
-                        currentMentionBadgeImage = PresentationResourcesChatList.badgeBackgroundInactiveMention(item.presentationData.theme, diameter: badgeDiameter)
-                    } else {
-                        currentMentionBadgeImage = PresentationResourcesChatList.badgeBackgroundMention(item.presentationData.theme, diameter: badgeDiameter)
-                    }
+                    currentMentionBadgeImage = PresentationResourcesChatList.badgeBackgroundMention(item.presentationData.theme, diameter: badgeDiameter)
                     mentionBadgeContent = .mention
                 } else if hasUnseenReactions {
                     if isRemovedFromTotalUnreadCount {
@@ -2866,11 +2815,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                                 currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_ScamAccount.uppercased())
                             } else if peer.isFake {
                                 currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_FakeAccount.uppercased())
-                            } else if let emojiStatus = peer.emojiStatus {
-                                currentStatusIconContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(2))
-                                if let color = emojiStatus.color {
-                                    currentStatusIconParticleColor = UIColor(rgb: UInt32(bitPattern: color))
-                                }
                             }
 
                             if peer.isVerified {
@@ -2892,11 +2836,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_ScamAccount.uppercased())
                     } else if peer.isFake {
                         currentCredibilityIconContent = .text(color: item.presentationData.theme.chat.message.incoming.scamColor, string: item.presentationData.strings.Message_FakeAccount.uppercased())
-                    } else if let emojiStatus = peer.emojiStatus {
-                        currentStatusIconContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(2))
-                        if let color = emojiStatus.color {
-                            currentStatusIconParticleColor = UIColor(rgb: UInt32(bitPattern: color))
-                        }
                     }
 
                     if peer.isVerified {
@@ -4680,36 +4619,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     }
                 }
                 item.interaction.deletePeer(index.messageIndex.id.peerId, joined)
-            case RevealOptionKey.archive.rawValue:
-                item.interaction.updatePeerGrouping(index.messageIndex.id.peerId, true)
-                close = false
-                self.skipFadeout = true
-                self.customAnimationInProgress = true
-                self.animateRevealOptionsFill {
-                    self.revealOptionsInteractivelyClosed()
-                    self.customAnimationInProgress = false
-                }
-            case RevealOptionKey.unarchive.rawValue:
-                item.interaction.updatePeerGrouping(index.messageIndex.id.peerId, false)
-                close = false
-                self.skipFadeout = true
-                self.animateRevealOptionsFill {
-                    self.revealOptionsInteractivelyClosed()
-                }
             case RevealOptionKey.toggleMarkedUnread.rawValue:
                 item.interaction.togglePeerMarkedUnread(index.messageIndex.id.peerId, animated)
-                close = false
-            case RevealOptionKey.hide.rawValue:
-                item.interaction.toggleArchivedFolderHiddenByDefault()
-                close = false
-                self.skipFadeout = true
-                self.customAnimationInProgress = true
-                self.animateRevealOptionsFill {
-                    self.revealOptionsInteractivelyClosed()
-                    self.customAnimationInProgress = false
-                }
-            case RevealOptionKey.unhide.rawValue:
-                item.interaction.toggleArchivedFolderHiddenByDefault()
                 close = false
             case RevealOptionKey.hidePsa.rawValue:
                 if let item = self.item, case let .peer(peerData) = item.content {
@@ -4783,13 +4694,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         self.highlightedBackgroundNode.layer.animate(from: 1.0 as NSNumber, to: 0.0 as NSNumber, keyPath: "opacity", timingFunction: CAMediaTimingFunctionName.easeOut.rawValue, duration: 0.3, delay: 0.7, completion: { [weak self] _ in
             self?.updateIsHighlighted(transition: .immediate)
         })
-    }
-    
-    func playArchiveAnimation() {
-        guard let item = self.item, case .groupReference = item.content else {
-            return
-        }
-        self.avatarNode.playArchiveAnimation()
     }
     
     override public func animateFrameTransition(_ progress: CGFloat, _ currentValue: CGFloat) {

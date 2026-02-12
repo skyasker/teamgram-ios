@@ -6,7 +6,6 @@ import AccountContext
 import Postbox
 import TelegramCore
 import Display
-import TelegramUIPreferences
 import OverlayStatusController
 import AlertUI
 import PresentationDataUtils
@@ -15,38 +14,6 @@ import TelegramPresentationData
 import TelegramStringFormatting
 import ChatTimerScreen
 import NotificationPeerExceptionController
-
-func archiveContextMenuItems(context: AccountContext, groupId: PeerGroupId, chatListController: ChatListControllerImpl?) -> Signal<[ContextMenuItem], NoError> {
-    let presentationData = context.sharedContext.currentPresentationData.with({ $0 })
-    let strings = presentationData.strings
-    return combineLatest(
-        context.engine.messages.unreadChatListPeerIds(groupId: EngineChatList.Group(groupId), filterPredicate: nil),
-        context.engine.data.get(
-            TelegramEngine.EngineData.Item.Configuration.ApplicationSpecificPreference(key: ApplicationSpecificPreferencesKeys.chatArchiveSettings)
-        )
-    )
-    |> map { [weak chatListController] unreadChatListPeerIds, chatArchiveSettingsPreference -> [ContextMenuItem] in
-        var items: [ContextMenuItem] = []
-        
-        if !unreadChatListPeerIds.isEmpty {
-            items.append(.action(ContextMenuActionItem(text: strings.ChatList_Context_MarkAllAsRead, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/MarkAsRead"), color: theme.contextMenu.primaryColor) }, action: { _, f in
-                let _ = (context.engine.messages.markAllChatsAsReadInteractively(items: [(groupId: EngineChatList.Group(groupId), filterPredicate: nil)])
-                |> deliverOnMainQueue).startStandalone(completed: {
-                    f(.default)
-                })
-            })))
-        }
-        
-        let settings = chatArchiveSettingsPreference?.get(ChatArchiveSettings.self) ?? ChatArchiveSettings.default
-        let isPinned = !settings.isHiddenByDefault
-        items.append(.action(ContextMenuActionItem(text: isPinned ? strings.ChatList_Context_HideArchive : strings.ChatList_Context_UnhideArchive, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: isPinned ? "Chat/Context Menu/Unpin": "Chat/Context Menu/Pin"), color: theme.contextMenu.primaryColor) }, action: { [weak chatListController] _, f in
-            chatListController?.toggleArchivedFolderHiddenByDefault()
-            f(.default)
-        })))
-        
-        return items
-    }
-}
 
 enum ChatContextMenuSource {
     case chatList
@@ -180,30 +147,8 @@ func chatContextMenuItems(context: AccountContext, peerId: PeerId, promoInfo: Ch
                             })))
                         }
                         
-                        let archiveEnabled = !isSavedMessages && peerId != PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(777000)) && peerId == context.account.peerId
                         if let group = peerGroup {
-                            if archiveEnabled {
-                                let isArchived = group == .archive
-                                items.append(.action(ContextMenuActionItem(text: isArchived ? strings.ChatList_Context_Unarchive : strings.ChatList_Context_Archive, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: isArchived ? "Chat/Context Menu/Unarchive" : "Chat/Context Menu/Archive"), color: theme.contextMenu.primaryColor) }, action: { _, f in
-                                    if isArchived {
-                                        let _ = (context.engine.peers.updatePeersGroupIdInteractively(peerIds: [peerId], groupId: .root)
-                                                 |> deliverOnMainQueue).startStandalone(completed: {
-                                            f(.default)
-                                        })
-                                    } else {
-                                        if let chatListController = chatListController {
-                                            chatListController.archiveChats(peerIds: [peerId])
-                                            f(.default)
-                                        } else {
-                                            let _ = (context.engine.peers.updatePeersGroupIdInteractively(peerIds: [peerId], groupId: .archive)
-                                                     |> deliverOnMainQueue).startStandalone(completed: {
-                                                f(.default)
-                                            })
-                                        }
-                                    }
-                                })))
-                            }
-                            
+                            let _ = group
                             items.append(.action(ContextMenuActionItem(text: isPinned ? strings.ChatList_Context_Unpin : strings.ChatList_Context_Pin, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: isPinned ? "Chat/Context Menu/Unpin" : "Chat/Context Menu/Pin"), color: theme.contextMenu.primaryColor) }, action: { c, f in
                                 let _ = (context.engine.peers.toggleItemPinned(location: location, itemId: .peer(peerId))
                                          |> deliverOnMainQueue).startStandalone(next: { result in

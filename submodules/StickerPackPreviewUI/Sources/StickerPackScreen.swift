@@ -880,26 +880,6 @@ private final class StickerPackContainer: ASDisplayNode {
                     self.sendEmoji?(text, emojiAttribute)
                 }
             }
-            let setStatus: (TelegramMediaFile) -> Void = { file in
-                guard let self else {
-                    return
-                }
-                guard let controller = self.controller else {
-                    return
-                }
-                
-                let context = self.context
-                
-                let _ = context.engine.accountData.setEmojiStatus(file: file, expirationDate: nil).startStandalone()
-                
-                var animateInAsReplacement = false
-                animateInAsReplacement = false
-                                            
-                let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                
-                let undoController = UndoOverlayController(presentationData: presentationData, content: .sticker(context: context, file: file, loop: true, title: nil, text: presentationData.strings.EmojiStatus_AppliedText, undoText: nil, customAction: nil), elevatedLayout: false, animateInAsReplacement: animateInAsReplacement, action: { _ in return false })
-                controller.present(undoController, in: .window(.root))
-            }
             let copyEmoji: (TelegramMediaFile) -> Void = { file in
                 var text = "."
                 var emojiAttribute: ChatTextInputTextCustomEmojiAttribute?
@@ -938,15 +918,6 @@ private final class StickerPackContainer: ASDisplayNode {
                     f(.default)
                 })))
             }
-            
-            menuItems.append(.action(ContextMenuActionItem(text: presentationData.strings.EmojiPreview_SetAsStatus, icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Smile"), color: theme.actionSheet.primaryTextColor)
-            }, action: { _, f in
-                f(.default)
-                if hasPremium {
-                    setStatus(file)
-                }
-            })))
             
             menuItems.append(.action(ContextMenuActionItem(text: presentationData.strings.EmojiPreview_CopyEmoji, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)

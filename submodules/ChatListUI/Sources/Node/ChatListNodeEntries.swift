@@ -13,7 +13,6 @@ enum ChatListNodeEntryId: Hashable {
     case ThreadId(Int64)
     case GroupId(EngineChatList.Group)
     case ContactId(EnginePeer.Id)
-    case ArchiveIntro
     case EmptyIntro
     case SectionHeader
     case Notice
@@ -391,7 +390,6 @@ enum ChatListNodeEntry: Comparable, Identifiable {
     case HoleEntry(EngineMessage.Index, theme: PresentationTheme)
     case GroupReferenceEntry(GroupReferenceEntryData)
     case ContactEntry(ContactEntryData)
-    case ArchiveIntro(presentationData: ChatListPresentationData)
     case EmptyIntro(presentationData: ChatListPresentationData)
     case SectionHeader(presentationData: ChatListPresentationData, displayHide: Bool)
     case Notice(presentationData: ChatListPresentationData, notice: ChatListNotice)
@@ -409,8 +407,6 @@ enum ChatListNodeEntry: Comparable, Identifiable {
             return .index(groupReferenceEntry.index)
         case let .ContactEntry(contactEntry):
             return .contact(id: contactEntry.peer.id, presence: contactEntry.presence)
-        case .ArchiveIntro:
-            return .index(.chatList(EngineChatList.Item.Index.ChatList.absoluteUpperBound.successor))
         case .EmptyIntro:
             return .index(.chatList(EngineChatList.Item.Index.ChatList.absoluteUpperBound.successor))
         case .SectionHeader:
@@ -439,8 +435,6 @@ enum ChatListNodeEntry: Comparable, Identifiable {
             return .GroupId(groupReferenceEntry.groupId)
         case let .ContactEntry(contactEntry):
             return .ContactId(contactEntry.peer.id)
-        case .ArchiveIntro:
-            return .ArchiveIntro
         case .EmptyIntro:
             return .EmptyIntro
         case .SectionHeader:
@@ -485,15 +479,6 @@ enum ChatListNodeEntry: Comparable, Identifiable {
                 }
             case let .ContactEntry(contactEntry):
                 if case .ContactEntry(contactEntry) = rhs {
-                    return true
-                } else {
-                    return false
-                }
-            case let .ArchiveIntro(lhsPresentationData):
-                if case let .ArchiveIntro(rhsPresentationData) = rhs {
-                    if lhsPresentationData !== rhsPresentationData {
-                        return false
-                    }
                     return true
                 } else {
                     return false
@@ -580,8 +565,8 @@ struct ChatListContactPeer {
     }
 }
 
-func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, savedMessagesPeer: EnginePeer?, foundPeers: [(EnginePeer, EnginePeer?)], hideArchivedFolderByDefault: Bool, displayArchiveIntro: Bool, notice: ChatListNotice?, mode: ChatListNodeMode, chatListLocation: ChatListControllerLocation, contacts: [ChatListContactPeer], accountPeerId: EnginePeer.Id, isMainTab: Bool) -> (entries: [ChatListNodeEntry], loading: Bool) {
-    let groupItems = view.groupItems
+func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, savedMessagesPeer: EnginePeer?, foundPeers: [(EnginePeer, EnginePeer?)], notice: ChatListNotice?, mode: ChatListNodeMode, chatListLocation: ChatListControllerLocation, contacts: [ChatListContactPeer], accountPeerId: EnginePeer.Id, isMainTab: Bool) -> (entries: [ChatListNodeEntry], loading: Bool) {
+    let groupItems: [EngineChatList.GroupItem] = []
     
     var result: [ChatListNodeEntry] = []
     
@@ -869,16 +854,14 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
                     editing: state.editing,
                     unreadCount: groupReference.unreadCount,
                     revealed: state.hiddenItemShouldBeTemporaryRevealed,
-                    hiddenByDefault: hideArchivedFolderByDefault
+                    hiddenByDefault: false
                 )))
                 if pinningIndex != 0 {
                     pinningIndex -= 1
                 }
             }
             
-            if displayArchiveIntro {
-                //result.append(.ArchiveIntro(presentationData: state.presentationData))
-            } else if !contacts.isEmpty && !result.contains(where: { entry in
+            if !contacts.isEmpty && !result.contains(where: { entry in
                 if case .PeerEntry = entry {
                     return true
                 } else {

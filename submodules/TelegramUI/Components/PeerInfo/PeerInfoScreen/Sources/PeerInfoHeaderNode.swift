@@ -538,7 +538,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         let premiumConfiguration = PremiumConfiguration.with(appConfiguration: self.context.currentAppConfiguration.with { $0 })
         var credibilityIcon: CredibilityIcon = .none
         var verifiedIcon: CredibilityIcon = .none
-        var statusIcon: CredibilityIcon = .none
+        let statusIcon: CredibilityIcon = .none
         if let peer {
             if peer.id == self.context.account.peerId && !self.isSettings && !self.isMyProfile {
                 credibilityIcon = .none
@@ -546,8 +546,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 credibilityIcon = .fake
             } else if peer.isScam {
                 credibilityIcon = .scam
-            } else if let emojiStatus = peer.emojiStatus {
-                statusIcon = .emojiStatus(emojiStatus)
             } else if peer.isPremium && !premiumConfiguration.isPremiumDisabled && (peer.id != self.context.account.peerId || self.isSettings || self.isMyProfile) {
                 credibilityIcon = .premium
             } else {
@@ -868,20 +866,11 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         do {
             self.currentStatusIcon = statusIcon
             
-            var currentEmojiStatus: PeerEmojiStatus?
+            let currentEmojiStatus: PeerEmojiStatus? = nil
             let particleColor: UIColor? = nil
             
-            let emojiRegularStatusContent: EmojiStatusComponent.Content
-            let emojiExpandedStatusContent: EmojiStatusComponent.Content
-            switch statusIcon {
-            case let .emojiStatus(emojiStatus):
-                currentEmojiStatus = emojiStatus
-                emojiRegularStatusContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 80.0, height: 80.0), placeholderColor: presentationData.theme.list.mediaPlaceholderColor, themeColor: navigationContentsAccentColor, loopMode: .forever)
-                emojiExpandedStatusContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 80.0, height: 80.0), placeholderColor: navigationContentsAccentColor, themeColor: navigationContentsAccentColor, loopMode: .forever)
-            default:
-                emojiRegularStatusContent = .none
-                emojiExpandedStatusContent = .none
-            }
+            let emojiRegularStatusContent: EmojiStatusComponent.Content = .none
+            let emojiExpandedStatusContent: EmojiStatusComponent.Content = .none
             
             let iconSize = self.titleStatusIconView.update(
                 transition: ComponentTransition(navigationTransition),

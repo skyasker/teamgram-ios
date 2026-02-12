@@ -550,89 +550,11 @@ final class ChatReportPeerTitlePanelNode: ChatTitleAccessoryPanelNode {
             self.closeButton.isHidden = false
         }
         
-        var emojiStatus: PeerEmojiStatus?
-        if let user = interfaceState.renderedPeer?.peer as? TelegramUser, let emojiStatusValue = user.emojiStatus {
-            if user.isFake || user.isScam {
-            } else {
-                emojiStatus = emojiStatusValue
-            }
-        } else if let channel = interfaceState.renderedPeer?.peer as? TelegramChannel, let emojiStatusValue = channel.emojiStatus {
-            if channel.isFake || channel.isScam {
-            } else {
-                emojiStatus = emojiStatusValue
-            }
-        }
+        self.emojiSeparatorNode.isHidden = true
         
-        /*#if DEBUG
-        emojiStatus = PeerEmojiStatus(fileId: 5062172592505356289, expirationDate: nil)
-        #endif*/
-        
-        if let emojiStatus = emojiStatus {
-            self.emojiSeparatorNode.isHidden = false
-            
-            transition.updateFrame(node: self.emojiSeparatorNode, frame: CGRect(origin: CGPoint(x: leftInset + 12.0, y: 40.0), size: CGSize(width: width - leftInset - rightInset - 24.0, height: UIScreenPixel)))
-            
-            let emojiStatusTextNode: ImmediateTextNodeWithEntities
-            if let current = self.emojiStatusTextNode {
-                emojiStatusTextNode = current
-            } else {
-                emojiStatusTextNode = ImmediateTextNodeWithEntities()
-                emojiStatusTextNode.maximumNumberOfLines = 0
-                emojiStatusTextNode.textAlignment = .center
-                emojiStatusTextNode.linkHighlightInset = UIEdgeInsets(top: 0.0, left: 0.0, bottom: 0.0, right: -8.0)
-                emojiStatusTextNode.highlightAttributeAction = { attributes in
-                    if let _ = attributes[NSAttributedString.Key(rawValue: TelegramTextAttributes.URL)] {
-                        return NSAttributedString.Key(rawValue: TelegramTextAttributes.URL)
-                    } else {
-                        return nil
-                    }
-                }
-                emojiStatusTextNode.tapAttributeAction = { [weak self] attributes, _ in
-                    if let _ = attributes[NSAttributedString.Key(rawValue: TelegramTextAttributes.URL)] as? String {
-                        self?.openPremiumEmojiStatusDemo()
-                    }
-                }
-                self.emojiStatusTextNode = emojiStatusTextNode
-                self.addSubnode(emojiStatusTextNode)
-            }
-            
-            if self.cachedChevronImage == nil || self.cachedChevronImage?.1 !== interfaceState.theme {
-                self.cachedChevronImage = (generateTintedImage(image: UIImage(bundleImageName: "Item List/InlineTextRightArrow"), color: interfaceState.theme.rootController.navigationBar.accentTextColor)!, interfaceState.theme)
-            }
-            
-            let plainText = interfaceState.strings.Chat_PanelCustomStatusShortInfo("#").string
-            let markdownAttributes = MarkdownAttributes(body: MarkdownAttributeSet(font: Font.regular(12.0), textColor: interfaceState.theme.rootController.navigationBar.secondaryTextColor), bold: MarkdownAttributeSet(font: Font.semibold(12.0), textColor: interfaceState.theme.rootController.navigationBar.secondaryTextColor), link: MarkdownAttributeSet(font: Font.regular(12.0), textColor: interfaceState.theme.rootController.navigationBar.accentTextColor), linkAttribute: { contents in
-                return (TelegramTextAttributes.URL, contents)
-            })
-            let attributedString = parseMarkdownIntoAttributedString(plainText, attributes: markdownAttributes, textAlignment: .center).mutableCopy() as! NSMutableAttributedString
-            if let range = attributedString.string.range(of: ">"), let chevronImage = self.cachedChevronImage?.0 {
-                attributedString.addAttribute(.attachment, value: chevronImage, range: NSRange(range, in: attributedString.string))
-            }
-            if let range = attributedString.string.range(of: "#") {
-                attributedString.addAttribute(ChatTextInputAttributes.customEmoji, value: ChatTextInputTextCustomEmojiAttribute(interactivelySelectedFromPackId: nil, fileId: emojiStatus.fileId, file: nil), range: NSRange(range, in: attributedString.string))
-            }
-            emojiStatusTextNode.attributedText = attributedString
-            emojiStatusTextNode.arguments = TextNodeWithEntities.Arguments(
-                context: self.context,
-                cache: self.animationCache,
-                renderer: self.animationRenderer,
-                placeholderColor: interfaceState.theme.list.mediaPlaceholderColor,
-                attemptSynchronous: false
-            )
-            emojiStatusTextNode.linkHighlightColor = interfaceState.theme.list.itemAccentColor.withAlphaComponent(0.1)
-            
-            let emojiStatusTextSize = emojiStatusTextNode.updateLayout(CGSize(width: width - leftInset * 2.0 - 8.0 * 2.0, height: CGFloat.greatestFiniteMagnitude))
-            transition.updateFrame(node: emojiStatusTextNode, frame: CGRect(origin: CGPoint(x: floor((width - emojiStatusTextSize.width) / 2.0), y: panelHeight + 10.0), size: emojiStatusTextSize))
-            panelHeight += emojiStatusTextSize.height + 20.0
-            
-            emojiStatusTextNode.visibility = true
-        } else {
-            self.emojiSeparatorNode.isHidden = true
-            
-            if let emojiStatusTextNode = self.emojiStatusTextNode {
-                self.emojiStatusTextNode = nil
-                emojiStatusTextNode.removeFromSupernode()
-            }
+        if let emojiStatusTextNode = self.emojiStatusTextNode {
+            self.emojiStatusTextNode = nil
+            emojiStatusTextNode.removeFromSupernode()
         }
 
         let initialPanelHeight = panelHeight
