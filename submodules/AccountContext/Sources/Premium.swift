@@ -38,7 +38,6 @@ public enum PremiumIntroSource {
     case presence
     case readTime
     case messageTags
-    case folderTags
     case animatedEmoji
     case messageEffects
 }
@@ -74,7 +73,6 @@ public enum PremiumDemoSubject {
     case messageTags
     case lastSeen
     case messagePrivacy
-    case folderTags
     case business
     case messageEffects
     

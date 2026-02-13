@@ -4626,7 +4626,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                             }
                         }
                         
-                        let isArchived: Bool = peerView.groupId == Namespaces.PeerGroup.archive
+                        let isArchived = false
                         
                         var explicitelyCanPinMessages: Bool = false
                         if let cachedUserData = peerView.cachedData as? CachedUserData {
@@ -4818,11 +4818,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                             } else if isRegularChat, strongSelf.nextChannelToReadDisposable == nil {
                                 //TODO:loc optimize
                                 strongSelf.nextChannelToReadDisposable = (combineLatest(queue: .mainQueue(),
-                                    strongSelf.context.engine.peers.getNextUnreadChannel(peerId: channel.id, chatListFilterId: nil, getFilterPredicate: { _ in
-                                    .init(includePeerIds: Set(), excludePeerIds: Set(), pinnedPeerIds: [], messageTagSummary: nil, includeAdditionalPeerGroupIds: [], include: { _, _, _, _, _ in
-                                        return true
-                                    })
-                                }),
+                                    strongSelf.context.engine.peers.getNextUnreadChannel(peerId: channel.id),
                                     ApplicationSpecificNotice.getNextChatSuggestionTip(accountManager: strongSelf.context.sharedContext.accountManager)
                                 )
                                 |> then(.complete() |> delay(1.0, queue: .mainQueue()))
@@ -5276,7 +5272,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                                 }
                             }
                             
-                            let isArchived: Bool = peerView.groupId == Namespaces.PeerGroup.archive
+                            let isArchived = false
                             
                             var explicitelyCanPinMessages: Bool = false
                             if let cachedUserData = peerView.cachedData as? CachedUserData {

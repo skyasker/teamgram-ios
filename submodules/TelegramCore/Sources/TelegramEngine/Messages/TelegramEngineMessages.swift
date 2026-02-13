@@ -538,17 +538,17 @@ public extension TelegramEngine {
             }
         }
         
-        public func unreadChatListPeerIds(groupId: EngineChatList.Group, filterPredicate: ChatListFilterPredicate?) -> Signal<[EnginePeer.Id], NoError> {
+        public func unreadChatListPeerIds(groupId: EngineChatList.Group) -> Signal<[EnginePeer.Id], NoError> {
             return self.account.postbox.transaction { transaction -> [EnginePeer.Id] in
-                return transaction.getUnreadChatListPeerIds(groupId: groupId._asGroup(), filterPredicate: filterPredicate, additionalFilter: nil, stopOnFirstMatch: false)
+                return transaction.getUnreadChatListPeerIds(groupId: groupId._asGroup(), filterPredicate: nil, additionalFilter: nil, stopOnFirstMatch: false)
             }
         }
         
-        public func markAllChatsAsReadInteractively(items: [(groupId: EngineChatList.Group, filterPredicate: ChatListFilterPredicate?)]) -> Signal<Never, NoError> {
+        public func markAllChatsAsReadInteractively(groupIds: [EngineChatList.Group]) -> Signal<Never, NoError> {
             let account = self.account
             return self.account.postbox.transaction { transaction -> Void in
-                for (groupId, filterPredicate) in items {
-                    _internal_markAllChatsAsReadInteractively(transaction: transaction, network: self.account.network, viewTracker: account.viewTracker, groupId: groupId._asGroup(), filterPredicate: filterPredicate)
+                for groupId in groupIds {
+                    _internal_markAllChatsAsReadInteractively(transaction: transaction, network: self.account.network, viewTracker: account.viewTracker, groupId: groupId._asGroup())
                 }
             }
             |> ignoreValues
@@ -735,13 +735,6 @@ public extension TelegramEngine {
                 
                 var peerIds = Set<PeerId>()
                 for id in transaction.chatListGetAllPeerIds(groupId: .root) {
-                    if peerIds.contains(id) {
-                        continue
-                    }
-                    peerIds.insert(id)
-                    result.append(id)
-                }
-                for id in transaction.chatListGetAllPeerIds(groupId: Namespaces.PeerGroup.archive) {
                     if peerIds.contains(id) {
                         continue
                     }

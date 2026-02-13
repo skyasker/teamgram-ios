@@ -431,8 +431,13 @@ func _internal_searchMessages(account: Account, location: SearchMessagesLocation
             var flags: Int32 = 0
             let folderId: Int32?
             if case let .group(groupId, _, _, _) = location {
-                folderId = groupId.rawValue
-                flags |= (1 << 0)
+                let normalizedGroupId = normalizedChatListGroupId(groupId)
+                if normalizedGroupId != .root {
+                    folderId = normalizedGroupId.rawValue
+                    flags |= (1 << 0)
+                } else {
+                    folderId = nil
+                }
             } else {
                 folderId = nil
             }

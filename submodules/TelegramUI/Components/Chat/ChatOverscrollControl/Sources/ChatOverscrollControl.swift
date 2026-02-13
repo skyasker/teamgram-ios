@@ -924,14 +924,6 @@ final class OverscrollContentsComponent: Component {
 
             let isFullyExpanded = apparentExpandOffset >= fullHeight
 
-            let isFolderMask: Bool
-            switch component.location {
-            case .archived, .folder:
-                isFolderMask = true
-            default:
-                isFolderMask = false
-            }
-
             let expandProgress: CGFloat = max(0.1, min(1.0, apparentExpandOffset / fullHeight))
             let trueExpandProgress: CGFloat = max(0.1, min(1.0, component.expandOffset / fullHeight))
 
@@ -987,9 +979,9 @@ final class OverscrollContentsComponent: Component {
             self.titleNode.frame = titleSize.centered(in: titleBackgroundFrame)
 
             let backgroundClippingFrame = CGRect(origin: CGPoint(x: floor(-backgroundWidth / 2.0), y: -fullHeight), size: CGSize(width: backgroundWidth, height: isFullyExpanded ? backgroundWidth : fullHeight))
-            self.backgroundClippingNode.cornerRadius = isFolderMask ? 10.0 : backgroundWidth / 2.0
-            self.backgroundNode.cornerRadius = isFolderMask ? 0.0 : backgroundWidth / 2.0
-            self.backgroundNode.view.mask = isFolderMask ? self.backgroundFolderMask : nil
+            self.backgroundClippingNode.cornerRadius = backgroundWidth / 2.0
+            self.backgroundNode.cornerRadius = backgroundWidth / 2.0
+            self.backgroundNode.view.mask = nil
 
             if !(self.validForegroundColor?.isEqual(component.foregroundColor) ?? false) {
                 self.validForegroundColor = component.foregroundColor

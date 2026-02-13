@@ -28,7 +28,6 @@ import EmojiStatusComponent
 import AvatarVideoNode
 import AppBundle
 import MultilineTextComponent
-import MultilineTextWithEntitiesComponent
 import ShimmerEffect
 
 public enum ChatListItemContent {
@@ -70,10 +69,10 @@ public enum ChatListItemContent {
     
     public struct Tag: Equatable {
         public var id: Int32
-        public var title: ChatFolderTitle
+        public var title: String
         public var colorId: Int32
         
-        public init(id: Int32, title: ChatFolderTitle, colorId: Int32) {
+        public init(id: Int32, title: String, colorId: Int32) {
             self.id = id
             self.title = title
             self.colorId = colorId
@@ -251,8 +250,6 @@ private final class ChatListItemTagListComponent: Component {
         let backgroundView: UIImageView
         let title = ComponentView<Empty>()
         
-        private var currentTitle: ChatFolderTitle?
-        
         override init(frame: CGRect) {
             self.backgroundView = UIImageView(image: tagBackgroundImage)
             
@@ -265,20 +262,15 @@ private final class ChatListItemTagListComponent: Component {
             preconditionFailure()
         }
         
-        func update(context: AccountContext, title: ChatFolderTitle, backgroundColor: UIColor, foregroundColor: UIColor, sizeFactor: CGFloat) -> CGSize {
-            self.currentTitle = title
-            
-            let titleValue = ChatFolderTitle(text: title.text.isEmpty ? " " : title.text, entities: title.entities, enableAnimations: title.enableAnimations)
+        func update(title: String, backgroundColor: UIColor, foregroundColor: UIColor, sizeFactor: CGFloat) -> CGSize {
             let titleSize = self.title.update(
                 transition: .immediate,
-                component: AnyComponent(MultilineTextWithEntitiesComponent(
-                    context: context,
-                    animationCache: context.animationCache,
-                    animationRenderer: context.animationRenderer,
-                    placeholderColor: foregroundColor.withMultipliedAlpha(0.1),
-                    text: .plain(titleValue.attributedString(font: Font.semibold(floor(11.0 * sizeFactor)), textColor: foregroundColor)),
-                    manualVisibilityControl: true,
-                    resetAnimationsOnVisibilityChange: true
+                component: AnyComponent(MultilineTextComponent(
+                    text: .plain(NSAttributedString(
+                        string: title.isEmpty ? " " : title,
+                        font: Font.semibold(floor(11.0 * sizeFactor)),
+                        textColor: foregroundColor
+                    ))
                 )),
                 environment: {},
                 containerSize: CGSize(width: 100.0, height: 100.0)
@@ -304,12 +296,7 @@ private final class ChatListItemTagListComponent: Component {
         }
         
         func updateVisibility(_ isVisible: Bool) {
-            guard let currentTitle = self.currentTitle else {
-                return
-            }
-            if let titleView = self.title.view as? MultilineTextWithEntitiesComponent.View {
-                titleView.updateVisibility(isVisible && currentTitle.enableAnimations)
-            }
+            _ = isVisible
         }
     }
     
@@ -344,22 +331,22 @@ private final class ChatListItemTagListComponent: Component {
                 }
                 
                 let itemId: Int32
-                let itemTitle: ChatFolderTitle
+                let itemTitle: String
                 let itemBackgroundColor: UIColor
                 let itemForegroundColor: UIColor
                 
                 if validIds.count >= 3 {
                     itemId = Int32.max
-                    itemTitle = ChatFolderTitle(text: "+\(component.tags.count - validIds.count)", entities: [], enableAnimations: true)
+                    itemTitle = "+\(component.tags.count - validIds.count)"
                     itemForegroundColor = component.theme.chatList.dateTextColor
                     itemBackgroundColor = itemForegroundColor.withMultipliedAlpha(0.1)
                 } else {
                     itemId = tag.id
                     
                     let tagColor = PeerNameColor(rawValue: tag.colorId)
-                    let resolvedColor = component.context.peerNameColors.getChatFolderTag(tagColor, dark: component.theme.overallDarkAppearance)
+                    let resolvedColor = component.context.peerNameColors.get(tagColor, dark: component.theme.overallDarkAppearance)
                     
-                    itemTitle = ChatFolderTitle(text: tag.title.text.uppercased(), entities: tag.title.entities, enableAnimations: tag.title.enableAnimations)
+                    itemTitle = tag.title.uppercased()
                     itemBackgroundColor = resolvedColor.main.withMultipliedAlpha(0.1)
                     itemForegroundColor = resolvedColor.main
                 }
@@ -373,7 +360,7 @@ private final class ChatListItemTagListComponent: Component {
                     self.addSubview(itemView)
                 }
                 
-                let itemSize = itemView.update(context: component.context, title: itemTitle, backgroundColor: itemBackgroundColor, foregroundColor: itemForegroundColor, sizeFactor: component.sizeFactor)
+                let itemSize = itemView.update(title: itemTitle, backgroundColor: itemBackgroundColor, foregroundColor: itemForegroundColor, sizeFactor: component.sizeFactor)
                 let itemFrame = CGRect(origin: CGPoint(x: nextX, y: 0.0), size: itemSize)
                 itemView.frame = itemFrame
                 itemView.updateVisibility(self.isVisible)

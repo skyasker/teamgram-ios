@@ -2114,32 +2114,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                         swipeText = NSAttributedString(string: self.currentPresentationData.strings.Chat_NextChannelSameLocationSwipeProgress)
                         releaseText = NSAttributedString(string: self.currentPresentationData.strings.Chat_NextChannelSameLocationSwipeAction)
                     }
-                case .archived:
-                    swipeText = NSAttributedString(string: self.currentPresentationData.strings.Chat_NextChannelArchivedSwipeProgress)
-                    releaseText = NSAttributedString(string: self.currentPresentationData.strings.Chat_NextChannelArchivedSwipeAction)
-                case .unarchived:
-                    swipeText = NSAttributedString(string: self.currentPresentationData.strings.Chat_NextChannelUnarchivedSwipeProgress)
-                    releaseText = NSAttributedString(string: self.currentPresentationData.strings.Chat_NextChannelUnarchivedSwipeAction)
-                case let .folder(_, title):
-                    let swipeTextValue = NSMutableAttributedString(string: self.currentPresentationData.strings.Chat_NextChannelFolderSwipeProgressV2)
-                    let swipeFolderRange = (swipeTextValue.string as NSString).range(of: "{folder}")
-                    if swipeFolderRange.location != NSNotFound {
-                        swipeTextValue.replaceCharacters(in: swipeFolderRange, with: "")
-                        swipeTextValue.insert(title.attributedString(attributes: [
-                            ChatTextInputAttributes.bold: true
-                        ]), at: swipeFolderRange.location)
-                    }
-                    swipeText = swipeTextValue
-                    
-                    let releaseTextValue = NSMutableAttributedString(string: self.currentPresentationData.strings.Chat_NextChannelFolderSwipeActionV2)
-                    let releaseTextFolderRange = (releaseTextValue.string as NSString).range(of: "{folder}")
-                    if releaseTextFolderRange.location != NSNotFound {
-                        releaseTextValue.replaceCharacters(in: releaseTextFolderRange, with: "")
-                        releaseTextValue.insert(title.attributedString(attributes: [
-                            ChatTextInputAttributes.bold: true
-                        ]), at: releaseTextFolderRange.location)
-                    }
-                    releaseText = releaseTextValue
                 }
 
                 if expandProgress < 0.1 {

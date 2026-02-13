@@ -41,29 +41,17 @@ func managedChatListHoles(network: Network, postbox: Postbox, accountPeerId: Pee
         let state = Atomic(value: ManagedChatListHolesState())
         
         let topRootHoleKey: PostboxViewKey = .allChatListHoles(.root)
-        let topArchiveHoleKey: PostboxViewKey = .allChatListHoles(Namespaces.PeerGroup.archive)
-        let filtersKey: PostboxViewKey = .preferences(keys: Set([PreferencesKeys.chatListFilters]))
-        let combinedView = postbox.combinedView(keys: [topRootHoleKey, topArchiveHoleKey, filtersKey])
+        let combinedView = postbox.combinedView(keys: [topRootHoleKey])
         
         let disposable = combineLatest(postbox.chatListHolesView(), combinedView).start(next: { view, combinedView in
             var entries = Array(view.entries).sorted(by: { lhs, rhs in
                 return lhs.hole.index > rhs.hole.index
             })
             
-            if let preferencesView = combinedView.views[filtersKey] as? PreferencesView, let filtersState = preferencesView.values[PreferencesKeys.chatListFilters]?.get(ChatListFiltersState.self), !filtersState.filters.isEmpty {
-                if let topRootHole = combinedView.views[topRootHoleKey] as? AllChatListHolesView, let hole = topRootHole.latestHole {
-                    let entry = ChatListHolesEntry(groupId: .root, hole: hole)
-                    if !entries.contains(entry) {
-                        entries.append(entry)
-                    }
-                }
-                if let topArchiveHole = combinedView.views[topArchiveHoleKey] as? AllChatListHolesView, let hole = topArchiveHole.latestHole {
-                    if !view.entries.contains(ChatListHolesEntry(groupId: Namespaces.PeerGroup.archive, hole: hole)) {
-                        let entry = ChatListHolesEntry(groupId: Namespaces.PeerGroup.archive, hole: hole)
-                        if !entries.contains(entry) {
-                            entries.append(entry)
-                        }
-                    }
+            if let topRootHole = combinedView.views[topRootHoleKey] as? AllChatListHolesView, let hole = topRootHole.latestHole {
+                let entry = ChatListHolesEntry(groupId: .root, hole: hole)
+                if !entries.contains(entry) {
+                    entries.append(entry)
                 }
             }
             

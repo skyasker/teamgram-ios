@@ -448,7 +448,7 @@ public func legacyAssetPickerEnqueueMessages(context: AccountContext, account: A
                                         }
                                     }
                                 case let .asset(asset):
-                                    if context.sharedContext.immediateExperimentalUISettings.storiesJpegExperiment {
+                                    if false {
                                         let sizes: [Int32] = [2048, 1280]
                                         let formats: [MediaImageFormat] = [.jxl, .jpeg]
                                         let qualities: [Int32: [Int32]] = [

@@ -2189,7 +2189,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 }
                 signal = self.context.engine.messages.togglePeersUnreadMarkInteractively(peerIds: Array(peerIds), setToValue: false)
             } else if case let .chatList(groupId) = self.chatListDisplayNode.effectiveContainerNode.location {
-                signal = self.context.engine.messages.markAllChatsAsReadInteractively(items: [(groupId: groupId, filterPredicate: nil)])
+                signal = self.context.engine.messages.markAllChatsAsReadInteractively(groupIds: [groupId])
             } else {
                 signal = .complete()
             }

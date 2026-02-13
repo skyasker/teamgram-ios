@@ -52,12 +52,6 @@ public enum EngineConfiguration {
         public let maxReactionsPerMessage: Int32
         public let maxSharedFolderInviteLinks: Int32
         public let maxSharedFolderJoin: Int32
-        public let maxStoryCaptionLength: Int32
-        public let maxExpiringStoriesCount: Int32
-        public let maxStoriesWeeklyCount: Int32
-        public let maxStoriesMonthlyCount: Int32
-        public let maxStoriesSuggestedReactions: Int32
-        public let maxStoriesLinksCount: Int32
         public let maxGiveawayChannelsCount: Int32
         public let maxGiveawayCountriesCount: Int32
         public let maxGiveawayPeriodSeconds: Int32
@@ -84,12 +78,6 @@ public enum EngineConfiguration {
             maxReactionsPerMessage: Int32,
             maxSharedFolderInviteLinks: Int32,
             maxSharedFolderJoin: Int32,
-            maxStoryCaptionLength: Int32,
-            maxExpiringStoriesCount: Int32,
-            maxStoriesWeeklyCount: Int32,
-            maxStoriesMonthlyCount: Int32,
-            maxStoriesSuggestedReactions: Int32,
-            maxStoriesLinksCount: Int32,
             maxGiveawayChannelsCount: Int32,
             maxGiveawayCountriesCount: Int32,
             maxGiveawayPeriodSeconds: Int32,
@@ -111,12 +99,6 @@ public enum EngineConfiguration {
             self.maxReactionsPerMessage = maxReactionsPerMessage
             self.maxSharedFolderInviteLinks = maxSharedFolderInviteLinks
             self.maxSharedFolderJoin = maxSharedFolderJoin
-            self.maxStoryCaptionLength = maxStoryCaptionLength
-            self.maxExpiringStoriesCount = maxExpiringStoriesCount
-            self.maxStoriesWeeklyCount = maxStoriesWeeklyCount
-            self.maxStoriesMonthlyCount = maxStoriesMonthlyCount
-            self.maxStoriesSuggestedReactions = maxStoriesSuggestedReactions
-            self.maxStoriesLinksCount = maxStoriesLinksCount
             self.maxGiveawayChannelsCount = maxGiveawayChannelsCount
             self.maxGiveawayCountriesCount = maxGiveawayCountriesCount
             self.maxGiveawayPeriodSeconds = maxGiveawayPeriodSeconds
@@ -174,12 +156,6 @@ public extension EngineConfiguration.UserLimits {
             maxReactionsPerMessage: userLimitsConfiguration.maxReactionsPerMessage,
             maxSharedFolderInviteLinks: userLimitsConfiguration.maxSharedFolderInviteLinks,
             maxSharedFolderJoin: userLimitsConfiguration.maxSharedFolderJoin,
-            maxStoryCaptionLength: userLimitsConfiguration.maxStoryCaptionLength,
-            maxExpiringStoriesCount: userLimitsConfiguration.maxExpiringStoriesCount,
-            maxStoriesWeeklyCount: userLimitsConfiguration.maxStoriesWeeklyCount,
-            maxStoriesMonthlyCount: userLimitsConfiguration.maxStoriesMonthlyCount,
-            maxStoriesSuggestedReactions: userLimitsConfiguration.maxStoriesSuggestedReactions,
-            maxStoriesLinksCount: userLimitsConfiguration.maxStoriesLinksCount,
             maxGiveawayChannelsCount: userLimitsConfiguration.maxGiveawayChannelsCount,
             maxGiveawayCountriesCount: userLimitsConfiguration.maxGiveawayCountriesCount,
             maxGiveawayPeriodSeconds: userLimitsConfiguration.maxGiveawayPeriodSeconds,

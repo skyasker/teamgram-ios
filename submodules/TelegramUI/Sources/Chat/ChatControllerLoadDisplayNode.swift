@@ -3513,11 +3513,7 @@ extension ChatControllerImpl {
                 })
             }
         }, unarchiveChat: { [weak self] in
-            guard let strongSelf = self, case let .peer(peerId) = strongSelf.chatLocation else {
-                return
-            }
-            let _ = (strongSelf.context.engine.peers.updatePeersGroupIdInteractively(peerIds: [peerId], groupId: .root)
-            |> deliverOnMainQueue).startStandalone()
+            let _ = self
         }, openLinkEditing: { [weak self] in
             if let strongSelf = self {
                 var selectionRange: Range<Int>?
@@ -3650,12 +3646,7 @@ extension ChatControllerImpl {
                 }))
            }
         }, unarchivePeer: { [weak self] in
-            guard let strongSelf = self, case let .peer(peerId) = strongSelf.chatLocation else {
-                return
-            }
-            unarchiveAutomaticallyArchivedPeer(account: strongSelf.context.account, peerId: peerId)
-            
-            strongSelf.present(UndoOverlayController(presentationData: strongSelf.presentationData, content: .succeed(text: strongSelf.presentationData.strings.Conversation_UnarchiveDone, timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+            let _ = self
         }, scrollToTop: { [weak self] in
             guard let strongSelf = self else {
                 return

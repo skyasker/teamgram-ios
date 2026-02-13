@@ -255,7 +255,6 @@ public final class PeerNameColorItem: ListViewItem, ItemListItem, ListItemCompon
     public enum Mode {
         case name
         case profile
-        case folderTag
     }
     
     public var sectionId: ItemListSectionId
@@ -395,9 +394,6 @@ public final class PeerNameColorItemNode: ListViewItemNode, ItemListItemNode {
             case .profile:
                 displayOrder = item.colors.profileDisplayOrder
                 itemsPerRow = 8
-            case .folderTag:
-                displayOrder = item.colors.chatFolderTagDisplayOrder
-                itemsPerRow = 8
             }
             
             var numItems = displayOrder.count
@@ -497,8 +493,6 @@ public final class PeerNameColorItemNode: ListViewItemNode, ItemListItemNode {
                             colors = item.colors.get(color, dark: item.theme.overallDarkAppearance)
                         case .profile:
                             colors = item.colors.getProfile(color, dark: item.theme.overallDarkAppearance, subject: .palette)
-                        case .folderTag:
-                            colors = item.colors.getChatFolderTag(color, dark: item.theme.overallDarkAppearance)
                         }
                         
                         items.append(PeerNameColorIconItem(index: color, colors: colors, isDark: item.theme.overallDarkAppearance, selected: color == item.currentColor, isLocked: item.isLocked, action: action))

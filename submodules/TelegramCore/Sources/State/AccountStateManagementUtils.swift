@@ -1147,7 +1147,7 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                     }
                 }
             case let .updateReadChannelInbox(_, folderId, channelId, maxId, stillUnreadCount, pts):
-                updatedState.resetIncomingReadState(groupId: PeerGroupId(rawValue: folderId ?? 0), peerId: PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId)), namespace: Namespaces.Message.Cloud, maxIncomingReadId: maxId, count: stillUnreadCount, pts: pts)
+                updatedState.resetIncomingReadState(groupId: normalizedChatListGroupId(folderId), peerId: PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId)), namespace: Namespaces.Message.Cloud, maxIncomingReadId: maxId, count: stillUnreadCount, pts: pts)
             case let .updateReadChannelOutbox(channelId, maxId):
                 updatedState.readOutbox(MessageId(peerId: PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId)), namespace: Namespaces.Message.Cloud, id: maxId), timestamp: nil)
             case let .updateChannel(channelId):
@@ -1155,7 +1155,7 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
             case let .updateChat(chatId):
                 updatedState.addExternallyUpdatedPeerId(PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(chatId)))
             case let .updateReadHistoryInbox(_, folderId, peer, maxId, stillUnreadCount, pts, _):
-                updatedState.resetIncomingReadState(groupId: PeerGroupId(rawValue: folderId ?? 0), peerId: peer.peerId, namespace: Namespaces.Message.Cloud, maxIncomingReadId: maxId, count: stillUnreadCount, pts: pts)
+                updatedState.resetIncomingReadState(groupId: normalizedChatListGroupId(folderId), peerId: peer.peerId, namespace: Namespaces.Message.Cloud, maxIncomingReadId: maxId, count: stillUnreadCount, pts: pts)
             case let .updateReadHistoryOutbox(peer, maxId, _, _):
                 updatedState.readOutbox(MessageId(peerId: peer.peerId, namespace: Namespaces.Message.Cloud, id: maxId), timestamp: updatesDate)
             case let .updateReadChannelDiscussionInbox(_, channelId, topMsgId, readMaxId, mainChannelId, mainChannelPost):
@@ -1407,7 +1407,7 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                     updatedState.addPeerInputActivity(chatPeerId: PeerActivitySpace(peerId: channelPeerId, category: category), peerId: userId.peerId, activity: activity)
                 }
             case let .updateDialogPinned(flags, folderId, peer):
-                let groupId: PeerGroupId = folderId.flatMap(PeerGroupId.init(rawValue:)) ?? .root
+                let groupId = normalizedChatListGroupId(folderId)
                 let item: PinnedItemId
                 switch peer {
                     case let .dialogPeer(peer):
@@ -1421,7 +1421,7 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                     updatedState.addUpdatePinnedItemIds(groupId: groupId, operation: .unpin(item))
                 }
             case let .updatePinnedDialogs(_, folderId, order):
-                let groupId: PeerGroupId = folderId.flatMap(PeerGroupId.init(rawValue:)) ?? .root
+                let groupId = normalizedChatListGroupId(folderId)
                 if let order = order {
                     updatedState.addUpdatePinnedItemIds(groupId: groupId, operation: .reorder(order.map {
                         let item: PinnedItemId
@@ -1570,7 +1570,7 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                 for folderPeer in folderPeers {
                     switch folderPeer {
                         case let .folderPeer(peer, folderId):
-                            updatedState.updatePeerChatInclusion(peerId: peer.peerId, groupId: PeerGroupId(rawValue: folderId), changedGroup: true)
+                            updatedState.updatePeerChatInclusion(peerId: peer.peerId, groupId: normalizedChatListGroupId(folderId), changedGroup: true)
                     }
                 }
             case let .updateNewScheduledMessage(apiMessage):
@@ -1613,11 +1613,12 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
             case let .updateMessageID(id, randomId):
                 updatedState.updatedOutgoingUniqueMessageIds[randomId] = id
             case .updateDialogFilters:
-                updatedState.addSyncChatListFilters()
+                break
             case let .updateDialogFilterOrder(order):
-                updatedState.addUpdateChatListFilterOrder(order: order)
+                _ = order
             case let .updateDialogFilter(_, id, filter):
-                updatedState.addUpdateChatListFilter(id: id, filter: filter)
+                _ = id
+                _ = filter
             case let .updatePendingJoinRequests(peer, requestsPending, _):
                 updatedState.updateCachedPeerData(peer.peerId, { current in
                     if peer.peerId.namespace == Namespaces.Peer.CloudGroup {
@@ -2328,7 +2329,7 @@ private func resolveMissingPeerChatInfos(accountPeerId: PeerId, network: Network
                                 }
                                 
                                 if !isExcludedFromChatList {
-                                    updatedState.updatePeerChatInclusion(peerId: peerId, groupId: PeerGroupId(rawValue: folderId ?? 0), changedGroup: false)
+                                    updatedState.updatePeerChatInclusion(peerId: peerId, groupId: normalizedChatListGroupId(folderId), changedGroup: false)
                                 }
                             
                                 updatedState.updateAutoremoveTimeout(peer: peer, value: ttlPeriod.flatMap(CachedPeerAutoremoveTimeout.Value.init(peerValue:)))
@@ -2556,7 +2557,7 @@ func resetChannels(accountPeerId: PeerId, postbox: Postbox, network: Network, pe
                                 apiUnreadReactionsCount = unreadReactionsCount
                                 apiNotificationSettings = peerNotificationSettings
                                 apiChannelPts = pts
-                                groupId = PeerGroupId(rawValue: folderId ?? 0)
+                                groupId = normalizedChatListGroupId(folderId)
                                 apiTtlPeriod = ttlPeriod
                             case .dialogFolder:
                                 assertionFailure()
@@ -3041,7 +3042,7 @@ private func optimizedOperations(_ operations: [AccountStateMutationOperation]) 
     var currentAddQuickReplyMessages: OptimizeAddMessagesState?
     for operation in operations {
         switch operation {
-        case .DeleteMessages, .DeleteMessagesWithGlobalIds, .EditMessage, .UpdateMessagePoll, .UpdateMessageReactions, .UpdateMedia, .MergeApiChats, .MergeApiUsers, .MergePeerPresences, .UpdatePeer, .ReadInbox, .ReadOutbox, .ReadGroupFeedInbox, .ResetReadState, .ResetIncomingReadState, .UpdatePeerChatUnreadMark, .ResetMessageTagSummary, .UpdateNotificationSettings, .UpdateGlobalNotificationSettings, .AddPeerInputActivity, .UpdateCachedPeerData, .UpdatePinnedItemIds, .UpdatePinnedSavedItemIds, .UpdatePinnedTopic, .UpdatePinnedTopicOrder, .ReadMessageContents, .UpdateMessageImpressionCount, .UpdateMessageForwardsCount, .UpdateInstalledStickerPacks, .UpdateRecentGifs, .UpdateChatInputState, .UpdateLangPack, .UpdateMinAvailableMessage, .UpdateIsContact, .UpdatePeerChatInclusion, .UpdateTheme, .SyncChatListFilters, .UpdateChatListFilter, .UpdateChatListFilterOrder, .UpdateReadThread, .UpdateMessagesPinned, .UpdateAutoremoveTimeout, .UpdateAttachMenuBots, .UpdateAudioTranscription, .UpdateConfig, .ResetForumTopic, .UpdateNewAuthorization, .UpdateWallpaper, .UpdateRevenueBalances, .ReportMessageDelivery:
+        case .DeleteMessages, .DeleteMessagesWithGlobalIds, .EditMessage, .UpdateMessagePoll, .UpdateMessageReactions, .UpdateMedia, .MergeApiChats, .MergeApiUsers, .MergePeerPresences, .UpdatePeer, .ReadInbox, .ReadOutbox, .ReadGroupFeedInbox, .ResetReadState, .ResetIncomingReadState, .UpdatePeerChatUnreadMark, .ResetMessageTagSummary, .UpdateNotificationSettings, .UpdateGlobalNotificationSettings, .AddPeerInputActivity, .UpdateCachedPeerData, .UpdatePinnedItemIds, .UpdatePinnedSavedItemIds, .UpdatePinnedTopic, .UpdatePinnedTopicOrder, .ReadMessageContents, .UpdateMessageImpressionCount, .UpdateMessageForwardsCount, .UpdateInstalledStickerPacks, .UpdateRecentGifs, .UpdateChatInputState, .UpdateLangPack, .UpdateMinAvailableMessage, .UpdateIsContact, .UpdatePeerChatInclusion, .UpdateTheme, .UpdateReadThread, .UpdateMessagesPinned, .UpdateAutoremoveTimeout, .UpdateAttachMenuBots, .UpdateAudioTranscription, .UpdateConfig, .ResetForumTopic, .UpdateNewAuthorization, .UpdateWallpaper, .UpdateRevenueBalances, .ReportMessageDelivery:
                 if let currentAddMessages = currentAddMessages, !currentAddMessages.messages.isEmpty {
                     result.append(.AddMessages(currentAddMessages.messages, currentAddMessages.location))
                 }
@@ -3164,7 +3165,6 @@ func replayFinalState(
     var updatedWallpapers: [PeerId: TelegramWallpaper?] = [:]
     var delayNotificatonsUntil: Int32?
     var peerActivityTimestamps: [PeerId: Int32] = [:]
-    var syncChatListFilters = false
     var deletedMessageIds: [DeletedMessageId] = []
     var syncAttachMenuBots = false
     var updateConfig = false
@@ -3593,7 +3593,7 @@ func replayFinalState(
                 }
                 transaction.updatePeerChatListInclusion(peerId, inclusion: .ifHasMessagesOrOneOf(groupId: groupId, pinningIndex: currentPinningIndex, minTimestamp: currentMinTimestamp))
                 if changedGroup {
-                    invalidateGroupStats.insert(Namespaces.PeerGroup.archive)
+                    invalidateGroupStats.insert(.root)
                 }
             case let .EditMessage(id, message):
                 var generatedEvent: (reactionAuthor: Peer, reaction: MessageReaction.Reaction, message: Message, timestamp: Int32)?
@@ -4191,46 +4191,6 @@ func replayFinalState(
                 updatedThemes[theme.id] = theme
             case let .UpdateWallpaper(peerId, wallpaper):
                 updatedWallpapers.updateValue(wallpaper, forKey: peerId)
-            case .SyncChatListFilters:
-                syncChatListFilters = true
-            case let .UpdateChatListFilterOrder(order):
-                if !syncChatListFilters {
-                    let _ = updateChatListFiltersState(transaction: transaction, { state in
-                        var state = state
-                        if Set(state.filters.map { $0.id }) == Set(order) {
-                            var updatedFilters: [ChatListFilter] = []
-                            for id in order {
-                                if let filter = state.filters.first(where: { $0.id == id }) {
-                                    updatedFilters.append(filter)
-                                } else {
-                                    assertionFailure()
-                                }
-                            }
-                            state.filters = updatedFilters
-                            state.remoteFilters = state.filters
-                        } else {
-                            syncChatListFilters = true
-                        }
-                        return state
-                    })
-                }
-            case let .UpdateChatListFilter(id, filter):
-                if !syncChatListFilters {
-                    let _ = updateChatListFiltersState(transaction: transaction, { state in
-                        var state = state
-                        if let index = state.filters.firstIndex(where: { $0.id == id }) {
-                            if let filter = filter {
-                                state.filters[index] = ChatListFilter(apiFilter: filter)
-                            } else {
-                                state.filters.remove(at: index)
-                            }
-                            state.remoteFilters = state.filters
-                        } else {
-                            syncChatListFilters = true
-                        }
-                        return state
-                    })
-                }
             case let .UpdateMessageReactions(messageId, reactions, _):
                 transaction.updateMessage(messageId, update: { currentMessage in
                     var updatedReactions = ReactionsMessageAttribute(apiReactions: reactions)
@@ -4736,10 +4696,6 @@ func replayFinalState(
             let messageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: messageIdValue)
             deleteMessagesInteractively(transaction: transaction, stateManager: nil, postbox: postbox, messageIds: [messageId], type: .forEveryone, deleteAllInGroup: false, removeIfPossiblyDelivered: false)
         }
-    }
-    
-    if syncChatListFilters {
-        requestChatListFiltersSync(transaction: transaction)
     }
     
     return AccountReplayedFinalState(

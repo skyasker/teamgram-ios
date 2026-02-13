@@ -22,7 +22,6 @@ private enum ChatReportPeerTitleButton: Equatable {
     case reportSpam
     case reportUserSpam
     case reportIrrelevantGeoLocation
-    case unarchive
     case addMembers
     case restartTopic
     
@@ -48,8 +47,6 @@ private enum ChatReportPeerTitleButton: Equatable {
             return strings.Conversation_ReportSpam
         case .reportIrrelevantGeoLocation:
             return strings.Conversation_ReportGroupLocation
-        case .unarchive:
-            return strings.Conversation_Unarchive
         case .addMembers:
             return strings.Conversation_AddMembers
         case .restartTopic:
@@ -71,8 +68,6 @@ private func peerButtons(_ state: ChatPresentationInterfaceState) -> [ChatReport
                     }
                 }
             }
-            
-            buttons.append(.unarchive)
         } else if contactStatus.canAddContact && peerStatusSettings.contains(.canAddContact) {
             if peerStatusSettings.contains(.canBlock) || peerStatusSettings.contains(.canReport) {
                 if !state.peerIsBlocked {
@@ -127,7 +122,6 @@ private func peerButtons(_ state: ChatPresentationInterfaceState) -> [ChatReport
                 buttons.append(.reportIrrelevantGeoLocation)
             } else if let contactStatus = state.contactStatus, let peerStatusSettings = contactStatus.peerStatusSettings, peerStatusSettings.contains(.autoArchived) {
                 buttons.append(.reportUserSpam)
-                buttons.append(.unarchive)
             } else {
                 buttons.append(.reportSpam)
             }
@@ -637,8 +631,6 @@ final class ChatReportPeerTitlePanelNode: ChatTitleAccessoryPanelNode {
                     self.interfaceInteraction?.shareAccountContact()
                 case .block, .reportSpam, .reportUserSpam:
                     self.interfaceInteraction?.reportPeer()
-                case .unarchive:
-                    self.interfaceInteraction?.unarchivePeer()
                 case .addMembers:
                     self.interfaceInteraction?.presentInviteMembers()
                 case .addContact:

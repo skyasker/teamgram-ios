@@ -138,9 +138,6 @@ public struct Namespaces {
         }()
     }
     
-    public struct PeerGroup {
-        public static let archive = PeerGroupId(rawValue: 1)
-    }
 }
 
 public extension MessageTags {
@@ -191,12 +188,10 @@ public struct OperationLogTags {
     public static let SynchronizeSavedGifs = PeerOperationLogTag(value: 12)
     public static let SynchronizeLocalizationUpdates = PeerOperationLogTag(value: 13)
     public static let SynchronizeSavedStickers = PeerOperationLogTag(value: 14)
-    public static let SynchronizeGroupedPeers = PeerOperationLogTag(value: 15)
     public static let SynchronizeMarkAllUnseenPersonalMessages = PeerOperationLogTag(value: 16)
     public static let SynchronizeRecentlyUsedStickers = PeerOperationLogTag(value: 17)
     public static let SynchronizeAppLogEvents = PeerOperationLogTag(value: 18)
     public static let SynchronizeEmojiKeywords = PeerOperationLogTag(value: 19)
-    public static let SynchronizeChatListFilters = PeerOperationLogTag(value: 20)
     public static let SynchronizeMarkAllUnseenReactions = PeerOperationLogTag(value: 21)
     public static let SynchronizeInstalledEmoji = PeerOperationLogTag(value: 22)
     public static let SynchronizeAutosaveItems = PeerOperationLogTag(value: 23)
@@ -265,14 +260,11 @@ private enum PreferencesKeyValues: Int32 {
     case searchBotsConfiguration = 15
     case contactsSettings = 16
     case contentSettings = 19
-    case chatListFilters = 20
-    case chatListFiltersFeaturedState = 22
     case reactionSettings = 24
     case premiumPromo = 26
     case globalMessageAutoremoveTimeoutSettings = 27
     case accountSpecificCacheStorageSettings = 28
     case linksConfiguration = 29
-    case chatListFilterUpdates = 30
     case globalPrivacySettings = 31
     case storiesConfiguration = 32
     case audioTranscriptionTrialState = 33
@@ -370,18 +362,6 @@ public struct PreferencesKeys {
         return key
     }()
     
-    public static let chatListFilters: ValueBoxKey = {
-        let key = ValueBoxKey(length: 4)
-        key.setInt32(0, value: PreferencesKeyValues.chatListFilters.rawValue)
-        return key
-    }()
-    
-    public static let chatListFiltersFeaturedState: ValueBoxKey = {
-        let key = ValueBoxKey(length: 4)
-        key.setInt32(0, value: PreferencesKeyValues.chatListFiltersFeaturedState.rawValue)
-        return key
-    }()
-    
     public static let reactionSettings: ValueBoxKey = {
         let key = ValueBoxKey(length: 4)
         key.setInt32(0, value: PreferencesKeyValues.reactionSettings.rawValue)
@@ -409,12 +389,6 @@ public struct PreferencesKeys {
     public static let linksConfiguration: ValueBoxKey = {
         let key = ValueBoxKey(length: 4)
         key.setInt32(0, value: PreferencesKeyValues.linksConfiguration.rawValue)
-        return key
-    }()
-    
-    public static let chatListFilterUpdates: ValueBoxKey = {
-        let key = ValueBoxKey(length: 4)
-        key.setInt32(0, value: PreferencesKeyValues.chatListFilterUpdates.rawValue)
         return key
     }()
     

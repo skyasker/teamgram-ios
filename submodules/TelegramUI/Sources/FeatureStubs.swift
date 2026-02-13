@@ -8,21 +8,6 @@ public struct PremiumGiveawayInfo {
     }
 }
 
-public struct StoryCameraTransitionIn {
-    public init() {
-    }
-}
-
-public struct StoryCameraTransitionOut {
-    public init() {
-    }
-}
-
-public final class StoryCameraTransitionInCoordinator {
-    public init() {
-    }
-}
-
 public final class TabBarAccountSwitchController: ViewController {
     public override init(navigationBarPresentationData: NavigationBarPresentationData?) {
         super.init(navigationBarPresentationData: navigationBarPresentationData)

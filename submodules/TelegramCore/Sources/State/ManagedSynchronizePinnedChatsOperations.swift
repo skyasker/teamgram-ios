@@ -82,7 +82,12 @@ func managedSynchronizePinnedChatsOperations(postbox: Postbox, network: Network,
                     if let entry = entry {
                         if let operation = entry.contents as? SynchronizePinnedChatsOperation {
                             if tag == OperationLogTags.SynchronizePinnedChats {
-                                return synchronizePinnedChats(transaction: transaction, postbox: postbox, network: network, accountPeerId: accountPeerId, stateManager: stateManager, groupId: PeerGroupId(rawValue: Int32(entry.peerId.id._internalGetInt64Value())), operation: operation)
+                                let rawGroupId = PeerGroupId(rawValue: Int32(entry.peerId.id._internalGetInt64Value()))
+                                let groupId = normalizedChatListGroupId(rawGroupId)
+                                if rawGroupId != groupId {
+                                    return .complete()
+                                }
+                                return synchronizePinnedChats(transaction: transaction, postbox: postbox, network: network, accountPeerId: accountPeerId, stateManager: stateManager, groupId: groupId, operation: operation)
                             } else if tag == OperationLogTags.SynchronizePinnedSavedChats {
                                 return synchronizePinnedSavedChats(transaction: transaction, postbox: postbox, network: network, accountPeerId: accountPeerId, stateManager: stateManager, operation: operation)
                             }

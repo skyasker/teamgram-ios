@@ -60,7 +60,7 @@ private func parseDialogs(accountPeerId: PeerId, apiDialogs: [Api.Dialog], apiMe
     var storeMessages: [StoreMessage] = []
     var nonPinnedDialogsTopMessageIds = Set<MessageId>()
     
-    var referencedFolders: [PeerGroupId: PeerGroupUnreadCountersSummary] = [:]
+    let referencedFolders: [PeerGroupId: PeerGroupUnreadCountersSummary] = [:]
     var itemIds: [PeerId] = []
     
     let peers = AccumulatedPeers(chats: apiChats, users: apiUsers)
@@ -134,10 +134,9 @@ private func parseDialogs(accountPeerId: PeerId, apiDialogs: [Api.Dialog], apiMe
                 
                 notificationSettings[peerId] = TelegramPeerNotificationSettings(apiSettings: apiNotificationSettings)
             case let .dialogFolder(_, folder, _, _, unreadMutedPeersCount, _, unreadMutedMessagesCount, _):
-                switch folder {
-                    case let .folder(_, id, _, _):
-                        referencedFolders[PeerGroupId(rawValue: id)] = PeerGroupUnreadCountersSummary(all: PeerGroupUnreadCounters(messageCount: unreadMutedMessagesCount, chatCount: unreadMutedPeersCount))
-                }
+                let _ = folder
+                let _ = unreadMutedPeersCount
+                let _ = unreadMutedMessagesCount
         }
     }
     
@@ -238,7 +237,7 @@ func fetchChatList(accountPeerId: PeerId, postbox: Postbox, network: Network, lo
                     case .general:
                         folderId = 0
                     case let .group(groupId):
-                        folderId = groupId.rawValue
+                        folderId = normalizedChatListGroupId(groupId).rawValue
                 }
                 additionalPinnedChats = network.request(Api.functions.messages.getPinnedDialogs(folderId: folderId))
                 |> retryRequest
@@ -255,7 +254,7 @@ func fetchChatList(accountPeerId: PeerId, postbox: Postbox, network: Network, lo
                     requestFolderId = 0
                 case let .group(groupId):
                     flags |= 1 << 0
-                    requestFolderId = groupId.rawValue
+                    requestFolderId = normalizedChatListGroupId(groupId).rawValue
             }
             let requestChats = network.request(Api.functions.messages.getDialogs(flags: flags, folderId: requestFolderId, offsetDate: timestamp, offsetId: id, offsetPeer: peer, limit: limit, hash: hash))
             |> retryRequest
@@ -334,6 +333,7 @@ func fetchChatList(accountPeerId: PeerId, postbox: Postbox, network: Network, lo
                     var peerGroupIds: [PeerId: PeerGroupId] = [:]
                     
                     if case let .group(groupId) = location {
+                        let groupId = normalizedChatListGroupId(groupId)
                         for peerId in parsedRemoteChats.itemIds {
                             peerGroupIds[peerId] = groupId
                         }
@@ -359,7 +359,7 @@ func fetchChatList(accountPeerId: PeerId, postbox: Postbox, network: Network, lo
                         var array: [PeerId] = []
                         for peerId in parsedPinnedChats.itemIds {
                             if case let .group(groupId) = location {
-                                peerGroupIds[peerId] = groupId
+                                peerGroupIds[peerId] = normalizedChatListGroupId(groupId)
                             }
                             array.append(peerId)
                         }

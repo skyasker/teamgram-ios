@@ -3,59 +3,6 @@ import SwiftSignalKit
 import Postbox
 import TelegramCore
 
-public enum Stories {
-    public struct PendingTarget {
-        public init() {
-        }
-    }
-    
-    public struct PendingForwardInfo {
-        public init() {
-        }
-    }
-}
-
-public struct EngineStoryItem: Equatable {
-    public struct Views: Equatable {
-        public let seenCount: Int
-        public let reactedCount: Int
-        
-        public init(seenCount: Int = 0, reactedCount: Int = 0) {
-            self.seenCount = seenCount
-            self.reactedCount = reactedCount
-        }
-    }
-    
-    public let id: Int32
-    public let media: EngineMedia
-    public let text: String
-    public let entities: [MessageTextEntity]
-    public let privacy: EngineStoryPrivacy?
-    public let mediaAreas: [MediaArea]
-    public let views: Views?
-    public let myReaction: MessageReaction.Reaction?
-    
-    public init(
-        id: Int32 = 0,
-        media: EngineMedia = .unsupported(TelegramMediaUnsupported()),
-        text: String = "",
-        entities: [MessageTextEntity] = [],
-        privacy: EngineStoryPrivacy? = nil,
-        mediaAreas: [MediaArea] = [],
-        views: Views? = nil,
-        myReaction: MessageReaction.Reaction? = nil
-    ) {
-        self.id = id
-        self.media = media
-        self.text = text
-        self.entities = entities
-        self.privacy = privacy
-        self.mediaAreas = mediaAreas
-        self.views = views
-        self.myReaction = myReaction
-    }
-}
-
 public struct StarGift: Equatable {
     public struct UniqueGift: Equatable, Codable {
         public enum Owner: Equatable, Codable {
@@ -164,11 +111,6 @@ public struct EngineConnectedStarRefBotsContext {
     }
 }
 
-
-public final class SearchStoryListContext {
-    public init() {
-    }
-}
 
 public struct MessageActionUrlSubject: Equatable {
     public init() {

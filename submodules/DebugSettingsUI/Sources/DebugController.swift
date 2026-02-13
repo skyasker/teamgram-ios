@@ -95,8 +95,6 @@ private enum DebugControllerEntry: ItemListNodeEntry {
     case browserExperiment(Bool)
     case localTranscription(Bool)
     case enableReactionOverrides(Bool)
-    case storiesExperiment(Bool)
-    case storiesJpegExperiment(Bool)
     case conferenceDebug(Bool)
     case enableQuickReactionSwitch(Bool)
     case disableReloginTokens(Bool)
@@ -128,7 +126,7 @@ private enum DebugControllerEntry: ItemListNodeEntry {
             return DebugControllerSection.web.rawValue
         case .keepChatNavigationStack, .skipReadHistory, .dustEffect, .crashOnSlowQueries, .crashOnMemoryPressure:
             return DebugControllerSection.experiments.rawValue
-        case .clearTips, .resetNotifications, .crash, .fillLocalSavedMessageCache, .resetDatabase, .resetDatabaseAndCache, .resetHoles, .resetTagHoles, .reindexUnread, .resetCacheIndex, .reindexCache, .resetBiometricsData, .optimizeDatabase, .photoPreview, .knockoutWallpaper, .storiesExperiment, .storiesJpegExperiment, .conferenceDebug, .enableQuickReactionSwitch, .experimentalCompatibility, .enableDebugDataDisplay, .rippleEffect, .browserExperiment, .localTranscription, .enableReactionOverrides, .disableReloginTokens, .liveStreamV2, .playerV2, .devRequests, .fakeAds, .enableLocalTranslation:
+        case .clearTips, .resetNotifications, .crash, .fillLocalSavedMessageCache, .resetDatabase, .resetDatabaseAndCache, .resetHoles, .resetTagHoles, .reindexUnread, .resetCacheIndex, .reindexCache, .resetBiometricsData, .optimizeDatabase, .photoPreview, .knockoutWallpaper, .conferenceDebug, .enableQuickReactionSwitch, .experimentalCompatibility, .enableDebugDataDisplay, .rippleEffect, .browserExperiment, .localTranscription, .enableReactionOverrides, .disableReloginTokens, .liveStreamV2, .playerV2, .devRequests, .fakeAds, .enableLocalTranslation:
             return DebugControllerSection.experiments.rawValue
         case .logTranslationRecognition, .resetTranslationStates:
             return DebugControllerSection.translation.rawValue
@@ -227,10 +225,6 @@ private enum DebugControllerEntry: ItemListNodeEntry {
             return 44
         case .resetTranslationStates:
             return 45
-        case .storiesExperiment:
-            return 46
-        case .storiesJpegExperiment:
-            return 47
         case .disableReloginTokens:
             return 48
         case .conferenceDebug:
@@ -898,8 +892,6 @@ private enum DebugControllerEntry: ItemListNodeEntry {
                         Namespaces.CachedItemCollection.cachedPollResults,
                         Namespaces.CachedItemCollection.cachedStickerPacks
                     ]).start()
-
-                    let _ = context.engine.peers.unmarkChatListFeaturedFiltersAsSeen()
                 }
             })
         case let .logTranslationRecognition(value):
@@ -1191,26 +1183,6 @@ private enum DebugControllerEntry: ItemListNodeEntry {
                     })
                 }).start()
             })
-        case let .storiesExperiment(value):
-            return ItemListSwitchItem(presentationData: presentationData, title: "Story Search Debug", value: value, sectionId: self.section, style: .blocks, updated: { value in
-                let _ = arguments.sharedContext.accountManager.transaction ({ transaction in
-                    transaction.updateSharedData(ApplicationSpecificSharedDataKeys.experimentalUISettings, { settings in
-                        var settings = settings?.get(ExperimentalUISettings.self) ?? ExperimentalUISettings.defaultSettings
-                        settings.storiesExperiment = value
-                        return PreferencesEntry(settings)
-                    })
-                }).start()
-            })
-        case let .storiesJpegExperiment(value):
-            return ItemListSwitchItem(presentationData: presentationData, title: "JPEG X", value: value, sectionId: self.section, style: .blocks, updated: { value in
-                let _ = arguments.sharedContext.accountManager.transaction ({ transaction in
-                    transaction.updateSharedData(ApplicationSpecificSharedDataKeys.experimentalUISettings, { settings in
-                        var settings = settings?.get(ExperimentalUISettings.self) ?? ExperimentalUISettings.defaultSettings
-                        settings.storiesJpegExperiment = value
-                        return PreferencesEntry(settings)
-                    })
-                }).start()
-            })
         case let .conferenceDebug(value):
             return ItemListSwitchItem(presentationData: presentationData, title: "Conference Debug", value: value, sectionId: self.section, style: .blocks, updated: { value in
                 let _ = arguments.sharedContext.accountManager.transaction ({ transaction in
@@ -1411,8 +1383,6 @@ private func debugControllerEntries(sharedContext: SharedAccountContext, present
         entries.append(.resetTranslationStates)
                 
         if case .internal = sharedContext.applicationBindings.appBuildType {
-            entries.append(.storiesExperiment(experimentalSettings.storiesExperiment))
-            entries.append(.storiesJpegExperiment(experimentalSettings.storiesJpegExperiment))
             entries.append(.disableReloginTokens(experimentalSettings.disableReloginTokens))
         }
         entries.append(.conferenceDebug(experimentalSettings.conferenceDebug))

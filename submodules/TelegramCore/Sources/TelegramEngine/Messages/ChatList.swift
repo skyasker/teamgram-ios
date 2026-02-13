@@ -388,13 +388,8 @@ public final class EngineChatList: Equatable {
 
 public extension EngineChatList.Group {
     init(_ group: PeerGroupId) {
-        switch group {
-        case .root:
-            self = .root
-        case let .group(value):
-            assert(value == Namespaces.PeerGroup.archive.rawValue)
-            self = .archive
-        }
+        let _ = group
+        self = .root
     }
 
     func _asGroup() -> PeerGroupId {
@@ -402,7 +397,7 @@ public extension EngineChatList.Group {
         case .root:
             return .root
         case .archive:
-            return Namespaces.PeerGroup.archive
+            return .root
         }
     }
 }

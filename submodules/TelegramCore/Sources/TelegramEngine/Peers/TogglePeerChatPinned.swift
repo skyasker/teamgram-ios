@@ -4,7 +4,6 @@ import SwiftSignalKit
 
 public enum TogglePeerChatPinnedLocation {
     case group(PeerGroupId)
-    case filter(Int32)
 }
 
 public enum TogglePeerChatPinnedResult {
@@ -61,29 +60,6 @@ func _internal_toggleItemPinned(postbox: Postbox, accountPeerId: PeerId, locatio
                 transaction.setPinnedItemIds(groupId: groupId, itemIds: itemIds)
                 return .done
             }
-        case let .filter(filterId):
-            var result: TogglePeerChatPinnedResult = .done
-            _internal_updateChatListFiltersInteractively(transaction: transaction, { filters in
-                var filters = filters
-                if let index = filters.firstIndex(where: { $0.id == filterId }), case let .filter(id, title, emoticon, data) = filters[index] {
-                    switch itemId {
-                    case let .peer(peerId):
-                        var updatedData = data
-                        if updatedData.includePeers.pinnedPeers.contains(peerId) {
-                            updatedData.includePeers.removePinnedPeer(peerId)
-                        } else {
-                            let _ = updatedData.includePeers.addPinnedPeer(peerId)
-                            if updatedData.includePeers.peers.count > userLimitsConfiguration.maxFolderChatsCount {
-                                result = .limitExceeded(count: updatedData.includePeers.peers.count, limit: Int(userLimitsConfiguration.maxFolderChatsCount))
-                                updatedData = data
-                            }
-                        }
-                        filters[index] = .filter(id: id, title: title, emoticon: emoticon, data: updatedData)
-                    }
-                }
-                return filters
-            })
-            return result
         }
     }
 }
@@ -92,17 +68,6 @@ func _internal_getPinnedItemIds(transaction: Transaction, location: TogglePeerCh
     switch location {
     case let .group(groupId):
         return transaction.getPinnedItemIds(groupId: groupId)
-    case let .filter(filterId):
-        var itemIds: [PinnedItemId] = []
-        let _ = _internal_updateChatListFiltersInteractively(transaction: transaction, { filters in
-            if let index = filters.firstIndex(where: { $0.id == filterId }), case let .filter(_, _, _, data) = filters[index] {
-                itemIds = data.includePeers.pinnedPeers.map { peerId in
-                    return .peer(peerId)
-                }
-            }
-            return filters
-        })
-        return itemIds
     }
 }
 
@@ -116,27 +81,5 @@ func _internal_reorderPinnedItemIds(transaction: Transaction, location: TogglePe
         } else {
             return false
         }
-    case let .filter(filterId):
-        var result: Bool = false
-        _internal_updateChatListFiltersInteractively(transaction: transaction, { filters in
-            var filters = filters
-            if let index = filters.firstIndex(where: { $0.id == filterId }), case let .filter(id, title, emoticon, data) = filters[index] {
-                let peerIds: [PeerId] = itemIds.map { itemId -> PeerId in
-                    switch itemId {
-                    case let .peer(peerId):
-                        return peerId
-                    }
-                }
-                
-                var updatedData = data
-                if updatedData.includePeers.pinnedPeers != peerIds {
-                    updatedData.includePeers.reorderPinnedPeers(peerIds)
-                    filters[index] = .filter(id: id, title: title, emoticon: emoticon, data: updatedData)
-                    result = true
-                }
-            }
-            return filters
-        })
-        return result
     }
 }

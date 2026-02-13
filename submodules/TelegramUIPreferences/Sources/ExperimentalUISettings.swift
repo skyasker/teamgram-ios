@@ -48,8 +48,6 @@ public struct ExperimentalUISettings: Codable, Equatable {
     public var disableImageContentAnalysis: Bool
     public var disableBackgroundAnimation: Bool
     public var logLanguageRecognition: Bool
-    public var storiesExperiment: Bool
-    public var storiesJpegExperiment: Bool
     public var crashOnMemoryPressure: Bool
     public var dustEffect: Bool
     public var allowWebViewInspection: Bool
@@ -88,8 +86,6 @@ public struct ExperimentalUISettings: Codable, Equatable {
             disableImageContentAnalysis: false,
             disableBackgroundAnimation: false,
             logLanguageRecognition: false,
-            storiesExperiment: false,
-            storiesJpegExperiment: false,
             crashOnMemoryPressure: false,
             dustEffect: false,
             allowWebViewInspection: false,
@@ -129,8 +125,6 @@ public struct ExperimentalUISettings: Codable, Equatable {
         disableImageContentAnalysis: Bool,
         disableBackgroundAnimation: Bool,
         logLanguageRecognition: Bool,
-        storiesExperiment: Bool,
-        storiesJpegExperiment: Bool,
         crashOnMemoryPressure: Bool,
         dustEffect: Bool,
         allowWebViewInspection: Bool,
@@ -167,8 +161,6 @@ public struct ExperimentalUISettings: Codable, Equatable {
         self.disableImageContentAnalysis = disableImageContentAnalysis
         self.disableBackgroundAnimation = disableBackgroundAnimation
         self.logLanguageRecognition = logLanguageRecognition
-        self.storiesExperiment = storiesExperiment
-        self.storiesJpegExperiment = storiesJpegExperiment
         self.crashOnMemoryPressure = crashOnMemoryPressure
         self.dustEffect = dustEffect
         self.allowWebViewInspection = allowWebViewInspection
@@ -209,8 +201,6 @@ public struct ExperimentalUISettings: Codable, Equatable {
         self.disableImageContentAnalysis = try container.decodeIfPresent(Bool.self, forKey: "disableImageContentAnalysis") ?? false
         self.disableBackgroundAnimation = try container.decodeIfPresent(Bool.self, forKey: "disableBackgroundAnimation") ?? false
         self.logLanguageRecognition = try container.decodeIfPresent(Bool.self, forKey: "logLanguageRecognition") ?? false
-        self.storiesExperiment = try container.decodeIfPresent(Bool.self, forKey: "storiesExperiment") ?? false
-        self.storiesJpegExperiment = try container.decodeIfPresent(Bool.self, forKey: "storiesJpegExperiment") ?? false
         self.crashOnMemoryPressure = try container.decodeIfPresent(Bool.self, forKey: "crashOnMemoryPressure") ?? false
         self.dustEffect = try container.decodeIfPresent(Bool.self, forKey: "dustEffect") ?? false
         self.allowWebViewInspection = try container.decodeIfPresent(Bool.self, forKey: "allowWebViewInspection") ?? false
@@ -251,8 +241,6 @@ public struct ExperimentalUISettings: Codable, Equatable {
         try container.encode(self.disableImageContentAnalysis, forKey: "disableImageContentAnalysis")
         try container.encode(self.disableBackgroundAnimation, forKey: "disableBackgroundAnimation")
         try container.encode(self.logLanguageRecognition, forKey: "logLanguageRecognition")
-        try container.encode(self.storiesExperiment, forKey: "storiesExperiment")
-        try container.encode(self.storiesJpegExperiment, forKey: "storiesJpegExperiment")
         try container.encode(self.crashOnMemoryPressure, forKey: "crashOnMemoryPressure")
         try container.encode(self.dustEffect, forKey: "dustEffect")
         try container.encode(self.allowWebViewInspection, forKey: "allowWebViewInspection")

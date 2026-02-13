@@ -3412,7 +3412,7 @@ public class CameraScreenImpl: ViewController, CameraScreen {
             } else {
                 selectionLimit = 6
             }
-            controller = self.context.sharedContext.makeStoryMediaPickerScreen(
+            controller = self.context.sharedContext.makeCameraMediaPickerScreen(
                 context: self.context,
                 isDark: true,
                 forCollage: self.cameraState.isCollageEnabled,

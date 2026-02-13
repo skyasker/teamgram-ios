@@ -7,10 +7,6 @@ import TelegramUIPreferences
 import AnimationCache
 import MultiAnimationRenderer
 
-public enum StorySharingSubject {
-    case messages([Message])
-}
-
 public protocol ShareControllerAccountContext: AnyObject {
     var accountId: AccountRecordId { get }
     var accountPeerId: EnginePeer.Id { get }

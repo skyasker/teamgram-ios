@@ -134,9 +134,6 @@ public enum TelegramPaidReactionPrivacy: Equatable, Codable {
 public extension TelegramEngine {
     enum NextUnreadChannelLocation: Equatable {
         case same
-        case archived
-        case unarchived
-        case folder(id: Int32, title: ChatFolderTitle)
     }
 
     final class Peers {
@@ -591,57 +588,6 @@ public extension TelegramEngine {
             return _internal_updatePeerPhoto(postbox: self.account.postbox, network: self.account.network, stateManager: self.account.stateManager, accountPeerId: self.account.peerId, peerId: peerId, photo: photo, video: video, videoStartTimestamp: videoStartTimestamp, markup: markup, mapResourceToAvatarSizes: mapResourceToAvatarSizes)
         }
 
-        public func requestUpdateChatListFilter(id: Int32, filter: ChatListFilter?) -> Signal<Never, RequestUpdateChatListFilterError> {
-            return _internal_requestUpdateChatListFilter(postbox: self.account.postbox, network: self.account.network, id: id, filter: filter)
-        }
-
-        public func requestUpdateChatListFilterOrder(ids: [Int32]) -> Signal<Never, RequestUpdateChatListFilterOrderError> {
-            return _internal_requestUpdateChatListFilterOrder(account: self.account, ids: ids)
-        }
-
-        public func generateNewChatListFilterId(filters: [ChatListFilter]) -> Int32 {
-            return _internal_generateNewChatListFilterId(filters: filters)
-        }
-
-        public func updateChatListFiltersInteractively(_ f: @escaping ([ChatListFilter]) -> [ChatListFilter]) -> Signal<[ChatListFilter], NoError> {
-            return _internal_updateChatListFiltersInteractively(postbox: self.account.postbox, f)
-        }
-        
-        public func updateChatListFiltersDisplayTags(isEnabled: Bool) {
-            let _ = _internal_updateChatListFiltersDisplayTagsInteractively(postbox: self.account.postbox, displayTags: isEnabled).startStandalone()
-        }
-
-        public func updatedChatListFilters() -> Signal<[ChatListFilter], NoError> {
-            return _internal_updatedChatListFilters(postbox: self.account.postbox, hiddenIds: self.account.viewTracker.hiddenChatListFilterIds)
-        }
-        
-        public func chatListFiltersAreSynced() -> Signal<Bool, NoError> {
-            return _internal_chatListFiltersAreSynced(postbox: self.account.postbox)
-        }
-
-        public func updatedChatListFiltersInfo() -> Signal<(filters: [ChatListFilter], synchronized: Bool), NoError> {
-            return _internal_updatedChatListFiltersInfo(postbox: self.account.postbox)
-        }
-
-        public func currentChatListFilters() -> Signal<[ChatListFilter], NoError> {
-            return _internal_currentChatListFilters(postbox: self.account.postbox)
-        }
-
-        public func markChatListFeaturedFiltersAsSeen() -> Signal<Never, NoError> {
-            return _internal_markChatListFeaturedFiltersAsSeen(postbox: self.account.postbox)
-        }
-
-        public func updateChatListFeaturedFilters() -> Signal<Never, NoError> {
-            return _internal_updateChatListFeaturedFilters(postbox: self.account.postbox, network: self.account.network)
-        }
-
-        public func unmarkChatListFeaturedFiltersAsSeen() -> Signal<Never, NoError> {
-            return self.account.postbox.transaction { transaction in
-                _internal_unmarkChatListFeaturedFiltersAsSeen(transaction: transaction)
-            }
-            |> ignoreValues
-        }
-
         public func checkPeerChatServiceActions(peerId: PeerId) -> Signal<Void, NoError> {
             return .single(())
         }
@@ -764,110 +710,45 @@ public extension TelegramEngine {
             return _internal_requestChannelRevenueWithdrawalUrl(account: self.account, peerId: peerId, password: password)
         }
         
-        public func getChatListPeers(filterPredicate: ChatListFilterPredicate) -> Signal<[EnginePeer], NoError> {
-            return self.account.postbox.transaction { transaction -> [EnginePeer] in
-                return transaction.getChatListPeers(groupId: .root, filterPredicate: filterPredicate, additionalFilter: nil).map(EnginePeer.init)
-            }
-        }
-
-        public func getNextUnreadChannel(peerId: PeerId, chatListFilterId: Int32?, getFilterPredicate: @escaping (ChatListFilterData) -> ChatListFilterPredicate) -> Signal<(peer: EnginePeer, unreadCount: Int, location: NextUnreadChannelLocation)?, NoError> {
+        public func getNextUnreadChannel(peerId: PeerId) -> Signal<(peer: EnginePeer, unreadCount: Int, location: NextUnreadChannelLocation)?, NoError> {
             let startTime = CFAbsoluteTimeGetCurrent()
             return self.account.postbox.transaction { transaction -> (peer: EnginePeer, unreadCount: Int, location: NextUnreadChannelLocation)? in
-                func getForFilter(predicate: ChatListFilterPredicate?, isArchived: Bool) -> (peer: EnginePeer, unreadCount: Int)? {
-                    let additionalFilter: (Peer) -> Bool = { peer in
-                        if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                            return true
-                        } else {
-                            return false
-                        }
+                let additionalFilter: (Peer) -> Bool = { peer in
+                    if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
+                        return true
+                    } else {
+                        return false
+                    }
+                }
+                
+                var results: [(EnginePeer, ChatListIndex)] = []
+                
+                for listId in transaction.getUnreadChatListPeerIds(groupId: .root, filterPredicate: nil, additionalFilter: additionalFilter, stopOnFirstMatch: true) {
+                    guard let peer = transaction.getPeer(listId) else {
+                        continue
+                    }
+                    guard let channel = peer as? TelegramChannel, case .broadcast = channel.info else {
+                        continue
+                    }
+                    if channel.id == peerId {
+                        continue
+                    }
+                    guard let readState = transaction.getCombinedPeerReadState(channel.id), readState.count != 0 else {
+                        continue
+                    }
+                    guard let (_, index) = transaction.getPeerChatListIndex(channel.id) else {
+                        continue
                     }
                     
-                    var peerIds: [PeerId] = []
-                    if predicate != nil {
-                        peerIds.append(contentsOf: transaction.getUnreadChatListPeerIds(groupId: .root, filterPredicate: predicate, additionalFilter: additionalFilter, stopOnFirstMatch: true))
-                        peerIds.append(contentsOf: transaction.getUnreadChatListPeerIds(groupId: Namespaces.PeerGroup.archive, filterPredicate: predicate, additionalFilter: additionalFilter, stopOnFirstMatch: true))
-                    } else {
-                        if isArchived {
-                            peerIds.append(contentsOf: transaction.getUnreadChatListPeerIds(groupId: Namespaces.PeerGroup.archive, filterPredicate: nil, additionalFilter: additionalFilter, stopOnFirstMatch: true))
-                        } else {
-                            peerIds.append(contentsOf: transaction.getUnreadChatListPeerIds(groupId: .root, filterPredicate: nil, additionalFilter: additionalFilter, stopOnFirstMatch: true))
-                        }
-                    }
-
-                    var results: [(EnginePeer, PeerGroupId, ChatListIndex)] = []
-
-                    for listId in peerIds {
-                        guard let peer = transaction.getPeer(listId) else {
-                            continue
-                        }
-                        guard let channel = peer as? TelegramChannel, case .broadcast = channel.info else {
-                            continue
-                        }
-                        if channel.id == peerId {
-                            continue
-                        }
-                        guard let readState = transaction.getCombinedPeerReadState(channel.id), readState.count != 0 else {
-                            continue
-                        }
-                        guard let (groupId, index) = transaction.getPeerChatListIndex(channel.id) else {
-                            continue
-                        }
-
-                        results.append((EnginePeer(channel), groupId, index))
-                    }
-
-                    results.sort(by: { $0.2 > $1.2 })
-
-                    if let peer = results.first?.0 {
-                        let unreadCount: Int32 = transaction.getCombinedPeerReadState(peer.id)?.count ?? 0
-                        return (peer: peer, unreadCount: Int(unreadCount))
-                    } else {
-                        return nil
-                    }
+                    results.append((EnginePeer(channel), index))
                 }
-
-                let peerGroupId: PeerGroupId
-                if let peerGroupIdValue = transaction.getPeerChatListIndex(peerId)?.0 {
-                    peerGroupId = peerGroupIdValue
+                
+                results.sort(by: { $0.1 > $1.1 })
+                
+                if let peer = results.first?.0 {
+                    let unreadCount: Int32 = transaction.getCombinedPeerReadState(peer.id)?.count ?? 0
+                    return (peer: peer, unreadCount: Int(unreadCount), location: .same)
                 } else {
-                    peerGroupId = .root
-                }
-
-                if let filterId = chatListFilterId {
-                    let filters = _internal_currentChatListFilters(transaction: transaction)
-                    guard let index = filters.firstIndex(where: { $0.id == filterId }) else {
-                        return nil
-                    }
-                    var sortedFilters: [ChatListFilter] = []
-                    sortedFilters.append(contentsOf: filters[index...])
-                    sortedFilters.append(contentsOf: filters[0 ..< index])
-                    for i in 0 ..< sortedFilters.count {
-                        if case let .filter(id, title, _, data) = sortedFilters[i] {
-                            if let value = getForFilter(predicate: getFilterPredicate(data), isArchived: false) {
-                                return (peer: value.peer, unreadCount: value.unreadCount, location: i == 0 ? .same : .folder(id: id, title: title))
-                            }
-                        }
-                    }
-                    return nil
-                } else {
-                    let folderOrder: [(PeerGroupId, NextUnreadChannelLocation)]
-                    if peerGroupId == .root {
-                        folderOrder = [
-                            (.root, .same),
-                            (Namespaces.PeerGroup.archive, .archived),
-                        ]
-                    } else {
-                        folderOrder = [
-                            (Namespaces.PeerGroup.archive, .same),
-                            (.root, .unarchived),
-                        ]
-                    }
-
-                    for (groupId, location) in folderOrder {
-                        if let value = getForFilter(predicate: nil, isArchived: groupId != .root) {
-                            return (peer: value.peer, unreadCount: value.unreadCount, location: location)
-                        }
-                    }
                     return nil
                 }
             }
@@ -1048,8 +929,9 @@ public extension TelegramEngine {
         
         public func updatePeersGroupIdInteractively(peerIds: [EnginePeer.Id], groupId: EngineChatList.Group) -> Signal<Never, NoError> {
             return self.account.postbox.transaction { transaction -> Void in
+                let groupId = normalizedChatListGroupId(groupId._asGroup())
                 for peerId in peerIds {
-                    _internal_updatePeerGroupIdInteractively(transaction: transaction, peerId: peerId, groupId: groupId._asGroup())
+                    _internal_updatePeerGroupIdInteractively(transaction: transaction, peerId: peerId, groupId: groupId)
                 }
             }
             |> ignoreValues
@@ -1228,62 +1110,6 @@ public extension TelegramEngine {
                 }
                 |> ignoreValues
             }
-        }
-        
-        public func exportChatFolder(filterId: Int32, title: String, peerIds: [PeerId]) -> Signal<ExportedChatFolderLink, ExportChatFolderError> {
-            return _internal_exportChatFolder(account: self.account, filterId: filterId, title: title, peerIds: peerIds)
-        }
-        
-        public func getExportedChatFolderLinks(id: Int32) -> Signal<[ExportedChatFolderLink]?, NoError> {
-            return _internal_getExportedChatFolderLinks(account: self.account, id: id)
-        }
-        
-        public func editChatFolderLink(filterId: Int32, link: ExportedChatFolderLink, title: String?, peerIds: [EnginePeer.Id]?, revoke: Bool) -> Signal<ExportedChatFolderLink, EditChatFolderLinkError> {
-            return _internal_editChatFolderLink(account: self.account, filterId: filterId, link: link, title: title, peerIds: peerIds, revoke: revoke)
-        }
-        
-        public func deleteChatFolderLink(filterId: Int32, link: ExportedChatFolderLink) -> Signal<Never, RevokeChatFolderLinkError> {
-            return _internal_deleteChatFolderLink(account: self.account, filterId: filterId, link: link)
-        }
-        
-        public func checkChatFolderLink(slug: String) -> Signal<ChatFolderLinkContents, CheckChatFolderLinkError> {
-            return _internal_checkChatFolderLink(account: self.account, slug: slug)
-        }
-        
-        public func joinChatFolderLink(slug: String, peerIds: [EnginePeer.Id]) -> Signal<JoinChatFolderResult, JoinChatFolderLinkError> {
-            return _internal_joinChatFolderLink(account: self.account, slug: slug, peerIds: peerIds)
-        }
-        
-        public func pollChatFolderUpdates(folderId: Int32) -> Signal<Never, NoError> {
-            let signal = _internal_pollChatFolderUpdatesOnce(account: self.account, folderId: folderId)
-            return (
-                signal
-                |> then(
-                    Signal<Never, NoError>.complete()
-                    |> delay(10.0, queue: .concurrentDefaultQueue())
-                )
-            )
-            |> restart
-        }
-        
-        public func subscribedChatFolderUpdates(folderId: Int32) -> Signal<ChatFolderUpdates?, NoError> {
-            return _internal_subscribedChatFolderUpdates(account: self.account, folderId: folderId)
-        }
-
-        public func joinAvailableChatsInFolder(updates: ChatFolderUpdates, peerIds: [EnginePeer.Id]) -> Signal<Never, JoinChatFolderLinkError> {
-            return _internal_joinAvailableChatsInFolder(account: self.account, updates: updates, peerIds: peerIds)
-        }
-        
-        public func hideChatFolderUpdates(folderId: Int32) -> Signal<Never, NoError> {
-            return _internal_hideChatFolderUpdates(account: self.account, folderId: folderId)
-        }
-        
-        public func leaveChatFolder(folderId: Int32, removePeerIds: [EnginePeer.Id]) -> Signal<Never, NoError> {
-            return _internal_leaveChatFolder(account: self.account, folderId: folderId, removePeerIds: removePeerIds)
-        }
-        
-        public func requestLeaveChatFolderSuggestions(folderId: Int32) -> Signal<[EnginePeer.Id], NoError> {
-            return _internal_requestLeaveChatFolderSuggestions(account: self.account, folderId: folderId)
         }
         
         public func keepPeerUpdated(id: EnginePeer.Id, forceUpdate: Bool) -> Signal<Never, NoError> {

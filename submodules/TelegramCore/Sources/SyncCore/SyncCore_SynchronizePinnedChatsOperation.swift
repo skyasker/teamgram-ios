@@ -44,6 +44,7 @@ public final class SynchronizePinnedChatsOperation: PostboxCoding {
 }
 
 public func addSynchronizePinnedChatsOperation(transaction: Transaction, groupId: PeerGroupId) {
+    let groupId = normalizedChatListGroupId(groupId)
     let rawId: Int32 = groupId.rawValue
     var previousItemIds = transaction.getPinnedItemIds(groupId: groupId)
     var updateLocalIndex: Int32?

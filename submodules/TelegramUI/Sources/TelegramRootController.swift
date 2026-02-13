@@ -275,30 +275,6 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
         self.setViewControllers(controllers, animated: true)
     }
     
-    @discardableResult
-    public func openStoryCamera(customTarget: Stories.PendingTarget?, transitionIn: StoryCameraTransitionIn?, transitionedIn: @escaping () -> Void, transitionOut: @escaping (Stories.PendingTarget?, Bool) -> StoryCameraTransitionOut?) -> StoryCameraTransitionInCoordinator? {
-        transitionedIn()
-        if let controller = self.viewControllers.last as? ViewController {
-            let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
-            let alertController = textAlertController(context: self.context, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [
-                TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
-            ])
-            controller.present(alertController, in: .window(.root))
-        }
-        return nil
-    }
-    
-    public func proceedWithStoryUpload(target: Stories.PendingTarget, result: MediaEditorScreenResult, existingMedia: EngineMedia?, forwardInfo: Stories.PendingForwardInfo?, externalState: MediaEditorTransitionOutExternalState, commit: @escaping (@escaping () -> Void) -> Void) {
-        if let controller = self.viewControllers.last as? ViewController {
-            let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
-            let alertController = textAlertController(context: self.context, title: nil, text: presentationData.strings.Theme_Unsupported, actions: [
-                TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
-            ])
-            controller.present(alertController, in: .window(.root))
-        }
-        commit({})
-    }
-    
     public func openSettings() {
         guard let rootTabController = self.rootTabController else {
             return

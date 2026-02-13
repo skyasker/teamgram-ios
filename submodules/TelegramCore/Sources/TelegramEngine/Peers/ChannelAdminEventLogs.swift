@@ -69,7 +69,7 @@ public enum AdminLogEventAction {
     case deleteExportedInvitation(ExportedInvitation)
     case revokeExportedInvitation(ExportedInvitation)
     case editExportedInvitation(previous: ExportedInvitation, updated: ExportedInvitation)
-    case participantJoinedViaInvite(invitation: ExportedInvitation, joinedViaFolderLink: Bool)
+    case participantJoinedViaInvite(invitation: ExportedInvitation)
     case changeHistoryTTL(previousValue: Int32?, updatedValue: Int32?)
     case changeTheme(previous: String?, updated: String?)
     case participantJoinByRequest(invitation: ExportedInvitation, approvedBy: PeerId)
@@ -288,8 +288,8 @@ func channelAdminLogEvents(accountPeerId: PeerId, postbox: Postbox, network: Net
                                     action = .revokeExportedInvitation(ExportedInvitation(apiExportedInvite: invite))
                                 case let .channelAdminLogEventActionExportedInviteEdit(prevInvite, newInvite):
                                     action = .editExportedInvitation(previous: ExportedInvitation(apiExportedInvite: prevInvite), updated: ExportedInvitation(apiExportedInvite: newInvite))
-                                case let .channelAdminLogEventActionParticipantJoinByInvite(flags, invite):
-                                    action = .participantJoinedViaInvite(invitation: ExportedInvitation(apiExportedInvite: invite), joinedViaFolderLink: (flags & (1 << 0)) != 0)
+                                case let .channelAdminLogEventActionParticipantJoinByInvite(_, invite):
+                                    action = .participantJoinedViaInvite(invitation: ExportedInvitation(apiExportedInvite: invite))
                                 case let .channelAdminLogEventActionChangeHistoryTTL(prevValue, newValue):
                                     action = .changeHistoryTTL(previousValue: prevValue, updatedValue: newValue)
                                 case let .channelAdminLogEventActionParticipantJoinByRequest(invite, approvedBy):

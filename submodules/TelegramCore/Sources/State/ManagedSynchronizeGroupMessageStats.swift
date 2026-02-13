@@ -74,6 +74,11 @@ private func synchronizeGroupMessageStats(postbox: Postbox, network: Network, gr
             return .complete()
         }
         
+        if !isSupportedChatListGroupId(groupId) {
+            transaction.confirmSynchronizedPeerGroupMessageStats(groupId: groupId, namespace: namespace)
+            return .complete()
+        }
+        
         if !transaction.doesChatListGroupContainHoles(groupId: groupId) {
             transaction.recalculateChatListGroupStats(groupId: groupId)
             return .complete()
