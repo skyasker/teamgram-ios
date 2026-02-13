@@ -34,7 +34,6 @@ import ChatMessageBubbleItemNode
 import ChatMessageTransitionNode
 import ChatControllerInteraction
 import DustEffect
-import UrlHandling
 import TextFormat
 
 struct ChatTopVisibleMessageRange: Equatable {
@@ -390,7 +389,6 @@ private func extractAssociatedData(
     chatLocation: ChatLocation,
     view: MessageHistoryView,
     automaticDownloadNetworkType: MediaAutoDownloadNetworkType,
-    preferredStoryHighQuality: Bool,
     animatedEmojiStickers: [String: [StickerPackItem]],
     additionalAnimatedEmojiStickers: [String: [Int: StickerPackItem]],
     subject: ChatControllerSubject?,
@@ -406,8 +404,6 @@ private func extractAssociatedData(
     topicAuthorId: EnginePeer.Id?,
     hasBots: Bool,
     translateToLanguage: String?,
-    maxReadStoryId: Int32?,
-    recommendedChannels: RecommendedChannels?,
     audioTranscriptionTrial: AudioTranscription.TrialState,
     chatThemes: [TelegramTheme],
     deviceContactsNumbers: Set<String>,
@@ -457,7 +453,7 @@ private func extractAssociatedData(
         automaticDownloadPeerId = message.peerId
     }
     
-    return ChatMessageItemAssociatedData(automaticDownloadPeerType: automaticMediaDownloadPeerType, automaticDownloadPeerId: automaticDownloadPeerId, automaticDownloadNetworkType: automaticDownloadNetworkType, preferredStoryHighQuality: preferredStoryHighQuality, isRecentActions: false, subject: subject, contactsPeerIds: contactsPeerIds, animatedEmojiStickers: animatedEmojiStickers, additionalAnimatedEmojiStickers: additionalAnimatedEmojiStickers, currentlyPlayingMessageId: currentlyPlayingMessageId, isCopyProtectionEnabled: isCopyProtectionEnabled, availableReactions: availableReactions, availableMessageEffects: availableMessageEffects, savedMessageTags: savedMessageTags, defaultReaction: defaultReaction, isPremium: isPremium, accountPeer: accountPeer, alwaysDisplayTranscribeButton: alwaysDisplayTranscribeButton, topicAuthorId: topicAuthorId, hasBots: hasBots, translateToLanguage: translateToLanguage, maxReadStoryId: maxReadStoryId, recommendedChannels: recommendedChannels, audioTranscriptionTrial: audioTranscriptionTrial, chatThemes: chatThemes, deviceContactsNumbers: deviceContactsNumbers, isInline: isInline, showSensitiveContent: showSensitiveContent)
+    return ChatMessageItemAssociatedData(automaticDownloadPeerType: automaticMediaDownloadPeerType, automaticDownloadPeerId: automaticDownloadPeerId, automaticDownloadNetworkType: automaticDownloadNetworkType, preferredStoryHighQuality: false, isRecentActions: false, subject: subject, contactsPeerIds: contactsPeerIds, animatedEmojiStickers: animatedEmojiStickers, additionalAnimatedEmojiStickers: additionalAnimatedEmojiStickers, currentlyPlayingMessageId: currentlyPlayingMessageId, isCopyProtectionEnabled: isCopyProtectionEnabled, availableReactions: availableReactions, availableMessageEffects: availableMessageEffects, savedMessageTags: savedMessageTags, defaultReaction: defaultReaction, isPremium: isPremium, accountPeer: accountPeer, alwaysDisplayTranscribeButton: alwaysDisplayTranscribeButton, topicAuthorId: topicAuthorId, hasBots: hasBots, translateToLanguage: translateToLanguage, maxReadStoryId: nil, audioTranscriptionTrial: audioTranscriptionTrial, chatThemes: chatThemes, deviceContactsNumbers: deviceContactsNumbers, isInline: isInline, showSensitiveContent: showSensitiveContent)
 }
 
 private extension ChatHistoryLocationInput {
@@ -500,8 +496,6 @@ private struct ChatHistoryAnimatedEmojiConfiguration {
 private var nextClientId: Int32 = 1
 
 public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHistoryListNode {
-    static let fixedAdMessageStableId: UInt32 = UInt32.max - 5000
-    
     public let context: AccountContext
     private let chatLocation: ChatLocation
     private let chatLocationContextHolder: Atomic<ChatLocationContextHolder?>
@@ -620,7 +614,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
     private let unseenReactionsProcessingManager = ChatMessageThrottledProcessingManager(delay: 0.2, submitInterval: 0.0)
     private let extendedMediaProcessingManager = ChatMessageVisibleThrottledProcessingManager(interval: 5.0)
     private let translationProcessingManager = ChatMessageThrottledProcessingManager(submitInterval: 1.0)
-    private let refreshStoriesProcessingManager = ChatMessageThrottledProcessingManager()
     private let factCheckProcessingManager = ChatMessageThrottledProcessingManager(submitInterval: 1.0)
     
     let prefetchManager: InChatPrefetchManager
@@ -742,26 +735,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
     var openNextChannelToRead: ((EnginePeer, (id: Int64, data: MessageHistoryThreadData)?, TelegramEngine.NextUnreadChannelLocation) -> Void)?
     private var contentInsetAnimator: DisplayLinkAnimator?
 
-    let adMessagesContext: AdMessagesHistoryContext?
-    private var adMessagesDisposable: Disposable?
-    private var preloadAdPeerName: String?
-    private let preloadAdPeerDisposable = MetaDisposable()
-    private var didSetupRecommendedChannelsPreload = false
-    private let preloadRecommendedChannelsDisposable = MetaDisposable()
-    private var seenAdIds: [Data] = []
-    private var pendingDynamicAdMessages: [Message] = []
-    private var pendingDynamicAdMessageInterval: Int?
-    private var remainingDynamicAdMessageInterval: Int?
-    private var remainingDynamicAdMessageDistance: CGFloat?
-    private var nextPendingDynamicMessageId: Int32 = 1
-    private var allAdMessages: (fixed: Message?, opportunistic: [Message], version: Int) = (nil, [], 0) {
-        didSet {
-            self.allAdMessagesPromise.set(.single(self.allAdMessages))
-        }
-    }
-    private let allAdMessagesPromise = Promise<(fixed: Message?, opportunistic: [Message], version: Int)>((nil, [], 0))
-    private var seenMessageIds = Set<MessageId>()
-    
+    let adMessagesContext: AdMessagesHistoryContext? = nil
     private var refreshDisplayedItemRangeTimer: SwiftSignalKit.Timer?
     
     private var genericReactionEffect: String?
@@ -823,110 +797,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         
         self.prefetchManager = InChatPrefetchManager(context: context)
         
-        var displayAdPeer: PeerId?
-        if !isChatPreview {
-            switch subject {
-            case .none, .message:
-                if case let .peer(peerId) = chatLocation {
-                    displayAdPeer = peerId
-                }
-            default:
-                break
-            }
-        }
-        var adMessages: Signal<(interPostInterval: Int32?, messages: [Message]), NoError>
-        if case .bubbles = mode, let peerId = displayAdPeer {
-            let adMessagesContext = context.engine.messages.adMessages(peerId: peerId)
-            self.adMessagesContext = adMessagesContext
-            if peerId.namespace == Namespaces.Peer.CloudUser {
-                adMessages = .single((nil, []))
-            } else {
-                if context.sharedContext.immediateExperimentalUISettings.fakeAds {
-                    adMessages = context.engine.data.get(
-                        TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)
-                    )
-                    |> map { peer -> (interPostInterval: Int32?, messages: [Message]) in
-                        let fakeAdMessages: [Message] = (0 ..< 10).map { i -> Message in
-                            var attributes: [MessageAttribute] = []
-                            
-                            let mappedMessageType: AdMessageAttribute.MessageType = .sponsored
-                            attributes.append(AdMessageAttribute(opaqueId: "fake_ad_\(i)".data(using: .utf8)!, messageType: mappedMessageType, url: "teamgram.me/teamgram", buttonText: "VIEW", sponsorInfo: nil, additionalInfo: nil, canReport: false, hasContentMedia: false))
-                            
-                            var messagePeers = SimpleDictionary<PeerId, Peer>()
-                            
-                            if let peer {
-                                messagePeers[peer.id] = peer._asPeer()
-                            }
-                            
-                            let author: Peer = TelegramChannel(
-                                id: PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(1)),
-                                accessHash: nil,
-                                title: "Fake Ad",
-                                username: nil,
-                                photo: [],
-                                creationDate: 0,
-                                version: 0,
-                                participationStatus: .left,
-                                info: .broadcast(TelegramChannelBroadcastInfo(flags: [])),
-                                flags: [],
-                                restrictionInfo: nil,
-                                adminRights: nil,
-                                bannedRights: nil,
-                                defaultBannedRights: nil,
-                                usernames: [],
-                                storiesHidden: nil,
-                                nameColor: .blue,
-                                backgroundEmojiId: nil,
-                                profileColor: nil,
-                                profileBackgroundEmojiId: nil,
-                                emojiStatus: nil,
-                                approximateBoostLevel: nil,
-                                subscriptionUntilDate: nil,
-                                verificationIconFileId: nil
-                            )
-                            messagePeers[author.id] = author
-                            
-                            let messageText = "Fake Ad N\(i)"
-                            let messageHash = (messageText.hashValue &+ 31 &* peerId.hashValue) &* 31 &+ author.id.hashValue
-                            let messageStableVersion = UInt32(bitPattern: Int32(truncatingIfNeeded: messageHash))
-                            
-                            return Message(
-                                stableId: 0,
-                                stableVersion: messageStableVersion,
-                                id: MessageId(peerId: peerId, namespace: Namespaces.Message.Local, id: 0),
-                                globallyUniqueId: nil,
-                                groupingKey: nil,
-                                groupInfo: nil,
-                                threadId: nil,
-                                timestamp: Int32.max - 1,
-                                flags: [.Incoming],
-                                tags: [],
-                                globalTags: [],
-                                localTags: [],
-                                customTags: [],
-                                forwardInfo: nil,
-                                author: author,
-                                text: messageText,
-                                attributes: attributes,
-                                media: [],
-                                peers: messagePeers,
-                                associatedMessages: SimpleDictionary<MessageId, Message>(),
-                                associatedMessageIds: [],
-                                associatedMedia: [:],
-                                associatedThreadInfo: nil
-                            )
-                        }
-                        return (10, fakeAdMessages)
-                    }
-                } else {
-                    adMessages = adMessagesContext.state
-                }
-            }
-        } else {
-            self.adMessagesContext = nil
-            adMessages = .single((nil, []))
-        }
-        
         let clientId = Atomic<Int32>(value: nextClientId)
         self.clientId = clientId
         nextClientId += 1
@@ -939,8 +809,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         }
 
         self.clipsToBounds = false
-        
-        self.beginAdMessageManagement(adMessages: adMessages)
         
         self.accessibilityPageScrolledString = { [weak self] row, count in
             if let strongSelf = self {
@@ -968,9 +836,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             context?.account.viewTracker.updateUnsupportedMediaForMessageIds(messageIds: messageIds)
         }
         self.refreshMediaProcessingManager.process = { _ in }
-        self.refreshStoriesProcessingManager.process = { [weak context] messageIds in
-            context?.account.viewTracker.refreshStoriesForMessageIds(messageIds: Set(messageIds.map(\.messageId)))
-        }
         self.translationProcessingManager.process = { [weak self, weak context] messageIds in
             if let context = context, let translationLang = self?.translationLang {
                 let _ = translateMessageIds(context: context, messageIds: Array(messageIds.map(\.messageId)), fromLang: translationLang.fromLang, toLang: translationLang.toLang).startStandalone()
@@ -1251,11 +1116,8 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         self.interactiveReadReactionsDisposable?.dispose()
         self.canReadHistoryDisposable?.dispose()
         self.loadedMessagesFromCachedDataDisposable?.dispose()
-        self.preloadAdPeerDisposable.dispose()
-        self.preloadRecommendedChannelsDisposable.dispose()
         self.refreshDisplayedItemRangeTimer?.invalidate()
         self.genericReactionEffectDisposable?.dispose()
-        self.adMessagesDisposable?.dispose()
         self.presentationDataDisposable?.dispose()
     }
     
@@ -1269,56 +1131,9 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         self.beginChatHistoryTransitions(resetScrolling: true)
     }
     
-    private func beginAdMessageManagement(adMessages: Signal<(interPostInterval: Int32?, messages: [Message]), NoError>) {
-        self.adMessagesDisposable = (adMessages
-        |> deliverOnMainQueue).startStrict(next: { [weak self] interPostInterval, messages in
-            guard let self else {
-                return
-            }
-            
-            if let interPostInterval = interPostInterval {
-                self.pendingDynamicAdMessages = messages
-                self.pendingDynamicAdMessageInterval = Int(interPostInterval)
-                
-                if self.remainingDynamicAdMessageInterval == nil {
-                    self.remainingDynamicAdMessageInterval = Int(interPostInterval)
-                }
-                if self.remainingDynamicAdMessageDistance == nil {
-                    self.remainingDynamicAdMessageDistance = self.bounds.height
-                }
-                
-                self.allAdMessages = (messages.first, [], 0)
-            } else {
-                var adPeerName: String?
-                if let adAttribute = messages.first?.adAttribute, let parsedUrl = parseAdUrl(sharedContext: self.context.sharedContext, context: self.context, url: adAttribute.url), case let .peer(reference, _) = parsedUrl, case let .name(peerName) = reference {
-                    adPeerName = peerName
-                }
-                
-                if self.preloadAdPeerName != adPeerName {
-                    self.preloadAdPeerName = adPeerName
-                    if let adPeerName {
-                        let context = self.context
-                        let combinedDisposable = DisposableSet()
-                        self.preloadAdPeerDisposable.set(combinedDisposable)
-                        combinedDisposable.add(context.engine.peers.resolvePeerByName(name: adPeerName, referrer: nil).startStrict(next: { result in
-                            if case let .result(maybePeer) = result, let peer = maybePeer {
-                                combinedDisposable.add(context.account.viewTracker.polledChannel(peerId: peer.id).startStrict())
-                                combinedDisposable.add(context.account.addAdditionalPreloadHistoryPeerId(peerId: peer.id))
-                            }
-                        }))
-                    } else {
-                        self.preloadAdPeerDisposable.set(nil)
-                    }
-                }
-                
-                self.allAdMessages = (messages.first, [], 0)
-            }
-        }).strict()
-    }
-    
     private let fixedCombinedReadStates = Atomic<MessageHistoryViewReadState?>(value: nil)
     private let currentViewVersion = Atomic<Int?>(value: nil)
-    private let previousView = Atomic<(ChatHistoryView, Int, Set<MessageId>?, Int)?>(value: nil)
+    private let previousView = Atomic<(ChatHistoryView, Int, Set<MessageId>?)?>(value: nil)
     private let previousHistoryAppearsCleared = Atomic<Bool?>(value: nil)
     
     private func beginChatHistoryTransitions(resetScrolling: Bool) {
@@ -1660,20 +1475,10 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             self.pendingRemovedMessagesPromise.get(),
             self.currentlyPlayingMessageIdPromise.get(),
             self.scrollToMessageIdPromise.get(),
-            self.chatHasBotsPromise.get(),
-            self.allAdMessagesPromise.get()
+            self.chatHasBotsPromise.get()
         )
         
         let contentSettings = self.context.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.ContentSettings())
-        
-        let maxReadStoryId: Signal<Int32?, NoError> = .single(nil)
-        
-        let recommendedChannels: Signal<RecommendedChannels?, NoError>
-        if let peerId = self.chatLocation.peerId, peerId.namespace == Namespaces.Peer.CloudChannel {
-            recommendedChannels = self.context.engine.peers.recommendedChannels(peerId: peerId)
-        } else {
-            recommendedChannels = .single(nil)
-        }
         
         let audioTranscriptionTrial = self.context.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.AudioTranscriptionTrial())
         
@@ -1684,22 +1489,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         
         let premiumConfiguration = PremiumConfiguration.with(appConfiguration: self.context.currentAppConfiguration.with { $0 })
         
-        let preferredStoryHighQuality: Signal<Bool, NoError> = combineLatest(
-            context.sharedContext.automaticMediaDownloadSettings
-            |> map { settings in
-                return settings.highQualityStories
-            }
-            |> distinctUntilChanged,
-            context.engine.data.subscribe(
-                TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId)
-            )
-        )
-        |> map { setting, peer -> Bool in
-            let isPremium = peer?.isPremium ?? false
-            return setting && isPremium
-        }
-        |> distinctUntilChanged
-        
         let startTime = CFAbsoluteTimeGetCurrent()
         var measure_isFirstTime = true
         let messageViewQueue = Queue.mainQueue()
@@ -1709,7 +1498,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             selectedMessages |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_selectedMessages"),
             updatingMedia |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_updatingMedia"),
             automaticDownloadNetworkType |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_automaticDownloadNetworkType"),
-            preferredStoryHighQuality |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_preferredStoryHighQuality"),
             animatedEmojiStickers |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_animatedEmojiStickers"),
             additionalAnimatedEmojiStickers |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_additionalAnimatedEmojiStickers"),
             customChannelDiscussionReadState |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_customChannelDiscussionReadState"),
@@ -1723,14 +1511,12 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             promises |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_promises"),
             topicAuthorId |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_topicAuthorId"),
             translationState |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_translationState"),
-            maxReadStoryId |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_maxReadStoryId"),
-            recommendedChannels |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_recommendedChannels"),
             audioTranscriptionTrial |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_audioTranscriptionTrial"),
             chatThemes |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_chatThemes"),
             deviceContactsNumbers |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_deviceContactsNumbers"),
             contentSettings |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_contentSettings")
-        ) |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_firstChatHistoryTransition")).startStrict(next: { [weak self] update, chatPresentationData, selectedMessages, updatingMedia, networkType, preferredStoryHighQuality, animatedEmojiStickers, additionalAnimatedEmojiStickers, customChannelDiscussionReadState, customThreadOutgoingReadState, availableReactions, availableMessageEffects, savedMessageTags, defaultReaction, accountPeer, suggestAudioTranscription, promises, topicAuthorId, translationState, maxReadStoryId, recommendedChannels, audioTranscriptionTrial, chatThemes, deviceContactsNumbers, contentSettings in
-            let (historyAppearsCleared, pendingUnpinnedAllMessages, pendingRemovedMessages, currentlyPlayingMessageIdAndType, scrollToMessageId, chatHasBots, allAdMessages) = promises
+        ) |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_firstChatHistoryTransition")).startStrict(next: { [weak self] update, chatPresentationData, selectedMessages, updatingMedia, networkType, animatedEmojiStickers, additionalAnimatedEmojiStickers, customChannelDiscussionReadState, customThreadOutgoingReadState, availableReactions, availableMessageEffects, savedMessageTags, defaultReaction, accountPeer, suggestAudioTranscription, promises, topicAuthorId, translationState, audioTranscriptionTrial, chatThemes, deviceContactsNumbers, contentSettings in
+            let (historyAppearsCleared, pendingUnpinnedAllMessages, pendingRemovedMessages, currentlyPlayingMessageIdAndType, scrollToMessageId, chatHasBots) = promises
             
             if measure_isFirstTime {
                 measure_isFirstTime = false
@@ -1754,16 +1540,12 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                             loop: for index in visibleRange.firstIndex ..< filteredEntries.count {
                                 switch filteredEntries[filteredEntries.count - 1 - index] {
                                 case let .MessageEntry(message, _, _, _, _, _):
-                                    if message.adAttribute == nil {
-                                        anchorIndex = message.index
-                                        break loop
-                                    }
+                                    anchorIndex = message.index
+                                    break loop
                                 case let .MessageGroupEntry(_, messages, _):
                                     for (message, _, _, _, _) in messages {
-                                        if message.adAttribute == nil {
-                                            anchorIndex = message.index
-                                            break loop
-                                        }
+                                        anchorIndex = message.index
+                                        break loop
                                     }
                                 default:
                                     break
@@ -1823,7 +1605,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                 if resetScrolling, let previousViewValue = previousView.with({ $0 })?.0 {
                     let filteredEntries: [ChatHistoryEntry] = []
                     let processedView = ChatHistoryView(originalView: MessageHistoryView(tag: nil, namespaces: .all, entries: [], holeEarlier: false, holeLater: false, isLoading: true), filteredEntries: filteredEntries, associatedData: previousViewValue.associatedData, lastHeaderId: 0, id: previousViewValue.id, locationInput: previousViewValue.locationInput, ignoreMessagesInTimestampRange: nil, ignoreMessageIds: Set())
-                    let previousValueAndVersion = previousView.swap((processedView, update.1, selectedMessages, allAdMessages.version))
+                    let previousValueAndVersion = previousView.swap((processedView, update.1, selectedMessages))
                     let previous = previousValueAndVersion?.0
                     let previousSelectedMessages = previousValueAndVersion?.2
                     
@@ -1956,7 +1738,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                     translateToLanguage = (normalizeTranslationLanguage(translationState.fromLang), normalizeTranslationLanguage(languageCode))
                 }
                 
-                let associatedData = extractAssociatedData(chatLocation: chatLocation, view: view, automaticDownloadNetworkType: networkType, preferredStoryHighQuality: preferredStoryHighQuality, animatedEmojiStickers: animatedEmojiStickers, additionalAnimatedEmojiStickers: additionalAnimatedEmojiStickers, subject: subject, currentlyPlayingMessageId: currentlyPlayingMessageIdAndType?.0, isCopyProtectionEnabled: isCopyProtectionEnabled, availableReactions: availableReactions, availableMessageEffects: availableMessageEffects, savedMessageTags: savedMessageTags, defaultReaction: defaultReaction, isPremium: isPremium, alwaysDisplayTranscribeButton: alwaysDisplayTranscribeButton, accountPeer: accountPeer, topicAuthorId: topicAuthorId, hasBots: chatHasBots, translateToLanguage: translateToLanguage?.toLang, maxReadStoryId: maxReadStoryId, recommendedChannels: recommendedChannels, audioTranscriptionTrial: audioTranscriptionTrial, chatThemes: chatThemes, deviceContactsNumbers: deviceContactsNumbers, isInline: !rotated, showSensitiveContent: contentSettings.ignoreContentRestrictionReasons.contains("sensitive"))
+                let associatedData = extractAssociatedData(chatLocation: chatLocation, view: view, automaticDownloadNetworkType: networkType, animatedEmojiStickers: animatedEmojiStickers, additionalAnimatedEmojiStickers: additionalAnimatedEmojiStickers, subject: subject, currentlyPlayingMessageId: currentlyPlayingMessageIdAndType?.0, isCopyProtectionEnabled: isCopyProtectionEnabled, availableReactions: availableReactions, availableMessageEffects: availableMessageEffects, savedMessageTags: savedMessageTags, defaultReaction: defaultReaction, isPremium: isPremium, alwaysDisplayTranscribeButton: alwaysDisplayTranscribeButton, accountPeer: accountPeer, topicAuthorId: topicAuthorId, hasBots: chatHasBots, translateToLanguage: translateToLanguage?.toLang, audioTranscriptionTrial: audioTranscriptionTrial, chatThemes: chatThemes, deviceContactsNumbers: deviceContactsNumbers, isInline: !rotated, showSensitiveContent: contentSettings.ignoreContentRestrictionReasons.contains("sensitive"))
                 
                 var includeEmbeddedSavedChatInfo = false
                 if case let .replyThread(message) = chatLocation, message.peerId == context.account.peerId, !rotated {
@@ -1988,13 +1770,11 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                     updatingMedia: updatingMedia,
                     customChannelDiscussionReadState: customChannelDiscussionReadState,
                     customThreadOutgoingReadState: customThreadOutgoingReadState,
-                    cachedData: data.cachedData,
-                    adMessage: allAdMessages.fixed,
-                    dynamicAdMessages: allAdMessages.opportunistic
+                    cachedData: data.cachedData
                 )
                 let lastHeaderId = filteredEntries.last.flatMap { listMessageDateHeaderId(timestamp: $0.index.timestamp) } ?? 0
                 let processedView = ChatHistoryView(originalView: view, filteredEntries: filteredEntries, associatedData: associatedData, lastHeaderId: lastHeaderId, id: id, locationInput: update.2, ignoreMessagesInTimestampRange: update.3, ignoreMessageIds: update.4)
-                let previousValueAndVersion = previousView.swap((processedView, update.1, selectedMessages, allAdMessages.version))
+                let previousValueAndVersion = previousView.swap((processedView, update.1, selectedMessages))
                 let _ = chatHistoryEntriesForViewState.swap(updatedChatHistoryEntriesForViewState)
                 let previous = previousValueAndVersion?.0
                 let previousSelectedMessages = previousValueAndVersion?.2
@@ -2045,14 +1825,8 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                     }
                 }
                 
-                var disableAnimations = false
-                var forceSynchronous = false
-                
-                if let previousValueAndVersion = previousValueAndVersion, allAdMessages.version != previousValueAndVersion.3 {
-                    reason = ChatHistoryViewTransitionReason.Reload
-                    disableAnimations = true
-                    forceSynchronous = true
-                }
+                let disableAnimations = false
+                let forceSynchronous = false
                 
                 var scrollAnimationCurve: ListViewAnimationCurve? = nil
                 if let strongSelf = self, case .default = source {
@@ -2100,91 +1874,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                         }
                     }
                     isFirstTime = false
-                }
-                
-                if let strongSelf = self {
-                    if let recommendedChannels, !recommendedChannels.channels.isEmpty && !recommendedChannels.isHidden {
-                        if !strongSelf.didSetupRecommendedChannelsPreload {
-                            strongSelf.didSetupRecommendedChannelsPreload = true
-                            let preloadDisposable = DisposableSet()
-                            for channel in recommendedChannels.channels.prefix(5) {
-                                preloadDisposable.add(strongSelf.context.account.viewTracker.polledChannel(peerId: channel.peer.id).startStrict())
-                                preloadDisposable.add(strongSelf.context.account.addAdditionalPreloadHistoryPeerId(peerId: channel.peer.id))
-                            }
-                            strongSelf.preloadRecommendedChannelsDisposable.set(preloadDisposable)
-                        }
-                    } else {
-                        strongSelf.didSetupRecommendedChannelsPreload = false
-                        strongSelf.preloadRecommendedChannelsDisposable.set(nil)
-                    }
-                }
-
-                if let strongSelf = self, updatedScrollPosition == nil, case .InteractiveChanges = reason, case let .known(offset) = strongSelf.visibleContentOffset(), abs(offset) <= 0.9, let previous = previous {
-                    var fillsScreen = true
-                    switch strongSelf.visibleBottomContentOffset() {
-                    case let .known(bottomOffset):
-                        if bottomOffset <= strongSelf.visibleSize.height - strongSelf.insets.bottom {
-                            fillsScreen = false
-                        }
-                    default:
-                        break
-                    }
-
-                    var previousNumAds = 0
-                    for entry in previous.filteredEntries {
-                        if case let .MessageEntry(message, _, _, _, _, _) = entry {
-                            if message.adAttribute != nil {
-                                previousNumAds += 1
-                            }
-                        }
-                    }
-
-                    var updatedNumAds = 0
-                    var firstNonAdIndex: MessageIndex?
-                    for entry in processedView.filteredEntries.reversed() {
-                        if case let .MessageEntry(message, _, _, _, _, _) = entry {
-                            if message.adAttribute != nil {
-                                updatedNumAds += 1
-                            } else {
-                                if firstNonAdIndex == nil {
-                                    firstNonAdIndex = message.index
-                                }
-                            }
-                        }
-                    }
-
-                    if fillsScreen, let firstNonAdIndex = firstNonAdIndex, previousNumAds == 0, updatedNumAds != 0 {
-                        updatedScrollPosition = .index(subject: MessageHistoryScrollToSubject(index: .message(firstNonAdIndex), quote: nil), position: .top(0.0), directionHint: .Up, animated: false, highlight: false, displayLink: false, setupReply: false)
-                        disableAnimations = true
-                    }
-                }
-                
-                if let strongSelf = self, updatedScrollPosition == nil, case .InteractiveChanges = reason, let previous = previous, case let .known(offset) = strongSelf.visibleContentOffset(), abs(offset) <= 320.0 {
-                    var hadJoin = false
-                    var hadAd = false
-                    for entry in previous.filteredEntries.reversed() {
-                        if case let .MessageEntry(message, _, _, _, _, _) = entry {
-                            if let action = message.media.first(where: { $0 is TelegramMediaAction }) as? TelegramMediaAction, case .joinedChannel = action.action {
-                                hadJoin = true
-                                break
-                            } else if message.adAttribute != nil {
-                                hadAd = true
-                            }
-                        }
-                    }
-                    
-                    if !hadJoin && hadAd {
-                        for entry in processedView.filteredEntries.reversed() {
-                            if case let .MessageEntry(message, _, _, _, _, _) = entry {
-                                if message.adAttribute == nil {
-                                    if let action = message.media.first(where: { $0 is TelegramMediaAction }) as? TelegramMediaAction, case .joinedChannel = action.action {
-                                        updatedScrollPosition = .index(subject: MessageHistoryScrollToSubject(index: .message(message.index), quote: nil), position: .top(0.0), directionHint: .Up, animated: true, highlight: false, displayLink: false, setupReply: false)
-                                    }
-                                    break
-                                }
-                            }
-                        }
-                    }
                 }
                 
                 var forceUpdateAll = false
@@ -2524,116 +2213,8 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             }
         })
     }
-    
-    private func maybeInsertPendingAdMessage(historyView: ChatHistoryView, toLaterRange: (Int, Int), toEarlierRange: (Int, Int)) {
-        if self.pendingDynamicAdMessages.isEmpty {
-            return
-        }
-        
-        let selectedRange: (Int, Int)
-        if self.currentPrefetchDirectionIsToLater {
-            selectedRange = (toLaterRange.0 + 1, toLaterRange.1)
-        } else {
-            selectedRange = (toEarlierRange.0, toEarlierRange.1 - 1)
-        }
-        
-        if selectedRange.0 <= selectedRange.1 {
-            var insertionTimestamp: Int32?
-            if self.currentPrefetchDirectionIsToLater {
-                outer: for i in selectedRange.0 ... selectedRange.1 {
-                    if historyView.originalView.laterId == nil && i >= historyView.filteredEntries.count - 4 {
-                        break
-                    }
-                    
-                    switch historyView.filteredEntries[i] {
-                    case let .MessageEntry(message, _, _, _, _, _):
-                        if message.id.namespace == Namespaces.Message.Cloud {
-                            insertionTimestamp = message.timestamp
-                            break outer
-                        }
-                    case let .MessageGroupEntry(_, messages, _):
-                        for (message, _, _, _, _) in messages {
-                            if message.id.namespace == Namespaces.Message.Cloud {
-                                insertionTimestamp = message.timestamp
-                                break outer
-                            }
-                        }
-                    default:
-                        break
-                    }
-                }
-            } else {
-                outer: for i in (selectedRange.0 ... selectedRange.1).reversed() {
-                    switch historyView.filteredEntries[i] {
-                    case let .MessageEntry(message, _, _, _, _, _):
-                        if message.id.namespace == Namespaces.Message.Cloud {
-                            insertionTimestamp = message.timestamp
-                            break outer
-                        }
-                    case let .MessageGroupEntry(_, messages, _):
-                        for (message, _, _, _, _) in messages {
-                            if message.id.namespace == Namespaces.Message.Cloud {
-                                insertionTimestamp = message.timestamp
-                                break outer
-                            }
-                        }
-                    default:
-                        break
-                    }
-                }
-            }
-            if let insertionTimestamp = insertionTimestamp {
-                let initialMessage = self.pendingDynamicAdMessages.removeFirst()
-                let message = Message(
-                    stableId: UInt32.max - 1 - UInt32(self.nextPendingDynamicMessageId),
-                    stableVersion: initialMessage.stableVersion,
-                    id: MessageId(peerId: initialMessage.id.peerId, namespace: initialMessage.id.namespace, id: self.nextPendingDynamicMessageId),
-                    globallyUniqueId: nil,
-                    groupingKey: nil,
-                    groupInfo: nil,
-                    threadId: nil,
-                    timestamp: insertionTimestamp,
-                    flags: initialMessage.flags,
-                    tags: initialMessage.tags,
-                    globalTags: initialMessage.globalTags,
-                    localTags: initialMessage.localTags,
-                    customTags: initialMessage.customTags,
-                    forwardInfo: initialMessage.forwardInfo,
-                    author: initialMessage.author,
-                    text: /*"\(initialMessage.adAttribute!.opaqueId.hashValue)" + */initialMessage.text,
-                    attributes: initialMessage.attributes,
-                    media: initialMessage.media,
-                    peers: initialMessage.peers,
-                    associatedMessages: initialMessage.associatedMessages,
-                    associatedMessageIds: initialMessage.associatedMessageIds,
-                    associatedMedia: initialMessage.associatedMedia,
-                    associatedThreadInfo: initialMessage.associatedThreadInfo
-                )
-                self.nextPendingDynamicMessageId += 1
-                
-                var allAdMessages = self.allAdMessages
-                if allAdMessages.fixed?.adAttribute?.opaqueId == message.adAttribute?.opaqueId {
-                    allAdMessages.fixed = self.pendingDynamicAdMessages.first?.withUpdatedStableVersion(stableVersion: UInt32(self.nextPendingDynamicMessageId))
-                }
-                allAdMessages.opportunistic.append(message)
-                allAdMessages.version += 1
-                self.allAdMessages = allAdMessages
-            }
-        }
-        //TODO:loc mark all ads as seen
-    }
-    
+
     func markAdAsSeen(opaqueId: Data) {
-        for i in 0 ..< self.pendingDynamicAdMessages.count {
-            if let pendingAttribute = self.pendingDynamicAdMessages[i].adAttribute, pendingAttribute.opaqueId == opaqueId {
-                self.pendingDynamicAdMessages.remove(at: i)
-                break
-            }
-        }
-        if !self.seenAdIds.contains(opaqueId) {
-            self.seenAdIds.append(opaqueId)
-            self.adMessagesContext?.markAsSeen(opaqueId: opaqueId)
-        }
     }
     
     private func processDisplayedItemRangeChanged(displayedRange: ListViewDisplayedItemRange, transactionState: ChatHistoryTransactionOpaqueState) {
@@ -2665,7 +2246,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                     for i in (wideIndexRange.0 ... wideIndexRange.1) {
                         switch historyView.filteredEntries[i] {
                         case let .MessageEntry(message, _, _, _, _, _):
-                            guard message.adAttribute == nil && message.id.namespace == Namespaces.Message.Cloud else {
+                            guard message.id.namespace == Namespaces.Message.Cloud else {
                                 continue
                             }
                             guard message.author?.id != self.context.account.peerId else {
@@ -2681,7 +2262,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                             }
                         case let .MessageGroupEntry(_, messages, _):
                             for (message, _, _, _, _) in messages {
-                                guard message.adAttribute == nil && message.id.namespace == Namespaces.Message.Cloud else {
+                                guard message.id.namespace == Namespaces.Message.Cloud else {
                                     continue
                                 }
                                 guard message.author?.id != self.context.account.peerId else {
@@ -2714,14 +2295,10 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             var messageIdsWithUnseenReactions: [MessageId] = []
             let messageIdsWithInactiveExtendedMedia = Set<MessageId>()
             var downloadableResourceIds: [(messageId: MessageId, resourceId: String)] = []
-            var allVisibleAnchorMessageIds: [(MessageId, Int)] = []
-            var visibleAdOpaqueIds: [Data] = []
             let visibleBusinessBotMessageId: EngineMessage.Id? = nil
             
             if indexRange.0 <= indexRange.1 {
                 for i in (indexRange.0 ... indexRange.1) {
-                    let nodeIndex = historyView.filteredEntries.count - 1 - i
-                    
                     switch historyView.filteredEntries[i] {
                     case let .MessageEntry(message, _, _, _, _, _):
                         var hasUnconsumedMention = false
@@ -2751,10 +2328,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                                 contentRequiredValidation = true
                             } else if let attribute = attribute as? ReactionsMessageAttribute, attribute.hasUnseen {
                                 hasUnseenReactions = true
-                            } else if let attribute = attribute as? AdMessageAttribute {
-                                if message.stableId != ChatHistoryListNodeImpl.fixedAdMessageStableId {
-                                    visibleAdOpaqueIds.append(attribute.opaqueId)
-                                }
                             } else if let attribute = attribute as? FactCheckMessageAttribute, case .Pending = attribute.content {
                                 factCheckRequired = true
                             }
@@ -2798,9 +2371,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                             topVisibleMessageRange = ChatTopVisibleMessageRange(lowerBound: topVisibleMessageRangeValue.lowerBound, upperBound: message.index, isLast: i == historyView.filteredEntries.count - 1, isLoading: isLoading)
                         } else {
                             topVisibleMessageRange = ChatTopVisibleMessageRange(lowerBound: message.index, upperBound: message.index, isLast: i == historyView.filteredEntries.count - 1, isLoading: isLoading)
-                        }
-                        if message.id.namespace == Namespaces.Message.Cloud, self.remainingDynamicAdMessageInterval != nil {
-                            allVisibleAnchorMessageIds.append((message.id, nodeIndex))
                         }
                     case let .MessageGroupEntry(_, messages, _):
                         for (message, _, _, _, _) in messages {
@@ -2857,11 +2427,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                                 topVisibleMessageRange = ChatTopVisibleMessageRange(lowerBound: topVisibleMessageRangeValue.lowerBound, upperBound: message.index, isLast: i == historyView.filteredEntries.count - 1, isLoading: isLoading)
                             } else {
                                 topVisibleMessageRange = ChatTopVisibleMessageRange(lowerBound: message.index, upperBound: message.index, isLast: i == historyView.filteredEntries.count - 1, isLoading: isLoading)
-                            }
-                        }
-                        if let message = messages.first {
-                            if message.0.id.namespace == Namespaces.Message.Cloud, self.remainingDynamicAdMessageInterval != nil {
-                                allVisibleAnchorMessageIds.append((message.0.id, nodeIndex))
                             }
                         }
                     default:
@@ -2991,11 +2556,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             if !messageIdsToFactCheck.isEmpty {
                 self.factCheckProcessingManager.add(messageIdsToFactCheck.map { MessageAndThreadId(messageId: $0, threadId: nil) })
             }
-            if !visibleAdOpaqueIds.isEmpty {
-                for opaqueId in visibleAdOpaqueIds {
-                    self.markAdAsSeen(opaqueId: opaqueId)
-                }
-            }
             self.currentEarlierPrefetchMessages = toEarlierMediaMessages
             self.currentLaterPrefetchMessages = toLaterMediaMessages
             if self.currentPrefetchDirectionIsToLater {
@@ -3023,32 +2583,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                 if let maxOverallIndex = maxOverallIndex, maxOverallIndex != self.maxVisibleMessageIndexReported {
                     self.maxVisibleMessageIndexReported = maxOverallIndex
                     self.maxVisibleMessageIndexUpdated?(maxOverallIndex)
-                }
-            }
-            
-            if let visible = displayedRange.visibleRange {
-                let indexRange = (historyView.filteredEntries.count - 1 - visible.lastIndex, historyView.filteredEntries.count - 1 - visible.firstIndex)
-                if indexRange.0 <= indexRange.1 {
-                    for (messageId, nodeIndex) in allVisibleAnchorMessageIds {
-                        guard let itemNode = self.itemNodeAtIndex(nodeIndex) else {
-                            continue
-                        }
-                        //TODO:loc optimize eviction
-                        if self.seenMessageIds.insert(messageId).inserted, let remainingDynamicAdMessageIntervalValue = self.remainingDynamicAdMessageInterval, let remainingDynamicAdMessageDistanceValue = self.remainingDynamicAdMessageDistance {
-                            let itemHeight = itemNode.bounds.height
-                            
-                            let remainingDynamicAdMessageInterval = remainingDynamicAdMessageIntervalValue - 1
-                            let remainingDynamicAdMessageDistance = remainingDynamicAdMessageDistanceValue - itemHeight
-                            if remainingDynamicAdMessageInterval <= 0 && remainingDynamicAdMessageDistance <= 0.0 {
-                                self.remainingDynamicAdMessageInterval = self.pendingDynamicAdMessageInterval
-                                self.remainingDynamicAdMessageDistance = self.bounds.height
-                                self.maybeInsertPendingAdMessage(historyView: historyView, toLaterRange: toLaterRange, toEarlierRange: toEarlierRange)
-                            } else {
-                                self.remainingDynamicAdMessageInterval = remainingDynamicAdMessageInterval
-                                self.remainingDynamicAdMessageDistance = remainingDynamicAdMessageDistance
-                            }
-                        }
-                    }
                 }
             }
             
@@ -4276,9 +3810,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                 loop: for entry in historyView.filteredEntries.reversed() {
                     if index >= visibleRange.firstIndex && index <= visibleRange.lastIndex {
                         if case let .MessageEntry(message, _, _, _, _, _) = entry {
-                            if message.adAttribute != nil {
-                                continue
-                            }
                             if index != 0 || historyView.originalView.laterId != nil {
                                 currentMessage = message
                             }

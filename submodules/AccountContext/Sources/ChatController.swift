@@ -50,7 +50,6 @@ public final class ChatMessageItemAssociatedData: Equatable {
     public let hasBots: Bool
     public let translateToLanguage: String?
     public let maxReadStoryId: Int32?
-    public let recommendedChannels: RecommendedChannels?
     public let audioTranscriptionTrial: AudioTranscription.TrialState
     public let chatThemes: [TelegramTheme]
     public let deviceContactsNumbers: Set<String>
@@ -83,7 +82,6 @@ public final class ChatMessageItemAssociatedData: Equatable {
         hasBots: Bool = false,
         translateToLanguage: String? = nil,
         maxReadStoryId: Int32? = nil,
-        recommendedChannels: RecommendedChannels? = nil,
         audioTranscriptionTrial: AudioTranscription.TrialState = .defaultValue,
         chatThemes: [TelegramTheme] = [],
         deviceContactsNumbers: Set<String> = Set(),
@@ -115,7 +113,6 @@ public final class ChatMessageItemAssociatedData: Equatable {
         self.hasBots = hasBots
         self.translateToLanguage = translateToLanguage
         self.maxReadStoryId = maxReadStoryId
-        self.recommendedChannels = recommendedChannels
         self.audioTranscriptionTrial = audioTranscriptionTrial
         self.chatThemes = chatThemes
         self.deviceContactsNumbers = deviceContactsNumbers
@@ -189,9 +186,6 @@ public final class ChatMessageItemAssociatedData: Equatable {
             return false
         }
         if lhs.maxReadStoryId != rhs.maxReadStoryId {
-            return false
-        }
-        if lhs.recommendedChannels != rhs.recommendedChannels {
             return false
         }
         if lhs.audioTranscriptionTrial != rhs.audioTranscriptionTrial {
@@ -276,12 +270,10 @@ public struct ChatControllerInitialBotStart {
 
 public enum ChatControllerInteractionNavigateToPeer {
     public struct InfoParams {
-        public let switchToRecommendedChannels: Bool
         public let switchToGroupsInCommon: Bool
         public let ignoreInSavedMessages: Bool
         
-        public init(switchToRecommendedChannels: Bool = false, switchToGroupsInCommon: Bool = false, ignoreInSavedMessages: Bool = false) {
-            self.switchToRecommendedChannels = switchToRecommendedChannels
+        public init(switchToGroupsInCommon: Bool = false, ignoreInSavedMessages: Bool = false) {
             self.switchToGroupsInCommon = switchToGroupsInCommon
             self.ignoreInSavedMessages = ignoreInSavedMessages
         }

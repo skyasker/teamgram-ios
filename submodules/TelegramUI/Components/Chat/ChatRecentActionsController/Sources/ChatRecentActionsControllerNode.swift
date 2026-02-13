@@ -619,7 +619,6 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
         }, openNoAdsDemo: {  
         }, displayGiveawayParticipationStatus: { _ in
         }, openPremiumStatusInfo: { _, _, _, _ in
-        }, openRecommendedChannelContextMenu: { _, _, _ in
         }, openGroupBoostInfo: { _, _ in
         }, openStickerEditor: {
         }, openAgeRestrictedMessageMedia: { _, _ in

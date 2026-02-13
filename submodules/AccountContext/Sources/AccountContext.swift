@@ -576,7 +576,6 @@ public enum PeerInfoControllerMode {
     case group(PeerId)
     case reaction(MessageId)
     case forumTopic(thread: ChatReplyThreadMessage)
-    case recommendedChannels
     case myProfile
     case gifts
     case myProfileGifts

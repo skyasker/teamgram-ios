@@ -34,7 +34,6 @@ public enum PremiumIntroSource {
     case storiesLinks
     case channelBoost(EnginePeer.Id)
     case nameColor
-    case similarChannels
     case wallpapers
     case presence
     case readTime

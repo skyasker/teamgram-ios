@@ -1240,13 +1240,12 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 requestsStatePromise.get(),
 //                hasStories,
                 accountIsPremium,
-                context.engine.peers.recommendedChannels(peerId: peerId),
                 hasSavedMessages,
                 hasSavedMessagesChats,
                 hasSavedMessageTags,
                 revenueContextAndState
             )
-            |> map { peerView, availablePanes, globalNotificationSettings, status, currentInvitationsContext, invitations, currentRequestsContext, requests,  accountIsPremium, recommendedChannels, hasSavedMessages, hasSavedMessagesChats, hasSavedMessageTags, revenueContextAndState -> PeerInfoScreenData in
+            |> map { peerView, availablePanes, globalNotificationSettings, status, currentInvitationsContext, invitations, currentRequestsContext, requests, accountIsPremium, hasSavedMessages, hasSavedMessagesChats, hasSavedMessageTags, revenueContextAndState -> PeerInfoScreenData in
                 var availablePanes = availablePanes
                 if case .peer = chatLocation, hasSavedMessages, hasSavedMessagesChats {
                     if var availablePanesValue = availablePanes {

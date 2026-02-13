@@ -507,7 +507,7 @@ private final class PeerInfoPendingPane {
             } else {
                 preconditionFailure()
             }
-        case .similarChannels, .similarBots:
+        case .similarBots:
             paneNode = PeerInfoRecommendedPeersPaneNode(context: context, peerId: peerId, chatControllerInteraction: chatControllerInteraction, openPeerContextAction: openPeerContextAction)
         case .savedMessagesChats:
             paneNode = PeerInfoChatListPaneNode(context: context, navigationController: chatControllerInteraction.navigationController)
@@ -1136,8 +1136,6 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
                 title = presentationData.strings.PeerInfo_PaneGroups
             case .members:
                 title = presentationData.strings.PeerInfo_PaneMembers
-            case .similarChannels:
-                title = presentationData.strings.PeerInfo_PaneRecommended
             case .similarBots:
                 title = presentationData.strings.PeerInfo_PaneRecommended
             case .savedMessagesChats:

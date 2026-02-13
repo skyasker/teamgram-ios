@@ -3212,7 +3212,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         }, openNoAdsDemo: {
         }, displayGiveawayParticipationStatus: { _ in
         }, openPremiumStatusInfo: { _, _, _, _ in
-        }, openRecommendedChannelContextMenu: { _, _, _ in
         }, openGroupBoostInfo: { _, _ in
         }, openStickerEditor: {
         }, openAgeRestrictedMessageMedia: { _, _ in
@@ -3260,37 +3259,19 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         self.scrollNode.view.isScrollEnabled = !self.isMediaOnly
         
         self.paneContainerNode.chatControllerInteraction = self.chatInterfaceInteraction
-        self.paneContainerNode.openPeerContextAction = { [weak self] recommended, peer, node, gesture in
+        self.paneContainerNode.openPeerContextAction = { [weak self] _, peer, node, gesture in
             guard let strongSelf = self, let controller = strongSelf.controller else {
                 return
             }
             let presentationData = strongSelf.presentationData
             let chatController = strongSelf.context.sharedContext.makeChatController(context: context, chatLocation: .peer(id: peer.id), subject: nil, botStart: nil, mode: .standard(.previewing), params: nil)
             chatController.canReadHistory.set(false)
-            let items: [ContextMenuItem]
-            if recommended {
-                items = [
-                    .action(ContextMenuActionItem(text: presentationData.strings.Conversation_LinkDialogOpen, icon: { theme in return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/ImageEnlarge"), color: theme.actionSheet.primaryTextColor) }, action: { [weak self] _, f in
-                        f(.dismissWithoutContent)
-                        self?.chatInterfaceInteraction.openPeer(EnginePeer(peer), .default, nil, .default)
-                    })),
-                    .action(ContextMenuActionItem(text: presentationData.strings.Chat_SimilarChannels_Join, icon: { theme in return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Add"), color: theme.actionSheet.primaryTextColor) }, action: { [weak self] _, f in
-                        f(.dismissWithoutContent)
-                        
-                        guard let self else {
-                            return
-                        }
-                        self.joinChannel(peer: EnginePeer(peer))
-                    }))
-                ]
-            } else {
-                items = [
-                    .action(ContextMenuActionItem(text: presentationData.strings.Conversation_LinkDialogOpen, icon: { theme in return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/ImageEnlarge"), color: theme.actionSheet.primaryTextColor) }, action: { _, f in
-                        f(.dismissWithoutContent)
-                        self?.chatInterfaceInteraction.openPeer(EnginePeer(peer), .default, nil, .default)
-                    }))
-                ]
-            }
+            let items: [ContextMenuItem] = [
+                .action(ContextMenuActionItem(text: presentationData.strings.Conversation_LinkDialogOpen, icon: { theme in return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/ImageEnlarge"), color: theme.actionSheet.primaryTextColor) }, action: { _, f in
+                    f(.dismissWithoutContent)
+                    self?.chatInterfaceInteraction.openPeer(EnginePeer(peer), .default, nil, .default)
+                }))
+            ]
             let contextController = ContextController(presentationData: presentationData, source: .controller(ContextControllerContentSourceImpl(controller: chatController, sourceNode: node, passthroughTouches: true)), items: .single(ContextController.Items(content: .list(items))), gesture: gesture)
             controller.presentInGlobalOverlay(contextController)
         }
@@ -4174,9 +4155,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             |> deliverOnMainQueue).startStrict(next: { [weak self] translationState in
                 self?.translationState = translationState
             })
-            
-            let _ = context.engine.peers.requestRecommendedChannels(peerId: peerId, forceUpdate: true).startStandalone()
-            
         }
     }
     
@@ -9719,43 +9697,6 @@ extension PeerInfoScreenNode {
         return false
     }
     
-    fileprivate func joinChannel(peer: EnginePeer) {
-        let presentationData = self.presentationData
-        self.joinChannelDisposable.set((
-            self.context.peerChannelMemberCategoriesContextsManager.join(engine: self.context.engine, peerId: peer.id, hash: nil)
-            |> deliverOnMainQueue
-            |> afterCompleted { [weak self] in
-                Queue.mainQueue().async {
-                    if let self {
-                        self.controller?.present(UndoOverlayController(presentationData: presentationData, content: .succeed(text: presentationData.strings.Chat_SimilarChannels_JoinedChannel(peer.compactDisplayTitle).string, timeout: nil, customUndoText: nil), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .window(.root))
-                    }
-                }
-            }
-        ).startStrict(error: { [weak self] error in
-            guard let self else {
-                return
-            }
-            let text: String
-            switch error {
-            case .inviteRequestSent:
-                self.controller?.present(UndoOverlayController(presentationData: presentationData, content: .inviteRequestSent(title: presentationData.strings.Group_RequestToJoinSent, text: presentationData.strings.Group_RequestToJoinSentDescriptionGroup), elevatedLayout: true, animateInAsReplacement: false, action: { _ in return false }), in: .window(.root))
-                return
-            case .tooMuchJoined:
-                self.controller?.push(oldChannelsController(context: context, intent: .join, completed: { [weak self] value in
-                    if value {
-                        self?.joinChannel(peer: peer)
-                    }
-                }))
-                return
-            case .tooMuchUsers:
-                text = self.presentationData.strings.Conversation_UsersTooMuchError
-            case .generic:
-                text = self.presentationData.strings.Channel_ErrorAccessDenied
-            }
-            self.controller?.present(textAlertController(context: context, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), in: .window(.root))
-        }))
-    }
-    
     func maybePlayBirthdayAnimation() {
         guard !self.didPlayBirthdayAnimation, !self.isSettings && !self.isMyProfile && !self.isMediaOnly, let cachedData = self.data?.cachedData as? CachedUserData, let birthday = cachedData.birthday, let (layout, _) = self.validLayout else {
             return
@@ -9869,7 +9810,6 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
     let isMyProfile: Bool
     private let hintGroupInCommon: PeerId?
     private weak var requestsContext: PeerInvitationImportersContext?
-    private let switchToRecommendedChannels: Bool
     private let switchToGroupsInCommon: Bool
     let chatLocation: ChatLocation
     private let chatLocationContextHolder = Atomic<ChatLocationContextHolder?>(value: nil)
@@ -9940,7 +9880,6 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
         hintGroupInCommon: PeerId? = nil,
         requestsContext: PeerInvitationImportersContext? = nil,
         forumTopicThread: ChatReplyThreadMessage? = nil,
-        switchToRecommendedChannels: Bool = false,
         switchToGroupsInCommon: Bool = false
     ) {
         self.context = context
@@ -9954,7 +9893,6 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
         self.isMyProfile = isMyProfile
         self.hintGroupInCommon = hintGroupInCommon
         self.requestsContext = requestsContext
-        self.switchToRecommendedChannels = switchToRecommendedChannels
         self.switchToGroupsInCommon = switchToGroupsInCommon
         
         if let forumTopicThread = forumTopicThread {
@@ -10290,9 +10228,7 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
     
     override public func loadDisplayNode() {
         var initialPaneKey: PeerInfoPaneKey?
-        if self.switchToRecommendedChannels {
-            initialPaneKey = .similarChannels
-        } else if self.switchToGroupsInCommon {
+        if self.switchToGroupsInCommon {
             initialPaneKey = .groupsInCommon
         }
         self.displayNode = PeerInfoScreenNode(controller: self, context: self.context, peerId: self.peerId, avatarInitiallyExpanded: self.avatarInitiallyExpanded, isOpenedFromChat: self.isOpenedFromChat, nearbyPeerDistance: self.nearbyPeerDistance, reactionSourceMessageId: self.reactionSourceMessageId, isSettings: self.isSettings, isMyProfile: self.isMyProfile, hintGroupInCommon: self.hintGroupInCommon, requestsContext: self.requestsContext, chatLocation: self.chatLocation, chatLocationContextHolder: self.chatLocationContextHolder, initialPaneKey: initialPaneKey)

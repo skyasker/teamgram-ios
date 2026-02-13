@@ -56,9 +56,7 @@ func chatHistoryEntriesForView(
     updatingMedia: [MessageId: ChatUpdatingMessageMedia],
     customChannelDiscussionReadState: MessageId?,
     customThreadOutgoingReadState: MessageId?,
-    cachedData: CachedPeerData?,
-    adMessage: Message?,
-    dynamicAdMessages: [Message]
+    cachedData: CachedPeerData?
 ) -> ([ChatHistoryEntry], ChatHistoryEntriesForViewState) {
     var currentState = currentState
     
@@ -563,46 +561,6 @@ func chatHistoryEntriesForView(
             }
         }
         
-        if !dynamicAdMessages.isEmpty {
-            assert(entries.sorted() == entries)
-            for message in dynamicAdMessages {
-                entries.append(.MessageEntry(message, presentationData, false, nil, .none, ChatMessageEntryAttributes(rank: nil, isContact: false, contentTypeHint: .generic, updatingMedia: nil, isPlaying: false, isCentered: false)))
-            }
-            entries.sort()
-        }
-
-        if view.laterId == nil && !view.isLoading {
-            if !entries.isEmpty, case let .MessageEntry(lastMessage, _, _, _, _, _) = entries[entries.count - 1], let message = adMessage {
-                var nextAdMessageId: Int32 = 10000
-                let updatedMessage = Message(
-                    stableId: ChatHistoryListNodeImpl.fixedAdMessageStableId,
-                    stableVersion: message.stableVersion,
-                    id: MessageId(peerId: message.id.peerId, namespace: message.id.namespace, id: nextAdMessageId),
-                    globallyUniqueId: nil,
-                    groupingKey: nil,
-                    groupInfo: nil,
-                    threadId: nil,
-                    timestamp: lastMessage.timestamp,
-                    flags: message.flags,
-                    tags: message.tags,
-                    globalTags: message.globalTags,
-                    localTags: message.localTags,
-                    customTags: message.customTags,
-                    forwardInfo: message.forwardInfo,
-                    author: message.author,
-                    text: /*"\(message.adAttribute!.opaqueId.hashValue)" + */message.text,
-                    attributes: message.attributes,
-                    media: message.media,
-                    peers: message.peers,
-                    associatedMessages: message.associatedMessages,
-                    associatedMessageIds: message.associatedMessageIds,
-                    associatedMedia: message.associatedMedia,
-                    associatedThreadInfo: message.associatedThreadInfo
-                )
-                nextAdMessageId += 1
-                entries.append(.MessageEntry(updatedMessage, presentationData, false, nil, .none, ChatMessageEntryAttributes(rank: nil, isContact: false, contentTypeHint: .generic, updatingMedia: nil, isPlaying: false, isCentered: false)))
-            }
-        }
     } else if includeSearchEntry {
         if view.laterId == nil {
             if !view.entries.isEmpty {

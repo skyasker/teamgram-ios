@@ -40,7 +40,6 @@ private enum ChatListRecentEntryStableId: Hashable {
 private enum ChatListRecentEntry: Comparable, Identifiable {
     enum Section {
         case local
-        case recommendedChannels
     }
     
     case topPeers([EnginePeer], PresentationTheme, PresentationStrings)
@@ -121,7 +120,7 @@ private enum ChatListRecentEntry: Comparable, Identifiable {
                         gesture?.cancel()
                     }
                 })
-            case let .peer(_, peer, section, theme, strings, timeFormat, nameSortOrder, nameDisplayOrder, globalNotificationSettings, requiresPremiumForMessaging):
+            case let .peer(_, peer, _, theme, strings, timeFormat, nameSortOrder, nameDisplayOrder, globalNotificationSettings, requiresPremiumForMessaging):
                 let primaryPeer: EnginePeer
                 var chatPeer: EnginePeer?
                 let maybeChatPeer = EnginePeer(peer.peer.peers[peer.peer.peerId]!)
@@ -232,16 +231,12 @@ private enum ChatListRecentEntry: Comparable, Identifiable {
             
                 let header: ChatListSearchItemHeader?
                 if case .channels = key {
-                    if case .recommendedChannels = section {
-                        header = ChatListSearchItemHeader(type: .text(presentationData.strings.ChatList_Search_SectionRecommendedChannels, 1), theme: theme, strings: strings)
+                    if let isChannelsTabExpanded {
+                        header = ChatListSearchItemHeader(type: .text(presentationData.strings.ChatList_Search_SectionLocalChannels, 0), theme: theme, strings: strings, actionTitle: isChannelsTabExpanded ? presentationData.strings.ChatList_Search_SectionActionShowLess : presentationData.strings.ChatList_Search_SectionActionShowMore, action: { _ in
+                            toggleChannelsTabExpanded()
+                        })
                     } else {
-                        if let isChannelsTabExpanded {
-                            header = ChatListSearchItemHeader(type: .text(presentationData.strings.ChatList_Search_SectionLocalChannels, 0), theme: theme, strings: strings, actionTitle: isChannelsTabExpanded ? presentationData.strings.ChatList_Search_SectionActionShowLess : presentationData.strings.ChatList_Search_SectionActionShowMore, action: { _ in
-                                toggleChannelsTabExpanded()
-                            })
-                        } else {
-                            header = ChatListSearchItemHeader(type: .text(presentationData.strings.ChatList_Search_SectionLocalChannels, 0), theme: theme, strings: strings, actionTitle: nil, action: nil)
-                        }
+                        header = ChatListSearchItemHeader(type: .text(presentationData.strings.ChatList_Search_SectionLocalChannels, 0), theme: theme, strings: strings, actionTitle: nil, action: nil)
                     }
                 } else {
                     header = ChatListSearchItemHeader(type: .recentPeers, theme: theme, strings: strings, actionTitle: strings.WebSearch_RecentSectionClear, action: { _ in
@@ -271,7 +266,7 @@ private enum ChatListRecentEntry: Comparable, Identifiable {
                     alwaysShowLastSeparator: false,
                     action: { _ in
                         if let chatPeer = peer.peer.peers[peer.peer.peerId] {
-                            peerSelected(EnginePeer(chatPeer), nil, section == .recommendedChannels, .generic)
+                            peerSelected(EnginePeer(chatPeer), nil, false, .generic)
                         }
                     },
                     disabledAction: { _ in
@@ -1565,7 +1560,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
         if key == .channels {
             let emptyRecentTitleNode = ImmediateTextNode()
             emptyRecentTitleNode.displaysAsynchronously = false
-            emptyRecentTitleNode.attributedText = NSAttributedString(string: presentationData.strings.ChatList_Search_RecommendedChannelsEmpty_Title, font: Font.semibold(17.0), textColor: self.presentationData.theme.list.freeTextColor)
+            emptyRecentTitleNode.attributedText = NSAttributedString(string: presentationData.strings.ChatList_Search_NoResults, font: Font.semibold(17.0), textColor: self.presentationData.theme.list.freeTextColor)
             emptyRecentTitleNode.textAlignment = .center
             emptyRecentTitleNode.isHidden = true
             self.emptyRecentTitleNode = emptyRecentTitleNode
@@ -1576,7 +1571,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
             emptyRecentTextNode.textAlignment = .center
             emptyRecentTextNode.isHidden = true
             if key == .channels {
-                emptyRecentTextNode.attributedText = NSAttributedString(string: presentationData.strings.ChatList_Search_RecommendedChannelsEmpty_Text, font: Font.regular(15.0), textColor: presentationData.theme.list.freeTextColor)
+                emptyRecentTextNode.attributedText = NSAttributedString(string: "", font: Font.regular(15.0), textColor: presentationData.theme.list.freeTextColor)
             }
             self.emptyRecentTextNode = emptyRecentTextNode
                  
@@ -1977,23 +1972,13 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                     }
                 }
             } else if let query = query, key == .channels {
-                foundLocalPeers = combineLatest(
-                    context.engine.contacts.searchLocalPeers(query: query.lowercased(), scope: .channels),
-                    context.engine.peers.recommendedChannelPeerIds(peerId: nil)
-                )
-                |> mapToSignal { local, recommended -> Signal<(peers: [EngineRenderedPeer], unread: [EnginePeer.Id: (Int32, Bool)], recentlySearchedPeerIds: Set<EnginePeer.Id>), NoError> in
+                foundLocalPeers = context.engine.contacts.searchLocalPeers(query: query.lowercased(), scope: .channels)
+                |> mapToSignal { local -> Signal<(peers: [EngineRenderedPeer], unread: [EnginePeer.Id: (Int32, Bool)], recentlySearchedPeerIds: Set<EnginePeer.Id>), NoError> in
                     var peerIds: [EnginePeer.Id] = []
                     
                     for peer in local {
                         if !peerIds.contains(peer.peerId) {
                             peerIds.append(peer.peerId)
-                        }
-                    }
-                    if let recommended {
-                        for id in recommended {
-                            if !peerIds.contains(id) {
-                                peerIds.append(id)
-                            }
                         }
                     }
                     
@@ -2027,19 +2012,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                         }
                         
                         let queryTokens = stringIndexTokens(query.lowercased(), transliteration: .combined)
-                        if let recommended {
-                            for id in recommended {
-                                guard let maybePeer = peers[id], let peer = maybePeer else {
-                                    continue
-                                }
-                                
-                                if peer.indexName.matchesByTokens(queryTokens) {
-                                    if !matchingIds.contains(id) {
-                                        matchingIds.append(id)
-                                    }
-                                }
-                            }
-                        }
+                        let _ = queryTokens
                         
                         for id in matchingIds {
                             guard let maybePeer = peers[id], let peer = maybePeer else {
@@ -3295,7 +3268,6 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
         struct RecentItems {
             var entries: [ChatListRecentEntry]
             var isChannelsTabExpanded: Bool?
-            var recommendedChannelOrder: [EnginePeer.Id]
             var isEmpty: Bool
         }
         
@@ -3371,14 +3343,14 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                 }
             }
            
-            return .single(RecentItems(entries: entries, isChannelsTabExpanded: nil, recommendedChannelOrder: [], isEmpty: false))
+            return .single(RecentItems(entries: entries, isChannelsTabExpanded: nil, isEmpty: false))
         }
         
         if peersFilter.contains(.excludeRecent) {
-            recentItems = .single(RecentItems(entries: [], isChannelsTabExpanded: nil, recommendedChannelOrder: [], isEmpty: false))
+            recentItems = .single(RecentItems(entries: [], isChannelsTabExpanded: nil, isEmpty: false))
         }
         if case .savedMessagesChats = location {
-            recentItems = .single(RecentItems(entries: [], isChannelsTabExpanded: nil, recommendedChannelOrder: [], isEmpty: false))
+            recentItems = .single(RecentItems(entries: [], isChannelsTabExpanded: nil, isEmpty: false))
         }
         if case .channels = key {
             struct LocalChannels {
@@ -3393,29 +3365,10 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                 }
             }
             
-            let remoteChannels: Signal<RecommendedChannels?, NoError> = context.engine.peers.recommendedChannels(peerId: nil)
-            
-            let _ = self.context.engine.peers.requestGlobalRecommendedChannelsIfNeeded().startStandalone()
-            
-            recentItems = combineLatest(
-                localChannels,
-                remoteChannels
-            )
-            |> mapToSignal { localChannels, remoteChannels -> Signal<RecentItems, NoError> in
-                var allChannelIds = localChannels.peerIds
+            recentItems = localChannels
+            |> mapToSignal { localChannels -> Signal<RecentItems, NoError> in
+                let allChannelIds = localChannels.peerIds
                 let isChannelsTabExpanded = localChannels.isExpanded
-                
-                var cachedSubscribers: [EnginePeer.Id: Int32] = [:]
-                var recommendedChannelOrder: [EnginePeer.Id] = []
-                if let remoteChannels {
-                    for channel in remoteChannels.channels {
-                        if !allChannelIds.contains(channel.peer.id) {
-                            allChannelIds.append(channel.peer.id)
-                        }
-                        cachedSubscribers[channel.peer.id] = channel.subscribers
-                        recommendedChannelOrder.append(channel.peer.id)
-                    }
-                }
                 
                 return context.engine.data.subscribe(
                     EngineDataMap(
@@ -3446,14 +3399,6 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                     TelegramEngine.EngineData.Item.NotificationSettings.Global()
                 )
                 |> map { peers, notificationSettings, unreadCounts, readCounters, participantCounts, globalNotificationSettings -> RecentItems in
-                    /*#if DEBUG
-                    var localChannels = localChannels
-                    localChannels.peerIds = []
-                    
-                    var remoteChannels = remoteChannels
-                    remoteChannels?.channels = []
-                    #endif*/
-                    
                     var result: [ChatListRecentEntry] = []
                     var existingIds = Set<PeerId>()
                     
@@ -3468,8 +3413,6 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                         let peerNotificationSettings = notificationSettings[id]
                         var subpeerSummary: RecentlySearchedPeerSubpeerSummary?
                         if let count = participantCounts[id], let count {
-                            subpeerSummary = RecentlySearchedPeerSubpeerSummary(count: Int(count))
-                        } else if let count = cachedSubscribers[id] {
                             subpeerSummary = RecentlySearchedPeerSubpeerSummary(count: Int(count))
                         }
                         var unreadCount: Int32 = 0
@@ -3495,49 +3438,13 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                             false
                         ))
                     }
-                    if let remoteChannels {
-                        for channel in remoteChannels.channels {
-                            if existingIds.contains(channel.peer.id) {
-                                continue
-                            }
-                            existingIds.insert(channel.peer.id)
-                            guard let peer = peers[channel.peer.id], let peer else {
-                                continue
-                            }
-                            let peerNotificationSettings = notificationSettings[channel.peer.id]
-                            var subpeerSummary: RecentlySearchedPeerSubpeerSummary?
-                            if let count = participantCounts[channel.peer.id], let count {
-                                subpeerSummary = RecentlySearchedPeerSubpeerSummary(count: Int(count))
-                            } else if let count = cachedSubscribers[channel.peer.id] {
-                                subpeerSummary = RecentlySearchedPeerSubpeerSummary(count: Int(count))
-                            }
-                            result.append(.peer(
-                                index: result.count,
-                                peer: RecentlySearchedPeer(
-                                    peer: RenderedPeer(peer: peer._asPeer()),
-                                    presence: nil,
-                                    notificationSettings: peerNotificationSettings.flatMap({ $0._asNotificationSettings() }),
-                                    unreadCount: 0,
-                                    subpeerSummary: subpeerSummary
-                                ),
-                                .recommendedChannels,
-                                presentationData.theme,
-                                presentationData.strings,
-                                presentationData.dateTimeFormat,
-                                presentationData.nameSortOrder,
-                                presentationData.nameDisplayOrder,
-                                globalNotificationSettings,
-                                false
-                            ))
-                        }
-                    }
                     
                     var isEmpty = false
-                    if localChannels.peerIds.isEmpty, let remoteChannels, remoteChannels.channels.isEmpty {
+                    if localChannels.peerIds.isEmpty {
                         isEmpty = true
                     }
                     
-                    return RecentItems(entries: result, isChannelsTabExpanded: isChannelsTabExpanded, recommendedChannelOrder: recommendedChannelOrder, isEmpty: isEmpty)
+                    return RecentItems(entries: result, isChannelsTabExpanded: isChannelsTabExpanded, isEmpty: isEmpty)
                 }
             }
         }
@@ -3560,9 +3467,6 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                     if previousRecentItems.entries.count < recentItems.entries.count {
                         firstTime = true
                     }
-                    if previousRecentItems.recommendedChannelOrder != recentItems.recommendedChannelOrder {
-                        firstTime = true
-                    }
                     if previousRecentItems.isChannelsTabExpanded != recentItems.isChannelsTabExpanded {
                         firstTime = true
                         forceUpdateAll = true
@@ -3576,21 +3480,12 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                     
                     if case .channels = key {
                         if let navigationController = self.navigationController {
-                            var customChatNavigationStack: [EnginePeer.Id]?
-                            if isRecommended {
-                                if let recommendedChannelOrder = previousRecentItemsValue.with({ $0 })?.recommendedChannelOrder {
-                                    var customChatNavigationStackValue: [EnginePeer.Id] = []
-                                    customChatNavigationStackValue.append(contentsOf: recommendedChannelOrder)
-                                    customChatNavigationStack = customChatNavigationStackValue
-                                }
-                            }
-                            
                             self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(
                                 navigationController: navigationController,
                                 context: self.context,
                                 chatLocation: .peer(peer),
                                 keepStack: .always,
-                                customChatNavigationStack: customChatNavigationStack
+                                customChatNavigationStack: nil
                             ))
                         }
                     } else {

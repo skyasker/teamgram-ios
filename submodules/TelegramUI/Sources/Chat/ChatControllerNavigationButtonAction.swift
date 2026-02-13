@@ -385,8 +385,6 @@ extension ChatControllerImpl {
                                 switch section {
                                 case .groupsInCommon:
                                     mode = .groupsInCommon
-                                case .recommendedChannels:
-                                    mode = .recommendedChannels
                                 default:
                                     mode = .generic
                                 }

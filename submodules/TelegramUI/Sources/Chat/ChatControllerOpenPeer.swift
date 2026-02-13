@@ -123,9 +123,7 @@ extension ChatControllerImpl {
                     case let .info(params):
                         var section: ChatNavigationButtonAction.ChatInfoSection?
                         if let params {
-                            if params.switchToRecommendedChannels {
-                                section = .recommendedChannels
-                            } else if params.switchToGroupsInCommon {
+                            if params.switchToGroupsInCommon {
                                 section = .groupsInCommon
                             }
                             if params.ignoreInSavedMessages && currentPeerId == self.context.account.peerId {
@@ -179,9 +177,7 @@ extension ChatControllerImpl {
                                             mode = .reaction(fromReactionMessageId)
                                         }
                                         if case let .info(params) = navigation, let params {
-                                            if params.switchToRecommendedChannels {
-                                                mode = .recommendedChannels
-                                            } else if params.switchToGroupsInCommon {
+                                            if params.switchToGroupsInCommon {
                                                 mode = .groupsInCommon
                                             }
                                         }

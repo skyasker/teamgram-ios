@@ -17,7 +17,6 @@ public enum PeerInfoPaneKey: Int32 {
     case links
     case gifs
     case groupsInCommon
-    case similarChannels
     case similarBots
 }
 
