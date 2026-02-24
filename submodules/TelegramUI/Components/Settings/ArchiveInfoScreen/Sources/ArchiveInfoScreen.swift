@@ -198,14 +198,8 @@ private final class ArchiveInfoScreenComponent: Component {
                             guard let self, let component = self.component, let controller = self.environment?.controller() else {
                                 return
                             }
-                            let context = component.context
-                            self.sheetAnimateOut.invoke(Action { [weak context, weak controller] _ in
-                                if let controller, let context {
-                                    if let navigationController = controller.navigationController as? NavigationController {
-                                        navigationController.pushViewController(context.sharedContext.makeArchiveSettingsController(context: context))
-                                    }
-                                    controller.dismiss(completion: nil)
-                                }
+                            self.sheetAnimateOut.invoke(Action { [weak controller] _ in
+                                controller?.dismiss(completion: nil)
                             })
                         },
                         dismiss: { [weak self] in

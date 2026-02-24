@@ -129,7 +129,6 @@ public final class ChatRecentActionsController: TelegramBaseController {
         }, requestUnvoteInMessage: { _ in
         }, requestStopPollInMessage: { _ in
         }, updateInputLanguage: { _ in
-        }, unarchiveChat: {
         }, openLinkEditing: {  
         }, reportPeerIrrelevantGeoLocation: {
         }, displaySlowmodeTooltip: { _, _ in
@@ -137,7 +136,6 @@ public final class ChatRecentActionsController: TelegramBaseController {
         }, openScheduledMessages: {
         }, openPeersNearby: {
         }, displaySearchResultsTooltip: { _, _ in
-        }, unarchivePeer: {
         }, scrollToTop: {
         }, viewReplies: { _, _ in
         }, activatePinnedListPreview: { _, _ in

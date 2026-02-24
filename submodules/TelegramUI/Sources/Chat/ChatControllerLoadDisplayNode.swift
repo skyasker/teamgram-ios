@@ -3512,8 +3512,6 @@ extension ChatControllerImpl {
                     return $0.updatedInterfaceState({ $0.withUpdatedInputLanguage(f($0.inputLanguage)) })
                 })
             }
-        }, unarchiveChat: { [weak self] in
-            let _ = self
         }, openLinkEditing: { [weak self] in
             if let strongSelf = self {
                 var selectionRange: Range<Int>?
@@ -3645,8 +3643,6 @@ extension ChatControllerImpl {
                     return nil
                 }))
            }
-        }, unarchivePeer: { [weak self] in
-            let _ = self
         }, scrollToTop: { [weak self] in
             guard let strongSelf = self else {
                 return

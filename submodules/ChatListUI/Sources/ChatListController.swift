@@ -2933,12 +2933,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         self.actionDisposables.add((self.context.engine.peers.setForumChannelTopicHidden(id: peerId, threadId: threadId, isHidden: isHidden)
         |> deliverOnMainQueue).startStrict(completed: { [weak self] in
             if let strongSelf = self {
-                strongSelf.chatListDisplayNode.effectiveContainerNode.updateState { state in
-                    var state = state
-                    state.hiddenItemShouldBeTemporaryRevealed = false
-                    return state
-                }
-                
                 if isHidden {
                     strongSelf.present(UndoOverlayController(presentationData: strongSelf.context.sharedContext.currentPresentationData.with { $0 }, content: .hidArchive(title: strongSelf.presentationData.strings.ChatList_GeneralHidden, text: strongSelf.presentationData.strings.ChatList_GeneralHiddenInfo, undo: false), elevatedLayout: false, animateInAsReplacement: true, action: { [weak self] value in
                         guard let strongSelf = self else {

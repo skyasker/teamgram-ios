@@ -141,11 +141,6 @@ public func proxySettingsController(accountManager: AccountManager<TelegramAccou
     return ViewController(navigationBarPresentationData: nil)
 }
 
-public func archiveSettingsController(context: AccountContext) -> ViewController {
-    let _ = context
-    return ViewController(navigationBarPresentationData: nil)
-}
-
 public func filterSettingsController(context: AccountContext, modal: Bool, scrollToTags: Bool, dismissed: (() -> Void)?) -> ViewController {
     let _ = context
     let _ = modal

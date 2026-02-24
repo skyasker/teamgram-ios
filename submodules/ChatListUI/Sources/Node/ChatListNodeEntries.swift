@@ -693,7 +693,7 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
             autoremoveTimeout: entry.autoremoveTimeout,
             forumTopicData: entry.forumTopicData,
             topForumTopicItems: entry.topForumTopicItems,
-            revealed: threadId == 1 && (state.hiddenItemShouldBeTemporaryRevealed || state.editing),
+            revealed: threadId == 1 && state.editing,
             requiresPremiumForMessaging: entry.isPremiumRequiredToMessage,
             displayAsTopicList: entry.displayAsTopicList
         ))
@@ -831,7 +831,7 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
                         autoremoveTimeout: item.item.autoremoveTimeout,
                         forumTopicData: item.item.forumTopicData,
                         topForumTopicItems: item.item.topForumTopicItems,
-                        revealed: state.hiddenItemShouldBeTemporaryRevealed || state.editing,
+                        revealed: state.editing,
                         requiresPremiumForMessaging: false,
                         displayAsTopicList: false
                     )))
@@ -853,7 +853,7 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
                     message: groupReference.topMessage,
                     editing: state.editing,
                     unreadCount: groupReference.unreadCount,
-                    revealed: state.hiddenItemShouldBeTemporaryRevealed,
+                    revealed: false,
                     hiddenByDefault: false
                 )))
                 if pinningIndex != 0 {

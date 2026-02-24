@@ -1555,10 +1555,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         return inputPanelNode
     }
 
-    public func makeArchiveSettingsController(context: AccountContext) -> ViewController {
-        return archiveSettingsController(context: context)
-    }
-
     public func makeFilterSettingsController(context: AccountContext, modal: Bool, scrollToTags: Bool, dismissed: (() -> Void)?) -> ViewController {
         return unsupportedFeatureController(context: context)
     }

@@ -134,7 +134,6 @@ public final class ChatPanelInterfaceInteraction {
     public let requestUnvoteInMessage: (MessageId) -> Void
     public let requestStopPollInMessage: (MessageId) -> Void
     public let updateInputLanguage: (@escaping (String?) -> String?) -> Void
-    public let unarchiveChat: () -> Void
     public let openLinkEditing: () -> Void
     public let reportPeerIrrelevantGeoLocation: () -> Void
     public let displaySlowmodeTooltip: (UIView, CGRect) -> Void
@@ -142,7 +141,6 @@ public final class ChatPanelInterfaceInteraction {
     public let openScheduledMessages: () -> Void
     public let displaySearchResultsTooltip: (ASDisplayNode, CGRect) -> Void
     public let openPeersNearby: () -> Void
-    public let unarchivePeer: () -> Void
     public let scrollToTop: () -> Void
     public let viewReplies: (MessageId?, ChatReplyThreadMessage) -> Void
     public let activatePinnedListPreview: (ASDisplayNode, ContextGesture) -> Void
@@ -247,7 +245,6 @@ public final class ChatPanelInterfaceInteraction {
         requestUnvoteInMessage: @escaping (MessageId) -> Void,
         requestStopPollInMessage: @escaping (MessageId) -> Void,
         updateInputLanguage: @escaping ((String?) -> String?) -> Void,
-        unarchiveChat: @escaping () -> Void,
         openLinkEditing: @escaping () -> Void,
         reportPeerIrrelevantGeoLocation: @escaping () -> Void,
         displaySlowmodeTooltip: @escaping (UIView, CGRect) -> Void,
@@ -255,7 +252,6 @@ public final class ChatPanelInterfaceInteraction {
         openScheduledMessages: @escaping () -> Void,
         openPeersNearby: @escaping () -> Void,
         displaySearchResultsTooltip: @escaping (ASDisplayNode, CGRect) -> Void,
-        unarchivePeer: @escaping () -> Void,
         scrollToTop: @escaping () -> Void,
         viewReplies: @escaping (MessageId?, ChatReplyThreadMessage) -> Void,
         activatePinnedListPreview: @escaping (ASDisplayNode, ContextGesture) -> Void,
@@ -359,7 +355,6 @@ public final class ChatPanelInterfaceInteraction {
         self.requestUnvoteInMessage = requestUnvoteInMessage
         self.requestStopPollInMessage = requestStopPollInMessage
         self.updateInputLanguage = updateInputLanguage
-        self.unarchiveChat = unarchiveChat
         self.openLinkEditing = openLinkEditing
         self.reportPeerIrrelevantGeoLocation = reportPeerIrrelevantGeoLocation
         self.displaySlowmodeTooltip = displaySlowmodeTooltip
@@ -367,7 +362,6 @@ public final class ChatPanelInterfaceInteraction {
         self.openScheduledMessages = openScheduledMessages
         self.openPeersNearby = openPeersNearby
         self.displaySearchResultsTooltip = displaySearchResultsTooltip
-        self.unarchivePeer = unarchivePeer
         self.scrollToTop = scrollToTop
         self.viewReplies = viewReplies
         self.activatePinnedListPreview = activatePinnedListPreview
@@ -480,14 +474,12 @@ public final class ChatPanelInterfaceInteraction {
         }, requestUnvoteInMessage: { _ in
         }, requestStopPollInMessage: { _ in
         }, updateInputLanguage: { _ in
-        }, unarchiveChat: {
         }, openLinkEditing: openLinkEditing, reportPeerIrrelevantGeoLocation: {
         }, displaySlowmodeTooltip: { _, _ in
         }, displaySendMessageOptions: { _, _ in
         }, openScheduledMessages: {
         }, openPeersNearby: {
         }, displaySearchResultsTooltip: { _, _ in
-        }, unarchivePeer: {
         }, scrollToTop: {
         }, viewReplies: { _, _ in
         }, activatePinnedListPreview: { _, _ in

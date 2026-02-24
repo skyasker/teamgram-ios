@@ -641,8 +641,6 @@ public final class ChatInlineSearchResultsListComponent: Component {
                         },
                         togglePeerMarkedUnread: { _, _ in
                         },
-                        toggleArchivedFolderHiddenByDefault: {
-                        },
                         toggleThreadsSelection: { _, _ in
                         },
                         hidePsa: { _ in

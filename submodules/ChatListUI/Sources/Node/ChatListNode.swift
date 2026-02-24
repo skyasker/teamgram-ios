@@ -98,7 +98,6 @@ public final class ChatListNodeInteraction {
     let setPeerThreadHidden: (EnginePeer.Id, Int64, Bool) -> Void
     let updatePeerGrouping: (EnginePeer.Id, Bool) -> Void
     let togglePeerMarkedUnread: (EnginePeer.Id, Bool) -> Void
-    let toggleArchivedFolderHiddenByDefault: () -> Void
     let toggleThreadsSelection: ([Int64], Bool) -> Void
     let hidePsa: (EnginePeer.Id) -> Void
     let activateChatPreview: ((ChatListItem, Int64?, ASDisplayNode, ContextGesture?, CGPoint?) -> Void)?
@@ -153,7 +152,6 @@ public final class ChatListNodeInteraction {
         setPeerThreadHidden: @escaping (EnginePeer.Id, Int64, Bool) -> Void,
         updatePeerGrouping: @escaping (EnginePeer.Id, Bool) -> Void,
         togglePeerMarkedUnread: @escaping (EnginePeer.Id, Bool) -> Void,
-        toggleArchivedFolderHiddenByDefault: @escaping () -> Void = {},
         toggleThreadsSelection: @escaping ([Int64], Bool) -> Void,
         hidePsa: @escaping (EnginePeer.Id) -> Void,
         activateChatPreview: ((ChatListItem, Int64?, ASDisplayNode, ContextGesture?, CGPoint?) -> Void)?,
@@ -193,7 +191,6 @@ public final class ChatListNodeInteraction {
         self.setPeerThreadHidden = setPeerThreadHidden
         self.updatePeerGrouping = updatePeerGrouping
         self.togglePeerMarkedUnread = togglePeerMarkedUnread
-        self.toggleArchivedFolderHiddenByDefault = toggleArchivedFolderHiddenByDefault
         self.toggleThreadsSelection = toggleThreadsSelection
         self.hidePsa = hidePsa
         self.activateChatPreview = activateChatPreview
@@ -265,7 +262,6 @@ public struct ChatListNodeState: Equatable {
     public var peerInputActivities: ChatListNodePeerInputActivities?
     public var pendingRemovalItemIds: Set<ItemId>
     public var pendingClearHistoryPeerIds: Set<ItemId>
-    public var hiddenItemShouldBeTemporaryRevealed: Bool
     public var selectedAdditionalCategoryIds: Set<Int>
     public var hiddenPsaPeerId: EnginePeer.Id?
     public var foundPeers: [(EnginePeer, EnginePeer?)]
@@ -283,7 +279,6 @@ public struct ChatListNodeState: Equatable {
         peerInputActivities: ChatListNodePeerInputActivities?,
         pendingRemovalItemIds: Set<ItemId>,
         pendingClearHistoryPeerIds: Set<ItemId>,
-        hiddenItemShouldBeTemporaryRevealed: Bool,
         hiddenPsaPeerId: EnginePeer.Id?,
         selectedThreadIds: Set<Int64>
     ) {
@@ -297,7 +292,6 @@ public struct ChatListNodeState: Equatable {
         self.peerInputActivities = peerInputActivities
         self.pendingRemovalItemIds = pendingRemovalItemIds
         self.pendingClearHistoryPeerIds = pendingClearHistoryPeerIds
-        self.hiddenItemShouldBeTemporaryRevealed = hiddenItemShouldBeTemporaryRevealed
         self.hiddenPsaPeerId = hiddenPsaPeerId
         self.selectedThreadIds = selectedThreadIds
     }
@@ -331,9 +325,6 @@ public struct ChatListNodeState: Equatable {
             return false
         }
         if lhs.pendingClearHistoryPeerIds != rhs.pendingClearHistoryPeerIds {
-            return false
-        }
-        if lhs.hiddenItemShouldBeTemporaryRevealed != rhs.hiddenItemShouldBeTemporaryRevealed {
             return false
         }
         if lhs.hiddenPsaPeerId != rhs.hiddenPsaPeerId {
@@ -1171,7 +1162,6 @@ public final class ChatListNode: ListView {
     public var presentAlert: ((String) -> Void)?
     public var present: ((ViewController) -> Void)?
     public var push: ((ViewController) -> Void)?
-    public var toggleArchivedFolderHiddenByDefault: (() -> Void)?
     public var hidePsa: ((EnginePeer.Id) -> Void)?
     public var activateChatPreview: ((ChatListItem, Int64?, ASDisplayNode, ContextGesture?, CGPoint?) -> Void)?
     public var openBirthdaySetup: (() -> Void)?
@@ -1244,16 +1234,12 @@ public final class ChatListNode: ListView {
     public var isEmptyUpdated: ((ChatListNodeEmptyState, Bool, ContainedViewLayoutTransition) -> Void)?
     private var currentIsEmptyState: ChatListNodeEmptyState?
     
-    public var canExpandHiddenItems: (() -> Bool)?
-    
     public var addedVisibleChatsWithPeerIds: (([EnginePeer.Id]) -> Void)?
     
     private let currentRemovingItemId = Atomic<ChatListNodeState.ItemId?>(value: nil)
     public func setCurrentRemovingItemId(_ itemId: ChatListNodeState.ItemId?) {
         let _ = self.currentRemovingItemId.swap(itemId)
     }
-    
-    private var hapticFeedback: HapticFeedback?
     
     let preloadItems = Promise<[ChatHistoryPreloadItem]>([])
     
@@ -1270,8 +1256,6 @@ public final class ChatListNode: ListView {
     
     public var passthroughPeerSelection = false
     
-    let hideArhiveIntro = ValuePromise<Bool>(false, ignoreRepeated: true)
-    
     private var updateIsMainTabDisposable: Disposable?
     
     public var scrollHeightTopInset: CGFloat {
@@ -1279,8 +1263,6 @@ public final class ChatListNode: ListView {
             self.keepMinimalScrollHeightWithTopInset = self.scrollHeightTopInset
         }
     }
-    
-    public var startedScrollingAtUpperBound: Bool = false
     
     private let autoSetReady: Bool
     
@@ -1310,7 +1292,7 @@ public final class ChatListNode: ListView {
             isSelecting = true
         }
         
-        self.currentState = ChatListNodeState(presentationData: ChatListPresentationData(theme: theme, fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameSortOrder: nameSortOrder, nameDisplayOrder: nameDisplayOrder, disableAnimations: disableAnimations), editing: isSelecting, peerIdWithRevealedOptions: nil, selectedPeerIds: Set(), foundPeers: [], selectedPeerMap: [:], selectedAdditionalCategoryIds: Set(), peerInputActivities: nil, pendingRemovalItemIds: Set(), pendingClearHistoryPeerIds: Set(), hiddenItemShouldBeTemporaryRevealed: false, hiddenPsaPeerId: nil, selectedThreadIds: Set())
+        self.currentState = ChatListNodeState(presentationData: ChatListPresentationData(theme: theme, fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameSortOrder: nameSortOrder, nameDisplayOrder: nameDisplayOrder, disableAnimations: disableAnimations), editing: isSelecting, peerIdWithRevealedOptions: nil, selectedPeerIds: Set(), foundPeers: [], selectedPeerMap: [:], selectedAdditionalCategoryIds: Set(), peerInputActivities: nil, pendingRemovalItemIds: Set(), pendingClearHistoryPeerIds: Set(), hiddenPsaPeerId: nil, selectedThreadIds: Set())
         self.statePromise = ValuePromise(self.currentState, ignoreRepeated: true)
         
         self.theme = theme
@@ -1535,8 +1517,6 @@ public final class ChatListNode: ListView {
                 }
                 self?.setCurrentRemovingItemId(nil)
             })
-        }, toggleArchivedFolderHiddenByDefault: { [weak self] in
-            self?.toggleArchivedFolderHiddenByDefault?()
         }, toggleThreadsSelection: { [weak self] threadIds, selected in
             self?.updateState { state in
                 var state = state
@@ -2411,9 +2391,6 @@ public final class ChatListNode: ListView {
                 if doesIncludeRemovingPeerId != didIncludeRemovingPeerId {
                     disableAnimations = false
                 }
-                if previousState.hiddenItemShouldBeTemporaryRevealed != state.hiddenItemShouldBeTemporaryRevealed && doesIncludeHiddenThread {
-                    disableAnimations = false
-                }
                 if didIncludeHiddenThread != doesIncludeHiddenThread {
                     disableAnimations = false
                 }
@@ -2460,37 +2437,6 @@ public final class ChatListNode: ListView {
                     strongSelf.enqueueHistoryPreloadUpdate()
                 }
                 
-                var isHiddenItemVisible = false
-                if let range = range.visibleRange {
-                    let entryCount = chatListView.filteredEntries.count
-                    for i in max(0, range.firstIndex - 1) ..< range.lastIndex {
-                        if i < 0 || i >= entryCount {
-                            assertionFailure()
-                            continue
-                        }
-                        switch chatListView.filteredEntries[entryCount - i - 1] {
-                            case let .PeerEntry(peerEntry):
-                                let threadInfo = peerEntry.threadInfo
-                                
-                                if let threadInfo, threadInfo.isHidden {
-                                    isHiddenItemVisible = true
-                                }
-                            
-                                break
-                            case .GroupReferenceEntry:
-                                isHiddenItemVisible = true
-                            default:
-                                break
-                        }
-                    }
-                }
-                if !isHiddenItemVisible && strongSelf.currentState.hiddenItemShouldBeTemporaryRevealed {
-                    strongSelf.updateState { state in
-                        var state = state
-                        state.hiddenItemShouldBeTemporaryRevealed = false
-                        return state
-                    }
-                }
             }
         }
         
@@ -2821,23 +2767,9 @@ public final class ChatListNode: ListView {
                 return .single(false)
             }
         }
-        var startedScrollingWithCanExpandHiddenItems = false
-        
         self.beganInteractiveDragging = { [weak self] _ in
             guard let strongSelf = self else {
                 return
-            }
-            switch strongSelf.visibleContentOffset() {
-            case .none, .unknown:
-                strongSelf.startedScrollingAtUpperBound = false
-            case let .known(value):
-                strongSelf.startedScrollingAtUpperBound = value <= 0.001
-            }
-            
-            if let canExpandHiddenItems = strongSelf.canExpandHiddenItems {
-                startedScrollingWithCanExpandHiddenItems = canExpandHiddenItems()
-            } else {
-                startedScrollingWithCanExpandHiddenItems = true
             }
             
             if strongSelf.currentState.peerIdWithRevealedOptions != nil {
@@ -2856,20 +2788,6 @@ public final class ChatListNode: ListView {
                 return
             }
             let _ = strongSelf.contentScrollingEnded?(strongSelf)
-            let revealHiddenItems: Bool
-            switch strongSelf.visibleContentOffset() {
-                case .none, .unknown:
-                    revealHiddenItems = false
-                case let .known(value):
-                    revealHiddenItems = value <= -strongSelf.tempTopInset - 60.0
-            }
-            if !revealHiddenItems && strongSelf.currentState.hiddenItemShouldBeTemporaryRevealed {
-                /*strongSelf.updateState { state in
-                    var state = state
-                    state.hiddenItemShouldBeTemporaryRevealed = false
-                    return state
-                }*/
-            }
         }
         
         self.scrollToTopOptionPromise.set(combineLatest(
@@ -2891,21 +2809,14 @@ public final class ChatListNode: ListView {
                 return
             }
             let atTop: Bool
-            var revealHiddenItems: Bool = false
             switch offset {
                 case .none, .unknown:
                     atTop = false
                 case let .known(value):
-                atTop = value <= -strongSelf.tempTopInset
-                    if strongSelf.startedScrollingAtUpperBound && startedScrollingWithCanExpandHiddenItems && strongSelf.isTracking {
-                        revealHiddenItems = value <= -strongSelf.tempTopInset - 60.0
-                    }
+                    atTop = value <= -strongSelf.tempTopInset
             }
             strongSelf.scrolledAtTopValue = atTop
             strongSelf.contentOffsetChanged?(offset)
-            if revealHiddenItems && !strongSelf.currentState.hiddenItemShouldBeTemporaryRevealed {
-                //strongSelf.revealScrollHiddenItem()
-            }
         }
         
         self.dynamicVisualInsets = { [weak self] in
@@ -2931,58 +2842,6 @@ public final class ChatListNode: ListView {
         self.chatListDisposable.dispose()
         self.activityStatusesDisposable?.dispose()
         self.updateIsMainTabDisposable?.dispose()
-    }
-    
-    func hasItemsToBeRevealed() -> Bool {
-        if self.currentState.hiddenItemShouldBeTemporaryRevealed {
-            return false
-        }
-        var isHiddenItemVisible = false
-        self.forEachItemNode({ itemNode in
-            if let itemNode = itemNode as? ChatListItemNode, let item = itemNode.item {
-                if case let .peer(peerData) = item.content, let threadInfo = peerData.threadInfo {
-                    if threadInfo.isHidden {
-                        isHiddenItemVisible = true
-                    }
-                }
-                if case let .groupReference(groupReference) = item.content {
-                    if groupReference.hiddenByDefault {
-                        isHiddenItemVisible = true
-                    }
-                }
-            }
-        })
-        
-        return isHiddenItemVisible
-    }
-    
-    func revealScrollHiddenItem() {
-        var isHiddenItemVisible = false
-        self.forEachItemNode({ itemNode in
-            if let itemNode = itemNode as? ChatListItemNode, let item = itemNode.item {
-                if case let .peer(peerData) = item.content, let threadInfo = peerData.threadInfo {
-                    if threadInfo.isHidden {
-                        isHiddenItemVisible = true
-                    }
-                }
-                if case let .groupReference(groupReference) = item.content {
-                    if groupReference.hiddenByDefault {
-                        isHiddenItemVisible = true
-                    }
-                }
-            }
-        })
-        if isHiddenItemVisible && !self.currentState.hiddenItemShouldBeTemporaryRevealed {
-            if self.hapticFeedback == nil {
-                self.hapticFeedback = HapticFeedback()
-            }
-            self.hapticFeedback?.impact(.medium)
-            self.updateState { state in
-                var state = state
-                state.hiddenItemShouldBeTemporaryRevealed = true
-                return state
-            }
-        }
     }
     
     public func updateThemeAndStrings(theme: PresentationTheme, fontSize: PresentationFontSize, strings: PresentationStrings, dateTimeFormat: PresentationDateTimeFormat, nameSortOrder: PresentationPersonNameOrder, nameDisplayOrder: PresentationPersonNameOrder, disableAnimations: Bool) {

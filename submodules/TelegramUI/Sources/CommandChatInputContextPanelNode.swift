@@ -138,8 +138,6 @@ private struct CommandChatInputContextPanelEntry: Comparable, Identifiable {
                     },
                     togglePeerMarkedUnread: { _, _ in
                     },
-                    toggleArchivedFolderHiddenByDefault: {
-                    },
                     toggleThreadsSelection: { _, _ in
                     },
                     hidePsa: { _ in

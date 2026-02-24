@@ -183,8 +183,6 @@ final class QuickReplySetupScreenComponent: Component {
                     },
                     togglePeerMarkedUnread: { _, _ in
                     },
-                    toggleArchivedFolderHiddenByDefault: {
-                    },
                     toggleThreadsSelection: { _, _ in
                     },
                     hidePsa: { _ in

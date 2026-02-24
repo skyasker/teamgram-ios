@@ -191,12 +191,6 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         itemNode.listNode.didBeginSelectingChats = { [weak self] in
             self?.didBeginSelectingChats?()
         }
-        itemNode.listNode.canExpandHiddenItems = { [weak self] in
-            guard let self, let canExpandHiddenItems = self.canExpandHiddenItems else {
-                return false
-            }
-            return canExpandHiddenItems()
-        }
         itemNode.listNode.openBirthdaySetup = { [weak self] in
             self?.openBirthdaySetup?()
         }
@@ -274,7 +268,6 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
     var openPhotoSetup: (() -> Void)?
     var addedVisibleChatsWithPeerIds: (([EnginePeer.Id]) -> Void)?
     var didBeginSelectingChats: (() -> Void)?
-    var canExpandHiddenItems: (() -> Bool)?
 
     public init(
         context: AccountContext,
@@ -409,6 +402,11 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
 
 
 final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
+    private enum ActiveScrollablePane {
+        case main
+        case inline
+    }
+    
     private let context: AccountContext
     private let location: ChatListControllerLocation
     private var presentationData: PresentationData
@@ -451,6 +449,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     
     private var allowOverscrollItemExpansion: Bool = false
     private var currentOverscrollItemExpansionTimestamp: Double?
+    private var activeScrollablePane: ActiveScrollablePane?
     
     private var containerLayout: (layout: ContainerViewLayout, navigationBarHeight: CGFloat, visualNavigationHeight: CGFloat, cleanNavigationBarHeight: CGFloat, storiesInset: CGFloat)?
     
@@ -533,10 +532,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             
             let chatController = strongSelf.context.sharedContext.makeChatController(context: strongSelf.context, chatLocation: .peer(id: peerId), subject: nil, botStart: nil, mode: .standard(.default), params: nil)
             (controller.navigationController as? NavigationController)?.replaceController(controller, with: chatController, animated: false)
-        }
-        
-        self.mainContainerNode.canExpandHiddenItems = {
-            return true
         }
         
         let inlineContentPanRecognizer = InteractiveTransitionGestureRecognizer(target: self, action: #selector(self.inlineContentPanGesture(_:)), allowedDirections: { [weak self] _ in
@@ -770,7 +765,15 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         
         let mainDelta: CGFloat
         if let _ = self.inlineStackContainerNode {
-            mainDelta = resultingOffset - max(0.0, mainOffset)
+            let compensatedMainOffset: CGFloat
+            if case .main = self.activeScrollablePane, self.mainContainerNode.currentItemNode.isDragging, !self.isSearchDisplayControllerActive, mainOffset < 0.0 {
+                // Keep compensation continuous near the top while the left pane is overscrolling.
+                // This avoids the visible hitch caused by abruptly clamping negative offsets to zero.
+                compensatedMainOffset = mainOffset
+            } else {
+                compensatedMainOffset = max(0.0, mainOffset)
+            }
+            mainDelta = resultingOffset - compensatedMainOffset
         } else {
             mainDelta = 0.0
         }
@@ -1028,32 +1031,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             return
         }
         self.updateNavigationScrolling(navigationHeight: containerLayout.navigationBarHeight, transition: self.tempNavigationScrollingTransition ?? .immediate)
-        
-        if listView.isDragging {
-            var overscrollHiddenChatItemsAllowed = false
-            if let chatListNode = listView as? ChatListNode, chatListNode.hasItemsToBeRevealed() {
-                overscrollHiddenChatItemsAllowed = false
-            } else if case let .known(value) = offset, value + listView.tempTopInset <= -40.0 {
-                overscrollHiddenChatItemsAllowed = true
-            }
-            
-            if overscrollHiddenChatItemsAllowed, self.allowOverscrollItemExpansion {
-                let timestamp = CACurrentMediaTime()
-                if self.currentOverscrollItemExpansionTimestamp == nil {
-                    self.currentOverscrollItemExpansionTimestamp = timestamp
-                }
-                
-                if let currentOverscrollItemExpansionTimestamp = self.currentOverscrollItemExpansionTimestamp, currentOverscrollItemExpansionTimestamp <= timestamp - 0.0 {
-                    self.allowOverscrollItemExpansion = false
-                    
-                    if isPrimary {
-                        self.mainContainerNode.currentItemNode.revealScrollHiddenItem()
-                    } else {
-                        self.inlineStackContainerNode?.currentItemNode.revealScrollHiddenItem()
-                    }
-                }
-            }
-        }
     }
     
     private func shouldStopScrolling(listView: ListView, velocity: CGFloat, isPrimary: Bool) -> Bool {
@@ -1083,6 +1060,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     }
     
     private func didBeginInteractiveDragging(listView: ListView, isPrimary: Bool) {
+        self.activeScrollablePane = isPrimary ? .main : .inline
         self.allowOverscrollItemExpansion = true
     }
     
@@ -1092,8 +1070,10 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     }
     
     private func contentScrollingEnded(listView: ListView, isPrimary: Bool) -> Bool {
-        if !isPrimary || self.inlineStackContainerNode == nil {
-        } else {
+        if self.inlineStackContainerNode != nil {
+            if !isPrimary {
+                self.activeScrollablePane = .inline
+            }
             return false
         }
         
@@ -1134,6 +1114,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     func setInlineChatList(inlineStackContainerNode: ChatListContainerNode?) {
         if let inlineStackContainerNode = inlineStackContainerNode {
             if self.inlineStackContainerNode !== inlineStackContainerNode {
+                self.activeScrollablePane = .inline
                 inlineStackContainerNode.leftSeparatorLayer.isHidden = false
                 
                 inlineStackContainerNode.presentAlert = self.mainContainerNode.presentAlert
@@ -1200,6 +1181,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 }
             }
         } else {
+            self.activeScrollablePane = nil
             if let inlineStackContainerNode = self.inlineStackContainerNode {
                 self.inlineStackContainerNode = nil
                 self.inlineStackContainerTransitionFraction = 0.0
