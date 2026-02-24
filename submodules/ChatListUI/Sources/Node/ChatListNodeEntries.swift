@@ -11,7 +11,6 @@ enum ChatListNodeEntryId: Hashable {
     case Hole(Int64)
     case PeerId(Int64)
     case ThreadId(Int64)
-    case GroupId(EngineChatList.Group)
     case ContactId(EnginePeer.Id)
     case EmptyIntro
     case SectionHeader
@@ -319,76 +318,9 @@ enum ChatListNodeEntry: Comparable, Identifiable {
         }
     }
     
-    struct GroupReferenceEntryData: Equatable {
-        var index: EngineChatList.Item.Index
-        var presentationData: ChatListPresentationData
-        var groupId: EngineChatList.Group
-        var peers: [EngineChatList.GroupItem.Item]
-        var message: EngineMessage?
-        var editing: Bool
-        var unreadCount: Int
-        var revealed: Bool
-        var hiddenByDefault: Bool
-        
-        init(
-            index: EngineChatList.Item.Index,
-            presentationData: ChatListPresentationData,
-            groupId: EngineChatList.Group,
-            peers: [EngineChatList.GroupItem.Item],
-            message: EngineMessage?,
-            editing: Bool,
-            unreadCount: Int,
-            revealed: Bool,
-            hiddenByDefault: Bool
-        ) {
-            self.index = index
-            self.presentationData = presentationData
-            self.groupId = groupId
-            self.peers = peers
-            self.message = message
-            self.editing = editing
-            self.unreadCount = unreadCount
-            self.revealed = revealed
-            self.hiddenByDefault = hiddenByDefault
-        }
-        
-        static func ==(lhs: GroupReferenceEntryData, rhs: GroupReferenceEntryData) -> Bool {
-            if lhs.index != rhs.index {
-                return false
-            }
-            if lhs.presentationData !== rhs.presentationData {
-                return false
-            }
-            if lhs.groupId != rhs.groupId {
-                return false
-            }
-            if lhs.peers != rhs.peers {
-                return false
-            }
-            if lhs.message?.stableId != rhs.message?.stableId {
-                return false
-            }
-            if lhs.editing != rhs.editing {
-                return false
-            }
-            if lhs.unreadCount != rhs.unreadCount {
-                return false
-            }
-            if lhs.revealed != rhs.revealed {
-                return false
-            }
-            if lhs.hiddenByDefault != rhs.hiddenByDefault {
-                return false
-            }
-            
-            return true
-        }
-    }
-    
     case HeaderEntry
     case PeerEntry(PeerEntryData)
     case HoleEntry(EngineMessage.Index, theme: PresentationTheme)
-    case GroupReferenceEntry(GroupReferenceEntryData)
     case ContactEntry(ContactEntryData)
     case EmptyIntro(presentationData: ChatListPresentationData)
     case SectionHeader(presentationData: ChatListPresentationData, displayHide: Bool)
@@ -403,8 +335,6 @@ enum ChatListNodeEntry: Comparable, Identifiable {
             return .index(peerEntry.index)
         case let .HoleEntry(holeIndex, _):
             return .index(.chatList(EngineChatList.Item.Index.ChatList(pinningIndex: nil, messageIndex: holeIndex)))
-        case let .GroupReferenceEntry(groupReferenceEntry):
-            return .index(groupReferenceEntry.index)
         case let .ContactEntry(contactEntry):
             return .contact(id: contactEntry.peer.id, presence: contactEntry.presence)
         case .EmptyIntro:
@@ -431,8 +361,6 @@ enum ChatListNodeEntry: Comparable, Identifiable {
             }
         case let .HoleEntry(holeIndex, _):
             return .Hole(Int64(holeIndex.id.id))
-        case let .GroupReferenceEntry(groupReferenceEntry):
-            return .GroupId(groupReferenceEntry.groupId)
         case let .ContactEntry(contactEntry):
             return .ContactId(contactEntry.peer.id)
         case .EmptyIntro:
@@ -470,12 +398,6 @@ enum ChatListNodeEntry: Comparable, Identifiable {
                         return lhsHole == rhsHole && lhsTheme === rhsTheme
                     default:
                         return false
-                }
-            case let .GroupReferenceEntry(groupReferenceEntry):
-                if case .GroupReferenceEntry(groupReferenceEntry) = rhs {
-                    return true
-                } else {
-                    return false
                 }
             case let .ContactEntry(contactEntry):
                 if case .ContactEntry(contactEntry) = rhs {
@@ -566,8 +488,6 @@ struct ChatListContactPeer {
 }
 
 func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, savedMessagesPeer: EnginePeer?, foundPeers: [(EnginePeer, EnginePeer?)], notice: ChatListNotice?, mode: ChatListNodeMode, chatListLocation: ChatListControllerLocation, contacts: [ChatListContactPeer], accountPeerId: EnginePeer.Id, isMainTab: Bool) -> (entries: [ChatListNodeEntry], loading: Bool) {
-    let groupItems: [EngineChatList.GroupItem] = []
-    
     var result: [ChatListNodeEntry] = []
     
     var hasContacts = false
@@ -594,14 +514,6 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
     }
     
     var pinnedIndexOffset: UInt16 = 0
-    
-    if !view.hasLater, case .chatList = mode {
-        var groupEntryCount = 0
-        for _ in groupItems {
-            groupEntryCount += 1
-        }
-        pinnedIndexOffset += UInt16(groupEntryCount)
-    }
     
     let filteredAdditionalItemEntries = view.additionalItems.filter { item -> Bool in
         return item.item.renderedPeer.peerId != state.hiddenPsaPeerId
@@ -843,24 +755,6 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
         }
         
         if !view.hasLater, case .chatList = mode {
-            for groupReference in groupItems {
-                let messageIndex = EngineMessage.Index(id: EngineMessage.Id(peerId: EnginePeer.Id(0), namespace: 0, id: 0), timestamp: 1)
-                result.append(.GroupReferenceEntry(ChatListNodeEntry.GroupReferenceEntryData(
-                    index: .chatList(EngineChatList.Item.Index.ChatList(pinningIndex: pinningIndex, messageIndex: messageIndex)),
-                    presentationData: state.presentationData,
-                    groupId: groupReference.id,
-                    peers: groupReference.items,
-                    message: groupReference.topMessage,
-                    editing: state.editing,
-                    unreadCount: groupReference.unreadCount,
-                    revealed: false,
-                    hiddenByDefault: false
-                )))
-                if pinningIndex != 0 {
-                    pinningIndex -= 1
-                }
-            }
-            
             if !contacts.isEmpty && !result.contains(where: { entry in
                 if case .PeerEntry = entry {
                     return true

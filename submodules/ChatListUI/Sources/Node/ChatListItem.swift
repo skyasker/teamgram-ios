@@ -170,31 +170,8 @@ public enum ChatListItemContent {
         }
     }
     
-    public struct GroupReferenceData {
-        public var groupId: EngineChatList.Group
-        public var peers: [EngineChatList.GroupItem.Item]
-        public var message: EngineMessage?
-        public var unreadCount: Int
-        public var hiddenByDefault: Bool
-        
-        public init(
-            groupId: EngineChatList.Group,
-            peers: [EngineChatList.GroupItem.Item],
-            message: EngineMessage?,
-            unreadCount: Int,
-            hiddenByDefault: Bool
-        ) {
-            self.groupId = groupId
-            self.peers = peers
-            self.message = message
-            self.unreadCount = unreadCount
-            self.hiddenByDefault = hiddenByDefault
-        }
-    }
-
     case loading
     case peer(PeerData)
-    case groupReference(GroupReferenceData)
     
     public var chatLocation: ChatLocation? {
         switch self {
@@ -202,8 +179,6 @@ public enum ChatListItemContent {
             return nil
         case let .peer(peerData):
             return .peer(id: peerData.peer.peerId)
-        case .groupReference:
-            return nil
         }
     }
 }
@@ -513,8 +488,6 @@ public class ChatListItem: ListViewItem, ChatListSearchItemNeighbour {
             } else if let peer = peerData.peer.peers[peerData.peer.peerId] {
                 self.interaction.peerSelected(peer, nil, nil, peerData.promoInfo, false)
             }
-        case let .groupReference(groupReferenceData):
-            self.interaction.groupSelected(groupReferenceData.groupId)
         }
     }
         
@@ -551,8 +524,6 @@ private let unpinIcon = ItemListRevealOptionIcon.animation(animation: "anim_unpi
 private let muteIcon = ItemListRevealOptionIcon.animation(animation: "anim_mute", scale: 1.0, offset: 0.0, replaceColors: [0xff9500], flip: false)
 private let unmuteIcon = ItemListRevealOptionIcon.animation(animation: "anim_unmute", scale: 1.0, offset: 0.0, replaceColors: nil, flip: false)
 private let deleteIcon = ItemListRevealOptionIcon.animation(animation: "anim_delete", scale: 1.0, offset: 0.0, replaceColors: nil, flip: false)
-private let groupIcon = ItemListRevealOptionIcon.animation(animation: "anim_group", scale: 1.0, offset: 0.0, replaceColors: nil, flip: false)
-private let ungroupIcon = ItemListRevealOptionIcon.animation(animation: "anim_ungroup", scale: 1.0, offset: 0.0, replaceColors: nil, flip: false)
 private let readIcon = ItemListRevealOptionIcon.animation(animation: "anim_read", scale: 1.0, offset: 0.0, replaceColors: nil, flip: false)
 private let unreadIcon = ItemListRevealOptionIcon.animation(animation: "anim_unread", scale: 1.0, offset: 0.0, replaceColors: [0x2194fa], flip: false)
 private let hideIcon = ItemListRevealOptionIcon.animation(animation: "anim_hide", scale: 1.0, offset: 2.0, replaceColors: [0xbdbdc2], flip: false)
@@ -566,8 +537,6 @@ private enum RevealOptionKey: Int32 {
     case mute
     case unmute
     case delete
-    case group
-    case ungroup
     case toggleMarkedUnread
     case hide
     case unhide
@@ -607,18 +576,6 @@ private func revealOptions(strings: PresentationStrings, theme: PresentationThem
     let _ = filterData
     let _ = peerId
     let _ = accountPeerId
-    return options
-}
-
-private func groupReferenceRevealOptions(strings: PresentationStrings, theme: PresentationTheme, isEditing: Bool, hiddenByDefault: Bool) -> [ItemListRevealOption] {
-    var options: [ItemListRevealOption] = []
-    if !isEditing {
-        if hiddenByDefault {
-            options.append(ItemListRevealOption(key: RevealOptionKey.unhide.rawValue, title: strings.ChatList_UnhideAction, icon: unhideIcon, color: theme.list.itemDisclosureActions.constructive.fillColor, textColor: theme.list.itemDisclosureActions.constructive.foregroundColor))
-        } else {
-            options.append(ItemListRevealOption(key: RevealOptionKey.hide.rawValue, title: strings.ChatList_HideAction, icon: hideIcon, color: theme.list.itemDisclosureActions.inactive.fillColor, textColor: theme.list.itemDisclosureActions.neutral1.foregroundColor))
-        }
-    }
     return options
 }
 
@@ -1257,13 +1214,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             switch item.content {
                 case .loading:
                     return nil
-                case let .groupReference(groupReferenceData):
-                    var result = item.presentationData.strings.DialogList_Title
-                    let allCount = groupReferenceData.unreadCount
-                    if allCount > 0 {
-                        result += "\n\(item.presentationData.strings.VoiceOver_Chat_UnreadMessages(Int32(allCount)))"
-                    }
-                    return result
                 case let .peer(peerData):
                     guard let chatMainPeer = peerData.peer.chatMainPeer else {
                         return nil
@@ -1291,43 +1241,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             switch item.content {
                 case .loading:
                     return nil
-                case let .groupReference(groupReferenceData):
-                    let peers = groupReferenceData.peers
-                    let messageValue = groupReferenceData.message
-                    if let message = messageValue, let peer = peers.first?.peer {
-                        let messages = [message]
-                        var result = ""
-                        if message.flags.contains(.Incoming) {
-                            result += item.presentationData.strings.VoiceOver_ChatList_Message
-                        } else {
-                            result += item.presentationData.strings.VoiceOver_ChatList_OutgoingMessage
-                        }
-                        let (_, initialHideAuthor, messageText, _, _) = chatListItemStrings(strings: item.presentationData.strings, nameDisplayOrder: item.presentationData.nameDisplayOrder, dateTimeFormat: item.presentationData.dateTimeFormat, contentSettings: item.context.currentContentSettings.with { $0 }, messages: messages, chatPeer: peer, accountPeerId: item.context.account.peerId, isPeerGroup: false)
-                        if message.flags.contains(.Incoming), !initialHideAuthor, let author = message.author, case .user = author {
-                            result += "\n\(item.presentationData.strings.VoiceOver_ChatList_MessageFrom(author.displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder)).string)"
-                        }
-                        result += "\n\(messageText)"
-                        return result
-                    } else if !peers.isEmpty {
-                        var result = ""
-                        var isFirst = true
-                        for peer in peers {
-                            if let chatMainPeer = peer.peer.chatMainPeer {
-                                let peerTitle = chatMainPeer.compactDisplayTitle
-                                if !peerTitle.isEmpty {
-                                    if isFirst {
-                                        isFirst = false
-                                    } else {
-                                        result.append(", ")
-                                    }
-                                    result.append(peerTitle)
-                                }
-                            }
-                        }
-                        return result
-                    } else {
-                        return item.presentationData.strings.VoiceOver_ChatList_MessageEmpty
-                    }
                 case let .peer(peerData):
                     if let message = peerData.messages.last {
                         var result = ""
@@ -1567,7 +1480,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
     }
     
     func setupItem(item: ChatListItem, synchronousLoads: Bool) {
-        let previousItem = self.item
         self.item = item
         
         var peer: EnginePeer?
@@ -1584,12 +1496,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             } else {
                 peer = peerData.peer.chatMainPeer
             }
-        case let .groupReference(groupReferenceData):
-            if let previousItem = previousItem, case let .groupReference(previousGroupReferenceData) = previousItem.content, groupReferenceData.hiddenByDefault != previousGroupReferenceData.hiddenByDefault {
-                UIView.transition(with: self.avatarNode.view, duration: 0.3, options: [.transitionCrossDissolve], animations: {
-                }, completion: nil)
-            }
-            self.avatarNode.setPeer(context: item.context, theme: item.presentationData.theme, peer: peer, overrideImage: nil, emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, synchronousLoad: synchronousLoads)
         }
         
         if item.interaction.activateChatPreview == nil {
@@ -1778,7 +1684,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             var messages: [EngineMessage]
             enum ContentPeer {
                 case chat(EngineRenderedPeer)
-                case group([EngineChatList.GroupItem.Item])
+                case group([EngineRenderedPeer])
             }
             let contentPeer: ContentPeer
             let combinedReadState: EnginePeerReadCounters?
@@ -1799,8 +1705,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             var topForumTopicItems: [EngineChatList.ForumTopicData] = []
             var autoremoveTimeout: Int32?
             var itemTags: [ChatListItemContent.Tag] = []
-            
-            var groupHiddenByDefault = false
             
             switch item.content {
                 case .loading:
@@ -1883,36 +1787,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     promoInfo = promoInfoValue
                     displayAsMessage = displayAsMessageValue
                     hasFailedMessages = messagesValue.last?.flags.contains(.Failed) ?? false // hasFailedMessagesValue
-                case let .groupReference(groupReferenceData):
-                    let peers = groupReferenceData.peers
-                    let messageValue = groupReferenceData.message
-                    let unreadCountValue = groupReferenceData.unreadCount
-                    let hiddenByDefault = groupReferenceData.hiddenByDefault
-                
-                    if let _ = messageValue, !peers.isEmpty {
-                        contentPeer = .chat(peers[0].peer)
-                    } else {
-                        contentPeer = .group(peers)
-                    }
-                    if let message = messageValue {
-                        messages = [message]
-                    } else {
-                        messages = []
-                    }
-                    combinedReadState = nil
-                    isRemovedFromTotalUnreadCount = false
-                    draftState = nil
-                    mediaDraftContentType = nil
-                    hasUnseenMentions = false
-                    hasUnseenReactions = false
-                    inputActivities = nil
-                    isPeerGroup = true
-                    groupHiddenByDefault = hiddenByDefault
-                    unreadCount = (Int32(unreadCountValue), unreadCountValue != 0, true, nil, false)
-                    peerPresence = nil
-                    promoInfo = nil
-                    displayAsMessage = false
-                    hasFailedMessages = false
             }
             
             if let messageValue = messages.last {
@@ -2039,7 +1913,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             
             enum ContentData {
                 case chat(itemPeer: EngineRenderedPeer, threadInfo: ChatListItemContent.ThreadInfo?, peer: EnginePeer?, hideAuthor: Bool, messageText: String, spoilers: [NSRange]?, customEmojiRanges: [(NSRange, ChatTextInputTextCustomEmojiAttribute)]?)
-                case group(peers: [EngineChatList.GroupItem.Item])
+                case group(peers: [EngineRenderedPeer])
             }
             
             let contentData: ContentData
@@ -2087,9 +1961,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             
             var inlineAuthorPrefix: String?
             var useInlineAuthorPrefix = false
-            if case .groupReference = item.content {
-                useInlineAuthorPrefix = true
-            }
             if !itemTags.isEmpty {
                 forumTopicData = nil
                 topForumTopicItems = []
@@ -2152,10 +2023,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             if author.id != itemPeer.chatMainPeer?.id {
                                 peerText = EnginePeer(author).displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder)
                             }
-                        }
-                    } else if case .groupReference = item.content {
-                        if let messagePeer = itemPeer.chatMainPeer {
-                            peerText = messagePeer.displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder)
                         }
                     } else if let message = messages.last, let author = message.author?._asPeer(), let peer = itemPeer.chatMainPeer {
                         if peer.id.isVerificationCodes {
@@ -2525,23 +2392,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         }
                     } else {
                         attributedText = NSAttributedString(string: messageText, font: textFont, textColor: theme.messageTextColor)
-                        
-                        var peerText: String?
-                        if case .groupReference = item.content {
-                            if let messagePeer = itemPeer.chatMainPeer {
-                                peerText = messagePeer.displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder)
-                            }
-                        }
-                        
-                        if let peerText = peerText {
-                            authorAttributedString = NSAttributedString(string: peerText, font: textFont, textColor: theme.authorNameColor)
-                        }
                     }
                 case let .group(peers):
                     let textString = NSMutableAttributedString(string: "")
                     var isFirst = true
                     for peer in peers {
-                        if let chatMainPeer = peer.peer.chatMainPeer {
+                        if let chatMainPeer = peer.chatMainPeer {
                             let peerTitle = chatMainPeer.compactDisplayTitle
                             if !peerTitle.isEmpty {
                                 if isFirst {
@@ -2549,7 +2405,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                                 } else {
                                     textString.append(NSAttributedString(string: ", ", font: textFont, textColor: theme.messageTextColor))
                                 }
-                                textString.append(NSAttributedString(string: peerTitle, font: textFont, textColor: peer.isUnread ? theme.authorNameColor : theme.messageTextColor))
+                                textString.append(NSAttributedString(string: peerTitle, font: textFont, textColor: theme.messageTextColor))
                             }
                         }
                     }
@@ -2632,8 +2488,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             switch item.content {
             case .loading:
                 break
-            case let .groupReference(groupReferenceData):
-                topIndex = groupReferenceData.message?.index
             case let .peer(peerData):
                 topIndex = peerData.messages.first?.index
             }
@@ -3150,9 +3004,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         peerRevealOptions = []
                         peerLeftRevealOptions = []
                     }
-                case .groupReference:
-                    peerRevealOptions = groupReferenceRevealOptions(strings: item.presentationData.strings, theme: item.presentationData.theme, isEditing: item.editing, hiddenByDefault: groupHiddenByDefault)
-                    peerLeftRevealOptions = []
             }
             
             if item.interaction.inlineNavigationLocation != nil {
@@ -3219,10 +3070,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         strongSelf.layer.zPosition = -1.0
                     }
                                        
-                    if case .groupReference = item.content {
-                        strongSelf.layer.sublayerTransform = CATransform3DMakeTranslation(0.0, layout.contentSize.height - itemHeight, 0.0)
-                    }
-                    
                     if let _ = updatedTheme {
                         strongSelf.separatorNode.backgroundColor = item.presentationData.theme.chatList.itemSeparatorColor
                     }
@@ -4329,10 +4176,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     }
                     
                     let separatorInset: CGFloat
-                    if case let .groupReference(groupReferenceData) = item.content, groupReferenceData.hiddenByDefault {
+                    if (!nextIsPinned && isPinned) || last {
                         separatorInset = 0.0
-                    } else if (!nextIsPinned && isPinned) || last {
-                            separatorInset = 0.0
                     } else {
                         separatorInset = editingOffset + leftInset + rawContentRect.origin.x
                     }
@@ -4357,13 +4202,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         backgroundColor = theme.itemSelectedBackgroundColor
                         highlightedBackgroundColor = theme.itemHighlightedBackgroundColor
                     } else if isPinned {
-                        if case let .groupReference(groupReferenceData) = item.content, groupReferenceData.hiddenByDefault {
-                            backgroundColor = theme.itemBackgroundColor
-                            highlightedBackgroundColor = theme.itemHighlightedBackgroundColor
-                        } else {
-                            backgroundColor = theme.pinnedItemBackgroundColor
-                            highlightedBackgroundColor = theme.pinnedItemHighlightedBackgroundColor
-                        }
+                        backgroundColor = theme.pinnedItemBackgroundColor
+                        highlightedBackgroundColor = theme.pinnedItemHighlightedBackgroundColor
                     } else {
                         if case let .peer(peerData) = item.content, peerData.customMessageListData != nil {
                             backgroundColor = .clear
@@ -4577,8 +4417,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 case .peer:
                     let itemId: EngineChatList.PinnedItem.Id = .peer(index.messageIndex.id.peerId)
                     item.interaction.setItemPinned(itemId, true)
-                case .groupReference:
-                    break
                 }
             case RevealOptionKey.unpin.rawValue:
                 switch item.content {
@@ -4587,8 +4425,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 case .peer:
                     let itemId: EngineChatList.PinnedItem.Id = .peer(index.messageIndex.id.peerId)
                     item.interaction.setItemPinned(itemId, false)
-                case .groupReference:
-                    break
                 }
             case RevealOptionKey.mute.rawValue:
                 item.interaction.setPeerMuted(index.messageIndex.id.peerId, true)
@@ -4686,14 +4522,10 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
     override public func animateFrameTransition(_ progress: CGFloat, _ currentValue: CGFloat) {
         super.animateFrameTransition(progress, currentValue)
         
-        if let item = self.item {
-            if case .groupReference = item.content {
-                self.layer.sublayerTransform = CATransform3DMakeTranslation(0.0, currentValue - (self.currentItemHeight ?? 0.0), 0.0)
-            } else {
-                var separatorFrame = self.separatorNode.frame
-                separatorFrame.origin.y = currentValue - UIScreenPixel
-                self.separatorNode.frame = separatorFrame
-            }
+        if self.item != nil {
+            var separatorFrame = self.separatorNode.frame
+            separatorFrame.origin.y = currentValue - UIScreenPixel
+            self.separatorNode.frame = separatorFrame
         }
     }
     

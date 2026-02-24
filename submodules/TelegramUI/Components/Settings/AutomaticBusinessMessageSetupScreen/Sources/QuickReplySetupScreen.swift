@@ -150,10 +150,7 @@ final class QuickReplySetupScreenComponent: Component {
                             return
                         }
                         parentView.openQuickReplyChat(shortcut: item.shortcut, shortcutId: item.id)
-                    },
-                    groupSelected: { _ in
-                    },
-                    addContact: { _ in
+                    }, addContact: { _ in
                     },
                     setPeerIdWithRevealedOptions: { _, _ in
                     },
@@ -178,10 +175,7 @@ final class QuickReplySetupScreenComponent: Component {
                     setPeerThreadPinned: { _, _, _ in
                     },
                     setPeerThreadHidden: { _, _, _ in
-                    },
-                    updatePeerGrouping: { _, _ in
-                    },
-                    togglePeerMarkedUnread: { _, _ in
+                    }, togglePeerMarkedUnread: { _, _ in
                     },
                     toggleThreadsSelection: { _, _ in
                     },

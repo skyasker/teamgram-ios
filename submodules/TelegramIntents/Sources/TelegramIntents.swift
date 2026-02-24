@@ -79,18 +79,13 @@ public func donateSendMessageIntent(account: Account, sharedContext: SharedAccou
                     
                     return TelegramEngine(account: account).data.get(
                         EngineDataMap(peerIds.map(TelegramEngine.EngineData.Item.Peer.Peer.init)),
-                        EngineDataMap(peerIds.map(TelegramEngine.EngineData.Item.Peer.IsContact.init)),
-                        EngineDataMap(peerIds.map(TelegramEngine.EngineData.Item.Messages.ChatListGroup.init))
+                        EngineDataMap(peerIds.map(TelegramEngine.EngineData.Item.Peer.IsContact.init))
                     )
-                    |> map { peerMap, isContactMap, chatListGroupMap -> [(Peer, SendMessageIntentSubject)] in
+                    |> map { peerMap, isContactMap -> [(Peer, SendMessageIntentSubject)] in
                         var peers: [(Peer, SendMessageIntentSubject)] = []
                         for peerId in peerIds {
                             if let maybePeer = peerMap[peerId], let peer = maybePeer {
                                 var subject: SendMessageIntentSubject?
-                                let chatListGroup = chatListGroupMap[peerId]
-                                if chatListGroup == .archive {
-                                    continue
-                                }
                                 if peerId.namespace == Namespaces.Peer.CloudUser {
                                     if peerId == account.peerId {
                                         if !settings.savedMessages {

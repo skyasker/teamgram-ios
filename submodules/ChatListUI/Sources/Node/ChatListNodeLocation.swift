@@ -199,7 +199,6 @@ func chatListViewForLocation(chatListLocation: ChatListControllerLocation, locat
             
             let list = EngineChatList(
                 items: items.reversed(),
-                groupItems: [],
                 additionalItems: [],
                 hasEarlier: false,
                 hasLater: false,
@@ -277,7 +276,6 @@ func chatListViewForLocation(chatListLocation: ChatListControllerLocation, locat
             
             let list = EngineChatList(
                 items: items.reversed(),
-                groupItems: [],
                 additionalItems: [],
                 hasEarlier: false,
                 hasLater: false,

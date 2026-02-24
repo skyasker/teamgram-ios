@@ -614,10 +614,7 @@ public final class ChatInlineSearchResultsListComponent: Component {
                             self.listNode.clearHighlightAnimated(true)
                             
                             self.component?.messageSelected(message)
-                        },
-                        groupSelected: { _ in
-                        },
-                        addContact: { _ in
+                        }, addContact: { _ in
                         },
                         setPeerIdWithRevealedOptions: { _, _ in
                         },
@@ -636,10 +633,7 @@ public final class ChatInlineSearchResultsListComponent: Component {
                         setPeerThreadPinned: { _, _, _ in
                         },
                         setPeerThreadHidden: { _, _, _ in
-                        },
-                        updatePeerGrouping: { _, _ in
-                        },
-                        togglePeerMarkedUnread: { _, _ in
+                        }, togglePeerMarkedUnread: { _, _ in
                         },
                         toggleThreadsSelection: { _, _ in
                         },

@@ -8833,8 +8833,8 @@ extension PeerInfoScreenNode {
 
                 items.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.SharedMedia_ViewInChat, icon: { theme in
                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/GoToMessage"), color: theme.contextMenu.primaryColor)
-                }, action: { _, f in
-                    f(.dismissWithoutContent)
+                }, action: { action in
+                    action.dismissWithResult(.dismissWithoutContent)
                     dismissCalendarScreen?()
 
                     guard let strongSelf = self, let peer = strongSelf.data?.peer, let controller = strongSelf.controller, let navigationController = controller.navigationController as? NavigationController else {
@@ -8860,7 +8860,6 @@ extension PeerInfoScreenNode {
                         animated: true,
                         options: [],
                         parentGroupId: nil,
-                        chatListFilter: nil,
                         changeColors: false,
                         completion: { _ in
                         }
@@ -8876,7 +8875,7 @@ extension PeerInfoScreenNode {
 
         self.controller?.push(calendarScreen)
         dismissCalendarScreen = { [weak calendarScreen] in
-            calendarScreen?.dismiss(completion: nil)
+            calendarScreen?.dismiss()
         }
     }
     
@@ -10402,8 +10401,8 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
                         return generateAvatarImage(size: avatarSize, icon: savedMessagesIcon, iconScale: 0.5, color: .blue)
                     }
                     return nil
-                }, iconSource: iconSource, action: { _, f in
-                    f(.default)
+                }, iconSource: iconSource, action: { action in
+                    action.dismissWithResult(.default)
                     
                     guard let navigationController = navigationController else {
                         return
@@ -10423,7 +10422,7 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
                         navigateChatLocation = .peer(itemPeer)
                     }
 
-                    context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: navigateChatLocation, useBackAnimation: true, animated: true, chatListFilter: nil, chatNavigationStack: updatedChatNavigationStack, completion: { _ in
+                    context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: navigateChatLocation, useBackAnimation: true, animated: true, chatNavigationStack: updatedChatNavigationStack, completion: { _ in
                     }))
                 })))
             }

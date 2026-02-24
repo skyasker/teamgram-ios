@@ -272,30 +272,6 @@ public extension TelegramEngine.EngineData.Item {
             }
         }
         
-        public struct ChatListGroup: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
-            public typealias Result = EngineChatList.Group?
-            
-            fileprivate var id: EnginePeer.Id
-            public var mapKey: EnginePeer.Id {
-                return self.id
-            }
-            
-            public init(id: EnginePeer.Id) {
-                self.id = id
-            }
-
-            var key: PostboxViewKey {
-                return .chatListIndex(id: self.id)
-            }
-
-            func extract(view: PostboxView) -> Result {
-                guard let view = view as? ChatListIndexView else {
-                    preconditionFailure()
-                }
-                return view.inclusion.groupId.flatMap(EngineChatList.Group.init)
-            }
-        }
-        
         public struct MessageCount: TelegramEngineDataItem, TelegramEngineMapKeyDataItem, PostboxViewDataItem {
             public struct ItemKey: Hashable {
                 public var peerId: EnginePeer.Id

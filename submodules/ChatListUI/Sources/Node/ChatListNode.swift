@@ -85,7 +85,6 @@ public final class ChatListNodeInteraction {
     let togglePeersSelection: ([PeerEntry], Bool) -> Void
     let additionalCategorySelected: (Int) -> Void
     let messageSelected: (EnginePeer, Int64?, EngineMessage, ChatListNodeEntryPromoInfo?) -> Void
-    let groupSelected: (EngineChatList.Group) -> Void
     let addContact: (String) -> Void
     let setPeerIdWithRevealedOptions: (EnginePeer.Id?, EnginePeer.Id?) -> Void
     let setItemPinned: (EngineChatList.PinnedItem.Id, Bool) -> Void
@@ -96,7 +95,6 @@ public final class ChatListNodeInteraction {
     let setPeerThreadStopped: (EnginePeer.Id, Int64, Bool) -> Void
     let setPeerThreadPinned: (EnginePeer.Id, Int64, Bool) -> Void
     let setPeerThreadHidden: (EnginePeer.Id, Int64, Bool) -> Void
-    let updatePeerGrouping: (EnginePeer.Id, Bool) -> Void
     let togglePeerMarkedUnread: (EnginePeer.Id, Bool) -> Void
     let toggleThreadsSelection: ([Int64], Bool) -> Void
     let hidePsa: (EnginePeer.Id) -> Void
@@ -139,7 +137,6 @@ public final class ChatListNodeInteraction {
         togglePeersSelection: @escaping ([PeerEntry], Bool) -> Void,
         additionalCategorySelected: @escaping (Int) -> Void,
         messageSelected: @escaping (EnginePeer, Int64?, EngineMessage, ChatListNodeEntryPromoInfo?) -> Void,
-        groupSelected: @escaping (EngineChatList.Group) -> Void,
         addContact: @escaping (String) -> Void,
         setPeerIdWithRevealedOptions: @escaping (EnginePeer.Id?, EnginePeer.Id?) -> Void,
         setItemPinned: @escaping (EngineChatList.PinnedItem.Id, Bool) -> Void,
@@ -150,7 +147,6 @@ public final class ChatListNodeInteraction {
         setPeerThreadStopped: @escaping (EnginePeer.Id, Int64, Bool) -> Void,
         setPeerThreadPinned: @escaping (EnginePeer.Id, Int64, Bool) -> Void,
         setPeerThreadHidden: @escaping (EnginePeer.Id, Int64, Bool) -> Void,
-        updatePeerGrouping: @escaping (EnginePeer.Id, Bool) -> Void,
         togglePeerMarkedUnread: @escaping (EnginePeer.Id, Bool) -> Void,
         toggleThreadsSelection: @escaping ([Int64], Bool) -> Void,
         hidePsa: @escaping (EnginePeer.Id) -> Void,
@@ -178,7 +174,6 @@ public final class ChatListNodeInteraction {
         self.togglePeersSelection = togglePeersSelection
         self.additionalCategorySelected = additionalCategorySelected
         self.messageSelected = messageSelected
-        self.groupSelected = groupSelected
         self.addContact = addContact
         self.setPeerIdWithRevealedOptions = setPeerIdWithRevealedOptions
         self.setItemPinned = setItemPinned
@@ -189,7 +184,6 @@ public final class ChatListNodeInteraction {
         self.setPeerThreadStopped = setPeerThreadStopped
         self.setPeerThreadPinned = setPeerThreadPinned
         self.setPeerThreadHidden = setPeerThreadHidden
-        self.updatePeerGrouping = updatePeerGrouping
         self.togglePeerMarkedUnread = togglePeerMarkedUnread
         self.toggleThreadsSelection = toggleThreadsSelection
         self.hidePsa = hidePsa
@@ -643,28 +637,6 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                 }
             case let .HoleEntry(_, theme):
                 return ListViewInsertItem(index: entry.index, previousIndex: entry.previousIndex, item: ChatListHoleItem(theme: theme), directionHint: entry.directionHint)
-            case let .GroupReferenceEntry(groupReferenceEntry):
-                return ListViewInsertItem(index: entry.index, previousIndex: entry.previousIndex, item: ChatListItem(
-                    presentationData: groupReferenceEntry.presentationData,
-                    context: context,
-                    chatListLocation: location,
-                    filterData: filterData,
-                    index: groupReferenceEntry.index,
-                    content: .groupReference(ChatListItemContent.GroupReferenceData(
-                        groupId: groupReferenceEntry.groupId,
-                        peers: groupReferenceEntry.peers,
-                        message: groupReferenceEntry.message,
-                        unreadCount: groupReferenceEntry.unreadCount,
-                        hiddenByDefault: groupReferenceEntry.hiddenByDefault
-                    )),
-                    editing: groupReferenceEntry.editing,
-                    hasActiveRevealControls: false,
-                    selected: false,
-                    header: nil,
-                    enableContextActions: true,
-                    hiddenOffset: groupReferenceEntry.hiddenByDefault && !groupReferenceEntry.revealed,
-                    interaction: nodeInteraction
-                ), directionHint: entry.directionHint)
             case let .ContactEntry(contactEntry):
                 let header: ChatListSearchItemHeader? = nil
                 
@@ -973,28 +945,6 @@ private func mappedUpdateEntries(context: AccountContext, nodeInteraction: ChatL
                 }
             case let .HoleEntry(_, theme):
                 return ListViewUpdateItem(index: entry.index, previousIndex: entry.previousIndex, item: ChatListHoleItem(theme: theme), directionHint: entry.directionHint)
-            case let .GroupReferenceEntry(groupReferenceEntry):
-                return ListViewUpdateItem(index: entry.index, previousIndex: entry.previousIndex, item: ChatListItem(
-                        presentationData: groupReferenceEntry.presentationData,
-                        context: context,
-                        chatListLocation: location,
-                        filterData: filterData,
-                        index: groupReferenceEntry.index,
-                        content: .groupReference(ChatListItemContent.GroupReferenceData(
-                            groupId: groupReferenceEntry.groupId,
-                            peers: groupReferenceEntry.peers,
-                            message: groupReferenceEntry.message,
-                            unreadCount: groupReferenceEntry.unreadCount,
-                            hiddenByDefault: groupReferenceEntry.hiddenByDefault
-                        )),
-                        editing: groupReferenceEntry.editing,
-                        hasActiveRevealControls: false,
-                        selected: false,
-                        header: nil,
-                        enableContextActions: true,
-                        hiddenOffset: groupReferenceEntry.hiddenByDefault && !groupReferenceEntry.revealed,
-                        interaction: nodeInteraction
-                ), directionHint: entry.directionHint)
             case let .ContactEntry(contactEntry):
                 let header: ChatListSearchItemHeader? = nil
                 
@@ -1150,7 +1100,6 @@ public final class ChatListNode: ListView {
     public var peerSelected: ((EnginePeer, Int64?, Bool, Bool, ChatListNodeEntryPromoInfo?) -> Void)?
     public var disabledPeerSelected: ((EnginePeer, Int64?, ChatListDisabledPeerReason) -> Void)?
     public var additionalCategorySelected: ((Int) -> Void)?
-    public var groupSelected: ((EngineChatList.Group) -> Void)?
     public var addContact: ((String) -> Void)?
     public var activateSearch: (() -> Void)?
     public var deletePeerChat: ((EnginePeer.Id, Bool) -> Void)?
@@ -1158,7 +1107,6 @@ public final class ChatListNode: ListView {
     public var setPeerThreadStopped: ((EnginePeer.Id, Int64, Bool) -> Void)?
     public var setPeerThreadPinned: ((EnginePeer.Id, Int64, Bool) -> Void)?
     public var setPeerThreadHidden: ((EnginePeer.Id, Int64, Bool) -> Void)?
-    public var updatePeerGrouping: ((EnginePeer.Id, Bool) -> Void)?
     public var presentAlert: ((String) -> Void)?
     public var present: ((ViewController) -> Void)?
     public var push: ((ViewController) -> Void)?
@@ -1189,7 +1137,7 @@ public final class ChatListNode: ListView {
                     return nil
                 case let .PeerId(value):
                     return PeerId(value)
-                case .ThreadId, .GroupId, .ContactId, .EmptyIntro, .SectionHeader, .Notice, .additionalCategory:
+                case .ThreadId, .ContactId, .EmptyIntro, .SectionHeader, .Notice, .additionalCategory:
                     return nil
                 }
             }
@@ -1401,10 +1349,6 @@ public final class ChatListNode: ListView {
                 }
                 peerSelected(peer, threadId, true, activateInput, promoInfo)
             }
-        }, groupSelected: { [weak self] groupId in
-            if let strongSelf = self, let groupSelected = strongSelf.groupSelected {
-                groupSelected(groupId)
-            }
         }, addContact: { _ in
         }, setPeerIdWithRevealedOptions: { [weak self] peerId, fromPeerId in
             if let strongSelf = self {
@@ -1501,8 +1445,6 @@ public final class ChatListNode: ListView {
             self?.setPeerThreadPinned?(peerId, threadId, isPinned)
         }, setPeerThreadHidden: { [weak self] peerId, threadId, isHidden in
             self?.setPeerThreadHidden?(peerId, threadId, isHidden)
-        }, updatePeerGrouping: { [weak self] peerId, group in
-            self?.updatePeerGrouping?(peerId, group)
         }, togglePeerMarkedUnread: { [weak self, weak context] peerId, animated in
             guard let context = context else {
                 return
@@ -2244,9 +2186,6 @@ public final class ChatListNode: ListView {
                         }
                     }
                 case .ContactEntry:
-                    isEmpty = false
-                    return true
-                case .GroupReferenceEntry:
                     isEmpty = false
                     return true
                 default:
@@ -3023,7 +2962,7 @@ public final class ChatListNode: ListView {
                         var hasGeneral = false
                         loop: for entry in transition.chatListView.filteredEntries {
                             switch entry {
-                            case .GroupReferenceEntry, .HoleEntry, .PeerEntry, .ContactEntry:
+                            case .HoleEntry, .PeerEntry, .ContactEntry:
                                 containsChats = true
                                 if case .forum = strongSelf.location {
                                     if case let .PeerEntry(peerEntry) = entry, let threadInfo = peerEntry.threadInfo {
@@ -3053,8 +2992,6 @@ public final class ChatListNode: ListView {
                                 break
                             case let .peer(peerData):
                                 insertedPeerIds.append(peerData.peer.peerId)
-                            case .groupReference:
-                                break
                             }
                         }
                     }

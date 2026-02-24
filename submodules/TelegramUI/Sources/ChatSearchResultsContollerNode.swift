@@ -238,7 +238,6 @@ class ChatSearchResultsControllerNode: ViewControllerTracingNode, ASScrollViewDe
                 }
                 strongSelf.listNode.clearHighlightAnimated(true)
             }
-        }, groupSelected: { _ in
         }, addContact: { _ in
         }, setPeerIdWithRevealedOptions: { _, _ in
         }, setItemPinned: { _, _ in
@@ -249,7 +248,6 @@ class ChatSearchResultsControllerNode: ViewControllerTracingNode, ASScrollViewDe
         }, setPeerThreadStopped: { _, _, _ in
         }, setPeerThreadPinned: { _, _, _ in
         }, setPeerThreadHidden: { _, _, _ in
-        }, updatePeerGrouping: { _, _ in
         }, togglePeerMarkedUnread: { _, _ in
         }, toggleThreadsSelection: { _, _ in
         }, hidePsa: { _ in

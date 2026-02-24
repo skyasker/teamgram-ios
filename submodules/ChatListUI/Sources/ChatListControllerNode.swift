@@ -111,12 +111,6 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         itemNode.listNode.disabledPeerSelected = { [weak self] peerId, threadId, reason in
             self?.disabledPeerSelected?(peerId, threadId, reason)
         }
-        itemNode.listNode.groupSelected = { [weak self] groupId in
-            self?.groupSelected?(groupId)
-        }
-        itemNode.listNode.updatePeerGrouping = { [weak self] peerId, group in
-            self?.updatePeerGrouping?(peerId, group)
-        }
         itemNode.listNode.contentOffsetChanged = { [weak self] offset in
             guard let self else {
                 return
@@ -252,8 +246,6 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
     var setPeerThreadHidden: ((EnginePeer.Id, Int64, Bool) -> Void)?
     public var peerSelected: ((EnginePeer, Int64?, Bool, Bool, ChatListNodeEntryPromoInfo?) -> Void)?
     public var disabledPeerSelected: ((EnginePeer, Int64?, ChatListDisabledPeerReason) -> Void)?
-    var groupSelected: ((EngineChatList.Group) -> Void)?
-    var updatePeerGrouping: ((EnginePeer.Id, Bool) -> Void)?
     var contentOffset: ListViewVisibleContentOffset?
     public var contentOffsetChanged: ((ListViewVisibleContentOffset, ListView) -> Void)?
     public var contentScrollingEnded: ((ListView) -> Bool)?
@@ -1126,9 +1118,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 inlineStackContainerNode.setPeerThreadPinned = self.mainContainerNode.setPeerThreadPinned
                 inlineStackContainerNode.setPeerThreadHidden = self.mainContainerNode.setPeerThreadHidden
                 inlineStackContainerNode.peerSelected = self.mainContainerNode.peerSelected
-                inlineStackContainerNode.groupSelected = self.mainContainerNode.groupSelected
-                inlineStackContainerNode.updatePeerGrouping = self.mainContainerNode.updatePeerGrouping
-                
                 inlineStackContainerNode.contentOffsetChanged = { [weak self] offset, listView in
                     self?.contentOffsetChanged(offset: offset, listView: listView, isPrimary: false)
                 }

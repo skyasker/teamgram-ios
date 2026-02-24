@@ -861,7 +861,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                     let chatLocation: NavigateToChatControllerParams.Location
                     chatLocation = .peer(peer)
                     
-                    self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: self.context, chatLocation: chatLocation, activateInput: (activateInput && !peer.isDeleted) ? .text : nil, scrollToEndIfExists: scrollToEndIfExists, animated: !scrollToEndIfExists, options: navigationAnimationOptions, parentGroupId: groupId._asGroup(), chatListFilter: nil, completion: { [weak self] controller in
+                    self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: self.context, chatLocation: chatLocation, activateInput: (activateInput && !peer.isDeleted) ? .text : nil, scrollToEndIfExists: scrollToEndIfExists, animated: !scrollToEndIfExists, options: navigationAnimationOptions, parentGroupId: groupId._asGroup(), completion: { [weak self] controller in
                         guard let self else {
                             return
                         }
@@ -895,14 +895,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                     }))
                 }
             })
-        }
-        
-        self.chatListDisplayNode.mainContainerNode.groupSelected = { [weak self] _ in
-            self?.chatListDisplayNode.mainContainerNode.currentItemNode.clearHighlightAnimated(true)
-        }
-        
-        self.chatListDisplayNode.mainContainerNode.updatePeerGrouping = { [weak self] _, _ in
-            self?.chatListDisplayNode.mainContainerNode.currentItemNode.clearHighlightAnimated(true)
         }
         
         self.chatListDisplayNode.mainContainerNode.openBirthdaySetup = { [weak self] in
@@ -1144,8 +1136,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             
             switch item.content {
             case .loading:
-                break
-            case .groupReference:
                 break
             case let .peer(peerData):
                 let peer = peerData.peer
@@ -1925,11 +1915,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             let contextController = ContextController(presentationData: presentationData, source: .reference(HeaderContextReferenceContentSource(controller: sourceController, sourceView: sourceView)), items: .single(ContextController.Items(content: .list(items))), gesture: gesture)
             sourceController.presentInGlobalOverlay(contextController)
         })
-    }
-    
-    public func navigateToFolder(folderId: Int32, completion: @escaping () -> Void) {
-        let _ = folderId
-        completion()
     }
     
     private func presentUnsupportedAlert() {
@@ -2931,25 +2916,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     
     private func setPeerThreadHidden(peerId: EnginePeer.Id, threadId: Int64, isHidden: Bool) {
         self.actionDisposables.add((self.context.engine.peers.setForumChannelTopicHidden(id: peerId, threadId: threadId, isHidden: isHidden)
-        |> deliverOnMainQueue).startStrict(completed: { [weak self] in
-            if let strongSelf = self {
-                if isHidden {
-                    strongSelf.present(UndoOverlayController(presentationData: strongSelf.context.sharedContext.currentPresentationData.with { $0 }, content: .hidArchive(title: strongSelf.presentationData.strings.ChatList_GeneralHidden, text: strongSelf.presentationData.strings.ChatList_GeneralHiddenInfo, undo: false), elevatedLayout: false, animateInAsReplacement: true, action: { [weak self] value in
-                        guard let strongSelf = self else {
-                            return false
-                        }
-                        if value == .undo {
-                            strongSelf.setPeerThreadHidden(peerId: peerId, threadId: threadId, isHidden: false)
-                            return true
-                        }
-                        return false
-                    }), in: .current)
-                } else {
-                    strongSelf.present(UndoOverlayController(presentationData: strongSelf.context.sharedContext.currentPresentationData.with { $0 }, content: .revealedArchive(title: strongSelf.presentationData.strings.ChatList_GeneralUnhidden, text: strongSelf.presentationData.strings.ChatList_GeneralUnhiddenInfo, undo: false), elevatedLayout: false, animateInAsReplacement: true, action: { _ in return false
-                    }), in: .current)
-                }
-            }
-        }))
+        |> deliverOnMainQueue).startStrict())
     }
     
     public func maybeAskForPeerChatRemoval(peer: EngineRenderedPeer, joined: Bool = false, deleteGloballyIfPossible: Bool = false, completion: @escaping (Bool) -> Void, removed: @escaping () -> Void) {

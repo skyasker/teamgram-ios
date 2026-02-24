@@ -31,7 +31,7 @@ func chatContextMenuItems(context: AccountContext, peerId: PeerId, promoInfo: Ch
     }
 
     return combineLatest(
-        context.engine.data.get(TelegramEngine.EngineData.Item.Messages.ChatListGroup(id: peerId)),
+        context.engine.data.get(TelegramEngine.EngineData.Item.Messages.ChatListIndex(id: peerId)),
         context.engine.peers.recentlySearchedPeers() |> take(1),
         context.engine.data.get(
             TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId),
@@ -39,13 +39,8 @@ func chatContextMenuItems(context: AccountContext, peerId: PeerId, promoInfo: Ch
             TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: true)
         )
     )
-    |> mapToSignal { peerGroup, recentlySearchedPeers, limitsData -> Signal<[ContextMenuItem], NoError> in
-        let location: TogglePeerChatPinnedLocation
-        if let peerGroup = peerGroup {
-            location = .group(peerGroup._asGroup())
-        } else {
-            location = .group(.root)
-        }
+    |> mapToSignal { chatListIndex, recentlySearchedPeers, limitsData -> Signal<[ContextMenuItem], NoError> in
+        let location: TogglePeerChatPinnedLocation = .group(.root)
 
         return context.engine.peers.getPinnedItemIds(location: location)
         |> mapToSignal { pinnedItemIds -> Signal<[ContextMenuItem], NoError> in
@@ -147,8 +142,7 @@ func chatContextMenuItems(context: AccountContext, peerId: PeerId, promoInfo: Ch
                             })))
                         }
                         
-                        if let group = peerGroup {
-                            let _ = group
+                        if chatListIndex != nil {
                             items.append(.action(ContextMenuActionItem(text: isPinned ? strings.ChatList_Context_Unpin : strings.ChatList_Context_Pin, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: isPinned ? "Chat/Context Menu/Unpin" : "Chat/Context Menu/Pin"), color: theme.contextMenu.primaryColor) }, action: { c, f in
                                 let _ = (context.engine.peers.toggleItemPinned(location: location, itemId: .peer(peerId))
                                          |> deliverOnMainQueue).startStandalone(next: { result in
@@ -250,7 +244,7 @@ func chatContextMenuItems(context: AccountContext, peerId: PeerId, promoInfo: Ch
                             }
                         }
                         
-                        if case .chatList = source, peerGroup != nil {
+                        if case .chatList = source, chatListIndex != nil {
                             items.append(.action(ContextMenuActionItem(text: strings.ChatList_Context_Delete, textColor: .destructive, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.destructiveColor) }, action: { _, f in
                                 if let chatListController = chatListController {
                                     chatListController.deletePeerChat(peerId: peerId, joined: joined)

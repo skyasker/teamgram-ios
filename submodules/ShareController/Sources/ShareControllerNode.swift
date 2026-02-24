@@ -1945,7 +1945,6 @@ private func threadList(accountPeerId: EnginePeer.Id, postbox: Postbox, peerId: 
         
         let list = EngineChatList(
             items: items,
-            groupItems: [],
             additionalItems: [],
             hasEarlier: false,
             hasLater: false,

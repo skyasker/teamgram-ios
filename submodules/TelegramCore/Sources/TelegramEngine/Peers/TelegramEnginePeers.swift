@@ -927,16 +927,6 @@ public extension TelegramEngine {
             return _internal_storedMessageFromSearchPeers(account: self.account, peers: peers.map { $0._asPeer() })
         }
         
-        public func updatePeersGroupIdInteractively(peerIds: [EnginePeer.Id], groupId: EngineChatList.Group) -> Signal<Never, NoError> {
-            return self.account.postbox.transaction { transaction -> Void in
-                let groupId = normalizedChatListGroupId(groupId._asGroup())
-                for peerId in peerIds {
-                    _internal_updatePeerGroupIdInteractively(transaction: transaction, peerId: peerId, groupId: groupId)
-                }
-            }
-            |> ignoreValues
-        }
-        
         public func resetAllPeerNotificationSettings() -> Signal<Never, NoError> {
             return self.account.postbox.transaction { transaction -> Void in
                 transaction.resetAllPeerNotificationSettings(TelegramPeerNotificationSettings.defaultSettings)

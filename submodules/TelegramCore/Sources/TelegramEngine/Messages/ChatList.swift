@@ -3,7 +3,6 @@ import Postbox
 public final class EngineChatList: Equatable {
     public enum Group {
         case root
-        case archive
     }
 
     public typealias MessageTagSummaryInfo = ChatListMessageTagSummaryInfo
@@ -239,64 +238,6 @@ public final class EngineChatList: Equatable {
         }
     }
 
-    public final class GroupItem: Equatable {
-        public final class Item: Equatable {
-            public let peer: EngineRenderedPeer
-            public let isUnread: Bool
-
-            public init(peer: EngineRenderedPeer, isUnread: Bool) {
-                self.peer = peer
-                self.isUnread = isUnread
-            }
-
-            public static func ==(lhs: Item, rhs: Item) -> Bool {
-                if lhs.peer != rhs.peer {
-                    return false
-                }
-                if lhs.isUnread != rhs.isUnread {
-                    return false
-                }
-                return true
-            }
-        }
-
-        public let id: Group
-        public let topMessage: EngineMessage?
-        public let items: [Item]
-        public let unreadCount: Int
-
-        public init(
-            id: Group,
-            topMessage: EngineMessage?,
-            items: [Item],
-            unreadCount: Int
-        ) {
-            self.id = id
-            self.topMessage = topMessage
-            self.items = items
-            self.unreadCount = unreadCount
-        }
-
-        public static func ==(lhs: GroupItem, rhs: GroupItem) -> Bool {
-            if lhs.id != rhs.id {
-                return false
-            }
-            if lhs.topMessage?.index != rhs.topMessage?.index {
-                return false
-            }
-            if lhs.topMessage?.stableVersion != rhs.topMessage?.stableVersion {
-                return false
-            }
-            if lhs.items != rhs.items {
-                return false
-            }
-            if lhs.unreadCount != rhs.unreadCount {
-                return false
-            }
-            return true
-        }
-    }
-
     public final class AdditionalItem: Equatable {
         public final class PromoInfo: Equatable {
             public enum Content: Equatable {
@@ -340,7 +281,6 @@ public final class EngineChatList: Equatable {
     }
 
     public let items: [Item]
-    public let groupItems: [GroupItem]
     public let additionalItems: [AdditionalItem]
     public let hasEarlier: Bool
     public let hasLater: Bool
@@ -348,14 +288,12 @@ public final class EngineChatList: Equatable {
 
     public init(
         items: [Item],
-        groupItems: [GroupItem],
         additionalItems: [AdditionalItem],
         hasEarlier: Bool,
         hasLater: Bool,
         isLoading: Bool
     ) {
         self.items = items
-        self.groupItems = groupItems
         self.additionalItems = additionalItems
         self.hasEarlier = hasEarlier
         self.hasLater = hasLater
@@ -364,9 +302,6 @@ public final class EngineChatList: Equatable {
     
     public static func ==(lhs: EngineChatList, rhs: EngineChatList) -> Bool {
         if lhs.items != rhs.items {
-            return false
-        }
-        if lhs.groupItems != rhs.groupItems {
             return false
         }
         if lhs.additionalItems != rhs.additionalItems {
@@ -393,12 +328,7 @@ public extension EngineChatList.Group {
     }
 
     func _asGroup() -> PeerGroupId {
-        switch self {
-        case .root:
-            return .root
-        case .archive:
-            return .root
-        }
+        return .root
     }
 }
 
@@ -544,22 +474,6 @@ extension EngineChatList.Item {
     }
 }
 
-extension EngineChatList.GroupItem {
-    convenience init(_ entry: ChatListGroupReferenceEntry) {
-        self.init(
-            id: EngineChatList.Group(entry.groupId),
-            topMessage: entry.message.flatMap(EngineMessage.init),
-            items: entry.renderedPeers.map { peer in
-                return EngineChatList.GroupItem.Item(
-                    peer: EngineRenderedPeer(peer.peer),
-                    isUnread: peer.isUnread
-                )
-            },
-            unreadCount: Int(entry.unreadState.count(countingCategory: .chats, mutedCategory: .all))
-        )
-    }
-}
-
 extension EngineChatList.AdditionalItem.PromoInfo {
     convenience init(_ item: PromoChatListItem) {
         let content: EngineChatList.AdditionalItem.PromoInfo.Content
@@ -612,7 +526,6 @@ public extension EngineChatList {
 
         self.init(
             items: items,
-            groupItems: view.groupEntries.map(EngineChatList.GroupItem.init),
             additionalItems: view.additionalItemEntries.compactMap(EngineChatList.AdditionalItem.init),
             hasEarlier: view.earlierIndex != nil,
             hasLater: view.laterIndex != nil,

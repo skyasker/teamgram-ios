@@ -141,10 +141,7 @@ final class GreetingMessageListItemComponent: Component {
                     additionalCategorySelected: { _ in
                     },
                     messageSelected: { _, _, _, _ in
-                    },
-                    groupSelected: { _ in
-                    },
-                    addContact: { _ in
+                    }, addContact: { _ in
                     },
                     setPeerIdWithRevealedOptions: { _, _ in
                     },
@@ -163,10 +160,7 @@ final class GreetingMessageListItemComponent: Component {
                     setPeerThreadPinned: { _, _, _ in
                     },
                     setPeerThreadHidden: { _, _, _ in
-                    },
-                    updatePeerGrouping: { _, _ in
-                    },
-                    togglePeerMarkedUnread: { _, _ in
+                    }, togglePeerMarkedUnread: { _, _ in
                     },
                     toggleThreadsSelection: { _, _ in
                     },

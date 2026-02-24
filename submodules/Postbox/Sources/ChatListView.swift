@@ -57,49 +57,6 @@ public struct ChatListMessageTagSummaryInfo: Equatable {
     }
 }
 
-public final class ChatListGroupReferencePeer: Equatable {
-    public let peer: RenderedPeer
-    public let isUnread: Bool
-    
-    init(peer: RenderedPeer, isUnread: Bool) {
-        self.peer = peer
-        self.isUnread = isUnread
-    }
-    
-    public static func ==(lhs: ChatListGroupReferencePeer, rhs: ChatListGroupReferencePeer) -> Bool {
-        if lhs.peer != rhs.peer {
-            return false
-        }
-        if lhs.isUnread != rhs.isUnread {
-            return false
-        }
-        return true
-    }
-}
-
-public struct ChatListGroupReferenceEntry: Equatable {
-    public let groupId: PeerGroupId
-    public let message: Message?
-    public let renderedPeers: [ChatListGroupReferencePeer]
-    public let unreadState: PeerGroupUnreadCountersCombinedSummary
-    
-    public static func ==(lhs: ChatListGroupReferenceEntry, rhs: ChatListGroupReferenceEntry) -> Bool {
-        if lhs.groupId != rhs.groupId {
-            return false
-        }
-        if lhs.unreadState != rhs.unreadState {
-            return false
-        }
-        if lhs.message?.stableVersion != rhs.message?.stableVersion {
-            return false
-        }
-        if lhs.renderedPeers != rhs.renderedPeers {
-            return false
-        }
-        return true
-    }
-}
-
 public struct ChatListForumTopicData: Equatable {
     public var id: Int64
     public var info: StoredMessageHistoryThreadInfo
@@ -378,7 +335,6 @@ final class MutableChatListViewReplayContext {
 private enum ChatListEntryType {
     case message
     case hole
-    case groupReference
 }
 
 public struct ChatListFilterPredicate {
@@ -518,7 +474,6 @@ final class MutableChatListView {
     private let aroundIndex: ChatListIndex
     private let summaryComponents: ChatListEntrySummaryComponents
     private let extractCachedData: ((CachedPeerData) -> AnyHashable?)?
-    fileprivate var groupEntries: [ChatListGroupReferenceEntry]
     private var count: Int
     
     private let spaces: [ChatListViewSpace]
@@ -582,10 +537,6 @@ final class MutableChatListView {
                     ))
                 }
             }
-            self.groupEntries = []
-            self.reloadGroups(postbox: postbox)
-        } else {
-            self.groupEntries = []
         }
         
         self.displaySavedMessagesAsTopicList = postbox.preferencesTable.get(key: self.displaySavedMessagesAsTopicListPreferencesKey)
@@ -594,81 +545,6 @@ final class MutableChatListView {
     }
     
     private func reloadGroups(postbox: PostboxImpl) {
-        self.groupEntries.removeAll()
-        if case .root = self.groupId, self.filterPredicate == nil {
-            for groupId in postbox.chatListTable.existingGroups() {
-                var foundIndices: [(ChatListIndex, MessageIndex)] = []
-                var unpinnedCount = 0
-                let maxCount = 8
-                
-                var upperBound: (ChatListIndex, Bool)?
-                inner: while true {
-                    if let entry = postbox.chatListTable.earlierEntryInfos(groupId: groupId, index: upperBound, messageHistoryTable: postbox.messageHistoryTable, peerChatInterfaceStateTable: postbox.peerChatInterfaceStateTable, count: 1).first {
-                        switch entry {
-                            case let .message(index, messageIndex):
-                                if let messageIndex = messageIndex, !postbox.isChatHidden(peerId: messageIndex.id.peerId) {
-                                    foundIndices.append((index, messageIndex))
-                                    if index.pinningIndex == nil {
-                                        unpinnedCount += 1
-                                    }
-                                    
-                                    if unpinnedCount >= maxCount {
-                                        break inner
-                                    }
-                                    
-                                    upperBound = (entry.index, true)
-                                } else {
-                                    upperBound = (entry.index.predecessor, true)
-                                }
-                            case .hole:
-                                upperBound = (entry.index, false)
-                        }
-                    } else {
-                        break inner
-                    }
-                }
-                
-                foundIndices.sort(by: { $0.1 > $1.1 })
-                if foundIndices.count > maxCount {
-                    foundIndices.removeSubrange(maxCount...)
-                }
-                
-                if !foundIndices.isEmpty {
-                    var message: Message?
-                    var renderedPeers: [ChatListGroupReferencePeer] = []
-                    for (index, messageIndex) in foundIndices {
-                        if let peer = postbox.peerTable.get(index.messageIndex.id.peerId) {
-                            var peers = SimpleDictionary<PeerId, Peer>()
-                            peers[peer.id] = peer
-                            if let associatedPeerId = peer.associatedPeerId {
-                                if let associatedPeer = postbox.peerTable.get(associatedPeerId) {
-                                    peers[associatedPeer.id] = associatedPeer
-                                }
-                            }
-                            
-                            let renderedPeer = RenderedPeer(peerId: peer.id, peers: peers, associatedMedia: renderAssociatedMediaForPeers(postbox: postbox, peers: peers))
-                            
-                            let isUnread: Bool
-                            if postbox.seedConfiguration.peerSummaryIsThreadBased(peer) {
-                                let hasUnmutedUnread = postbox.peerThreadsSummaryTable.get(peerId: peer.id)?.hasUnmutedUnread ?? false
-                                isUnread = hasUnmutedUnread
-                            } else {
-                                isUnread = postbox.readStateTable.getCombinedState(peer.id)?.isUnread ?? false
-                            }
-                            
-                            renderedPeers.append(ChatListGroupReferencePeer(peer: renderedPeer, isUnread: isUnread))
-                            
-                            if foundIndices.count == 1 && message == nil {
-                                message = postbox.messageHistoryTable.getMessage(messageIndex).flatMap({ postbox.messageHistoryTable.renderMessage($0, peerTable: postbox.peerTable, threadIndexTable: postbox.messageHistoryThreadIndexTable) })
-                            }
-                        }
-                    }
-                    
-                    self.groupEntries.append(ChatListGroupReferenceEntry(groupId: groupId, message: message, renderedPeers: renderedPeers, unreadState: postbox.groupMessageStatsTable.get(groupId: groupId)))
-                }
-            }
-        }
-        
         self.displaySavedMessagesAsTopicList = postbox.preferencesTable.get(key: self.displaySavedMessagesAsTopicListPreferencesKey)
         
         self.accountPeer = self.accountPeerId.flatMap(postbox.peerTable.get)
@@ -681,15 +557,11 @@ final class MutableChatListView {
         self.sampledState = self.state.sample(postbox: postbox, currentTransaction: currentTransaction)
         updated = true
         
-        let currentGroupEntries = self.groupEntries
         let currentDisplaySavedMessagesAsTopicList = self.displaySavedMessagesAsTopicList
         let currentAccountPeer = self.accountPeer
         
         self.reloadGroups(postbox: postbox)
         
-        if self.groupEntries != currentGroupEntries {
-            updated = true
-        }
         if self.displaySavedMessagesAsTopicList != currentDisplaySavedMessagesAsTopicList {
             updated = true
         }
@@ -744,58 +616,6 @@ final class MutableChatListView {
             if !arePeersEqual(self.accountPeer, accountPeer) {
                 self.accountPeer = accountPeer
                 hasChanges = true
-            }
-        }
-        
-        if case .root = self.groupId, self.filterPredicate == nil {
-            var invalidatedGroups = false
-            for (groupId, groupOperations) in operations {
-                if case .group = groupId, !groupOperations.isEmpty {
-                    invalidatedGroups = true
-                }
-            }
-            if hasFilterChanges {
-                invalidatedGroups = true
-            }
-            
-            if invalidatedGroups {
-                self.reloadGroups(postbox: postbox)
-                hasChanges = true
-            } else {
-                for i in 0 ..< self.groupEntries.count {
-                    if let updatedState = transaction.currentUpdatedTotalUnreadSummaries[self.groupEntries[i].groupId] {
-                        self.groupEntries[i] = ChatListGroupReferenceEntry(groupId: self.groupEntries[i].groupId, message: self.groupEntries[i].message, renderedPeers: self.groupEntries[i].renderedPeers, unreadState: updatedState)
-                        hasChanges = true
-                    }
-                }
-                
-                if !transaction.alteredInitialPeerCombinedReadStates.isEmpty {
-                    for i in 0 ..< self.groupEntries.count {
-                        for j in 0 ..< groupEntries[i].renderedPeers.count {
-                            if transaction.alteredInitialPeerCombinedReadStates[groupEntries[i].renderedPeers[j].peer.peerId] != nil {
-                                
-                                let isUnread: Bool
-                                
-                                var displayAsRegularChat: Bool = false
-                                if let cachedData = postbox.cachedPeerDataTable.get(groupEntries[i].renderedPeers[j].peer.peerId) {
-                                    displayAsRegularChat = postbox.seedConfiguration.decodeDisplayPeerAsRegularChat(cachedData)
-                                }
-                                
-                                if let peer = groupEntries[i].renderedPeers[j].peer.peer, postbox.seedConfiguration.peerSummaryIsThreadBased(peer), !displayAsRegularChat {
-                                    isUnread = postbox.peerThreadsSummaryTable.get(peerId: peer.id)?.hasUnmutedUnread ?? false
-                                } else {
-                                    isUnread = postbox.readStateTable.getCombinedState(groupEntries[i].renderedPeers[j].peer.peerId)?.isUnread ?? false
-                                }
-                                
-                                if isUnread != groupEntries[i].renderedPeers[j].isUnread {
-                                    var renderedPeers = self.groupEntries[i].renderedPeers
-                                    renderedPeers[j] = ChatListGroupReferencePeer(peer: groupEntries[i].renderedPeers[j].peer, isUnread: isUnread)
-                                    self.groupEntries[i] = ChatListGroupReferenceEntry(groupId: self.groupEntries[i].groupId, message: self.groupEntries[i].message, renderedPeers: renderedPeers, unreadState: self.groupEntries[i].unreadState)
-                                }
-                            }
-                        }
-                    }
-                }
             }
         }
         
@@ -951,7 +771,6 @@ public final class ChatListView {
     public let groupId: PeerGroupId
     public let additionalItemEntries: [ChatListAdditionalItemEntry]
     public let entries: [ChatListEntry]
-    public let groupEntries: [ChatListGroupReferenceEntry]
     public let earlierIndex: ChatListIndex?
     public let laterIndex: ChatListIndex?
     public let displaySavedMessagesAsTopicList: PreferencesEntry?
@@ -990,8 +809,6 @@ public final class ChatListView {
         self.entries = entries
         self.earlierIndex = mutableView.sampledState.lower?.index
         self.laterIndex = mutableView.sampledState.upper?.index
-        
-        self.groupEntries = mutableView.groupEntries
         
         var additionalItemEntries: [ChatListAdditionalItemEntry] = []
         for entry in mutableView.additionalItemEntries {

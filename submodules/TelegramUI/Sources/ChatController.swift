@@ -663,7 +663,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         mode: ChatControllerPresentationMode = .standard(.default),
         peekData: ChatPeekTimeout? = nil,
         peerNearbyData: ChatPeerNearbyData? = nil,
-        chatListFilter: Int32? = nil,
         chatNavigationStack: [ChatNavigationStackItem] = [],
         customChatNavigationStack: [EnginePeer.Id]? = nil,
         params: ChatControllerParams? = nil
@@ -681,7 +680,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         self.botStart = botStart
         self.mode = mode
         self.peekData = peekData
-        _ = chatListFilter
         self.chatNavigationStack = chatNavigationStack
         self.customChatNavigationStack = customChatNavigationStack
         

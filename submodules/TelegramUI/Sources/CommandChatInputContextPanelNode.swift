@@ -111,10 +111,7 @@ private struct CommandChatInputContextPanelEntry: Comparable, Identifiable {
                     },
                     messageSelected: { _, _, _, _ in
                         commandSelected(.shortcut(shortcut), true)
-                    },
-                    groupSelected: { _ in
-                    },
-                    addContact: { _ in
+                    }, addContact: { _ in
                     },
                     setPeerIdWithRevealedOptions: { _, _ in
                     },
@@ -133,10 +130,7 @@ private struct CommandChatInputContextPanelEntry: Comparable, Identifiable {
                     setPeerThreadPinned: { _, _, _ in
                     },
                     setPeerThreadHidden: { _, _, _ in
-                    },
-                    updatePeerGrouping: { _, _ in
-                    },
-                    togglePeerMarkedUnread: { _, _ in
+                    }, togglePeerMarkedUnread: { _, _ in
                     },
                     toggleThreadsSelection: { _, _ in
                     },
