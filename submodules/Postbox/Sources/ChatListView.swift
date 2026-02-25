@@ -57,16 +57,6 @@ public struct ChatListMessageTagSummaryInfo: Equatable {
     }
 }
 
-public struct ChatListForumTopicData: Equatable {
-    public var id: Int64
-    public var info: StoredMessageHistoryThreadInfo
-    
-    public init(id: Int64, info: StoredMessageHistoryThreadInfo) {
-        self.id = id
-        self.info = info
-    }
-}
-
 public enum ChatListEntry: Comparable {
     public struct MessageEntryData: Equatable {
         public var index: ChatListIndex
@@ -77,8 +67,6 @@ public enum ChatListEntry: Comparable {
         public var renderedPeer: RenderedPeer
         public var presence: PeerPresence?
         public var summaryInfo: [ChatListEntryMessageTagSummaryKey: ChatListMessageTagSummaryInfo]
-        public var forumTopicData: ChatListForumTopicData?
-        public var topForumTopics: [ChatListForumTopicData]
         public var hasFailed: Bool
         public var isContact: Bool
         public var autoremoveTimeout: Int32?
@@ -93,8 +81,6 @@ public enum ChatListEntry: Comparable {
             renderedPeer: RenderedPeer,
             presence: PeerPresence?,
             summaryInfo: [ChatListEntryMessageTagSummaryKey: ChatListMessageTagSummaryInfo],
-            forumTopicData: ChatListForumTopicData?,
-            topForumTopics: [ChatListForumTopicData],
             hasFailed: Bool,
             isContact: Bool,
             autoremoveTimeout: Int32?,
@@ -108,8 +94,6 @@ public enum ChatListEntry: Comparable {
             self.renderedPeer = renderedPeer
             self.presence = presence
             self.summaryInfo = summaryInfo
-            self.forumTopicData = forumTopicData
-            self.topForumTopics = topForumTopics
             self.hasFailed = hasFailed
             self.isContact = isContact
             self.autoremoveTimeout = autoremoveTimeout
@@ -152,12 +136,6 @@ public enum ChatListEntry: Comparable {
                 return false
             }
             if lhs.summaryInfo != rhs.summaryInfo {
-                return false
-            }
-            if lhs.forumTopicData != rhs.forumTopicData {
-                return false
-            }
-            if lhs.topForumTopics != rhs.topForumTopics {
                 return false
             }
             if lhs.hasFailed != rhs.hasFailed {
@@ -223,8 +201,6 @@ enum MutableChatListEntry: Equatable {
         var renderedPeer: RenderedPeer
         var presence: PeerPresence?
         var tagSummaryInfo: [ChatListEntryMessageTagSummaryKey: ChatListMessageTagSummaryInfo]
-        var forumTopicData: ChatListForumTopicData?
-        var topForumTopics: [ChatListForumTopicData]
         var hasFailedMessages: Bool
         var isContact: Bool
         var autoremoveTimeout: Int32?
@@ -241,8 +217,6 @@ enum MutableChatListEntry: Equatable {
             renderedPeer: RenderedPeer,
             presence: PeerPresence?,
             tagSummaryInfo: [ChatListEntryMessageTagSummaryKey : ChatListMessageTagSummaryInfo],
-            forumTopicData: ChatListForumTopicData?,
-            topForumTopics: [ChatListForumTopicData],
             hasFailedMessages: Bool,
             isContact: Bool,
             autoremoveTimeout: Int32?,
@@ -258,8 +232,6 @@ enum MutableChatListEntry: Equatable {
             self.renderedPeer = renderedPeer
             self.presence = presence
             self.tagSummaryInfo = tagSummaryInfo
-            self.forumTopicData = forumTopicData
-            self.topForumTopics = topForumTopics
             self.hasFailedMessages = hasFailedMessages
             self.isContact = isContact
             self.autoremoveTimeout = autoremoveTimeout
@@ -691,20 +663,6 @@ final class MutableChatListView {
             
             let renderedPeer = RenderedPeer(peerId: index.messageIndex.id.peerId, peers: peers, associatedMedia: renderAssociatedMediaForPeers(postbox: postbox, peers: peers))
             
-            var forumTopicData: ChatListForumTopicData?
-            if let message = renderedMessages.first, let threadId = message.threadId {
-                if let info = postbox.messageHistoryThreadIndexTable.get(peerId: message.id.peerId, threadId: threadId) {
-                    forumTopicData = ChatListForumTopicData(id: threadId, info: info)
-                }
-            }
-            
-            var topForumTopics: [ChatListForumTopicData] = []
-            if let peer = renderedPeer.peer, postbox.seedConfiguration.peerSummaryIsThreadBased(peer) {
-                for item in postbox.messageHistoryThreadIndexTable.fetch(peerId: peer.id, namespace: 0, start: .upperBound, end: .lowerBound, limit: 5) {
-                    topForumTopics.append(ChatListForumTopicData(id: item.threadId, info: item.info))
-                }
-            }
-            
             let readState: ChatListViewReadState?
             var displayAsRegularChat: Bool = false
             var autoremoveTimeout: Int32?
@@ -746,8 +704,6 @@ final class MutableChatListView {
                 renderedPeer: renderedPeer,
                 presence: presence,
                 tagSummaryInfo: [:],
-                forumTopicData: forumTopicData,
-                topForumTopics: topForumTopics,
                 hasFailedMessages: postbox.messageHistoryFailedTable.contains(peerId: index.messageIndex.id.peerId),
                 isContact: isContact,
                 autoremoveTimeout: autoremoveTimeout,
@@ -792,8 +748,6 @@ public final class ChatListView {
                     renderedPeer: entryData.renderedPeer,
                     presence: entryData.presence,
                     summaryInfo: entryData.tagSummaryInfo,
-                    forumTopicData: entryData.displayAsRegularChat ? nil : entryData.forumTopicData,
-                    topForumTopics: entryData.displayAsRegularChat ? [] : entryData.topForumTopics,
                     hasFailed: entryData.hasFailedMessages,
                     isContact: entryData.isContact,
                     autoremoveTimeout: entryData.autoremoveTimeout,
@@ -824,8 +778,6 @@ public final class ChatListView {
                         renderedPeer: entryData.renderedPeer,
                         presence: entryData.presence,
                         summaryInfo: entryData.tagSummaryInfo,
-                        forumTopicData: entryData.displayAsRegularChat ? nil : entryData.forumTopicData,
-                        topForumTopics: entryData.displayAsRegularChat ? [] : entryData.topForumTopics,
                         hasFailed: entryData.hasFailedMessages,
                         isContact: entryData.isContact,
                         autoremoveTimeout: entryData.autoremoveTimeout,

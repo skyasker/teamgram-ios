@@ -18,7 +18,6 @@ import ChatListHeaderComponent
 final class ChatListEmptyNode: ASDisplayNode {
     enum Subject {
         case chats
-        case forum(hasGeneral: Bool)
     }
     private let action: () -> Void
     private let secondaryAction: () -> Void
@@ -136,16 +135,12 @@ final class ChatListEmptyNode: ASDisplayNode {
         self.strings = strings
         
         let text: String
-        var descriptionText = ""
+        let descriptionText = ""
         let buttonText: String?
         switch self.subject {
-            case .chats:
-                text = strings.ChatList_EmptyChatList
-                buttonText = strings.ChatList_EmptyChatListNewMessage
-            case .forum:
-                text = strings.ChatList_EmptyTopicsTitle
-                buttonText = strings.ChatList_EmptyTopicsCreate
-                descriptionText = strings.ChatList_EmptyTopicsDescription
+        case .chats:
+            text = strings.ChatList_EmptyChatList
+            buttonText = strings.ChatList_EmptyChatListNewMessage
         }
         let string = NSMutableAttributedString(string: text, font: Font.medium(17.0), textColor: theme.list.itemPrimaryTextColor)
         let descriptionString = NSAttributedString(string: descriptionText, font: Font.regular(14.0), textColor: theme.list.itemSecondaryTextColor)
@@ -202,10 +197,7 @@ final class ChatListEmptyNode: ASDisplayNode {
         
         let secondaryButtonSize = self.secondaryButtonNode.measure(CGSize(width: buttonWidth, height: .greatestFiniteMagnitude))
         
-        var threshold: CGFloat = 0.0
-        if case .forum = self.subject {
-            threshold = 80.0
-        }
+        let threshold: CGFloat = 0.0
         
         let contentHeight = self.animationSize.height + animationSpacing + textSize.height + buttonSize.height
         var contentOffset: CGFloat = 0.0
@@ -238,12 +230,7 @@ final class ChatListEmptyNode: ASDisplayNode {
             bottomInset += secondaryButtonSize.height + 23.0
         }
         
-        let buttonFrame: CGRect
-        if case .forum = self.subject {
-            buttonFrame = CGRect(origin: CGPoint(x: floor((size.width - buttonSize.width) / 2.0), y: descriptionFrame.maxY + 20.0), size: buttonSize)
-        } else {
-            buttonFrame = CGRect(origin: CGPoint(x: floor((size.width - buttonSize.width) / 2.0), y: size.height - insets.bottom - buttonHeight - bottomInset), size: buttonSize)
-        }
+        let buttonFrame = CGRect(origin: CGPoint(x: floor((size.width - buttonSize.width) / 2.0), y: size.height - insets.bottom - buttonHeight - bottomInset), size: buttonSize)
         transition.updateFrame(node: self.buttonNode, frame: buttonFrame)
     }
     

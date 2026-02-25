@@ -32,18 +32,6 @@ public struct AdminLogEventsResult {
 }
 
 public enum AdminLogEventAction {
-    public struct ForumTopicInfo {
-        public var info: EngineMessageHistoryThread.Info
-        public var isClosed: Bool
-        public var isHidden: Bool
-        
-        public init(info: EngineMessageHistoryThread.Info, isClosed: Bool, isHidden: Bool) {
-            self.info = info
-            self.isClosed = isClosed
-            self.isHidden = isHidden
-        }
-    }
-    
     case changeTitle(prev: String, new: String)
     case changeAbout(prev: String, new: String)
     case changeUsername(prev: String, new: String)
@@ -77,11 +65,6 @@ public enum AdminLogEventAction {
     case sendMessage(Message)
     case changeAvailableReactions(previousValue: PeerAllowedReactions, updatedValue: PeerAllowedReactions)
     case changeUsernames(prev: [String], new: [String])
-    case createTopic(info: EngineMessageHistoryThread.Info)
-    case deleteTopic(info: EngineMessageHistoryThread.Info)
-    case editTopic(prevInfo: ForumTopicInfo, newInfo: ForumTopicInfo)
-    case pinTopic(prevInfo: EngineMessageHistoryThread.Info?, newInfo: EngineMessageHistoryThread.Info?)
-    case toggleForum(isForum: Bool)
     case toggleAntiSpam(isEnabled: Bool)
     case changeNameColor(prevColor: PeerNameColor, prevIcon: Int64?, newColor: PeerNameColor, newIcon: Int64?)
     case changeProfileColor(prevColor: PeerNameColor?, prevIcon: Int64?, newColor: PeerNameColor?, newIcon: Int64?)
@@ -121,13 +104,11 @@ public struct AdminLogEventsFlags: OptionSet {
     public static let deleteMessages = AdminLogEventsFlags(rawValue: 1 << 13)
     public static let invites = AdminLogEventsFlags(rawValue: 1 << 15)
     public static let sendMessages = AdminLogEventsFlags(rawValue: 1 << 16)
-    public static let forums = AdminLogEventsFlags(rawValue: 1 << 17)
-
     public static var all: AdminLogEventsFlags {
-        return [.join, .leave, .invite, .ban, .unban, .kick, .unkick, .promote, .demote, .info, .settings, .sendMessages, .pinnedMessages, .editMessages, .deleteMessages, .invites, .forums]
+        return [.join, .leave, .invite, .ban, .unban, .kick, .unkick, .promote, .demote, .info, .settings, .sendMessages, .pinnedMessages, .editMessages, .deleteMessages, .invites]
     }
     public static var flags: AdminLogEventsFlags {
-        return [.join, .leave, .invite, .ban, .unban, .kick, .unkick, .promote, .demote, .info, .settings, .sendMessages, .pinnedMessages, .editMessages, .deleteMessages, .invites, .forums]
+        return [.join, .leave, .invite, .ban, .unban, .kick, .unkick, .promote, .demote, .info, .settings, .sendMessages, .pinnedMessages, .editMessages, .deleteMessages, .invites]
     }
 }
 
@@ -305,60 +286,17 @@ func channelAdminLogEvents(accountPeerId: PeerId, postbox: Postbox, network: Net
                                 case let .channelAdminLogEventActionChangeUsernames(prevValue, newValue):
                                     action = .changeUsernames(prev: prevValue, new: newValue)
                                 case let .channelAdminLogEventActionCreateTopic(topic):
-                                    switch topic {
-                                    case let .forumTopic(_, _, _, title, iconColor, iconEmojiId, _, _, _, _, _, _, _, _, _):
-                                        action = .createTopic(info: EngineMessageHistoryThread.Info(title: title, icon: iconEmojiId, iconColor: iconColor))
-                                    case .forumTopicDeleted:
-                                        action = .createTopic(info: EngineMessageHistoryThread.Info(title: "", icon: nil, iconColor: 0))
-                                    }
+                                    let _ = topic
                                 case let .channelAdminLogEventActionDeleteTopic(topic):
-                                    switch topic {
-                                    case let .forumTopic(_, _, _, title, iconColor, iconEmojiId, _, _, _, _, _, _, _, _, _):
-                                        action = .deleteTopic(info: EngineMessageHistoryThread.Info(title: title, icon: iconEmojiId, iconColor: iconColor))
-                                    case .forumTopicDeleted:
-                                        action = .deleteTopic(info: EngineMessageHistoryThread.Info(title: "", icon: nil, iconColor: 0))
-                                    }
+                                    let _ = topic
                                 case let .channelAdminLogEventActionEditTopic(prevTopic, newTopic):
-                                    let prevInfo: AdminLogEventAction.ForumTopicInfo
-                                    switch prevTopic {
-                                    case let .forumTopic(flags, _, _, title, iconColor, iconEmojiId, _, _, _, _, _, _, _, _, _):
-                                        prevInfo = AdminLogEventAction.ForumTopicInfo(info: EngineMessageHistoryThread.Info(title: title, icon: iconEmojiId, iconColor: iconColor), isClosed: (flags & (1 << 2)) != 0, isHidden: (flags & (1 << 6)) != 0)
-                                    case .forumTopicDeleted:
-                                        prevInfo = AdminLogEventAction.ForumTopicInfo(info: EngineMessageHistoryThread.Info(title: "", icon: nil, iconColor: 0), isClosed: false, isHidden: false)
-                                    }
-                                    
-                                    let newInfo: AdminLogEventAction.ForumTopicInfo
-                                    switch newTopic {
-                                    case let .forumTopic(flags, _, _, title, iconColor, iconEmojiId, _, _, _, _, _, _, _, _, _):
-                                        newInfo = AdminLogEventAction.ForumTopicInfo(info: EngineMessageHistoryThread.Info(title: title, icon: iconEmojiId, iconColor: iconColor), isClosed: (flags & (1 << 2)) != 0, isHidden: (flags & (1 << 6)) != 0)
-                                    case .forumTopicDeleted:
-                                        newInfo = AdminLogEventAction.ForumTopicInfo(info: EngineMessageHistoryThread.Info(title: "", icon: nil, iconColor: 0), isClosed: false, isHidden: false)
-                                    }
-                                    
-                                    action = .editTopic(prevInfo: prevInfo, newInfo: newInfo)
+                                    let _ = prevTopic
+                                    let _ = newTopic
                                 case let .channelAdminLogEventActionPinTopic(_, prevTopic, newTopic):
-                                    let prevInfo: EngineMessageHistoryThread.Info?
-                                    switch prevTopic {
-                                    case let .forumTopic(_, _, _, title, iconColor, iconEmojiId, _, _, _, _, _, _, _, _, _):
-                                        prevInfo = EngineMessageHistoryThread.Info(title: title, icon: iconEmojiId, iconColor: iconColor)
-                                    case .forumTopicDeleted:
-                                        prevInfo = EngineMessageHistoryThread.Info(title: "", icon: nil, iconColor: 0)
-                                    case .none:
-                                        prevInfo = nil
-                                    }
-                                    
-                                    let newInfo: EngineMessageHistoryThread.Info?
-                                    switch newTopic {
-                                    case let .forumTopic(_, _, _, title, iconColor, iconEmojiId, _, _, _, _, _, _, _, _, _):
-                                        newInfo = EngineMessageHistoryThread.Info(title: title, icon: iconEmojiId, iconColor: iconColor)
-                                    case .forumTopicDeleted:
-                                        newInfo = EngineMessageHistoryThread.Info(title: "", icon: nil, iconColor: 0)
-                                    case .none:
-                                        newInfo = nil
-                                    }
-                                    action = .pinTopic(prevInfo: prevInfo, newInfo: newInfo)
+                                    let _ = prevTopic
+                                    let _ = newTopic
                                 case let .channelAdminLogEventActionToggleForum(newValue):
-                                    action = .toggleForum(isForum: newValue == .boolTrue)
+                                    let _ = newValue
                                 case let .channelAdminLogEventActionToggleAntiSpam(newValue):
                                     action = .toggleAntiSpam(isEnabled: newValue == .boolTrue)
                                 case let .channelAdminLogEventActionChangePeerColor(prevValue, newValue):

@@ -25,24 +25,6 @@ public final class EngineChatList: Equatable {
         }
     }
     
-    public struct ForumTopicData: Equatable {
-        public var id: Int64
-        public var title: String
-        public var iconFileId: Int64?
-        public var iconColor: Int32
-        public var maxOutgoingReadMessageId: EngineMessage.Id
-        public var isUnread: Bool
-        
-        public init(id: Int64, title: String, iconFileId: Int64?, iconColor: Int32, maxOutgoingReadMessageId: EngineMessage.Id, isUnread: Bool) {
-            self.id = id
-            self.title = title
-            self.iconFileId = iconFileId
-            self.iconColor = iconColor
-            self.maxOutgoingReadMessageId = maxOutgoingReadMessageId
-            self.isUnread = isUnread
-        }
-    }
-    
     public enum MediaDraftContentType: Int32 {
         case audio
         case video
@@ -125,12 +107,9 @@ public final class EngineChatList: Equatable {
         public let presence: EnginePeer.Presence?
         public let hasUnseenMentions: Bool
         public let hasUnseenReactions: Bool
-        public let forumTopicData: ForumTopicData?
-        public let topForumTopicItems: [EngineChatList.ForumTopicData]
         public let hasFailed: Bool
         public let isContact: Bool
         public let autoremoveTimeout: Int32?
-        public let displayAsTopicList: Bool
         public let isPremiumRequiredToMessage: Bool
         public let mediaDraftContentType: EngineChatList.MediaDraftContentType?
 
@@ -146,12 +125,9 @@ public final class EngineChatList: Equatable {
             presence: EnginePeer.Presence?,
             hasUnseenMentions: Bool,
             hasUnseenReactions: Bool,
-            forumTopicData: ForumTopicData?,
-            topForumTopicItems: [EngineChatList.ForumTopicData],
             hasFailed: Bool,
             isContact: Bool,
             autoremoveTimeout: Int32?,
-            displayAsTopicList: Bool,
             isPremiumRequiredToMessage: Bool,
             mediaDraftContentType: EngineChatList.MediaDraftContentType?
         ) {
@@ -166,12 +142,9 @@ public final class EngineChatList: Equatable {
             self.presence = presence
             self.hasUnseenMentions = hasUnseenMentions
             self.hasUnseenReactions = hasUnseenReactions
-            self.forumTopicData = forumTopicData
-            self.topForumTopicItems = topForumTopicItems
             self.hasFailed = hasFailed
             self.isContact = isContact
             self.autoremoveTimeout = autoremoveTimeout
-            self.displayAsTopicList = displayAsTopicList
             self.isPremiumRequiredToMessage = isPremiumRequiredToMessage
             self.mediaDraftContentType = mediaDraftContentType
         }
@@ -210,12 +183,6 @@ public final class EngineChatList: Equatable {
             if lhs.hasUnseenReactions != rhs.hasUnseenReactions {
                 return false
             }
-            if lhs.forumTopicData != rhs.forumTopicData {
-                return false
-            }
-            if lhs.topForumTopicItems != rhs.topForumTopicItems {
-                return false
-            }
             if lhs.hasFailed != rhs.hasFailed {
                 return false
             }
@@ -223,9 +190,6 @@ public final class EngineChatList: Equatable {
                 return false
             }
             if lhs.autoremoveTimeout != rhs.autoremoveTimeout {
-                return false
-            }
-            if lhs.displayAsTopicList != rhs.displayAsTopicList {
                 return false
             }
             if lhs.isPremiumRequiredToMessage != rhs.isPremiumRequiredToMessage {
@@ -372,7 +336,7 @@ private func calculateIsPremiumRequiredToMessage(isPremium: Bool, targetPeer: Pe
 }
 
 extension EngineChatList.Item {
-    convenience init?(_ entry: ChatListEntry, isPremium: Bool, displayAsTopicList: Bool) {
+    convenience init?(_ entry: ChatListEntry, isPremium: Bool) {
         switch entry {
         case let .MessageEntry(entryData):
             let index = entryData.index
@@ -383,8 +347,6 @@ extension EngineChatList.Item {
             let renderedPeer = entryData.renderedPeer
             let presence = entryData.presence
             let tagSummaryInfo = entryData.summaryInfo
-            let forumTopicData = entryData.forumTopicData
-            let topForumTopics = entryData.topForumTopics
             let hasFailed = entryData.hasFailed
             let isContact = entryData.isContact
             let autoremoveTimeout = entryData.autoremoveTimeout
@@ -421,29 +383,11 @@ extension EngineChatList.Item {
                 hasUnseenReactions = (info.tagSummaryCount ?? 0) != 0// > (info.actionsSummaryCount ?? 0)
             }
             
-            var forumTopicDataValue: EngineChatList.ForumTopicData?
-            if let forumTopicData = forumTopicData {
-                let id = forumTopicData.id
-                if let forumTopicData = forumTopicData.info.data.get(MessageHistoryThreadData.self) {
-                    forumTopicDataValue = EngineChatList.ForumTopicData(id: id, title: forumTopicData.info.title, iconFileId: forumTopicData.info.icon, iconColor: forumTopicData.info.iconColor, maxOutgoingReadMessageId: MessageId(peerId: index.messageIndex.id.peerId, namespace: Namespaces.Message.Cloud, id: forumTopicData.maxOutgoingReadId), isUnread: forumTopicData.incomingUnreadCount > 0)
-                }
-            }
-            
-            var topForumTopicItems: [EngineChatList.ForumTopicData] = []
-            for item in topForumTopics {
-                if let forumTopicData = item.info.data.get(MessageHistoryThreadData.self) {
-                    topForumTopicItems.append(EngineChatList.ForumTopicData(id: item.id, title: forumTopicData.info.title, iconFileId: forumTopicData.info.icon, iconColor: forumTopicData.info.iconColor, maxOutgoingReadMessageId: MessageId(peerId: index.messageIndex.id.peerId, namespace: Namespaces.Message.Cloud, id: forumTopicData.maxOutgoingReadId), isUnread: forumTopicData.incomingUnreadCount > 0))
-                }
-            }
-            
             let readCounters = readState.flatMap(EnginePeerReadCounters.init)
             
             if let channel = renderedPeer.peer as? TelegramChannel {
                 if channel.flags.contains(.isForum) {
                     draft = nil
-                } else {
-                    forumTopicDataValue = nil
-                    topForumTopicItems = []
                 }
             }
 
@@ -459,12 +403,9 @@ extension EngineChatList.Item {
                 presence: presence.flatMap(EnginePeer.Presence.init),
                 hasUnseenMentions: hasUnseenMentions,
                 hasUnseenReactions: hasUnseenReactions,
-                forumTopicData: forumTopicDataValue,
-                topForumTopicItems: topForumTopicItems,
                 hasFailed: hasFailed,
                 isContact: isContact,
                 autoremoveTimeout: autoremoveTimeout,
-                displayAsTopicList: displayAsTopicList,
                 isPremiumRequiredToMessage: isPremiumRequiredToMessage,
                 mediaDraftContentType: mediaDraftContentType
             )
@@ -490,7 +431,7 @@ extension EngineChatList.AdditionalItem.PromoInfo {
 
 extension EngineChatList.AdditionalItem {
     convenience init?(_ entry: ChatListAdditionalItemEntry) {
-        guard let item = EngineChatList.Item(entry.entry, isPremium: false, displayAsTopicList: false) else {
+        guard let item = EngineChatList.Item(entry.entry, isPremium: false) else {
             return nil
         }
         guard let promoInfo = (entry.info as? PromoChatListItem).flatMap(EngineChatList.AdditionalItem.PromoInfo.init) else {
@@ -503,19 +444,15 @@ extension EngineChatList.AdditionalItem {
 public extension EngineChatList {
     convenience init(_ view: ChatListView, accountPeerId: PeerId) {
         var isLoading = false
-        
-        var displaySavedMessagesAsTopicList = false
-        if let value = view.displaySavedMessagesAsTopicList?.get(EngineDisplaySavedChatsAsTopics.self) {
-            displaySavedMessagesAsTopicList = value.value
-        }
-        
+
+        let _ = accountPeerId
         let isPremium = view.accountPeer?.isPremium ?? false
 
         var items: [EngineChatList.Item] = []
         loop: for entry in view.entries {
             switch entry {
             case .MessageEntry:
-                if let item = EngineChatList.Item(entry, isPremium: isPremium, displayAsTopicList: entry.index.messageIndex.id.peerId == accountPeerId ? displaySavedMessagesAsTopicList : false) {
+                if let item = EngineChatList.Item(entry, isPremium: isPremium) {
                     items.append(item)
                 }
             case .HoleEntry:

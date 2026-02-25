@@ -354,7 +354,6 @@ public enum ChatListSearchEntry: Comparable, Identifiable {
         case publicPosts
     }
     
-    case topic(EnginePeer, ChatListItemContent.ThreadInfo, Int, PresentationTheme, PresentationStrings, ChatListSearchSectionExpandType)
     case recentlySearchedPeer(EnginePeer, EnginePeer?, (Int32, Bool)?, Int, PresentationTheme, PresentationStrings, PresentationPersonNameOrder, PresentationPersonNameOrder, Bool)
     case localPeer(EnginePeer, EnginePeer?, (Int32, Bool)?, Int, PresentationTheme, PresentationStrings, PresentationPersonNameOrder, PresentationPersonNameOrder, ChatListSearchSectionExpandType, Bool, Bool)
     case globalPeer(FoundPeer, (Int32, Bool)?, Int, PresentationTheme, PresentationStrings, PresentationPersonNameOrder, PresentationPersonNameOrder, ChatListSearchSectionExpandType, Bool, String?)
@@ -365,8 +364,6 @@ public enum ChatListSearchEntry: Comparable, Identifiable {
     
     public var stableId: ChatListSearchEntryStableId {
         switch self {
-        case let .topic(_, threadInfo, _, _, _, _):
-            return .threadId(threadInfo.id)
         case let .recentlySearchedPeer(peer, _, _, _, _, _, _, _, _):
             return .localPeerId(peer.id)
         case let .localPeer(peer, _, _, _, _, _, _, _, _, _, _):
@@ -386,12 +383,6 @@ public enum ChatListSearchEntry: Comparable, Identifiable {
     
     public static func ==(lhs: ChatListSearchEntry, rhs: ChatListSearchEntry) -> Bool {
         switch lhs {
-        case let .topic(lhsPeer, lhsThreadInfo, lhsIndex, lhsTheme, lhsStrings, lhsExpandType):
-            if case let .topic(rhsPeer, rhsThreadInfo, rhsIndex, rhsTheme, rhsStrings, rhsExpandType) = rhs, lhsPeer == rhsPeer, lhsThreadInfo == rhsThreadInfo, lhsIndex == rhsIndex, lhsTheme === rhsTheme, lhsStrings === rhsStrings, lhsExpandType == rhsExpandType {
-                return true
-            } else {
-                return false
-            }
         case let .recentlySearchedPeer(lhsPeer, lhsAssociatedPeer, lhsUnreadBadge, lhsIndex, lhsTheme, lhsStrings, lhsSortOrder, lhsDisplayOrder, lhsRequiresPremiumForMessaging):
             if case let .recentlySearchedPeer(rhsPeer, rhsAssociatedPeer, rhsUnreadBadge, rhsIndex, rhsTheme, rhsStrings, rhsSortOrder, rhsDisplayOrder, rhsRequiresPremiumForMessaging) = rhs, lhsPeer == rhsPeer && lhsAssociatedPeer == rhsAssociatedPeer && lhsIndex == rhsIndex && lhsTheme === rhsTheme && lhsStrings === rhsStrings && lhsSortOrder == rhsSortOrder && lhsDisplayOrder == rhsDisplayOrder && lhsUnreadBadge?.0 == rhsUnreadBadge?.0 && lhsUnreadBadge?.1 == rhsUnreadBadge?.1 && lhsRequiresPremiumForMessaging == rhsRequiresPremiumForMessaging {
                 return true
@@ -514,23 +505,15 @@ public enum ChatListSearchEntry: Comparable, Identifiable {
         
     public static func <(lhs: ChatListSearchEntry, rhs: ChatListSearchEntry) -> Bool {
         switch lhs {
-        case let .topic(_, _, lhsIndex, _, _, _):
-            if case let .topic(_, _, rhsIndex, _, _, _) = rhs {
-                return lhsIndex <= rhsIndex
-            } else {
-                return true
-            }
         case let .recentlySearchedPeer(_, _, _, lhsIndex, _, _, _, _, _):
-            if case .topic = rhs {
-                return false
-            } else if case let .recentlySearchedPeer(_, _, _, rhsIndex, _, _, _, _, _) = rhs {
+            if case let .recentlySearchedPeer(_, _, _, rhsIndex, _, _, _, _, _) = rhs {
                 return lhsIndex <= rhsIndex
             } else {
                 return true
             }
         case let .localPeer(_, _, _, lhsIndex, _, _, _, _, _, _, _):
             switch rhs {
-            case .topic, .recentlySearchedPeer:
+            case .recentlySearchedPeer:
                 return false
             case let .localPeer(_, _, _, rhsIndex, _, _, _, _, _, _, _):
                 return lhsIndex <= rhsIndex
@@ -539,7 +522,7 @@ public enum ChatListSearchEntry: Comparable, Identifiable {
             }
         case let .globalPeer(_, _, lhsIndex, _, _, _, _, _, _, _):
             switch rhs {
-            case .topic, .recentlySearchedPeer, .localPeer:
+            case .recentlySearchedPeer, .localPeer:
                 return false
             case let .globalPeer(_, _, rhsIndex, _, _, _, _, _, _, _):
                 return lhsIndex <= rhsIndex
@@ -604,23 +587,6 @@ public enum ChatListSearchEntry: Comparable, Identifiable {
         switchMessagesFilter: @escaping (TelegramSearchPeersScope) -> Void
     ) -> ListViewItem {
         switch self {
-            case let .topic(peer, threadInfo, _, theme, strings, expandType):
-                let actionTitle: String?
-                switch expandType {
-                case .none:
-                    actionTitle = nil
-                case .expand:
-                    actionTitle = strings.ChatList_Search_ShowMore
-                case .collapse:
-                    actionTitle = strings.ChatList_Search_ShowLess
-                }
-                let header = ChatListSearchItemHeader(type: .topics, theme: theme, strings: strings, actionTitle: actionTitle, action: actionTitle == nil ? nil : { _ in
-                    toggleExpandGlobalResults()
-                })
-                
-                return ContactsPeerItem(presentationData: ItemListPresentationData(presentationData), sortOrder: .firstLast, displayOrder: .firstLast, context: context, peerMode: .generalSearch(isSavedMessages: false), peer: .thread(peer: peer, title: threadInfo.info.title, icon: threadInfo.info.icon, color: threadInfo.info.iconColor), status: .none, badge: nil, enabled: true, selection: .none, editing: ContactsPeerItemEditing(editable: false, editing: false, revealed: false), index: nil, header: header, action: { _ in
-                    interaction.peerSelected(peer, nil, threadInfo.id, nil, false)
-                }, contextAction: nil, animationCache: interaction.animationCache, animationRenderer: interaction.animationRenderer)
             case let .recentlySearchedPeer(peer, associatedPeer, unreadBadge, _, theme, strings, nameSortOrder, nameDisplayOrder, requiresPremiumForMessaging):
                 let primaryPeer: EnginePeer
                 var chatPeer: EnginePeer?
@@ -917,10 +883,7 @@ public enum ChatListSearchEntry: Comparable, Identifiable {
                             })
                         }
                     } else {
-                        var headerType: ChatListSearchItemHeaderType = .messages(location: nil)
-                        if case let .forum(peerId) = location, let peer = peer.peer, peer.id == peerId {
-                            headerType = .messages(location: peer.compactDisplayTitle)
-                        }
+                        let headerType: ChatListSearchItemHeaderType = .messages(location: nil)
                         var actionTitle: String?
                         if case .generic = section {
                             let filterTitle: String
@@ -954,26 +917,14 @@ public enum ChatListSearchEntry: Comparable, Identifiable {
                     let index: EngineChatList.Item.Index
                     var chatThreadInfo: ChatListItemContent.ThreadInfo?
                     chatThreadInfo = nil
-                    var displayAsMessage = false
+                    let displayAsMessage = false
                     switch location {
                     case .chatList, .savedMessagesChats:
-                        index = .chatList(EngineChatList.Item.Index.ChatList(pinningIndex: nil, messageIndex: message.index))
-                    case let .forum(peerId):
-                        let _ = peerId
                         let _ = threadInfo
-                        
-                        displayAsMessage = true
-                        
-                        if message.id.peerId == peerId {
-                            if let threadId = message.threadId, let threadInfo = threadInfo {
-                                chatThreadInfo = ChatListItemContent.ThreadInfo(id: threadId, info: threadInfo, isOwnedByMe: false, isClosed: false, isHidden: false)
-                                index = .forum(pinnedIndex: .none, timestamp: message.index.timestamp, threadId: threadId, namespace: message.index.id.namespace, id: message.index.id.id)
-                            } else {
-                                index = .chatList(EngineChatList.Item.Index.ChatList(pinningIndex: nil, messageIndex: message.index))
-                            }
-                        } else {
-                            index = .chatList(EngineChatList.Item.Index.ChatList(pinningIndex: nil, messageIndex: message.index))
-                        }
+                        index = .chatList(EngineChatList.Item.Index.ChatList(pinningIndex: nil, messageIndex: message.index))
+                    default:
+                        let _ = threadInfo
+                        index = .chatList(EngineChatList.Item.Index.ChatList(pinningIndex: nil, messageIndex: message.index))
                     }
                     return ChatListItem(presentationData: presentationData, context: context, chatListLocation: location, filterData: nil, index: index, content: .peer(ChatListItemContent.PeerData(
                         messages: [message],
@@ -991,11 +942,8 @@ public enum ChatListSearchEntry: Comparable, Identifiable {
                         ignoreUnreadBadge: true,
                         displayAsMessage: displayAsMessage,
                         hasFailedMessages: false,
-                        forumTopicData: nil,
-                        topForumTopicItems: [],
                         autoremoveTimeout: nil,
                         requiresPremiumForMessaging: requiresPremiumForMessaging,
-                        displayAsTopicList: false,
                         tags: []
                     )), editing: false, hasActiveRevealControls: false, selected: false, header: tagMask == nil ? header : nil, enableContextActions: false, hiddenOffset: false, interaction: interaction)
                 }
@@ -1470,18 +1418,12 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
         
         self.globalPeerSearchContext = globalPeerSearchContext
 
-        let peersFilter = peersFilter
-        if case .forum = location {
-            //peersFilter.insert(.excludeRecent)
-        }
         self.peersFilter = peersFilter
         self.requestPeerType = requestPeerType
         
         let tagMask: EngineMessage.Tags?
         switch key {
         case .chats:
-            tagMask = nil
-        case .topics:
             tagMask = nil
         case .publicPosts:
             tagMask = nil
@@ -1650,11 +1592,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
             if case .chats = key {
                 if case .chatList(.root) = location {
                     enableRecentlySearched = true
-                } else if case .forum = location {
-                    enableRecentlySearched = true
                 }
-            } else if case .topics = key, case .forum = location {
-                enableRecentlySearched = true
             }
         }
         if case .savedMessagesChats = location {
@@ -1739,7 +1677,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
         
         let foundItems: Signal<([ChatListSearchEntry], Bool)?, NoError> = combineLatest(queue: .mainQueue(), searchQuery, searchOptions, self.searchScopePromise.get(), downloadItems)
         |> mapToSignal { [weak self] query, options, searchScope, downloadItems -> Signal<([ChatListSearchEntry], Bool)?, NoError> in
-            if query == nil && options == nil && [.chats, .topics, .channels].contains(key) {
+            if query == nil && options == nil && [.chats, .channels].contains(key) {
                 let _ = currentRemotePeers.swap(nil)
                 return .single(nil)
             }
@@ -1857,7 +1795,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                 } else {
                     foundLocalPeers = .single(([], [:], Set()))
                 }
-            } else if let query = query, (key == .chats || key == .topics) {
+            } else if let query = query, key == .chats {
                 if query.hasPrefix("#") {
                     foundLocalPeers = .single(([], [:], Set()))
                 } else {
@@ -2081,9 +2019,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
             }
             let searchLocations: [SearchMessagesLocation]
             if let options = options {
-                if case let .forum(peerId) = location {
-                    searchLocations = [.peer(peerId: peerId, fromId: nil, tags: tagMask, reactions: nil, threadId: nil, minDate: options.date?.0, maxDate: options.date?.1), .general(scope: .everywhere, tags: tagMask, minDate: options.date?.0, maxDate: options.date?.1)]
-                } else if let (peerId, _, _) = options.peer {
+                if let (peerId, _, _) = options.peer {
                     searchLocations = [.peer(peerId: peerId, fromId: nil, tags: tagMask, reactions: nil, threadId: nil, minDate: options.date?.0, maxDate: options.date?.1)]
                 } else {
                     searchLocations = [.general(scope: searchScope, tags: tagMask, minDate: options.date?.0, maxDate: options.date?.1)]
@@ -2091,8 +2027,6 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
             } else {
                 if case .channels = key {
                     searchLocations = [.general(scope: .channels, tags: tagMask, minDate: nil, maxDate: nil)]
-                } else if case let .forum(peerId) = location {
-                    searchLocations = [.peer(peerId: peerId, fromId: nil, tags: tagMask, reactions: nil, threadId: nil, minDate: nil, maxDate: nil), .general(scope: .everywhere, tags: tagMask, minDate: nil, maxDate: nil)]
                 } else {
                     searchLocations = [.general(scope: searchScope, tags: tagMask, minDate: nil, maxDate: nil)]
                 }
@@ -2296,46 +2230,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                 })
             }
             
-            let foundThreads: Signal<[EngineChatList.Item], NoError>
-            if case let .forum(peerId) = location, (key == .topics || key == .chats) {
-                foundThreads = chatListViewForLocation(chatListLocation: location, location: .initial(count: 1000), account: context.account, shouldLoadCanMessagePeer: true)
-                |> map { view -> [EngineChatList.Item] in
-                    var filteredItems: [EngineChatList.Item] = []
-                    let queryTokens = stringIndexTokens(finalQuery, transliteration: .combined)
-                    for item in view.list.items {
-                        if !finalQuery.isEmpty {
-                            if let title = item.threadData?.info.title {
-                                let tokens = stringIndexTokens(title, transliteration: .combined)
-                                if matchStringIndexTokens(tokens, with: queryTokens) {
-                                    filteredItems.append(item)
-                                }
-                            }
-                        }
-                    }
-                    
-                    return filteredItems
-                }
-                |> mapToSignal { local -> Signal<[EngineChatList.Item], NoError> in
-                    return .single(local)
-                    |> then(context.engine.messages.searchForumTopics(peerId: peerId, query: finalQuery)
-                    |> map { remoteResult in
-                        var mergedResult = local
-                        for item in remoteResult {
-                            guard case let .forum(threadId) = item.id else {
-                                continue
-                            }
-                            if !mergedResult.contains(where: { $0.id == .forum(threadId) }) {
-                                mergedResult.append(item)
-                            }
-                        }
-                        
-                        return mergedResult
-                    })
-                }
-                |> distinctUntilChanged
-            } else {
-                foundThreads = .single([])
-            }
+            let foundThreads: Signal<[EngineChatList.Item], NoError> = .single([])
             
             return combineLatest(
                 accountPeer,
@@ -2354,13 +2249,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                 let isSearching = foundRemotePeers.2 || foundRemoteMessages.1 || foundPublicMessages.1
                 var entries: [ChatListSearchEntry] = []
                 var index = 0
-                
-                for thread in allAndFoundThreads {
-                    if let peer = thread.renderedPeer.peer, let threadData = thread.threadData, case let .forum(_, _, id, _, _) = thread.index {
-                        entries.append(.topic(peer, ChatListItemContent.ThreadInfo(id: id, info: threadData.info, isOwnedByMe: threadData.isOwnedByMe, isClosed: threadData.isClosed, isHidden: threadData.isHidden), index, presentationData.theme, presentationData.strings, .none))
-                        index += 1
-                    }
-                }
+                let _ = allAndFoundThreads
                 
                 var recentPeers = recentPeers
                 if query != nil {
@@ -2401,20 +2290,17 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                                     match = false
                                 }
                             case let .group(groupType):
-                                if case let .legacyGroup(group) = peer {
-                                    match = true
-                                    if groupType.isCreator {
-                                        if case .creator = group.role {
-                                        } else {
+                                    if case let .legacyGroup(group) = peer {
+                                        match = true
+                                        if groupType.isCreator {
+                                            if case .creator = group.role {
+                                            } else {
+                                                match = false
+                                            }
+                                        }
+                                        if let hasUsername = groupType.hasUsername, hasUsername {
                                             match = false
                                         }
-                                    }
-                                    if let isForum = groupType.isForum, isForum {
-                                        match = false
-                                    }
-                                    if let hasUsername = groupType.hasUsername, hasUsername {
-                                        match = false
-                                    }
                                     if let userAdminRights = groupType.userAdminRights {
                                         if case .creator = group.role, userAdminRights.rights.contains(.canBeAnonymous) {
                                             match = false
@@ -2426,22 +2312,17 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                                             match = false
                                         }
                                     }
-                                } else if case let .channel(channel) = peer, case .group = channel.info {
-                                    match = true
-                                    if groupType.isCreator {
-                                        if !channel.flags.contains(.isCreator) {
-                                            match = false
+                                    } else if case let .channel(channel) = peer, case .group = channel.info {
+                                        match = true
+                                        if groupType.isCreator {
+                                            if !channel.flags.contains(.isCreator) {
+                                                match = false
+                                            }
                                         }
-                                    }
-                                    if let isForum = groupType.isForum {
-                                        if isForum != channel.flags.contains(.isForum) {
-                                            match = false
-                                        }
-                                    }
-                                    if let hasUsername = groupType.hasUsername {
-                                        if hasUsername != (!(channel.addressName ?? "").isEmpty) {
-                                            match = false
-                                        }
+                                        if let hasUsername = groupType.hasUsername {
+                                            if hasUsername != (!(channel.addressName ?? "").isEmpty) {
+                                                match = false
+                                            }
                                     }
                                     if let userAdminRights = groupType.userAdminRights {
                                         if channel.flags.contains(.isCreator) {
@@ -2845,9 +2726,11 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
             interaction.dismissInput()
             interaction.openPeer(peer, chatPeer, threadId, false)
             switch location {
-            case .chatList, .forum:
+            case .chatList:
                 let _ = context.engine.peers.addRecentlySearchedPeer(peerId: peer.id).startStandalone()
             case .savedMessagesChats:
+                break
+            default:
                 break
             }
             self?.listNode.clearHighlightAnimated(true)
@@ -2892,19 +2775,6 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
             }
         }, present: { c in
             interaction.present(c, nil)
-        }, openForumThread: { [weak self] peerId, threadId in
-            guard let self else {
-                return
-            }
-            let _ = (self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
-            |> deliverOnMainQueue).startStandalone(next: { [weak self] peer in
-                guard let self, let peer else {
-                    return
-                }
-                interaction.dismissInput()
-                interaction.openPeer(peer, peer, threadId, false)
-                self.listNode.clearHighlightAnimated(true)
-            })
         }, openStorageManagement: {
         }, openPasswordSetup: {
         }, openPremiumIntro: {
@@ -3488,9 +3358,11 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                         interaction.openPeer(peer, nil, threadId, true)
                         if threadId == nil {
                             switch location {
-                            case .chatList, .forum:
+                            case .chatList:
                                 let _ = context.engine.peers.addRecentlySearchedPeer(peerId: peer.id).startStandalone()
                             case .savedMessagesChats:
+                                break
+                            default:
                                 break
                             }
                         }
@@ -4166,7 +4038,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
             self.enqueuedTransitions.remove(at: 0)
             
             var options = ListViewDeleteAndInsertOptions()
-            if isFirstTime && [.chats, .topics, .channels].contains(self.key) {
+            if isFirstTime && [.chats, .channels].contains(self.key) {
                 options.insert(.PreferSynchronousDrawing)
                 options.insert(.PreferSynchronousResourceLoading)
             } else if transition.animated {
@@ -4239,7 +4111,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                         strongSelf.emptyResultsAnimationNode.visibility = emptyResults
                     }
                                              
-                    var displayPlaceholder = transition.isLoading && (![.chats, .topics, .channels].contains(strongSelf.key) || (strongSelf.currentEntries?.isEmpty ?? true))
+                    var displayPlaceholder = transition.isLoading && (![.chats, .channels].contains(strongSelf.key) || (strongSelf.currentEntries?.isEmpty ?? true))
                     if strongSelf.key == .downloads {
                         displayPlaceholder = false
                     }
@@ -4507,7 +4379,7 @@ public final class ChatListSearchShimmerNode: ASDisplayNode {
             let interaction = ChatListNodeInteraction(context: context, animationCache: animationCache, animationRenderer: animationRenderer, activateSearch: {}, peerSelected: { _, _, _, _, _ in }, disabledPeerSelected: { _, _, _ in }, togglePeerSelected: { _, _ in }, togglePeersSelection: { _, _ in }, additionalCategorySelected: { _ in
             }, messageSelected: { _, _, _, _ in}, addContact: { _ in }, setPeerIdWithRevealedOptions: { _, _ in }, setItemPinned: { _, _ in }, setPeerMuted: { _, _ in }, setPeerThreadMuted: { _, _, _ in }, deletePeer: { _, _ in }, deletePeerThread: { _, _ in }, setPeerThreadStopped: { _, _, _ in }, setPeerThreadPinned: { _, _, _ in }, setPeerThreadHidden: { _, _, _ in }, togglePeerMarkedUnread: { _, _ in }, toggleThreadsSelection: { _, _ in }, hidePsa: { _ in }, activateChatPreview: { _, _, _, gesture, _ in
                 gesture?.cancel()
-            }, present: { _ in }, openForumThread: { _, _ in }, openStorageManagement: {}, openPasswordSetup: {}, openPremiumIntro: {}, openPremiumGift: { _, _ in }, openPremiumManagement: {}, openActiveSessions: {
+            }, present: { _ in }, openStorageManagement: {}, openPasswordSetup: {}, openPremiumIntro: {}, openPremiumGift: { _, _ in }, openPremiumManagement: {}, openActiveSessions: {
             }, openBirthdaySetup: {
             }, performActiveSessionAction: { _, _ in
             }, openStarsTopup: { _ in
@@ -4516,16 +4388,13 @@ public final class ChatListSearchShimmerNode: ASDisplayNode {
             }, openWebApp: { _ in
             }, openPhotoSetup: {
             })
-            var isInlineMode = false
-            if case .topics = key {
-                isInlineMode = false
-            }
+            let isInlineMode = false
             interaction.isSearchMode = true
             interaction.isInlineMode = isInlineMode
             
             let items = (0 ..< 2).compactMap { _ -> ListViewItem? in
                 switch key {
-                    case .chats, .topics, .channels, .downloads, .publicPosts:
+                    case .chats, .channels, .downloads, .publicPosts:
                         let message = EngineMessage(
                             stableId: 0,
                             stableVersion: 0,
@@ -4568,11 +4437,8 @@ public final class ChatListSearchShimmerNode: ASDisplayNode {
                             ignoreUnreadBadge: false,
                             displayAsMessage: false,
                             hasFailedMessages: false,
-                            forumTopicData: nil,
-                            topForumTopicItems: [],
                             autoremoveTimeout: nil,
                             requiresPremiumForMessaging: false,
-                            displayAsTopicList: false,
                             tags: []
                         )), editing: false, hasActiveRevealControls: false, selected: false, header: nil, enableContextActions: false, hiddenOffset: false, interaction: interaction)
                     case .media:

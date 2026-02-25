@@ -106,10 +106,9 @@ func openResolvedUrlImpl(
                     present(c, a)
                 }, messageId: effectiveMessageId, isChannelPost: replyThreadMessage.isChannelPost, atMessage: messageId, displayModalProgress: true).startStandalone()
             }
-        case let .replyThread(messageId):
-            if let navigationController = navigationController {
-                let _ = context.sharedContext.navigateToForumThread(context: context, peerId: messageId.peerId, threadId: Int64(messageId.id), messageId: nil, navigationController: navigationController, activateInput: nil, scrollToEndIfExists: false, keepStack: .always).startStandalone()
-            }
+        case .replyThread:
+            dismissInput()
+            showUnsupported()
         case let .stickerPack(name, _):
             dismissInput()
 
@@ -273,7 +272,8 @@ func openResolvedUrlImpl(
                     }
                     let chatController: Signal<ChatController, NoError>
                     if let threadId {
-                        chatController = chatControllerForForumThreadImpl(context: context, peerId: peerId, threadId: threadId)
+                        let _ = threadId
+                        chatController = .single(ChatControllerImpl(context: context, chatLocation: .peer(id: peerId)))
                     } else {
                         chatController = .single(ChatControllerImpl(context: context, chatLocation: .peer(id: peerId)))
                     }

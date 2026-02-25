@@ -106,11 +106,8 @@ private enum ChatListSearchEntry: Comparable, Identifiable {
                         ignoreUnreadBadge: true,
                         displayAsMessage: displayAsMessage,
                         hasFailedMessages: false,
-                        forumTopicData: nil,
-                        topForumTopicItems: [],
                         autoremoveTimeout: nil,
                         requiresPremiumForMessaging: false,
-                        displayAsTopicList: false,
                         tags: []
                     )),
                     editing: false,
@@ -270,8 +267,7 @@ class ChatSearchResultsControllerNode: ViewControllerTracingNode, ASScrollViewDe
                 gesture?.cancel()
             }
         }, present: { _ in
-        }, openForumThread: { _, _ in
-        }, openStorageManagement: {
+        },openStorageManagement: {
         }, openPasswordSetup: {
         }, openPremiumIntro: {
         }, openPremiumGift: { _, _ in

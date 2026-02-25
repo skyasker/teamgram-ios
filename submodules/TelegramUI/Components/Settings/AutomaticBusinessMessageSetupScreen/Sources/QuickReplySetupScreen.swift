@@ -185,8 +185,6 @@ final class QuickReplySetupScreenComponent: Component {
                     },
                     present: { _ in
                     },
-                    openForumThread: { _, _ in
-                    },
                     openStorageManagement: {
                     },
                     openPasswordSetup: {
@@ -254,11 +252,8 @@ final class QuickReplySetupScreenComponent: Component {
                         ignoreUnreadBadge: false,
                         displayAsMessage: false,
                         hasFailedMessages: false,
-                        forumTopicData: nil,
-                        topForumTopicItems: [],
                         autoremoveTimeout: nil,
                         requiresPremiumForMessaging: false,
-                        displayAsTopicList: false,
                         tags: [],
                         customMessageListData: ChatListItemContent.CustomMessageListData(
                             commandPrefix: "/\(item.shortcut)",

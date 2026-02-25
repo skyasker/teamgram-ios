@@ -50,7 +50,6 @@ final class ChatListSearchPaneWrapper {
 
 public enum ChatListSearchPaneKey {
     case chats
-    case topics
     case publicPosts
     case channels
     case media
@@ -66,8 +65,6 @@ extension ChatListSearchPaneKey {
         switch self {
         case .chats:
             return .chats
-        case .topics:
-            return .topics
         case .publicPosts:
             return .publicPosts
         case .channels:
@@ -88,13 +85,9 @@ extension ChatListSearchPaneKey {
     }
 }
 
-func defaultAvailableSearchPanes(isForum: Bool, hasDownloads: Bool, hasPublicPosts: Bool) -> [ChatListSearchPaneKey] {
+func defaultAvailableSearchPanes(hasDownloads: Bool, hasPublicPosts: Bool) -> [ChatListSearchPaneKey] {
     var result: [ChatListSearchPaneKey] = []
-    if isForum {
-        result.append(.topics)
-    } else {
-        result.append(.chats)
-    }
+    result.append(.chats)
     if hasPublicPosts {
         result.append(.publicPosts)
     }
@@ -139,7 +132,7 @@ private final class ChatListSearchPendingPane {
         key: ChatListSearchPaneKey,
         hasBecomeReady: @escaping (ChatListSearchPaneKey) -> Void
     ) {
-        let paneNode = ChatListSearchListPaneNode(context: context, animationCache: animationCache, animationRenderer: animationRenderer, updatedPresentationData: updatedPresentationData, interaction: interaction, key: key, peersFilter: (key == .chats || key == .topics) ? peersFilter : [], requestPeerType: requestPeerType, location: location, searchQuery: searchQuery, searchOptions: searchOptions, navigationController: navigationController, parentController: parentController, globalPeerSearchContext: globalPeerSearchContext)
+        let paneNode = ChatListSearchListPaneNode(context: context, animationCache: animationCache, animationRenderer: animationRenderer, updatedPresentationData: updatedPresentationData, interaction: interaction, key: key, peersFilter: key == .chats ? peersFilter : [], requestPeerType: requestPeerType, location: location, searchQuery: searchQuery, searchOptions: searchOptions, navigationController: navigationController, parentController: parentController, globalPeerSearchContext: globalPeerSearchContext)
         
         self.pane = ChatListSearchPaneWrapper(key: key, node: paneNode)
         self.disposable = (paneNode.isReady
@@ -398,7 +391,7 @@ final class ChatListSearchPaneContainerNode: ASDisplayNode, ASGestureRecognizerD
         self.currentParams = (size, sideInset, bottomInset, visibleHeight, presentationData, availablePanes)
                 
         switch self.location {
-        case .forum, .savedMessagesChats:
+        case .savedMessagesChats:
             self.backgroundColor = .clear
         default:
             self.backgroundColor = presentationData.theme.list.itemBlocksBackgroundColor

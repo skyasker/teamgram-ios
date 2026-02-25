@@ -113,11 +113,8 @@ enum ChatListNodeEntry: Comparable, Identifiable {
         var hasFailedMessages: Bool
         var isContact: Bool
         var autoremoveTimeout: Int32?
-        var forumTopicData: EngineChatList.ForumTopicData?
-        var topForumTopicItems: [EngineChatList.ForumTopicData]
         var revealed: Bool
         var requiresPremiumForMessaging: Bool
-        var displayAsTopicList: Bool
         
         init(
             index: EngineChatList.Item.Index,
@@ -140,11 +137,8 @@ enum ChatListNodeEntry: Comparable, Identifiable {
             hasFailedMessages: Bool,
             isContact: Bool,
             autoremoveTimeout: Int32?,
-            forumTopicData: EngineChatList.ForumTopicData?,
-            topForumTopicItems: [EngineChatList.ForumTopicData],
             revealed: Bool,
-            requiresPremiumForMessaging: Bool,
-            displayAsTopicList: Bool
+            requiresPremiumForMessaging: Bool
         ) {
             self.index = index
             self.presentationData = presentationData
@@ -166,11 +160,8 @@ enum ChatListNodeEntry: Comparable, Identifiable {
             self.hasFailedMessages = hasFailedMessages
             self.isContact = isContact
             self.autoremoveTimeout = autoremoveTimeout
-            self.forumTopicData = forumTopicData
-            self.topForumTopicItems = topForumTopicItems
             self.revealed = revealed
             self.requiresPremiumForMessaging = requiresPremiumForMessaging
-            self.displayAsTopicList = displayAsTopicList
         }
         
         static func ==(lhs: PeerEntryData, rhs: PeerEntryData) -> Bool {
@@ -274,19 +265,10 @@ enum ChatListNodeEntry: Comparable, Identifiable {
             if lhs.autoremoveTimeout != rhs.autoremoveTimeout {
                 return false
             }
-            if lhs.forumTopicData != rhs.forumTopicData {
-                return false
-            }
-            if lhs.topForumTopicItems != rhs.topForumTopicItems {
-                return false
-            }
             if lhs.revealed != rhs.revealed {
                 return false
             }
             if lhs.requiresPremiumForMessaging != rhs.requiresPremiumForMessaging {
-                return false
-            }
-            if lhs.displayAsTopicList != rhs.displayAsTopicList {
                 return false
             }
             return true
@@ -353,11 +335,12 @@ enum ChatListNodeEntry: Comparable, Identifiable {
         case .HeaderEntry:
             return .Header
         case let .PeerEntry(peerEntry):
-            switch peerEntry.index {
-            case let .chatList(index):
+            if let threadInfo = peerEntry.threadInfo {
+                return .ThreadId(threadInfo.id)
+            } else if case let .chatList(index) = peerEntry.index {
                 return .PeerId(index.messageIndex.id.peerId.toInt64())
-            case let .forum(_, _, threadId, _, _):
-                return .ThreadId(threadId)
+            } else {
+                return .PeerId(peerEntry.peer.peerId.toInt64())
             }
         case let .HoleEntry(holeIndex, _):
             return .Hole(Int64(holeIndex.id.id))
@@ -488,6 +471,7 @@ struct ChatListContactPeer {
 }
 
 func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, savedMessagesPeer: EnginePeer?, foundPeers: [(EnginePeer, EnginePeer?)], notice: ChatListNotice?, mode: ChatListNodeMode, chatListLocation: ChatListControllerLocation, contacts: [ChatListContactPeer], accountPeerId: EnginePeer.Id, isMainTab: Bool) -> (entries: [ChatListNodeEntry], loading: Bool) {
+    let _ = chatListLocation
     var result: [ChatListNodeEntry] = []
     
     var hasContacts = false
@@ -532,15 +516,11 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
     
     loop: for entry in view.items {
         var peerId: EnginePeer.Id?
-        var threadId: Int64?
+        let threadId: Int64? = nil
         var activityItemId: ChatListNodePeerInputActivities.ItemId?
         if case let .chatList(index) = entry.index {
             peerId = index.messageIndex.id.peerId
             activityItemId = ChatListNodePeerInputActivities.ItemId(peerId: index.messageIndex.id.peerId, threadId: nil)
-        } else if case let .forum(_, _, threadIdValue, _, _) = entry.index, case let .forum(peerIdValue) = chatListLocation {
-            peerId = peerIdValue
-            activityItemId = ChatListNodePeerInputActivities.ItemId(peerId: peerIdValue, threadId: threadIdValue)
-            threadId = threadIdValue
         }
         
         if let savedMessagesPeer = savedMessagesPeer, let peerId = peerId, savedMessagesPeer.id == peerId || foundPeerIds.contains(peerId) {
@@ -603,11 +583,8 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
             hasFailedMessages: entry.hasFailed,
             isContact: entry.isContact,
             autoremoveTimeout: entry.autoremoveTimeout,
-            forumTopicData: entry.forumTopicData,
-            topForumTopicItems: entry.topForumTopicItems,
             revealed: threadId == 1 && state.editing,
-            requiresPremiumForMessaging: entry.isPremiumRequiredToMessage,
-            displayAsTopicList: entry.displayAsTopicList
+            requiresPremiumForMessaging: entry.isPremiumRequiredToMessage
         ))
         
         if let threadInfo, threadInfo.isHidden {
@@ -655,11 +632,8 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
                         hasFailedMessages: false,
                         isContact: false,
                         autoremoveTimeout: nil,
-                        forumTopicData: nil,
-                        topForumTopicItems: [],
                         revealed: false,
-                        requiresPremiumForMessaging: false,
-                        displayAsTopicList: false
+                        requiresPremiumForMessaging: false
                     )))
                     if foundPinningIndex != 0 {
                         foundPinningIndex -= 1
@@ -688,11 +662,8 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
                 hasFailedMessages: false,
                 isContact: false,
                 autoremoveTimeout: nil,
-                forumTopicData: nil,
-                topForumTopicItems: [],
                 revealed: false,
-                requiresPremiumForMessaging: false,
-                displayAsTopicList: false
+                requiresPremiumForMessaging: false
             )))
         } else {
             if !filteredAdditionalItemEntries.isEmpty {
@@ -713,13 +684,7 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
                     let peerId = index.messageIndex.id.peerId
                     let isSelected = state.selectedPeerIds.contains(peerId)
                     
-                    var threadId: Int64 = 0
-                    switch item.item.index {
-                    case let .forum(_, _, threadIdValue, _, _):
-                        threadId = threadIdValue
-                    default:
-                        break
-                    }
+                    let threadId: Int64 = 0
                     result.append(.PeerEntry(ChatListNodeEntry.PeerEntryData(
                         index: .chatList(EngineChatList.Item.Index.ChatList(pinningIndex: pinningIndex, messageIndex: index.messageIndex)),
                         presentationData: state.presentationData,
@@ -741,11 +706,8 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
                         hasFailedMessages: item.item.hasFailed,
                         isContact: item.item.isContact,
                         autoremoveTimeout: item.item.autoremoveTimeout,
-                        forumTopicData: item.item.forumTopicData,
-                        topForumTopicItems: item.item.topForumTopicItems,
                         revealed: state.editing,
-                        requiresPremiumForMessaging: false,
-                        displayAsTopicList: false
+                        requiresPremiumForMessaging: false
                     )))
                     if pinningIndex != 0 {
                         pinningIndex -= 1

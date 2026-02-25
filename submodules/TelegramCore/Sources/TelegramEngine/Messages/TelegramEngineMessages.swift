@@ -573,23 +573,21 @@ public extension TelegramEngine {
         }
         
         public func markForumThreadAsRead(peerId: EnginePeer.Id, threadId: Int64) -> Signal<Never, NoError> {
-            return self.account.postbox.transaction { transaction -> Void in
-                _internal_markForumThreadAsReadInteractively(transaction: transaction, network: self.account.network, viewTracker: self.account.viewTracker, peerId: peerId, threadId: threadId)
-            }
-            |> ignoreValues
+            let _ = peerId
+            let _ = threadId
+            return .complete()
         }
         
         public func markForumThreadsAsRead(peerId: EnginePeer.Id, threadIds: [Int64]) -> Signal<Never, NoError> {
-            return self.account.postbox.transaction { transaction -> Void in
-                for threadId in threadIds {
-                    _internal_markForumThreadAsReadInteractively(transaction: transaction, network: self.account.network, viewTracker: self.account.viewTracker, peerId: peerId, threadId: threadId)
-                }
-            }
-            |> ignoreValues
+            let _ = peerId
+            let _ = threadIds
+            return .complete()
         }
         
         public func searchForumTopics(peerId: EnginePeer.Id, query: String) -> Signal<[EngineChatList.Item], NoError> {
-            return _internal_searchForumTopics(account: self.account, peerId: peerId, query: query)
+            let _ = peerId
+            let _ = query
+            return .single([])
         }
         
         public func editMessageFactCheck(messageId: EngineMessage.Id, text: String, entities: [MessageTextEntity]) -> Signal<Never, NoError> {

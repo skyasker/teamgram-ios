@@ -28,7 +28,6 @@ public enum ChatListSearchItemHeaderType {
     case subscribers
     case downloading
     case recentDownloads
-    case topics
     case publicPosts
     case text(String, AnyHashable)
     
@@ -82,8 +81,6 @@ public enum ChatListSearchItemHeaderType {
                 return strings.DownloadList_DownloadingHeader
             case .recentDownloads:
                 return strings.DownloadList_DownloadedHeader
-            case .topics:
-                return strings.DialogList_SearchSectionTopics
             case .publicPosts:
                 return strings.DialogList_SearchSectionPublicPosts
             case let .text(text, _):
@@ -141,8 +138,6 @@ public enum ChatListSearchItemHeaderType {
                 return .downloading
             case .recentDownloads:
                 return .recentDownloads
-            case .topics:
-                return .topics
             case .publicPosts:
                 return .publicPosts
             case let .text(_, id):
@@ -179,7 +174,6 @@ private enum ChatListSearchItemHeaderId: Hashable {
     case subscribers
     case downloading
     case recentDownloads
-    case topics
     case publicPosts
     case text(AnyHashable)
 }

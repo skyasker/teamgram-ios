@@ -860,7 +860,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             return true
         }
         
-        let controllerInteraction = ChatControllerInteraction(openMessage: { [weak self] message, params in
+        let openMessageImpl: (Message, OpenMessageParams) -> Bool = { [weak self] message, params in
             guard let self, self.isNodeLoaded, let message = self.chatDisplayNode.historyNode.messageInCurrentHistoryView(message.id) else {
                 return false
             }
@@ -1297,7 +1297,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             self.controllerInteraction?.isOpeningMediaSignal = openChatMessageParams.blockInteraction.get()
             
             return context.sharedContext.openChatMessage(openChatMessageParams)
-        }, openPeer: { [weak self] peer, navigation, fromMessage, source in
+        }
+        
+        let controllerInteraction = ChatControllerInteraction(openMessage: openMessageImpl, openPeer: { [weak self] peer, navigation, fromMessage, source in
             var expandAvatar = false
             if case .groupParticipant = source {
                 expandAvatar = true
@@ -1645,8 +1647,29 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         }, navigateToMessageStandalone: { [weak self] id in
             self?.navigateToMessage(from: nil, to: .id(id, NavigateToMessageParams(timestamp: nil, quote: nil)), forceInCurrentChat: false)
         }, navigateToThreadMessage: { [weak self] peerId, threadId, messageId in
+            let _ = threadId
             if let context = self?.context, let navigationController = self?.effectiveNavigationController {
-                let _ = context.sharedContext.navigateToForumThread(context: context, peerId: peerId, threadId: threadId, messageId: messageId, navigationController: navigationController, activateInput: nil, scrollToEndIfExists: false, keepStack: .always).startStandalone()
+                let _ = (context.engine.data.get(
+                    TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)
+                )
+                |> take(1)
+                |> deliverOnMainQueue).startStandalone(next: { peer in
+                    guard let peer else {
+                        return
+                    }
+                    context.sharedContext.navigateToChatController(
+                        NavigateToChatControllerParams(
+                            navigationController: navigationController,
+                            context: context,
+                            chatLocation: .peer(peer),
+                            subject: messageId.flatMap { .message(id: .id($0), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: nil, setupReply: false) },
+                            activateInput: nil,
+                            keepStack: .always,
+                            scrollToEndIfExists: false,
+                            animated: true
+                        )
+                    )
+                })
             }
         }, tapMessage: nil, clickThroughMessage: { [weak self] view, location in
             self?.chatDisplayNode.dismissInput(view: view, location: location)
@@ -3955,8 +3978,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                             if canOpenClose {
                                 items.append(.action(ContextMenuActionItem(text: threadData.isClosed ? presentationData.strings.ChatList_Context_ReopenTopic : presentationData.strings.ChatList_Context_CloseTopic, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: threadData.isClosed ? "Chat/Context Menu/Play": "Chat/Context Menu/Pause"), color: theme.contextMenu.primaryColor) }, action: { _, f in
                                     f(.default)
-                                    
-                                    let _ = context.engine.peers.setForumChannelTopicClosed(id: peer.id, threadId: threadId, isClosed: !threadData.isClosed).startStandalone()
                                 })))
                             }
                         }
@@ -4010,7 +4031,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             if peerId == self.context.account.peerId {
                 PeerInfoScreenImpl.openSavedMessagesMoreMenu(context: self.context, sourceController: self, isViewingAsTopics: false, sourceView: sourceNode.view, gesture: gesture)
             } else {
-                ChatListControllerImpl.openMoreMenu(context: self.context, peerId: peerId, sourceController: self, isViewingAsTopics: false, sourceView: sourceNode.view, gesture: gesture)
+                ChatListControllerImpl.openMoreMenu(context: self.context, peerId: peerId, sourceController: self, sourceView: sourceNode.view, gesture: gesture)
             }
         }
         self.moreBarButton.addTarget(self, action: #selector(self.moreButtonPressed), forControlEvents: .touchUpInside)
@@ -8456,7 +8477,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         }
                     } else if let navigationController = strongSelf.effectiveNavigationController {
                         if case let .channel(channel) = peerId, channel.flags.contains(.isForum) {
-                            strongSelf.context.sharedContext.navigateToForumChannel(context: strongSelf.context, peerId: peerId.id, navigationController: navigationController)
+                            let controller = ChatControllerImpl(context: strongSelf.context, chatLocation: .peer(id: peerId.id))
+                            navigationController.pushViewController(controller)
                         } else {
                             strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: .peer(peerId), subject: subject, updateTextInputState: !peerId.id.isGroupOrChannel ? textInputState : nil, keepStack: .always, peekData: peekData))
                         }

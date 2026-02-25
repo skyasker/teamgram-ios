@@ -170,7 +170,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     var displayStatusPremiumIntro: (() -> Void)?
     var displayUniqueGiftInfo: ((UIView, String) -> Void)?
     
-    var navigateToForum: (() -> Void)?
+    var navigateToPeerChat: (() -> Void)?
     
     var navigationTransition: PeerInfoHeaderNavigationTransition?
     
@@ -406,7 +406,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     }
     
     @objc private func subtitleBackgroundPressed() {
-        self.navigateToForum?()
+        self.navigateToPeerChat?()
     }
     
     func invokeDisplayPremiumIntro() {

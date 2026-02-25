@@ -188,69 +188,12 @@ public enum CreateForumChannelTopicError {
 }
 
 func _internal_createForumChannelTopic(account: Account, peerId: PeerId, title: String, iconColor: Int32, iconFileId: Int64?) -> Signal<Int64, CreateForumChannelTopicError> {
-    return account.postbox.transaction { transaction -> Peer? in
-        return transaction.getPeer(peerId)
-    }
-    |> castError(CreateForumChannelTopicError.self)
-    |> mapToSignal { peer -> Signal<Int64, CreateForumChannelTopicError> in
-        guard let peer = peer else {
-            return .fail(.generic)
-        }
-        guard let inputChannel = apiInputChannel(peer) else {
-            return .fail(.generic)
-        }
-        var flags: Int32 = 0
-        if iconFileId != nil {
-            flags |= (1 << 3)
-        }
-        flags |= (1 << 0)
-        return account.network.request(Api.functions.channels.createForumTopic(
-            flags: flags,
-            channel: inputChannel,
-            title: title,
-            iconColor: iconColor,
-            iconEmojiId: iconFileId,
-            randomId: Int64.random(in: Int64.min ..< Int64.max),
-            sendAs: nil
-        ))
-        |> mapError { _ -> CreateForumChannelTopicError in
-            return .generic
-        }
-        |> mapToSignal { result -> Signal<Int64, CreateForumChannelTopicError> in
-            account.stateManager.addUpdates(result)
-            
-            var topicId: Int64?
-            topicId = nil
-            for update in result.allUpdates {
-                switch update {
-                case let .updateNewChannelMessage(message, _, _):
-                    if let message = StoreMessage(apiMessage: message, accountPeerId: account.peerId, peerIsForum: peer.isForum) {
-                        if case let .Id(id) = message.id {
-                            topicId = Int64(id.id)
-                        }
-                    }
-                default:
-                    break
-                }
-            }
-            
-            if let topicId = topicId {
-                return account.postbox.transaction { transaction -> Void in
-                    transaction.removeHole(peerId: peerId, threadId: topicId, namespace: Namespaces.Message.Cloud, space: .everywhere, range: 1 ... (Int32.max - 1))
-                }
-                |> castError(CreateForumChannelTopicError.self)
-                |> mapToSignal { _ -> Signal<Int64, CreateForumChannelTopicError> in
-                    return resolveForumThreads(accountPeerId: account.peerId, postbox: account.postbox, network: account.network, ids: [MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: topicId))])
-                    |> castError(CreateForumChannelTopicError.self)
-                    |> map { _ -> Int64 in
-                        return topicId
-                    }
-                }
-            } else {
-                return .fail(.generic)
-            }
-        }
-    }
+    let _ = account
+    let _ = peerId
+    let _ = title
+    let _ = iconColor
+    let _ = iconFileId
+    return .fail(.generic)
 }
 
 public enum FetchForumChannelTopicResult {
@@ -259,29 +202,10 @@ public enum FetchForumChannelTopicResult {
 }
 
 func _internal_fetchForumChannelTopic(account: Account, peerId: PeerId, threadId: Int64) -> Signal<FetchForumChannelTopicResult, NoError> {
-    return account.postbox.transaction { transaction -> (info: EngineMessageHistoryThread.Info?, inputChannel: Api.InputChannel?) in
-        if let data = transaction.getMessageHistoryThreadInfo(peerId: peerId, threadId: threadId)?.data.get(MessageHistoryThreadData.self) {
-            return (data.info, nil)
-        } else {
-            return (nil, transaction.getPeer(peerId).flatMap(apiInputChannel))
-        }
-    }
-    |> mapToSignal { info, _ -> Signal<FetchForumChannelTopicResult, NoError> in
-        if let info = info {
-            return .single(.result(info))
-        } else {
-            return .single(.progress) |> then(resolveForumThreads(accountPeerId: account.peerId, postbox: account.postbox, network: account.network, ids: [MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: threadId))])
-            |> mapToSignal { _ -> Signal<FetchForumChannelTopicResult, NoError> in
-                return account.postbox.transaction { transaction -> FetchForumChannelTopicResult in
-                    if let data = transaction.getMessageHistoryThreadInfo(peerId: peerId, threadId: threadId)?.data.get(MessageHistoryThreadData.self) {
-                        return .result(data.info)
-                    } else {
-                        return .result(nil)
-                    }
-                }
-            })
-        }
-    }
+    let _ = account
+    let _ = peerId
+    let _ = threadId
+    return .single(.result(nil))
 }
 
 public enum EditForumChannelTopicError {
@@ -289,167 +213,28 @@ public enum EditForumChannelTopicError {
 }
 
 func _internal_editForumChannelTopic(account: Account, peerId: PeerId, threadId: Int64, title: String, iconFileId: Int64?) -> Signal<Never, EditForumChannelTopicError> {
-    return account.postbox.transaction { transaction -> Api.InputChannel? in
-        return transaction.getPeer(peerId).flatMap(apiInputChannel)
-    }
-    |> castError(EditForumChannelTopicError.self)
-    |> mapToSignal { inputChannel -> Signal<Never, EditForumChannelTopicError> in
-        guard let inputChannel = inputChannel else {
-            return .fail(.generic)
-        }
-        var flags: Int32 = 0
-        flags |= (1 << 0)
-        if threadId != 1 {
-            flags |= (1 << 1)
-        }
-        
-        return account.network.request(Api.functions.channels.editForumTopic(
-            flags: flags,
-            channel: inputChannel,
-            topicId: Int32(clamping: threadId),
-            title: title,
-            iconEmojiId: threadId == 1 ? nil : iconFileId ?? 0,
-            closed: nil,
-            hidden: nil
-        ))
-        |> mapError { _ -> EditForumChannelTopicError in
-            return .generic
-        }
-        |> mapToSignal { result -> Signal<Never, EditForumChannelTopicError> in
-            account.stateManager.addUpdates(result)
-            
-            return account.postbox.transaction { transaction -> Void in
-                if let initialData = transaction.getMessageHistoryThreadInfo(peerId: peerId, threadId: threadId)?.data.get(MessageHistoryThreadData.self) {
-                    var data = initialData
-                    
-                    data.info = EngineMessageHistoryThread.Info(title: title, icon: iconFileId, iconColor: data.info.iconColor)
-                    
-                    if data != initialData {
-                        if let entry = StoredMessageHistoryThreadInfo(data) {
-                            transaction.setMessageHistoryThreadInfo(peerId: peerId, threadId: threadId, info: entry)
-                        }
-                    }
-                }
-            }
-            |> castError(EditForumChannelTopicError.self)
-            |> ignoreValues
-        }
-    }
+    let _ = account
+    let _ = peerId
+    let _ = threadId
+    let _ = title
+    let _ = iconFileId
+    return .fail(.generic)
 }
 
 func _internal_setForumChannelTopicClosed(account: Account, id: EnginePeer.Id, threadId: Int64, isClosed: Bool) -> Signal<Never, EditForumChannelTopicError> {
-    return account.postbox.transaction { transaction -> Api.InputChannel? in
-        return transaction.getPeer(id).flatMap(apiInputChannel)
-    }
-    |> castError(EditForumChannelTopicError.self)
-    |> mapToSignal { inputChannel -> Signal<Never, EditForumChannelTopicError> in
-        guard let inputChannel = inputChannel else {
-            return .fail(.generic)
-        }
-        var flags: Int32 = 0
-        flags |= (1 << 2)
-
-        return account.network.request(Api.functions.channels.editForumTopic(
-            flags: flags,
-            channel: inputChannel,
-            topicId: Int32(clamping: threadId),
-            title: nil,
-            iconEmojiId: nil,
-            closed: isClosed ? .boolTrue : .boolFalse,
-            hidden: nil
-        ))
-        |> mapError { _ -> EditForumChannelTopicError in
-            return .generic
-        }
-        |> mapToSignal { result -> Signal<Never, EditForumChannelTopicError> in
-            account.stateManager.addUpdates(result)
-            
-            return account.postbox.transaction { transaction -> Void in
-                if let initialData = transaction.getMessageHistoryThreadInfo(peerId: id, threadId: threadId)?.data.get(MessageHistoryThreadData.self) {
-                    var data = initialData
-                    
-                    data.isClosed = isClosed
-                    if !isClosed && threadId == 1 {
-                        data.isHidden = false
-                    }
-                    
-                    if data != initialData {
-                        if let entry = StoredMessageHistoryThreadInfo(data) {
-                            transaction.setMessageHistoryThreadInfo(peerId: id, threadId: threadId, info: entry)
-                        }
-                    }
-                }
-            }
-            |> castError(EditForumChannelTopicError.self)
-            |> ignoreValues
-        }
-    }
+    let _ = account
+    let _ = id
+    let _ = threadId
+    let _ = isClosed
+    return .fail(.generic)
 }
 
 func _internal_setForumChannelTopicHidden(account: Account, id: EnginePeer.Id, threadId: Int64, isHidden: Bool) -> Signal<Never, EditForumChannelTopicError> {
-    guard threadId == 1 else {
-        return .fail(.generic)
-    }
-    return account.postbox.transaction { transaction -> Api.InputChannel? in
-        if let initialData = transaction.getMessageHistoryThreadInfo(peerId: id, threadId: threadId)?.data.get(MessageHistoryThreadData.self) {
-            var data = initialData
-            
-            data.isHidden = isHidden
-            
-            if data != initialData {
-                if let entry = StoredMessageHistoryThreadInfo(data) {
-                    transaction.setMessageHistoryThreadInfo(peerId: id, threadId: threadId, info: entry)
-                }
-            }
-        }
-        
-        return transaction.getPeer(id).flatMap(apiInputChannel)
-    }
-    |> castError(EditForumChannelTopicError.self)
-    |> mapToSignal { inputChannel -> Signal<Never, EditForumChannelTopicError> in
-        guard let inputChannel = inputChannel else {
-            return .fail(.generic)
-        }
-        var flags: Int32 = 0
-        flags |= (1 << 3)
-        
-        return account.network.request(Api.functions.channels.editForumTopic(
-            flags: flags,
-            channel: inputChannel,
-            topicId: Int32(clamping: threadId),
-            title: nil,
-            iconEmojiId: nil,
-            closed: nil,
-            hidden: isHidden ? .boolTrue : .boolFalse
-        ))
-        |> map(Optional.init)
-        |> `catch` { _ -> Signal<Api.Updates?, NoError> in
-            return .single(nil)
-        }
-        |> mapError { _ -> EditForumChannelTopicError in
-        }
-        |> mapToSignal { result -> Signal<Never, EditForumChannelTopicError> in
-            if let result = result {
-                account.stateManager.addUpdates(result)
-            }
-            
-            return account.postbox.transaction { transaction -> Void in
-                if let initialData = transaction.getMessageHistoryThreadInfo(peerId: id, threadId: threadId)?.data.get(MessageHistoryThreadData.self) {
-                    var data = initialData
-                    
-                    data.isHidden = isHidden
-                    
-                    if data != initialData {
-                        if let entry = StoredMessageHistoryThreadInfo(data) {
-                            transaction.setMessageHistoryThreadInfo(peerId: id, threadId: threadId, info: entry)
-                        }
-                    }
-                }
-            }
-            |> castError(EditForumChannelTopicError.self)
-            |> ignoreValues
-        }
-    }
+    let _ = account
+    let _ = id
+    let _ = threadId
+    let _ = isHidden
+    return .fail(.generic)
 }
 
 public enum SetForumChannelTopicPinnedError {
@@ -475,60 +260,20 @@ func _internal_setForumChannelPinnedTopics(account: Account, id: EnginePeer.Id, 
             }
         }
     } else {
-        return account.postbox.transaction { transaction -> Api.InputChannel? in
-            guard let inputChannel = transaction.getPeer(id).flatMap(apiInputChannel) else {
-                return nil
-            }
-            
-            transaction.setPeerPinnedThreads(peerId: id, threadIds: threadIds)
-            
-            return inputChannel
-        }
-        |> castError(SetForumChannelTopicPinnedError.self)
-        |> mapToSignal { inputChannel -> Signal<Never, SetForumChannelTopicPinnedError> in
-            guard let inputChannel = inputChannel else {
-                return .fail(.generic)
-            }
-            
-            return account.network.request(Api.functions.channels.reorderPinnedForumTopics(
-                flags: 1 << 0,
-                channel: inputChannel,
-                order: threadIds.map(Int32.init(clamping:))
-            ))
-            |> mapError { _ -> SetForumChannelTopicPinnedError in
-                return .generic
-            }
-            |> mapToSignal { result -> Signal<Never, SetForumChannelTopicPinnedError> in
-                account.stateManager.addUpdates(result)
-                
-                return .complete()
-            }
-        }
+        let _ = account
+        let _ = id
+        let _ = threadIds
+        return .fail(.generic)
     }
 }
 
 func _internal_setChannelForumMode(postbox: Postbox, network: Network, stateManager: AccountStateManager, peerId: PeerId, isForum: Bool) -> Signal<Never, NoError> {
-    return postbox.transaction { transaction -> Api.InputChannel? in
-        return transaction.getPeer(peerId).flatMap(apiInputChannel)
-    }
-    |> mapToSignal { inputChannel -> Signal<Never, NoError> in
-        guard let inputChannel = inputChannel else {
-            return .complete()
-        }
-        return network.request(Api.functions.channels.toggleForum(channel: inputChannel, enabled: isForum ? .boolTrue : .boolFalse))
-        |> map(Optional.init)
-        |> `catch` { _ -> Signal<Api.Updates?, NoError> in
-            return .single(nil)
-        }
-        |> mapToSignal { result -> Signal<Never, NoError> in
-            guard let result = result else {
-                return .complete()
-            }
-            stateManager.addUpdates(result)
-            
-            return .complete()
-        }
-    }
+    let _ = postbox
+    let _ = network
+    let _ = stateManager
+    let _ = peerId
+    let _ = isForum
+    return .complete()
 }
 
 struct LoadMessageHistoryThreadsResult {
@@ -808,147 +553,20 @@ func _internal_requestMessageHistoryThreads(accountPeerId: PeerId, postbox: Post
         }
         return signal
     } else {
-        let signal: Signal<LoadMessageHistoryThreadsResult, LoadMessageHistoryThreadsError> = postbox.transaction { transaction -> Api.InputChannel? in
-            guard let channel = transaction.getPeer(peerId) as? TelegramChannel else {
-                return nil
-            }
-            if !channel.flags.contains(.isForum) {
-                return nil
-            }
-            return apiInputChannel(channel)
-        }
-        |> castError(LoadMessageHistoryThreadsError.self)
-        |> mapToSignal { inputChannel -> Signal<LoadMessageHistoryThreadsResult, LoadMessageHistoryThreadsError> in
-            guard let inputChannel = inputChannel else {
-                return .fail(.generic)
-            }
-            var flags: Int32 = 0
-            
-            if query != nil {
-                flags |= 1 << 0
-            }
-            
-            var offsetDate: Int32 = 0
-            var offsetId: Int32 = 0
-            var offsetTopic: Int32 = 0
-            if let offsetIndex = offsetIndex {
-                offsetDate = offsetIndex.timestamp
-                offsetId = offsetIndex.messageId
-                offsetTopic = Int32(clamping: offsetIndex.threadId)
-            }
-            let signal: Signal<LoadMessageHistoryThreadsResult, LoadMessageHistoryThreadsError> = network.request(Api.functions.channels.getForumTopics(
-                flags: flags,
-                channel: inputChannel,
-                q: query,
-                offsetDate: offsetDate,
-                offsetId: offsetId,
-                offsetTopic: offsetTopic,
-                limit: Int32(limit)
-            ))
-            |> mapError { _ -> LoadMessageHistoryThreadsError in
-                return .generic
-            }
-            |> mapToSignal { result -> Signal<LoadMessageHistoryThreadsResult, LoadMessageHistoryThreadsError> in
-                switch result {
-                case let .forumTopics(_, _, topics, messages, chats, users, pts):
-                    var items: [LoadMessageHistoryThreadsResult.Item] = []
-                    var pinnedIds: [Int64] = []
-                    
-                    let addedMessages = messages.compactMap { message -> StoreMessage? in
-                        return StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: true)
-                    }
-                    
-                    let _ = pts
-                    var minIndex: StoredPeerThreadCombinedState.Index?
-                    
-                    for topic in topics {
-                        switch topic {
-                        case let .forumTopic(flags, id, date, title, iconColor, iconEmojiId, topMessage, readInboxMaxId, readOutboxMaxId, unreadCount, unreadMentionsCount, unreadReactionsCount, fromId, notifySettings, draft):
-                            let _ = draft
-                            
-                            if (flags & (1 << 3)) != 0 {
-                                pinnedIds.append(Int64(id))
-                            }
-                            
-                            let data = MessageHistoryThreadData(
-                                creationDate: date,
-                                isOwnedByMe: (flags & (1 << 1)) != 0,
-                                author: fromId.peerId,
-                                info: EngineMessageHistoryThread.Info(
-                                    title: title,
-                                    icon: iconEmojiId == 0 ? nil : iconEmojiId,
-                                    iconColor: iconColor
-                                ),
-                                incomingUnreadCount: unreadCount,
-                                maxIncomingReadId: readInboxMaxId,
-                                maxKnownMessageId: topMessage,
-                                maxOutgoingReadId: readOutboxMaxId,
-                                isClosed: (flags & (1 << 2)) != 0,
-                                isHidden: (flags & (1 << 6)) != 0,
-                                notificationSettings: TelegramPeerNotificationSettings(apiSettings: notifySettings)
-                            )
-                            
-                            var topTimestamp = date
-                            for message in addedMessages {
-                                if message.id.peerId == peerId && message.threadId == Int64(id) {
-                                    topTimestamp = max(topTimestamp, message.timestamp)
-                                }
-                            }
-                            
-                            let topicIndex = StoredPeerThreadCombinedState.Index(timestamp: topTimestamp, threadId: Int64(id), messageId: topMessage)
-                            if let minIndexValue = minIndex {
-                                if topicIndex < minIndexValue {
-                                    minIndex = topicIndex
-                                }
-                            } else {
-                                minIndex = topicIndex
-                            }
-                            
-                            items.append(LoadMessageHistoryThreadsResult.Item(
-                                threadId: Int64(id),
-                                data: data,
-                                topMessage: topMessage,
-                                unreadMentionsCount: unreadMentionsCount,
-                                unreadReactionsCount: unreadReactionsCount,
-                                index: topicIndex
-                            ))
-                        case .forumTopicDeleted:
-                            break
-                        }
-                    }
-                    
-                    var pinnedThreadIds: [Int64]?
-                    if offsetIndex == nil {
-                        pinnedThreadIds = pinnedIds
-                    }
-                    
-                    var nextIndex: StoredPeerThreadCombinedState.Index
-                    if topics.count != 0 {
-                        nextIndex = minIndex ?? StoredPeerThreadCombinedState.Index(timestamp: 0, threadId: 0, messageId: 1)
-                    } else {
-                        nextIndex = StoredPeerThreadCombinedState.Index(timestamp: 0, threadId: 0, messageId: 1)
-                    }
-                    if let offsetIndex = offsetIndex, nextIndex == offsetIndex {
-                        nextIndex = StoredPeerThreadCombinedState.Index(timestamp: 0, threadId: 0, messageId: 1)
-                    }
-                    
-                    let combinedState = PeerThreadCombinedState(validIndexBoundary: nextIndex)
-                    
-                    return .single(LoadMessageHistoryThreadsResult(
-                        peerId: peerId,
-                        items: items,
-                        messages: addedMessages,
-                        pinnedThreadIds: pinnedThreadIds,
-                        combinedState: combinedState,
-                        users: users,
-                        chats: chats
-                    ))
-                }
-            }
-            return signal
-        }
-        
-        return signal
+        let _ = postbox
+        let _ = network
+        let _ = query
+        let _ = offsetIndex
+        let _ = limit
+        return .single(LoadMessageHistoryThreadsResult(
+            peerId: peerId,
+            items: [],
+            messages: [],
+            pinnedThreadIds: offsetIndex == nil ? [] : nil,
+            combinedState: PeerThreadCombinedState(validIndexBoundary: StoredPeerThreadCombinedState.Index(timestamp: 0, threadId: 0, messageId: 1)),
+            users: [],
+            chats: []
+        ))
     }
 }
 
@@ -1023,128 +641,16 @@ public extension EngineMessageHistoryThread {
 }
 
 func _internal_forumChannelTopicNotificationExceptions(account: Account, id: EnginePeer.Id) -> Signal<[EngineMessageHistoryThread.NotificationException], NoError> {
-    return account.postbox.transaction { transaction -> Peer? in
-        return transaction.getPeer(id)
-    }
-    |> mapToSignal { peer -> Signal<[EngineMessageHistoryThread.NotificationException], NoError> in
-        guard let inputPeer = peer.flatMap(apiInputPeer), let inputChannel = peer.flatMap(apiInputChannel) else {
-            return .single([])
-        }
-        
-        return account.network.request(Api.functions.account.getNotifyExceptions(flags: 1 << 0, peer: Api.InputNotifyPeer.inputNotifyPeer(peer: inputPeer)))
-        |> map(Optional.init)
-        |> `catch` { _ -> Signal<Api.Updates?, NoError> in
-            return .single(nil)
-        }
-        |> map { result -> [(threadId: Int64, notificationSettings: EnginePeer.NotificationSettings)] in
-            guard let result = result else {
-                return []
-            }
-            
-            var list: [(threadId: Int64, notificationSettings: EnginePeer.NotificationSettings)] = []
-            for update in result.allUpdates {
-                switch update {
-                case let .updateNotifySettings(peer, notifySettings):
-                    switch peer {
-                    case let .notifyForumTopic(_, topMsgId):
-                        list.append((Int64(topMsgId), EnginePeer.NotificationSettings(TelegramPeerNotificationSettings(apiSettings: notifySettings))))
-                    default:
-                        break
-                    }
-                default:
-                    break
-                }
-            }
-            return list
-        }
-        |> mapToSignal { list -> Signal<[EngineMessageHistoryThread.NotificationException], NoError> in
-            return account.network.request(Api.functions.channels.getForumTopicsByID(channel: inputChannel, topics: list.map { Int32(clamping: $0.threadId) }))
-            |> map { result -> [EngineMessageHistoryThread.NotificationException] in
-                var infoMapping: [Int64: EngineMessageHistoryThread.Info] = [:]
-                
-                switch result {
-                case let .forumTopics(_, _, topics, _, _, _, _):
-                    for topic in topics {
-                        switch topic {
-                        case let .forumTopic(_, id, _, title, iconColor, iconEmojiId, _, _, _, _, _, _, _, _, _):
-                            infoMapping[Int64(id)] = EngineMessageHistoryThread.Info(title: title, icon: iconEmojiId, iconColor: iconColor)
-                        case .forumTopicDeleted:
-                            break
-                        }
-                    }
-                }
-                
-                return list.compactMap { item -> EngineMessageHistoryThread.NotificationException? in
-                    if let info = infoMapping[item.threadId] {
-                        return EngineMessageHistoryThread.NotificationException(threadId: item.threadId, info: info, notificationSettings: item.notificationSettings)
-                    } else {
-                        return nil
-                    }
-                }
-            }
-            |> `catch` { _ -> Signal<[EngineMessageHistoryThread.NotificationException], NoError> in
-                return .single([])
-            }
-        }
-    }
+    let _ = account
+    let _ = id
+    return .single([])
 }
 
 public func _internal_searchForumTopics(account: Account, peerId: EnginePeer.Id, query: String) -> Signal<[EngineChatList.Item], NoError> {
-    return _internal_requestMessageHistoryThreads(accountPeerId: account.peerId, postbox: account.postbox, network: account.network, peerId: peerId, query: query, offsetIndex: nil, limit: 100)
-    |> map(Optional.init)
-    |> `catch` { _ -> Signal<LoadMessageHistoryThreadsResult?, NoError> in
-        return .single(nil)
-    }
-    |> mapToSignal { result -> Signal<[EngineChatList.Item], NoError> in
-        guard let result else {
-            return .single([])
-        }
-        return account.postbox.transaction { transcation -> [EngineChatList.Item] in
-            guard let peer = transcation.getPeer(peerId) else {
-                return []
-            }
-            
-            var items: [EngineChatList.Item] = []
-            for item in result.items {
-                guard let index = item.index else {
-                    continue
-                }
-                guard let itemData = item.data else {
-                    continue
-                }
-                items.append(EngineChatList.Item(
-                    id: .forum(item.threadId),
-                    index: .forum(pinnedIndex: .none, timestamp: index.timestamp, threadId: index.threadId, namespace: Namespaces.Message.Cloud, id: index.messageId),
-                    messages: [],
-                    readCounters: nil,
-                    isMuted: false,
-                    draft: nil,
-                    threadData: item.data,
-                    renderedPeer: EngineRenderedPeer(peer: EnginePeer(peer)),
-                    presence: nil,
-                    hasUnseenMentions: false,
-                    hasUnseenReactions: false,
-                    forumTopicData: EngineChatList.ForumTopicData(
-                        id: item.threadId,
-                        title: itemData.info.title,
-                        iconFileId: itemData.info.icon,
-                        iconColor: itemData.info.iconColor,
-                        maxOutgoingReadMessageId: EngineMessage.Id(peerId: peerId, namespace: Namespaces.Message.Cloud, id: itemData.maxOutgoingReadId),
-                        isUnread: false
-                    ),
-                    topForumTopicItems: [],
-                    hasFailed: false,
-                    isContact: false,
-                    autoremoveTimeout: nil,
-                    displayAsTopicList: false,
-                    isPremiumRequiredToMessage: false,
-                    mediaDraftContentType: nil
-                ))
-            }
-            
-            return items
-        }
-    }
+    let _ = account
+    let _ = peerId
+    let _ = query
+    return .single([])
 }
 
 public final class ForumChannelTopics {

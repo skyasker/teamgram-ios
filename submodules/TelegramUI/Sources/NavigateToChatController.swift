@@ -12,7 +12,6 @@ import PeerAvatarGalleryUI
 import SettingsUI
 import ChatPresentationInterfaceState
 import AttachmentUI
-import ForumCreateTopicScreen
 import LegacyInstantVideoController
 import MediaEditorScreen
 import ChatControllerInteraction
@@ -26,20 +25,7 @@ public func navigateToChatControllerImpl(_ params: NavigateToChatControllerParam
     }
     
     var viewForumAsMessages: Signal<Bool, NoError> = .single(false)
-    if case let .peer(peer) = params.chatLocation, case let .channel(channel) = peer, channel.flags.contains(.isForum) {
-        viewForumAsMessages = params.context.account.postbox.combinedView(keys: [.cachedPeerData(peerId: peer.id)])
-        |> take(1)
-        |> map { combinedView in
-            guard let cachedDataView = combinedView.views[.cachedPeerData(peerId: peer.id)] as? CachedPeerDataView else {
-                return false
-            }
-            if let cachedData = cachedDataView.cachedPeerData as? CachedChannelData, case let .known(viewForumAsMessages) = cachedData.viewForumAsMessages, viewForumAsMessages {
-                return true
-            } else {
-                return false
-            }
-        }
-    } else if case let .peer(peer) = params.chatLocation, peer.id == params.context.account.peerId {
+    if case let .peer(peer) = params.chatLocation, peer.id == params.context.account.peerId {
         viewForumAsMessages = params.context.engine.data.get(
             TelegramEngine.EngineData.Item.Peer.DisplaySavedChatsAsTopics()
         )
@@ -51,53 +37,6 @@ public func navigateToChatControllerImpl(_ params: NavigateToChatControllerParam
     let _ = (viewForumAsMessages
     |> take(1)
     |> deliverOnMainQueue).start(next: { viewForumAsMessages in
-        if case let .peer(peer) = params.chatLocation, case let .channel(channel) = peer, channel.flags.contains(.isForum), !viewForumAsMessages {
-            for controller in params.navigationController.viewControllers.reversed() {
-                var chatListController: ChatListControllerImpl?
-                if let controller = controller as? ChatListControllerImpl {
-                    chatListController = controller
-                } else if let controller = controller as? TabBarController {
-                    chatListController = controller.currentController as? ChatListControllerImpl
-                }
-                
-                if let chatListController = chatListController {
-                    var matches = false
-                    if case let .forum(peerId) = chatListController.location, peer.id == peerId {
-                        matches = true
-                    } else if case let .forum(peerId) = chatListController.effectiveLocation, peer.id == peerId {
-                        matches = true
-                    }
-                    
-                    if matches {
-                        let _ = params.navigationController.popToViewController(controller, animated: params.animated)
-                        if let activateMessageSearch = params.activateMessageSearch {
-                            chatListController.activateSearch(query: activateMessageSearch.1)
-                        }
-                        return
-                    }
-                }
-            }
-            
-            let controller = ChatListControllerImpl(context: params.context, location: .forum(peerId: peer.id), controlsHistoryPreload: false, enableDebugActions: false)
-            
-            let activateMessageSearch = params.activateMessageSearch
-            let chatListCompletion = params.chatListCompletion
-            params.navigationController.pushViewController(controller, completion: { [weak controller] in
-                guard let controller else {
-                    return
-                }
-                if let activateMessageSearch {
-                    controller.activateSearch(query: activateMessageSearch.1)
-                }
-                
-                if let chatListCompletion {
-                    chatListCompletion(controller)
-                }
-            })
-            
-            return
-        }
-        
         if !params.forceOpenChat, !viewForumAsMessages, params.subject == nil, case let .peer(peer) = params.chatLocation, peer.id == params.context.account.peerId {
             if let controller = params.context.sharedContext.makePeerInfoController(context: params.context, updatedPresentationData: nil, peer: peer._asPeer(), mode: .generic, avatarInitiallyExpanded: false, fromChat: false, requestsContext: nil) {
                 params.navigationController.pushViewController(controller, animated: params.animated, completion: {
@@ -204,9 +143,6 @@ public func navigateToChatControllerImpl(_ params: NavigateToChatControllerParam
                 }
             } else {
                 let viewControllers = params.navigationController.viewControllers.filter({ controller in
-                    if controller is ForumCreateTopicScreen {
-                        return false
-                    }
                     if controller is ChatListController {
                         if let parentGroupId = params.parentGroupId {
                             return parentGroupId != .root
@@ -318,58 +254,4 @@ public func isOverlayControllerForChatNotificationOverlayPresentation(_ controll
     }
     
     return false
-}
-
-public func navigateToForumThreadImpl(context: AccountContext, peerId: EnginePeer.Id, threadId: Int64, messageId: EngineMessage.Id?, navigationController: NavigationController, activateInput: ChatControllerActivateInput?, scrollToEndIfExists: Bool, keepStack: NavigateToChatKeepStack) -> Signal<Never, NoError> {
-    return fetchAndPreloadReplyThreadInfo(context: context, subject: .groupMessage(MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: threadId))), atMessageId: messageId, preload: false)
-    |> deliverOnMainQueue
-    |> beforeNext { [weak context, weak navigationController] result in
-        guard let context = context, let navigationController = navigationController else {
-            return
-        }
-        
-        var actualActivateInput: ChatControllerActivateInput? = result.isEmpty ? .text : nil
-        if let activateInput = activateInput {
-            actualActivateInput = activateInput
-        }
-        
-        context.sharedContext.navigateToChatController(
-            NavigateToChatControllerParams(
-                navigationController: navigationController,
-                context: context,
-                chatLocation: .replyThread(result.message),
-                chatLocationContextHolder: result.contextHolder,
-                subject: messageId.flatMap { .message(id: .id($0), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: nil, setupReply: false) },
-                activateInput: actualActivateInput,
-                keepStack: keepStack,
-                scrollToEndIfExists: scrollToEndIfExists,
-                animated: !scrollToEndIfExists
-            )
-        )
-    }
-    |> ignoreValues
-    |> `catch` { _ -> Signal<Never, NoError> in
-        return .complete()
-    }
-}
-
-public func chatControllerForForumThreadImpl(context: AccountContext, peerId: EnginePeer.Id, threadId: Int64) -> Signal<ChatController, NoError> {
-    return fetchAndPreloadReplyThreadInfo(context: context, subject: .groupMessage(MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: threadId))), atMessageId: nil, preload: false)
-    |> deliverOnMainQueue
-    |> `catch` { _ -> Signal<ReplyThreadInfo, NoError> in
-        return .complete()
-    }
-    |> map { result in
-        return ChatControllerImpl(
-            context: context,
-            chatLocation: .replyThread(message: result.message),
-            chatLocationContextHolder: result.contextHolder
-        )
-    }
-}
-
-public func navigateToForumChannelImpl(context: AccountContext, peerId: EnginePeer.Id, navigationController: NavigationController) {
-    let controller = ChatListControllerImpl(context: context, location: .forum(peerId: peerId), controlsHistoryPreload: false, enableDebugActions: false)
-    controller.navigationPresentation = .master
-    navigationController.pushViewController(controller)
 }

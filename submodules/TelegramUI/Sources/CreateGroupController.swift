@@ -50,7 +50,6 @@ private struct CreateGroupArguments {
 private enum CreateGroupSection: Int32 {
     case info
     case username
-    case topics
     case autoDelete
     case members
     case location
@@ -77,8 +76,6 @@ private enum CreateGroupEntry: ItemListNodeEntry {
     case username(PresentationTheme, String, String)
     case usernameStatus(PresentationTheme, String, AddressNameValidationStatus, String, String)
     case usernameInfo(PresentationTheme, String)
-    case topics(PresentationTheme, String)
-    case topicsInfo(PresentationTheme, String)
     case autoDelete(title: String, value: String)
     case autoDeleteInfo(String)
     case member(Int32, PresentationTheme, PresentationStrings, PresentationDateTimeFormat, PresentationPersonNameOrder, Peer, PeerPresence?)
@@ -95,8 +92,6 @@ private enum CreateGroupEntry: ItemListNodeEntry {
                 return CreateGroupSection.info.rawValue
             case .usernameHeader, .username, .usernameStatus, .usernameInfo:
                 return CreateGroupSection.username.rawValue
-            case .topics, .topicsInfo:
-                return CreateGroupSection.topics.rawValue
             case .autoDelete, .autoDeleteInfo:
                 return CreateGroupSection.autoDelete.rawValue
             case .member:
@@ -122,10 +117,6 @@ private enum CreateGroupEntry: ItemListNodeEntry {
                 return 4
             case .usernameInfo:
                 return 5
-            case .topics:
-                return 6
-            case .topicsInfo:
-                return 7
             case .autoDelete:
                 return 8
             case .autoDeleteInfo:
@@ -204,18 +195,6 @@ private enum CreateGroupEntry: ItemListNodeEntry {
                 }
             case let .usernameInfo(lhsTheme, lhsText):
                 if case let .usernameInfo(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .topics(lhsTheme, lhsText):
-                if case let .topics(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .topicsInfo(lhsTheme, lhsText):
-                if case let .topicsInfo(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
                     return true
                 } else {
                     return false
@@ -361,10 +340,6 @@ private enum CreateGroupEntry: ItemListNodeEntry {
                 }, sectionId: self.section)
             case let .usernameInfo(_, text):
                 return ItemListTextItem(presentationData: presentationData, text: .markdown(text), sectionId: self.section)
-            case let .topics(_, text):
-                return ItemListSwitchItem(presentationData: presentationData, icon: UIImage(bundleImageName: "Settings/Menu/Topics")?.precomposed(), title: text, value: true, enabled: false, sectionId: self.section, style: .blocks, updated: { _ in })
-            case let .topicsInfo(_, text):
-                return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
             case let .autoDelete(text, value):
                 return ItemListDisclosureItem(presentationData: presentationData, title: text, label: value, sectionId: self.section, style: .blocks, disclosureStyle: .optionArrows, action: {
                     arguments.updateAutoDelete()
@@ -460,10 +435,6 @@ private func createGroupEntries(presentationData: PresentationData, state: Creat
             }
             
             entries.append(.usernameInfo(presentationData.theme, presentationData.strings.CreateGroup_PublicLinkInfo))
-        }
-        if let isForum = requestPeer.isForum, isForum {
-            entries.append(.topics(presentationData.theme, presentationData.strings.PeerInfo_OptionTopics))
-            entries.append(.topicsInfo(presentationData.theme, presentationData.strings.PeerInfo_OptionTopicsText))
         }
     } else {
         let autoremoveTimeout = state.autoremoveTimeout ?? globalAutoremoveTimeout
@@ -724,13 +695,8 @@ public func createGroupControllerImpl(context: AccountContext, peerIds: [PeerId]
                             }
                         }
                     case let .requestPeer(group):
-                        var isForum = false
-                        if let isForumRequested = group.isForum, isForumRequested {
-                            isForum = true
-                        }
-                        
-                        let createGroupSignal: (Bool) -> Signal<CreateGroupResult?, CreateGroupError> = { isForum in
-                            return context.engine.peers.createSupergroup(title: title, description: nil, isForum: isForum)
+                        let createGroupSignal: () -> Signal<CreateGroupResult?, CreateGroupError> = {
+                            return context.engine.peers.createSupergroup(title: title, description: nil, isForum: false)
                             |> map { peerId -> CreateGroupResult? in
                                 return CreateGroupResult(peerId: peerId, result: TelegramInvitePeersResult(forbiddenPeers: []))
                             }
@@ -750,7 +716,7 @@ public func createGroupControllerImpl(context: AccountContext, peerIds: [PeerId]
                             }
                         }
                         if let publicLink, !publicLink.isEmpty {
-                            createSignal = createGroupSignal(isForum)
+                            createSignal = createGroupSignal()
                             |> mapToSignal { result in
                                 if let result = result {
                                     return context.engine.peers.updateAddressName(domain: .peer(result.peerId), name: publicLink)
@@ -764,8 +730,8 @@ public func createGroupControllerImpl(context: AccountContext, peerIds: [PeerId]
                                     return .fail(.generic)
                                 }
                             }
-                        } else if isForum || group.userAdminRights != nil {
-                            createSignal = createGroupSignal(isForum)
+                        } else if group.userAdminRights != nil {
+                            createSignal = createGroupSignal()
                         } else {
                             createSignal = context.engine.peers.createGroup(title: title, peerIds: peerIds, ttlPeriod: nil)
                         }

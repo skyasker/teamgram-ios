@@ -644,8 +644,6 @@ public final class ChatInlineSearchResultsListComponent: Component {
                         },
                         present: { _ in
                         },
-                        openForumThread: { _, _ in
-                        },
                         openStorageManagement: {
                         },
                         openPasswordSetup: {
@@ -810,11 +808,8 @@ public final class ChatInlineSearchResultsListComponent: Component {
                                 ignoreUnreadBadge: false,
                                 displayAsMessage: component.peerId != component.context.account.peerId && !component.showEmptyResults,
                                 hasFailedMessages: false,
-                                forumTopicData: nil,
-                                topForumTopicItems: [],
                                 autoremoveTimeout: nil,
                                 requiresPremiumForMessaging: false,
-                                displayAsTopicList: false,
                                 tags: []
                             )),
                             editing: false,

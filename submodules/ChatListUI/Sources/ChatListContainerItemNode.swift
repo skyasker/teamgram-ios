@@ -9,17 +9,9 @@ import SwiftSignalKit
 import AnimationCache
 import MultiAnimationRenderer
 import TelegramCore
-import ActionPanelComponent
 import ChatListHeaderComponent
 
 final class ChatListContainerItemNode: ASDisplayNode {
-    private final class TopPanelItem {
-        let view = ComponentView<Empty>()
-        var size: CGSize?
-        
-        init() {
-        }
-    }
     
     private let context: AccountContext
     private weak var controller: ChatListControllerImpl?
@@ -38,12 +30,6 @@ final class ChatListContainerItemNode: ASDisplayNode {
     var emptyShimmerEffectNode: ChatListShimmerNode?
     private var shimmerNodeOffset: CGFloat = 0.0
     let listNode: ChatListNode
-    
-    private var topPanel: TopPanelItem?
-    
-    private var peerDataDisposable: Disposable?
-    
-    private var canReportPeer: Bool = false
     
     private(set) var validLayout: (size: CGSize, insets: UIEdgeInsets, visualNavigationHeight: CGFloat, originalNavigationHeight: CGFloat, inlineNavigationLocation: ChatListControllerLocation?, inlineNavigationTransitionFraction: CGFloat, storiesInset: CGFloat)?
     private var scrollingOffset: (navigationHeight: CGFloat, offset: CGFloat)?
@@ -78,7 +64,6 @@ final class ChatListContainerItemNode: ASDisplayNode {
             let shimmerNodeOffset: CGFloat = 0.0
             
             var needsEmptyNode = false
-            var hasOnlyGeneralThread = false
             var isLoading = false
             
             switch isEmptyState {
@@ -95,20 +80,13 @@ final class ChatListContainerItemNode: ASDisplayNode {
                 }
             case let .notEmpty(_, onlyGeneralThreadValue):
                 needsEmptyNode = onlyGeneralThreadValue
-                hasOnlyGeneralThread = onlyGeneralThreadValue
             }
             
             if needsEmptyNode {
                 if let currentNode = strongSelf.emptyNode {
                     currentNode.updateIsLoading(isLoading)
                 } else {
-                    let subject: ChatListEmptyNode.Subject
-                    if case .forum = location {
-                        subject = .forum(hasGeneral: hasOnlyGeneralThread)
-                    } else {
-                        subject = .chats
-                    }
-                    
+                    let subject: ChatListEmptyNode.Subject = .chats
                     let emptyNode = ChatListEmptyNode(context: context, subject: subject, isLoading: isLoading, theme: strongSelf.presentationData.theme, strings: strongSelf.presentationData.strings, action: {
                         self?.emptyAction()
                     }, secondaryAction: {
@@ -168,30 +146,9 @@ final class ChatListContainerItemNode: ASDisplayNode {
             strongSelf.layoutAdditionalPanels(transition: transition)
         }
         
-        if case let .forum(peerId) = location {
-            self.peerDataDisposable = (context.engine.data.subscribe(
-                TelegramEngine.EngineData.Item.Peer.StatusSettings(id: peerId)
-            )
-            |> deliverOnMainQueue).startStrict(next: { [weak self] statusSettings in
-                guard let self else {
-                    return
-                }
-                var canReportPeer = false
-                if let statusSettings, statusSettings.flags.contains(.canReport) {
-                    canReportPeer = true
-                }
-                if self.canReportPeer != canReportPeer {
-                    self.canReportPeer = canReportPeer
-                    if let (size, insets, visualNavigationHeight, originalNavigationHeight, inlineNavigationLocation, inlineNavigationTransitionFraction, storiesInset) = self.validLayout {
-                        self.updateLayout(size: size, insets: insets, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, inlineNavigationLocation: inlineNavigationLocation, inlineNavigationTransitionFraction: inlineNavigationTransitionFraction, storiesInset: storiesInset, transition: .animated(duration: 0.4, curve: .spring))
-                    }
-                }
-            })
-        }
     }
     
     deinit {
-        self.peerDataDisposable?.dispose()
     }
     
     private func layoutEmptyShimmerEffectNode(node: ChatListShimmerNode, size: CGSize, insets: UIEdgeInsets, verticalOffset: CGFloat, transition: ContainedViewLayoutTransition) {
@@ -207,22 +164,8 @@ final class ChatListContainerItemNode: ASDisplayNode {
         let _ = size
         let _ = insets
         
-        if let topPanel = self.topPanel, let topPanelSize = topPanel.size {
-            let minY: CGFloat = visualNavigationHeight - 44.0 + topPanelSize.height
-            
-            if let topPanelView = topPanel.view.view {
-                var animateIn = false
-                var topPanelTransition = transition
-                if topPanelView.bounds.isEmpty {
-                    topPanelTransition = .immediate
-                    animateIn = true
-                }
-                topPanelTransition.updateFrame(view: topPanelView, frame: CGRect(origin: CGPoint(x: 0.0, y: max(minY, offset - topPanelSize.height)), size: topPanelSize))
-                if animateIn {
-                    transition.animatePositionAdditive(layer: topPanelView.layer, offset: CGPoint(x: 0.0, y: -topPanelView.bounds.height))
-                }
-            }
-        }
+        let _ = visualNavigationHeight
+        let _ = offset
     }
     
     func updatePresentationData(_ presentationData: PresentationData) {
@@ -240,85 +183,8 @@ final class ChatListContainerItemNode: ASDisplayNode {
     func updateLayout(size: CGSize, insets: UIEdgeInsets, visualNavigationHeight: CGFloat, originalNavigationHeight: CGFloat, inlineNavigationLocation: ChatListControllerLocation?, inlineNavigationTransitionFraction: CGFloat, storiesInset: CGFloat, transition: ContainedViewLayoutTransition) {
         self.validLayout = (size, insets, visualNavigationHeight, originalNavigationHeight, inlineNavigationLocation, inlineNavigationTransitionFraction, storiesInset)
         
-        var listInsets = insets
-        var additionalTopInset: CGFloat = 0.0
-        
-        if self.canReportPeer {
-            let topPanel: TopPanelItem
-            var topPanelTransition = ComponentTransition(transition)
-            if let current = self.topPanel {
-                topPanel = current
-            } else {
-                topPanelTransition = .immediate
-                topPanel = TopPanelItem()
-                self.topPanel = topPanel
-            }
-            
-            let title: String = self.presentationData.strings.Conversation_ReportSpamAndLeave
-            
-            let topPanelHeight: CGFloat = 44.0
-            
-            let _ = topPanel.view.update(
-                transition: topPanelTransition,
-                component: AnyComponent(ActionPanelComponent(
-                    theme: self.presentationData.theme,
-                    title: title,
-                    color: .destructive,
-                    action: { [weak self] in
-                        guard let self, case let .forum(peerId) = self.location else {
-                            return
-                        }
-                        
-                        let actionSheet = ActionSheetController(presentationData: self.presentationData)
-                        actionSheet.setItemGroups([
-                            ActionSheetItemGroup(items: [
-                                ActionSheetTextItem(title: self.presentationData.strings.Conversation_ReportSpamGroupConfirmation),
-                                ActionSheetButtonItem(title: self.presentationData.strings.Conversation_ReportSpamAndLeave, color: .destructive, action: { [weak self, weak actionSheet] in
-                                    actionSheet?.dismissAnimated()
-                                    
-                                    if let self {
-                                        self.controller?.setInlineChatList(location: nil)
-                                        let _ = self.context.engine.peers.removePeerChat(peerId: peerId, reportChatSpam: true).startStandalone()
-                                    }
-                                })
-                            ]),
-                            ActionSheetItemGroup(items: [
-                                ActionSheetButtonItem(title: self.presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
-                                    actionSheet?.dismissAnimated()
-                                })
-                            ])
-                        ])
-                        self.listNode.present?(actionSheet)
-                    },
-                    dismissAction: { [weak self] in
-                        guard let self, case let .forum(peerId) = self.location else {
-                            return
-                        }
-                        let _ = self.context.engine.peers.dismissPeerStatusOptions(peerId: peerId).startStandalone()
-                    }
-                )),
-                environment: {},
-                containerSize: CGSize(width: size.width, height: topPanelHeight)
-            )
-            if let topPanelView = topPanel.view.view {
-                if topPanelView.superview == nil {
-                    self.view.addSubview(topPanelView)
-                }
-            }
-            
-            topPanel.size = CGSize(width: size.width, height: topPanelHeight)
-            listInsets.top += topPanelHeight
-            additionalTopInset += topPanelHeight
-        } else {
-            if let topPanel = self.topPanel {
-                self.topPanel = nil
-                if let topPanelView = topPanel.view.view {
-                    transition.updatePosition(layer: topPanelView.layer, position: CGPoint(x: topPanelView.layer.position.x, y: topPanelView.layer.position.y - topPanelView.layer.bounds.height), completion: { [weak topPanelView] _ in
-                        topPanelView?.removeFromSuperview()
-                    })
-                }
-            }
-        }
+        let listInsets = insets
+        let additionalTopInset: CGFloat = 0.0
         
         let (duration, curve) = listViewAnimationDurationAndCurve(transition: transition)
         let updateSizeAndInsets = ListViewUpdateSizeAndInsets(size: size, insets: listInsets, duration: duration, curve: curve)

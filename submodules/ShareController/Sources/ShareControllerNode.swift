@@ -1932,12 +1932,9 @@ private func threadList(accountPeerId: EnginePeer.Id, postbox: Postbox, peerId: 
                 presence: nil,
                 hasUnseenMentions: false,
                 hasUnseenReactions: false,
-                forumTopicData: nil,
-                topForumTopicItems: [],
                 hasFailed: false,
                 isContact: false,
                 autoremoveTimeout: nil,
-                displayAsTopicList: false,
                 isPremiumRequiredToMessage: false,
                 mediaDraftContentType: nil
             ))

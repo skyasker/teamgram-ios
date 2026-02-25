@@ -84,7 +84,7 @@ private enum SettingsActionType: Hashable, CaseIterable {
     var eventFlags: AdminLogEventsFlags {
         switch self {
         case .groupInfo:
-            return [.info, .settings, .forums]
+            return [.info, .settings]
         case .inviteLinks:
             return [.invites]
         }

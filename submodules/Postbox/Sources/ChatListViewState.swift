@@ -1574,13 +1574,6 @@ struct ChatListViewState {
                         }
                     }
                     
-                    var forumTopicData: ChatListForumTopicData?
-                    if let message = renderedMessages.first, let threadId = message.threadId {
-                        if let info = postbox.messageHistoryThreadIndexTable.get(peerId: message.id.peerId, threadId: threadId) {
-                            forumTopicData = ChatListForumTopicData(id: threadId, info: info)
-                        }
-                    }
-                    
                     var autoremoveTimeout: Int32?
                     var displayAsRegularChat: Bool = false
                     if let cachedData = postbox.cachedPeerDataTable.get(index.messageIndex.id.peerId) {
@@ -1588,14 +1581,9 @@ struct ChatListViewState {
                         displayAsRegularChat = postbox.seedConfiguration.decodeDisplayPeerAsRegularChat(cachedData)
                     }
                     
-                    var topForumTopics: [ChatListForumTopicData] = []
                     let readState: ChatListViewReadState?
                     
                     if let peer = postbox.peerTable.get(index.messageIndex.id.peerId), postbox.seedConfiguration.peerSummaryIsThreadBased(peer), !displayAsRegularChat {
-                        for item in postbox.messageHistoryThreadIndexTable.fetch(peerId: peer.id, namespace: 0, start: .upperBound, end: .lowerBound, limit: 5) {
-                            topForumTopics.append(ChatListForumTopicData(id: item.threadId, info: item.info))
-                        }
-                        
                         let summary = postbox.peerThreadsSummaryTable.get(peerId: peer.id)
                         
                         var count: Int32 = 0
@@ -1663,8 +1651,6 @@ struct ChatListViewState {
                         renderedPeer: renderedPeer,
                         presence: presence,
                         tagSummaryInfo: tagSummaryInfo,
-                        forumTopicData: forumTopicData,
-                        topForumTopics: topForumTopics,
                         hasFailedMessages: false,
                         isContact: postbox.contactsTable.isContact(peerId: index.messageIndex.id.peerId),
                         autoremoveTimeout: autoremoveTimeout,

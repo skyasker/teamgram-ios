@@ -247,20 +247,15 @@ public func chatListItemStrings(strings: PresentationStrings, nameDisplayOrder: 
                         messageText = strings.Message_Contact
                     case let game as TelegramMediaGame:
                         messageText = "🎮 \(game.title)"
-                    case let action as TelegramMediaAction:
-                        switch action.action {
-                        case .topicCreated, .topicEdited:
-                            hideAuthor = false
-                        default:
-                            hideAuthor = true
-                        }
-                        if let (text, textSpoilers, customEmojiRangesValue) = plainServiceMessageString(strings: strings, nameDisplayOrder: nameDisplayOrder, dateTimeFormat: dateTimeFormat, message: message, accountPeerId: accountPeerId, forChatList: true, forForumOverview: false) {
+                    case _ as TelegramMediaAction:
+                        hideAuthor = true
+                        if let (text, textSpoilers, customEmojiRangesValue) = plainServiceMessageString(strings: strings, nameDisplayOrder: nameDisplayOrder, dateTimeFormat: dateTimeFormat, message: message, accountPeerId: accountPeerId, forChatList: true) {
                             messageText = text
                             spoilers = textSpoilers
                             customEmojiRanges = customEmojiRangesValue
                         }
                     case _ as TelegramMediaExpiredContent:
-                        if let (text, _, _) = plainServiceMessageString(strings: strings, nameDisplayOrder: nameDisplayOrder, dateTimeFormat: dateTimeFormat, message: message, accountPeerId: accountPeerId, forChatList: true, forForumOverview: false) {
+                        if let (text, _, _) = plainServiceMessageString(strings: strings, nameDisplayOrder: nameDisplayOrder, dateTimeFormat: dateTimeFormat, message: message, accountPeerId: accountPeerId, forChatList: true) {
                             messageText = text
                         }
                     case let poll as TelegramMediaPoll:

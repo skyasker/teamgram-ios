@@ -100,7 +100,6 @@ public final class ChatListNodeInteraction {
     let hidePsa: (EnginePeer.Id) -> Void
     let activateChatPreview: ((ChatListItem, Int64?, ASDisplayNode, ContextGesture?, CGPoint?) -> Void)?
     let present: (ViewController) -> Void
-    let openForumThread: (EnginePeer.Id, Int64) -> Void
     let openStorageManagement: () -> Void
     let openPasswordSetup: () -> Void
     let openPremiumIntro: () -> Void
@@ -152,7 +151,6 @@ public final class ChatListNodeInteraction {
         hidePsa: @escaping (EnginePeer.Id) -> Void,
         activateChatPreview: ((ChatListItem, Int64?, ASDisplayNode, ContextGesture?, CGPoint?) -> Void)?,
         present: @escaping (ViewController) -> Void,
-        openForumThread: @escaping (EnginePeer.Id, Int64) -> Void,
         openStorageManagement: @escaping () -> Void,
         openPasswordSetup: @escaping () -> Void,
         openPremiumIntro: @escaping () -> Void,
@@ -191,7 +189,6 @@ public final class ChatListNodeInteraction {
         self.present = present
         self.animationCache = animationCache
         self.animationRenderer = animationRenderer
-        self.openForumThread = openForumThread
         self.openStorageManagement = openStorageManagement
         self.openPasswordSetup = openPasswordSetup
         self.openPremiumIntro = openPremiumIntro
@@ -376,8 +373,6 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                 let promoInfo = peerEntry.promoInfo
                 let hasFailedMessages = peerEntry.hasFailedMessages
                 let isContact = peerEntry.isContact
-                let forumTopicData = peerEntry.forumTopicData
-                let topForumTopicItems = peerEntry.topForumTopicItems
                 let revealed = peerEntry.revealed
             
                 switch mode {
@@ -404,11 +399,8 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                                 ignoreUnreadBadge: false,
                                 displayAsMessage: false,
                                 hasFailedMessages: hasFailedMessages,
-                                forumTopicData: forumTopicData,
-                                topForumTopicItems: topForumTopicItems,
                                 autoremoveTimeout: peerEntry.autoremoveTimeout,
                                 requiresPremiumForMessaging: peerEntry.requiresPremiumForMessaging,
-                                displayAsTopicList: peerEntry.displayAsTopicList,
                                 tags: []
                             )),
                             editing: editing,
@@ -443,11 +435,8 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                                     enabled = false
                                 }
                                 
-                                if let threadInfo, threadInfo.isClosed, case let .channel(channel) = itemPeer {
-                                    if threadInfo.isOwnedByMe || channel.hasPermission(.manageTopics) {
-                                    } else {
-                                        enabled = false
-                                    }
+                                if let threadInfo, threadInfo.isClosed {
+                                    enabled = false
                                 }
                             }
                             if filter.contains(.onlyPrivateChats) {
@@ -541,28 +530,9 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                             peerContent = .peer(peer: itemPeer, chatPeer: chatPeer)
                         }
                     
-                        var threadId: Int64?
-                        switch index {
-                        case let .forum(_, _, threadIdValue, _, _):
-                            threadId = threadIdValue
-                        case .chatList:
-                            break
-                        }
+                        let threadId: Int64? = threadInfo?.id
                     
-                        var isForum = false
-                        if let peer = chatPeer, case let .channel(channel) = peer, channel.flags.contains(.isForum) {
-                            isForum = true
-                            if editing, case .chatList = mode {
-                                enabled = false
-                            }
-                        }
-                    
-                        var selectable = editing
-                        if case .chatList = mode {
-                            if isForum {
-                                selectable = false
-                            }
-                        }
+                        let selectable = editing
 
                         return ListViewInsertItem(index: entry.index, previousIndex: entry.previousIndex, item: ContactsPeerItem(
                             presentationData: ItemListPresentationData(theme: presentationData.theme, fontSize: presentationData.fontSize, strings: presentationData.strings, nameDisplayOrder: presentationData.nameDisplayOrder, dateTimeFormat: presentationData.dateTimeFormat),
@@ -586,7 +556,7 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                                         nodeInteraction.peerSelected(chatPeer, nil, threadId, nil, false)
                                     }
                                 }
-                            }, disabledAction: (isForum && editing) && !peerEntry.requiresPremiumForMessaging ? nil : { _ in
+                            }, disabledAction: { _ in
                                 if let chatPeer = chatPeer {
                                     nodeInteraction.disabledPeerSelected(chatPeer, threadId, peerEntry.requiresPremiumForMessaging ? .premiumRequired : .generic)
                                 }
@@ -733,8 +703,6 @@ private func mappedUpdateEntries(context: AccountContext, nodeInteraction: ChatL
                 let promoInfo = peerEntry.promoInfo
                 let hasFailedMessages = peerEntry.hasFailedMessages
                 let isContact = peerEntry.isContact
-                let forumTopicData = peerEntry.forumTopicData
-                let topForumTopicItems = peerEntry.topForumTopicItems
                 let revealed = peerEntry.revealed
             
                 switch mode {
@@ -761,11 +729,8 @@ private func mappedUpdateEntries(context: AccountContext, nodeInteraction: ChatL
                                 ignoreUnreadBadge: false,
                                 displayAsMessage: false,
                                 hasFailedMessages: hasFailedMessages,
-                                forumTopicData: forumTopicData,
-                                topForumTopicItems: topForumTopicItems,
                                 autoremoveTimeout: peerEntry.autoremoveTimeout,
                                 requiresPremiumForMessaging: peerEntry.requiresPremiumForMessaging,
-                                displayAsTopicList: peerEntry.displayAsTopicList,
                                 tags: []
                             )),
                             editing: editing,
@@ -800,11 +765,8 @@ private func mappedUpdateEntries(context: AccountContext, nodeInteraction: ChatL
                                     enabled = false
                                 }
                                 
-                                if let threadInfo, threadInfo.isClosed, case let .channel(channel) = itemPeer {
-                                    if threadInfo.isOwnedByMe || channel.hasPermission(.manageTopics) {
-                                    } else {
-                                        enabled = false
-                                    }
+                                if let threadInfo, threadInfo.isClosed {
+                                    enabled = false
                                 }
                             }
                             if filter.contains(.excludeChannels) {
@@ -849,28 +811,9 @@ private func mappedUpdateEntries(context: AccountContext, nodeInteraction: ChatL
                             peerContent = .peer(peer: itemPeer, chatPeer: chatPeer)
                         }
                     
-                        var threadId: Int64?
-                        switch index {
-                        case let .forum(_, _, threadIdValue, _, _):
-                            threadId = threadIdValue
-                        case .chatList:
-                            break
-                        }
+                        let threadId: Int64? = threadInfo?.id
                         
-                        var isForum = false
-                        if let peer = chatPeer, case let .channel(channel) = peer, channel.flags.contains(.isForum) {
-                            isForum = true
-                            if editing, case .chatList = mode {
-                                enabled = false
-                            }
-                        }
-                    
-                        var selectable = editing
-                        if case .chatList = mode {
-                            if isForum {
-                                selectable = false
-                            }
-                        }
+                        let selectable = editing
                     
                         return ListViewUpdateItem(index: entry.index, previousIndex: entry.previousIndex, item: ContactsPeerItem(
                             presentationData: ItemListPresentationData(theme: presentationData.theme, fontSize: presentationData.fontSize, strings: presentationData.strings, nameDisplayOrder: presentationData.nameDisplayOrder, dateTimeFormat: presentationData.dateTimeFormat),
@@ -894,7 +837,7 @@ private func mappedUpdateEntries(context: AccountContext, nodeInteraction: ChatL
                                         nodeInteraction.peerSelected(chatPeer, nil, threadId, nil, false)
                                     }
                                 }
-                            }, disabledAction: (isForum && editing) && !peerEntry.requiresPremiumForMessaging ? nil : { _ in
+                            }, disabledAction: { _ in
                                 if let chatPeer = chatPeer {
                                     nodeInteraction.disabledPeerSelected(chatPeer, threadId, peerEntry.requiresPremiumForMessaging ? .premiumRequired : .generic)
                                 }
@@ -1368,22 +1311,7 @@ public final class ChatListNode: ListView {
             }
         }, setItemPinned: { [weak self] itemId, _ in
             if case .savedMessagesChats = location {
-                if case let .peer(itemPeerId) = itemId {
-                    let _ = (context.engine.peers.toggleForumChannelTopicPinned(id: context.account.peerId, threadId: itemPeerId.toInt64())
-                    |> deliverOnMainQueue).start(error: { error in
-                        guard let self else {
-                            return
-                        }
-                        switch error {
-                        case .limitReached:
-                            presentUnsupportedAlert(context: context, present: { [weak self] c in
-                                self?.present?(c)
-                            })
-                        default:
-                            break
-                        }
-                    })
-                }
+                let _ = itemId
             } else {
                 let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
                 |> deliverOnMainQueue).startStandalone(next: { _ in
@@ -1489,17 +1417,6 @@ public final class ChatListNode: ListView {
             }
         }, present: { [weak self] c in
             self?.present?(c)
-        }, openForumThread: { [weak self] peerId, threadId in
-            guard let self else {
-                return
-            }
-            let _ = (self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
-            |> deliverOnMainQueue).startStandalone(next: { [weak self] peer in
-                guard let self, let peer else {
-                    return
-                }
-                self.peerSelected?(peer, threadId, true, true, nil)
-            })
         }, openStorageManagement: { [weak self] in
             guard let self else {
                 return
@@ -2093,9 +2010,6 @@ public final class ChatListNode: ListView {
                                                 match = false
                                             }
                                         }
-                                        if let isForum = groupType.isForum, isForum {
-                                            match = false
-                                        }
                                         if let hasUsername = groupType.hasUsername, hasUsername {
                                             match = false
                                         }
@@ -2115,11 +2029,6 @@ public final class ChatListNode: ListView {
                                         match = true
                                         if groupType.isCreator {
                                             if !channel.flags.contains(.isCreator) {
-                                                match = false
-                                            }
-                                        }
-                                        if let isForum = groupType.isForum {
-                                            if isForum != channel.flags.contains(.isForum) {
                                                 match = false
                                             }
                                         }
@@ -2252,8 +2161,6 @@ public final class ChatListNode: ListView {
             } else {
                 var previousPinnedChats: [EnginePeer.Id] = []
                 var updatedPinnedChats: [EnginePeer.Id] = []
-                var previousPinnedThreads: [Int64] = []
-                var updatedPinnedThreads: [Int64] = []
                 
                 var didIncludeRemovingPeerId = false
                 var didIncludeHiddenThread = false
@@ -2272,13 +2179,6 @@ public final class ChatListNode: ListView {
                                     previousPinnedChats.append(chatListIndex.messageIndex.id.peerId)
                                 }
                                 if ChatListNodeState.ItemId(peerId: chatListIndex.messageIndex.id.peerId, threadId: nil) == removingItemId {
-                                    didIncludeRemovingPeerId = true
-                                }
-                            } else if case let .forum(pinnedIndex, _, threadId, _, _) = index {
-                                if case .index = pinnedIndex {
-                                    previousPinnedThreads.append(threadId)
-                                }
-                                if case let .forum(peerId) = location, ChatListNodeState.ItemId(peerId: peerId, threadId: threadId) == removingItemId {
                                     didIncludeRemovingPeerId = true
                                 }
                             }
@@ -2301,24 +2201,16 @@ public final class ChatListNode: ListView {
                         }
                         if case let .chatList(index) = index, index.pinningIndex != nil {
                             updatedPinnedChats.append(index.messageIndex.id.peerId)
-                        } else if case let .forum(pinnedIndex, _, threadId, _, _) = index {
-                            if case .index = pinnedIndex {
-                                updatedPinnedThreads.append(threadId)
-                            }
                         }
                         
                         if case let .chatList(index) = index, ChatListNodeState.ItemId(peerId: index.messageIndex.id.peerId, threadId: nil) == removingItemId {
                             doesIncludeRemovingPeerId = true
-                        } else if case let .forum(_, _, threadId, _, _) = index {
-                            if case let .forum(peerId) = location, ChatListNodeState.ItemId(peerId: peerId, threadId: threadId) == removingItemId {
-                                doesIncludeRemovingPeerId = true
-                            }
                         }
                     } else if case .Notice = entry {
                         doesIncludeNotice = true
                     }
                 }
-                if previousPinnedChats != updatedPinnedChats || previousPinnedThreads != updatedPinnedThreads {
+                if previousPinnedChats != updatedPinnedChats {
                     disableAnimations = false
                 }
                 if previousState.selectedPeerIds != state.selectedPeerIds {
@@ -2413,22 +2305,18 @@ public final class ChatListNode: ListView {
             var cachedResult: [ChatListNodePeerInputActivities.ItemId: [(EnginePeer, PeerInputActivity)]] = [:]
             previousPeerCache.with { dict -> Void in
                 for (chatPeerId, activities) in activitiesByPeerId {
-                    var threadId: Int64?
+                    let threadId: Int64? = nil
                     switch location {
                     case .chatList:
                         guard case .global = chatPeerId.category else {
                             continue
                         }
-                    case let .forum(peerId):
-                        if chatPeerId.peerId != peerId {
-                            continue
-                        }
-                        guard case let .thread(threadIdValue) = chatPeerId.category else {
-                            continue
-                        }
-                        threadId = threadIdValue
                     case .savedMessagesChats:
                         return
+                    default:
+                        guard case .global = chatPeerId.category else {
+                            continue
+                        }
                     }
                     var cachedChatResult: [(EnginePeer, PeerInputActivity)] = []
                     for (peerId, activity) in activities {
@@ -2467,20 +2355,14 @@ public final class ChatListNode: ListView {
                             guard case .global = chatPeerId.category else {
                                 continue
                             }
-                            if case let .channel(channel) = peerMap[chatPeerId.peerId], channel.flags.contains(.isForum) {
+                            itemId = ChatListNodePeerInputActivities.ItemId(peerId: chatPeerId.peerId, threadId: nil)
+                        case .savedMessagesChats:
+                            return [:]
+                        default:
+                            guard case .global = chatPeerId.category else {
                                 continue
                             }
                             itemId = ChatListNodePeerInputActivities.ItemId(peerId: chatPeerId.peerId, threadId: nil)
-                        case let .forum(peerId):
-                            if chatPeerId.peerId != peerId {
-                                continue
-                            }
-                            guard case let .thread(threadIdValue) = chatPeerId.category else {
-                                continue
-                            }
-                            itemId = ChatListNodePeerInputActivities.ItemId(peerId: chatPeerId.peerId, threadId: threadIdValue)
-                        case .savedMessagesChats:
-                            return [:]
                         }
                         
                         var chatResult: [(EnginePeer, PeerInputActivity)] = []
@@ -2630,79 +2512,9 @@ public final class ChatListNode: ListView {
                 } else {
                     return .single(false)
                 }
-            case let .forum(peerId):
-                let fromEntry = filteredEntries[filteredEntries.count - 1 - fromIndex]
-                let toEntry = filteredEntries[filteredEntries.count - 1 - toIndex]
-                
-                var referenceId: Int64?
-                var beforeAll = false
-                switch toEntry {
-                case let .PeerEntry(peerEntry):
-                    if peerEntry.promoInfo != nil {
-                        beforeAll = true
-                    } else {
-                        if case let .forum(_, _, threadId, _, _) = peerEntry.index {
-                            referenceId = threadId
-                        }
-                    }
-                default:
-                    break
-                }
-                
-                if case let .index(index) = fromEntry.sortIndex, case let .forum(pinningIndex, _, _, _, _) = index, case .index = pinningIndex {
-                    let engine = strongSelf.context.engine
-                    return engine.peers.getForumChannelPinnedTopics(id: peerId)
-                    |> mapToSignal { itemIds -> Signal<Bool, NoError> in
-                        var itemIds = itemIds
-                        
-                        var itemId: Int64?
-                        switch fromEntry {
-                        case let .PeerEntry(peerEntry):
-                            if case let .forum(_, _, threadId, _, _) = peerEntry.index {
-                                itemId = threadId
-                            }
-                        default:
-                            break
-                        }
-                        
-                        if let itemId = itemId {
-                            itemIds = itemIds.filter({ $0 != itemId })
-                            if let referenceId = referenceId {
-                                var inserted = false
-                                for i in 0 ..< itemIds.count {
-                                    if itemIds[i] == referenceId {
-                                        if fromIndex < toIndex {
-                                            itemIds.insert(itemId, at: i + 1)
-                                        } else {
-                                            itemIds.insert(itemId, at: i)
-                                        }
-                                        inserted = true
-                                        break
-                                    }
-                                }
-                                if !inserted {
-                                    itemIds.append(itemId)
-                                }
-                            } else if beforeAll {
-                                itemIds.insert(itemId, at: 0)
-                            } else {
-                                itemIds.append(itemId)
-                            }
-                            return engine.peers.setForumChannelPinnedTopics(id: peerId, threadIds: itemIds)
-                            |> map { _ -> Bool in
-                            }
-                            |> `catch` { _ -> Signal<Bool, NoError> in
-                                return .single(false)
-                            }
-                            |> then(Signal<Bool, NoError>.single(true))
-                        } else {
-                            return .single(false)
-                        }
-                    }
-                } else {
-                    return .single(false)
-                }
             case .savedMessagesChats:
+                return .single(false)
+            default:
                 return .single(false)
             }
         }
@@ -2859,7 +2671,7 @@ public final class ChatListNode: ListView {
                                         switch peerEntry.index {
                                         case let .chatList(index):
                                             preloadItems.append(ChatHistoryPreloadItem(index: index, threadId: nil, isMuted: peerEntry.isRemovedFromTotalUnreadCount, hasUnread: hasUnread))
-                                        case .forum:
+                                        default:
                                             break
                                         }
                                     }
@@ -2958,30 +2770,16 @@ public final class ChatListNode: ListView {
                         isEmptyState = .empty(isLoading: isLoading)
                     } else {
                         var containsChats = false
-                        var threadCount = 0
-                        var hasGeneral = false
-                        loop: for entry in transition.chatListView.filteredEntries {
+                        for entry in transition.chatListView.filteredEntries {
                             switch entry {
                             case .HoleEntry, .PeerEntry, .ContactEntry:
                                 containsChats = true
-                                if case .forum = strongSelf.location {
-                                    if case let .PeerEntry(peerEntry) = entry, let threadInfo = peerEntry.threadInfo {
-                                        if threadInfo.id == 1 {
-                                            hasGeneral = true
-                                        }
-                                        threadCount += 1
-                                        if threadCount > 1 {
-                                            break loop
-                                        }
-                                    }
-                                } else {
-                                    break loop
-                                }
+                                break
                             case .EmptyIntro, .SectionHeader, .Notice, .HeaderEntry, .AdditionalCategory:
                                 break
                             }
                         }
-                        isEmptyState = .notEmpty(containsChats: containsChats, onlyGeneralThread: hasGeneral && threadCount == 1)
+                        isEmptyState = .notEmpty(containsChats: containsChats, onlyGeneralThread: false)
                     }
                     
                     var insertedPeerIds: [EnginePeer.Id] = []
@@ -3111,10 +2909,9 @@ public final class ChatListNode: ListView {
         //print("inset: \(updateSizeAndInsets.insets.top)")
         Logger.shared.log("ChatListNode-updateLayout更新布局", "visibleTopInset: \(visibleTopInset), originalTopInset: \(originalTopInset), storiesInset: \(storiesInset), inlineNavigationLocation: \(String(describing: inlineNavigationLocation)), inlineNavigationTransitionFraction: \(inlineNavigationTransitionFraction)")
 
-        var highlightedLocation: ChatListHighlightedLocation?
-        if case let .forum(peerId) = inlineNavigationLocation {
-            highlightedLocation = ChatListHighlightedLocation(location: .peer(id: peerId), progress: inlineNavigationTransitionFraction)
-        }
+        let _ = inlineNavigationLocation
+        let _ = inlineNavigationTransitionFraction
+        let highlightedLocation: ChatListHighlightedLocation? = nil
         var navigationLocationPresenceUpdated = false
         if (self.interaction?.inlineNavigationLocation == nil) != (highlightedLocation == nil) {
             navigationLocationPresenceUpdated = true
@@ -3442,7 +3239,6 @@ public final class ChatListNode: ListView {
     }
     
     private var selectionPanState: (selecting: Bool, initialPeerId: EnginePeer.Id, toggledPeerIds: [[EnginePeer.Id]])?
-    private var threadSelectionPanState: (selecting: Bool, initialThreadId: Int64, toggledThreadIds: [[Int64]])?
     private var selectionScrollActivationTimer: SwiftSignalKit.Timer?
     private var selectionScrollDisplayLink: ConstantDisplayLinkAnimator?
     private var selectionScrollDelta: CGFloat?
@@ -3459,20 +3255,19 @@ public final class ChatListNode: ListView {
                         self.selectionPanState = (selecting, peer.id, [])
                         self.interaction?.togglePeersSelection([.peer(peer)], selecting)
                     }
-                case .forum:
-                    if let threadId = self.threadIdAtPoint(location) {
-                        let selecting = !self.currentState.selectedThreadIds.contains(threadId)
-                        self.threadSelectionPanState = (selecting, threadId, [])
-                        self.interaction?.toggleThreadsSelection([threadId], selecting)
-                    }
                 case .savedMessagesChats:
                     break
+                default:
+                    if let peer = self.peerAtPoint(location) {
+                        let selecting = !self.currentState.selectedPeerIds.contains(peer.id)
+                        self.selectionPanState = (selecting, peer.id, [])
+                        self.interaction?.togglePeersSelection([.peer(peer)], selecting)
+                    }
                 }
             case .changed:
                 self.handlePanSelection(location: location)
                 self.selectionLastLocation = location
             case .ended, .failed, .cancelled:
-                self.threadSelectionPanState = nil
                 self.selectionPanState = nil
                 self.selectionScrollDisplayLink = nil
                 self.selectionScrollActivationTimer?.invalidate()
@@ -3535,46 +3330,46 @@ public final class ChatListNode: ListView {
                     }
                 }
             }
-        case .forum:
-            if let state = self.threadSelectionPanState {
+        case .savedMessagesChats:
+            break
+        default:
+            if let state = self.selectionPanState {
                 hasState = true
-                if let threadId = self.threadIdAtPoint(location) {
-                    if threadId == state.initialThreadId {
-                        if !state.toggledThreadIds.isEmpty {
-                            self.interaction?.toggleThreadsSelection(Array(state.toggledThreadIds.joined()), !state.selecting)
-                            self.threadSelectionPanState = (state.selecting, state.initialThreadId, [])
+                if let peer = self.peerAtPoint(location) {
+                    if peer.id == state.initialPeerId {
+                        if !state.toggledPeerIds.isEmpty {
+                            self.interaction?.togglePeersSelection(state.toggledPeerIds.flatMap { $0.compactMap({ .peerId($0) }) }, !state.selecting)
+                            self.selectionPanState = (state.selecting, state.initialPeerId, [])
                         }
-                    } else if state.toggledThreadIds.last?.first != threadId {
-                        var updatedToggledThreadIds: [[Int64]] = []
+                    } else if state.toggledPeerIds.last?.first != peer.id {
+                        var updatedToggledPeerIds: [[EnginePeer.Id]] = []
                         var previouslyToggled = false
-                        for i in (0 ..< state.toggledThreadIds.count) {
-                            if let toggledThreadId = state.toggledThreadIds[i].first {
-                                if toggledThreadId == threadId {
+                        for i in (0 ..< state.toggledPeerIds.count) {
+                            if let peerId = state.toggledPeerIds[i].first {
+                                if peerId == peer.id {
                                     previouslyToggled = true
-                                    updatedToggledThreadIds = Array(state.toggledThreadIds.prefix(i + 1))
+                                    updatedToggledPeerIds = Array(state.toggledPeerIds.prefix(i + 1))
                                     
-                                    let threadIdsToToggle = Array(state.toggledThreadIds.suffix(state.toggledThreadIds.count - i - 1)).flatMap { $0 }
-                                    self.interaction?.toggleThreadsSelection(threadIdsToToggle.compactMap { $0 }, !state.selecting)
+                                    let peerIdsToToggle = Array(state.toggledPeerIds.suffix(state.toggledPeerIds.count - i - 1)).flatMap { $0 }
+                                    self.interaction?.togglePeersSelection(peerIdsToToggle.compactMap { .peerId($0) }, !state.selecting)
                                     break
                                 }
                             }
                         }
                         
                         if !previouslyToggled {
-                            updatedToggledThreadIds = state.toggledThreadIds
-                            let isSelected = self.currentState.selectedThreadIds.contains(threadId)
+                            updatedToggledPeerIds = state.toggledPeerIds
+                            let isSelected = self.currentState.selectedPeerIds.contains(peer.id)
                             if state.selecting != isSelected {
-                                updatedToggledThreadIds.append([threadId])
-                                self.interaction?.toggleThreadsSelection([threadId], state.selecting)
+                                updatedToggledPeerIds.append([peer.id])
+                                self.interaction?.togglePeersSelection([.peer(peer)], state.selecting)
                             }
                         }
                         
-                        self.threadSelectionPanState = (state.selecting, state.initialThreadId, updatedToggledThreadIds)
+                        self.selectionPanState = (state.selecting, state.initialPeerId, updatedToggledPeerIds)
                     }
                 }
             }
-        case .savedMessagesChats:
-            break
         }
         guard hasState else {
             return

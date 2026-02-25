@@ -250,7 +250,8 @@ extension ChatControllerImpl {
                                                 if let navigationController = strongSelf.effectiveNavigationController {
                                                     let chatController: Signal<ChatController, NoError>
                                                     if let threadId {
-                                                        chatController = chatControllerForForumThreadImpl(context: strongSelf.context, peerId: peerId, threadId: threadId)
+                                                        let _ = threadId
+                                                        chatController = .single(ChatControllerImpl(context: strongSelf.context, chatLocation: .peer(id: peerId)))
                                                     } else {
                                                         chatController = .single(ChatControllerImpl(context: strongSelf.context, chatLocation: .peer(id: peerId)))
                                                     }

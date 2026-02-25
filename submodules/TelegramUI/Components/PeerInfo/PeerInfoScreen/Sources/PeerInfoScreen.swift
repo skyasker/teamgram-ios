@@ -65,7 +65,6 @@ import AvatarNode
 import ComponentFlow
 import EmojiStatusComponent
 import ChatTitleView
-import ForumCreateTopicScreen
 import NotificationExceptionsScreen
 import ChatTimerScreen
 import NotificationPeerExceptionController
@@ -1905,8 +1904,6 @@ private func editingItems(data: PeerInfoScreenData?, state: PeerInfoState, chatL
                 let ItemLocationSetup = 114
                 let ItemDeleteGroup = 115
                 let ItemReactions = 116
-                let ItemTopics = 117
-                let ItemTopicsText = 118
                 let ItemAppearance = 119
                 
                 let isCreator = channel.flags.contains(.isCreator)
@@ -2046,35 +2043,8 @@ private func editingItems(data: PeerInfoScreenData?, state: PeerInfoState, chatL
                         }))
                     }
                                         
-                    if isCreator, let appConfiguration = data.appConfiguration {
-                        var minParticipants = 200
-                        if let data = appConfiguration.data, let value = data["forum_upgrade_participants_min"] as? Double {
-                            minParticipants = Int(value)
-                        }
-                        
-                        var canSetupTopics = false
-                        var topicsLimitedReason: TopicsLimitedReason?
-                        if channel.flags.contains(.isForum) {
-                            canSetupTopics = true
-                        } else if let memberCount = cachedData.participantsSummary.memberCount {
-                            canSetupTopics = true
-                            if Int(memberCount) < minParticipants {
-                                topicsLimitedReason = .participants(minParticipants)
-                            }
-                        }
-                        
-                        if canSetupTopics {
-                            items[.peerDataSettings]!.append(PeerInfoScreenSwitchItem(id: ItemTopics, text: presentationData.strings.PeerInfo_OptionTopics, value: channel.flags.contains(.isForum), icon: UIImage(bundleImageName: "Settings/Menu/Topics"), isLocked: topicsLimitedReason != nil, toggled: { value in
-                                if let topicsLimitedReason = topicsLimitedReason {
-                                    interaction.displayTopicsLimited(topicsLimitedReason)
-                                } else {
-                                    interaction.toggleForumTopics(value)
-                                }
-                            }))
-                            
-                            items[.peerDataSettings]!.append(PeerInfoScreenCommentItem(id: ItemTopicsText, text: presentationData.strings.PeerInfo_OptionTopicsText))
-                        }
-                    }
+                    let _ = isCreator
+                    let _ = data.appConfiguration
                     
                     var canViewAdminsAndBanned = false
                     if let _ = channel.adminRights {
@@ -2144,8 +2114,6 @@ private func editingItems(data: PeerInfoScreenData?, state: PeerInfoState, chatL
             let ItemAdmins = 105
             let ItemMemberRequests = 106
             let ItemReactions = 107
-            let ItemTopics = 108
-            let ItemTopicsText = 109
             
             var canViewAdminsAndBanned = false
             
@@ -2175,32 +2143,8 @@ private func editingItems(data: PeerInfoScreenData?, state: PeerInfoState, chatL
                     interaction.editingOpenPreHistorySetup()
                 }))
                 
-                var canSetupTopics = false
-                if case .creator = group.role {
-                    canSetupTopics = true
-                }
-                var topicsLimitedReason: TopicsLimitedReason?
-                if let appConfiguration = data.appConfiguration {
-                    var minParticipants = 200
-                    if let data = appConfiguration.data, let value = data["forum_upgrade_participants_min"] as? Double {
-                        minParticipants = Int(value)
-                    }
-                    if Int(group.participantCount) < minParticipants {
-                        topicsLimitedReason = .participants(minParticipants)
-                    }
-                }
-                
-                if canSetupTopics {
-                    items[.peerPublicSettings]!.append(PeerInfoScreenSwitchItem(id: ItemTopics, text: presentationData.strings.PeerInfo_OptionTopics, value: false, icon: UIImage(bundleImageName: "Settings/Menu/Topics"), isLocked: topicsLimitedReason != nil, toggled: { value in
-                        if let topicsLimitedReason = topicsLimitedReason {
-                            interaction.displayTopicsLimited(topicsLimitedReason)
-                        } else {
-                            interaction.toggleForumTopics(value)
-                        }
-                    }))
-                    
-                    items[.peerPublicSettings]!.append(PeerInfoScreenCommentItem(id: ItemTopicsText, text: presentationData.strings.PeerInfo_OptionTopicsText))
-                }
+                let _ = group.role
+                let _ = data.appConfiguration
                 
                 let label: String
                 if let cachedData = data.cachedData as? CachedGroupData, case let .known(reactionSettings) = cachedData.reactionSettings {
@@ -2731,7 +2675,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                     c?.dismiss(completion: {
                         if let strongSelf = self, let currentPeer = strongSelf.data?.peer, let navigationController = strongSelf.controller?.navigationController as? NavigationController {
                             if let channel = currentPeer as? TelegramChannel, channel.flags.contains(.isForum), let threadId = message.threadId {
-                                let _ = strongSelf.context.sharedContext.navigateToForumThread(context: strongSelf.context, peerId: currentPeer.id, threadId: threadId, messageId: message.id, navigationController: navigationController, activateInput: nil, scrollToEndIfExists: false, keepStack: .default).startStandalone()
+                                let _ = threadId
+                                strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: .peer(EnginePeer(currentPeer)), subject: .message(id: .id(message.id), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: nil, setupReply: false), keepStack: .default))
                             } else {
                                 let targetLocation: NavigateToChatControllerParams.Location
                                 if case let .replyThread(message) = strongSelf.chatLocation {
@@ -2893,7 +2838,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                             c?.dismiss(completion: {
                                 if let strongSelf = self, let currentPeer = strongSelf.data?.peer, let navigationController = strongSelf.controller?.navigationController as? NavigationController {
                                     if let channel = currentPeer as? TelegramChannel, channel.flags.contains(.isForum), let threadId = message.threadId {
-                                        let _ = strongSelf.context.sharedContext.navigateToForumThread(context: strongSelf.context, peerId: currentPeer.id, threadId: threadId, messageId: message.id, navigationController: navigationController, activateInput: nil, scrollToEndIfExists: false, keepStack: .default).startStandalone()
+                                        let _ = threadId
+                                        strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: .peer(EnginePeer(currentPeer)), subject: .message(id: .id(message.id), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: nil, setupReply: false), keepStack: .default))
                                     } else {
                                         let targetLocation: NavigateToChatControllerParams.Location
                                         if case let .replyThread(message) = strongSelf.chatLocation {
@@ -3528,26 +3474,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 strongSelf.controller?.dismiss()
             case .edit:
                 if case let .replyThread(message) = strongSelf.chatLocation {
-                    let threadId = message.threadId
-                    if let threadData = strongSelf.data?.threadData {
-                        let controller = ForumCreateTopicScreen(context: strongSelf.context, peerId: strongSelf.peerId, mode: .edit(threadId: threadId, threadInfo: threadData.info, isHidden: threadData.isHidden))
-                        controller.navigationPresentation = .modal
-                        let context = strongSelf.context
-                        controller.completion = { [weak controller] title, fileId, _, isHidden in
-                            let _ = (context.engine.peers.editForumChannelTopic(id: peerId, threadId: threadId, title: title, iconFileId: fileId)
-                            |> deliverOnMainQueue).startStandalone(completed: {
-                                controller?.dismiss()
-                            })
-                            
-                            if let isHidden = isHidden {
-                                let _ = (context.engine.peers.setForumChannelTopicHidden(id: peerId, threadId: threadId, isHidden: isHidden)
-                                |> deliverOnMainQueue).startStandalone(completed: {
-                                    controller?.dismiss()
-                                })
-                            }
-                        }
-                        strongSelf.controller?.push(controller)
-                    }
+                    let _ = message
                 } else {
                     (strongSelf.controller?.parent as? TabBarController)?.updateIsTabBarHidden(true, transition: .animated(duration: 0.3, curve: .linear))
                     strongSelf.state = strongSelf.state.withIsEditing(true)
@@ -4096,7 +4023,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 }
             }
             
-            self.headerNode.navigateToForum = { [weak self] in
+            self.headerNode.navigateToPeerChat = { [weak self] in
                 guard let self, let navigationController = self.controller?.navigationController as? NavigationController, let peer = self.data?.peer else {
                     return
                 }
@@ -4215,17 +4142,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             }
         }
         
-        if let channel = data.peer as? TelegramChannel, channel.flags.contains(.isForum), self.chatLocation.threadId == nil {
-            if self.forumTopicNotificationExceptionsDisposable == nil {
-                self.forumTopicNotificationExceptionsDisposable = (self.context.engine.peers.forumChannelTopicNotificationExceptions(id: channel.id)
-                |> deliverOnMainQueue).startStrict(next: { [weak self] list in
-                    guard let strongSelf = self else {
-                        return
-                    }
-                    strongSelf.forumTopicNotificationExceptions = list
-                })
-            }
-        }
+        let _ = data.peer as? TelegramChannel
         
         if let (layout, navigationHeight) = self.validLayout {
             var updatedMemberCount: Int?
@@ -7049,58 +6966,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
     }
     
     private func toggleForumTopics(isEnabled: Bool) {
-        guard let data = self.data, let peer = data.peer else {
-            return
-        }
-        if peer is TelegramGroup {
-            if isEnabled {
-                let context = self.context
-                let signal: Signal<EnginePeer.Id?, NoError> = self.context.engine.peers.convertGroupToSupergroup(peerId: self.peerId, additionalProcessing: { upgradedPeerId -> Signal<Never, NoError> in
-                    return context.engine.peers.setChannelForumMode(id: upgradedPeerId, isForum: isEnabled)
-                })
-                |> map(Optional.init)
-                |> `catch` { [weak self] error -> Signal<PeerId?, NoError> in
-                    switch error {
-                    case .tooManyChannels:
-                        Queue.mainQueue().async {
-                            self?.controller?.push(oldChannelsController(context: context, intent: .upgrade))
-                        }
-                    default:
-                        break
-                    }
-                    return .single(nil)
-                }
-                |> mapToSignal { upgradedPeerId -> Signal<PeerId?, NoError> in
-                    guard let upgradedPeerId = upgradedPeerId else {
-                        return .single(nil)
-                    }
-                    return .single(upgradedPeerId)
-                }
-                |> deliverOnMainQueue
-                
-                let _ = signal.startStandalone(next: { [weak self] resultPeerId in
-                    guard let self else {
-                        return
-                    }
-                    guard let resultPeerId else {
-                        return
-                    }
-                    
-                    let _ = (self.context.engine.peers.setChannelForumMode(id: resultPeerId, isForum: isEnabled)
-                    |> deliverOnMainQueue).startStandalone(completed: { [weak self] in
-                        guard let self, let controller = self.controller else {
-                            return
-                        }
-                        /*if let navigationController = controller.navigationController as? NavigationController {
-                            rebuildControllerStackAfterSupergroupUpgrade(controller: controller, navigationController: navigationController)
-                        }*/
-                        controller.dismiss()
-                    })
-                })
-            }
-        } else {
-            let _ = self.context.engine.peers.setChannelForumMode(id: self.peerId, isForum: isEnabled).startStandalone()
-        }
+        let _ = isEnabled
     }
         
     private func openParticipantsSection(section: PeerInfoParticipantsSection) {
@@ -8392,10 +8258,9 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                                 }
                                 
                                 if let threadId = threadId {
-                                    let _ = (strongSelf.context.sharedContext.chatControllerForForumThread(context: strongSelf.context, peerId: peerId, threadId: threadId)
-                                    |> deliverOnMainQueue).startStandalone(next: { chatController in
-                                        proceed(chatController)
-                                    })
+                                    let _ = threadId
+                                    let chatController = strongSelf.context.sharedContext.makeChatController(context: strongSelf.context, chatLocation: .peer(id: peerId), subject: .none, botStart: nil, mode: .standard(.default), params: nil)
+                                    proceed(chatController)
                                 } else {
                                     let chatController = strongSelf.context.sharedContext.makeChatController(context: strongSelf.context, chatLocation: .peer(id: peerId), subject: .none, botStart: nil, mode: .standard(.default), params: nil)
                                     proceed(chatController)

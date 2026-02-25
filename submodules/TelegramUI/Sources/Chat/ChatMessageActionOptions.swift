@@ -657,11 +657,8 @@ func moveReplyToChat(selfController: ChatControllerImpl, peerId: EnginePeer.Id, 
                 }))
             }
         }
-        if let threadId = threadId {
-            let _ = (selfController.context.sharedContext.chatControllerForForumThread(context: selfController.context, peerId: peerId, threadId: threadId)
-            |> deliverOnMainQueue).startStandalone(next: { chatController in
-                proceed(chatController)
-            })
+        if threadId != nil {
+            proceed(ChatControllerImpl(context: selfController.context, chatLocation: .peer(id: peerId)))
         } else {
             let chatController = ChatControllerImpl(context: selfController.context, chatLocation: .peer(id: peerId))
             chatController.activateInput(type: .text)

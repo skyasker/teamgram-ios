@@ -935,27 +935,45 @@ public extension TelegramEngine {
         }
         
         public func setChannelForumMode(id: EnginePeer.Id, isForum: Bool) -> Signal<Never, NoError> {
-            return _internal_setChannelForumMode(postbox: self.account.postbox, network: self.account.network, stateManager: self.account.stateManager, peerId: id, isForum: isForum)
+            let _ = id
+            let _ = isForum
+            return .complete()
         }
         
         public func createForumChannelTopic(id: EnginePeer.Id, title: String, iconColor: Int32, iconFileId: Int64?) -> Signal<Int64, CreateForumChannelTopicError> {
-            return _internal_createForumChannelTopic(account: self.account, peerId: id, title: title, iconColor: iconColor, iconFileId: iconFileId)
+            let _ = id
+            let _ = title
+            let _ = iconColor
+            let _ = iconFileId
+            return .fail(.generic)
         }
         
         public func fetchForumChannelTopic(id: EnginePeer.Id, threadId: Int64) -> Signal<FetchForumChannelTopicResult, NoError> {
-            return _internal_fetchForumChannelTopic(account: self.account, peerId: id, threadId: threadId)
+            let _ = id
+            let _ = threadId
+            return .single(.result(nil))
         }
         
         public func editForumChannelTopic(id: EnginePeer.Id, threadId: Int64, title: String, iconFileId: Int64?) -> Signal<Never, EditForumChannelTopicError> {
-            return _internal_editForumChannelTopic(account: self.account, peerId: id, threadId: threadId, title: title, iconFileId: iconFileId)
+            let _ = id
+            let _ = threadId
+            let _ = title
+            let _ = iconFileId
+            return .fail(.generic)
         }
         
         public func setForumChannelTopicClosed(id: EnginePeer.Id, threadId: Int64, isClosed: Bool) -> Signal<Never, EditForumChannelTopicError> {
-            return _internal_setForumChannelTopicClosed(account: self.account, id: id, threadId: threadId, isClosed: isClosed)
+            let _ = id
+            let _ = threadId
+            let _ = isClosed
+            return .fail(.generic)
         }
         
         public func setForumChannelTopicHidden(id: EnginePeer.Id, threadId: Int64, isHidden: Bool) -> Signal<Never, EditForumChannelTopicError> {
-            return _internal_setForumChannelTopicHidden(account: self.account, id: id, threadId: threadId, isHidden: isHidden)
+            let _ = id
+            let _ = threadId
+            let _ = isHidden
+            return .fail(.generic)
         }
         
         public func removeForumChannelThread(id: EnginePeer.Id, threadId: Int64) -> Signal<Never, NoError> {
@@ -983,53 +1001,25 @@ public extension TelegramEngine {
         }
         
         public func toggleForumChannelTopicPinned(id: EnginePeer.Id, threadId: Int64) -> Signal<Never, SetForumChannelTopicPinnedError> {
-            return self.account.postbox.transaction { transaction -> ([Int64], Int) in
-                if id == self.account.peerId {
-                    let appConfiguration: AppConfiguration = transaction.getPreferencesEntry(key: PreferencesKeys.appConfiguration)?.get(AppConfiguration.self) ?? AppConfiguration.defaultValue
-                    
-                    let accountPeer = transaction.getPeer(self.account.peerId)
-                    let limitsConfiguration = UserLimitsConfiguration(appConfiguration: appConfiguration, isPremium: accountPeer?.isPremium ?? false)
-                    let limit = limitsConfiguration.maxPinnedSavedChatCount
-                    
-                    return (transaction.getPeerPinnedThreads(peerId: id), Int(limit))
-                } else {
-                    var limit = 5
-                    let appConfiguration: AppConfiguration = transaction.getPreferencesEntry(key: PreferencesKeys.appConfiguration)?.get(AppConfiguration.self) ?? AppConfiguration.defaultValue
-                    if let data = appConfiguration.data, let value = data["topics_pinned_limit"] as? Double {
-                        limit = Int(value)
-                    }
-                    
-                    return (transaction.getPeerPinnedThreads(peerId: id), limit)
-                }
-            }
-            |> castError(SetForumChannelTopicPinnedError.self)
-            |> mapToSignal { threadIds, limit -> Signal<Never, SetForumChannelTopicPinnedError> in
-                var threadIds = threadIds
-                if threadIds.contains(threadId) {
-                    threadIds.removeAll(where: { $0 == threadId })
-                } else {
-                    if threadIds.count + 1 > limit {
-                        return .fail(.limitReached(limit))
-                    }
-                    threadIds.insert(threadId, at: 0)
-                }
-                
-                return _internal_setForumChannelPinnedTopics(account: self.account, id: id, threadIds: threadIds)
-            }
+            let _ = id
+            let _ = threadId
+            return .fail(.generic)
         }
         
         public func getForumChannelPinnedTopics(id: EnginePeer.Id) -> Signal<[Int64], NoError> {
-            return self.account.postbox.transaction { transcation -> [Int64] in
-                return transcation.getPeerPinnedThreads(peerId: id)
-            }
+            let _ = id
+            return .single([])
         }
         
         public func setForumChannelPinnedTopics(id: EnginePeer.Id, threadIds: [Int64]) -> Signal<Never, SetForumChannelTopicPinnedError> {
-            return _internal_setForumChannelPinnedTopics(account: self.account, id: id, threadIds: threadIds)
+            let _ = id
+            let _ = threadIds
+            return .fail(.generic)
         }
         
         public func forumChannelTopicNotificationExceptions(id: EnginePeer.Id) -> Signal<[EngineMessageHistoryThread.NotificationException], NoError> {
-            return _internal_forumChannelTopicNotificationExceptions(account: self.account, id: id)
+            let _ = id
+            return .single([])
         }
         
         public func importContactToken(token: String) -> Signal<EnginePeer?, NoError> {
@@ -1072,34 +1062,9 @@ public extension TelegramEngine {
         }
         
         public func updateForumViewAsMessages(peerId: EnginePeer.Id, value: Bool) -> Signal<Never, NoError> {
-            return self.account.postbox.transaction { transaction -> Api.InputChannel? in
-                transaction.updatePeerCachedData(peerIds: Set([peerId]), update: { _, current in
-                    if let current = current as? CachedChannelData {
-                        return current.withUpdatedViewForumAsMessages(.known(value))
-                    } else {
-                        return current
-                    }
-                })
-                
-                return transaction.getPeer(peerId).flatMap(apiInputChannel)
-            }
-            |> mapToSignal { inputChannel -> Signal<Never, NoError> in
-                guard let inputChannel = inputChannel else {
-                    return .complete()
-                }
-                
-                return self.account.network.request(Api.functions.channels.toggleViewForumAsMessages(channel: inputChannel, enabled: value ? .boolTrue : .boolFalse))
-                |> map(Optional.init)
-                |> `catch` { _ -> Signal<Api.Updates?, NoError> in
-                    return .single(nil)
-                }
-                |> beforeNext { updates in
-                    if let updates = updates {
-                        self.account.stateManager.addUpdates(updates)
-                    }
-                }
-                |> ignoreValues
-            }
+            let _ = peerId
+            let _ = value
+            return .complete()
         }
         
         public func keepPeerUpdated(id: EnginePeer.Id, forceUpdate: Bool) -> Signal<Never, NoError> {

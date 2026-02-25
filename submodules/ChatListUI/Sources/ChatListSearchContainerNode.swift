@@ -36,7 +36,6 @@ import MultiAnimationRenderer
 import AvatarNode
 
 private enum ChatListTokenId: Int32 {
-    case forum
     case filter
     case peer
     case date
@@ -120,7 +119,6 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
     private let suggestedDates = Promise<[(Date?, Date, String?)]>([])
     private var suggestedFilters: [ChatListSearchFilter]?
     private let suggestedFiltersDisposable = MetaDisposable()
-    private var forumPeer: EnginePeer?
     private var hasPublicPostsTab = false
     private var showPublicPostsTab = false
     
@@ -150,10 +148,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
     private var recentAppsDisposable: Disposable?
     
     public init(context: AccountContext, animationCache: AnimationCache, animationRenderer: MultiAnimationRenderer, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)? = nil, filter: ChatListNodePeersFilter, requestPeerType: [ReplyMarkupButtonRequestPeerType]?, location: ChatListControllerLocation, displaySearchFilters: Bool, hasDownloads: Bool, initialFilter: ChatListSearchFilter = .chats, openPeer originalOpenPeer: @escaping (EnginePeer, EnginePeer?, Int64?, Bool) -> Void, openDisabledPeer: @escaping (EnginePeer, Int64?, ChatListDisabledPeerReason) -> Void, openRecentPeerOptions: @escaping (EnginePeer) -> Void, openMessage originalOpenMessage: @escaping (EnginePeer, Int64?, EngineMessage.Id, Bool) -> Void, addContact: ((String) -> Void)?, peerContextAction: ((EnginePeer, ChatListSearchContextActionSource, ASDisplayNode, ContextGesture?, CGPoint?) -> Void)?, present: @escaping (ViewController, Any?) -> Void, presentInGlobalOverlay: @escaping (ViewController, Any?) -> Void, navigationController: NavigationController?, parentController: @escaping () -> ViewController?) {
-        var initialFilter = initialFilter
-        if case .chats = initialFilter, case .forum = location {
-            initialFilter = .topics
-        }
+        let initialFilter = initialFilter
         
         self.context = context
         self.peersFilter = filter
@@ -309,8 +304,6 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
             switch filter {
             case .chats:
                 key = .chats
-            case .topics:
-                key = .topics
             case .channels:
                 key = .channels
             case .media:
@@ -484,14 +477,6 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
             }
         }).strict()
         
-        if case let .forum(peerId) = location {
-            let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
-            |> deliverOnMainQueue).startStandalone(next: { [weak self] peer in
-                self?.forumPeer = peer
-                self?.updateSearchOptions(nil)
-            })
-        }
-        
         self.recentAppsDisposable = context.engine.peers.managedUpdatedRecentApps().startStrict()
         
         self._ready.set(self.paneContainerNode.isReady.get()
@@ -558,9 +543,6 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
     private func updateSearchOptions(_ options: ChatListSearchOptions?, clearQuery: Bool = false) {
         var options = options
         var tokens: [SearchBarToken] = []
-        if case .forum = self.location, let forumPeer = self.forumPeer {
-            tokens.append(SearchBarToken(id: ChatListTokenId.forum.rawValue, icon: nil, iconOffset: -1.0, peer: (forumPeer, self.context, self.presentationData.theme), title: forumPeer.displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder), permanent: true))
-        }
         
         if options?.isEmpty ?? true {
             options = nil
@@ -619,8 +601,6 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         switch key {
         case .chats:
             filterKey = .chats
-        case .topics:
-            filterKey = .topics
         case .channels:
             filterKey = .channels
         case .media:
@@ -647,12 +627,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
             if let suggestedFilters = self.suggestedFilters, !suggestedFilters.isEmpty {
                 filters = suggestedFilters
             } else {
-                var isForum = false
-                if case .forum = self.location {
-                    isForum = true
-                }
-                
-                filters = defaultAvailableSearchPanes(isForum: isForum, hasDownloads: self.hasDownloads, hasPublicPosts: self.showPublicPostsTab).map(\.filter)
+                filters = defaultAvailableSearchPanes(hasDownloads: self.hasDownloads, hasPublicPosts: self.showPublicPostsTab).map(\.filter)
             }
             self.filterContainerNode.update(size: CGSize(width: layout.size.width - 40.0, height: 38.0), sideInset: layout.safeInsets.left - 20.0, filters: filters.map { .filter($0) }, selectedFilter: self.selectedFilter?.id, transitionFraction: self.transitionFraction, presentationData: self.presentationData, transition: transition)
         }
@@ -661,8 +636,6 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
     public func search(filter: ChatListSearchFilter, query: String?) {
         let key: ChatListSearchPaneKey
         switch filter {
-        case .topics:
-            key = .topics
         case .channels:
             key = .channels
         case .media:
@@ -683,12 +656,8 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         self.paneContainerNode.requestSelectPane(key)
         self.updateSearchOptions(nil)
         self.searchTextUpdated(text: query ?? "")
-        
-        var tokens: [SearchBarToken] = []
-        if case .forum = self.location, let forumPeer = self.forumPeer {
-            tokens.append(SearchBarToken(id: ChatListTokenId.forum.rawValue, icon: nil, iconOffset: -1.0, peer: (forumPeer, self.context, self.presentationData.theme), title: forumPeer.displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder), permanent: true))
-        }
-        self.setQuery?(nil, tokens, query ?? "")
+
+        self.setQuery?(nil, [], query ?? "")
     }
     
     @objc private func dimTapGesture(_ recognizer: UITapGestureRecognizer) {
@@ -708,16 +677,11 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         transition.updateFrame(node: self.dimNode, frame: CGRect(origin: CGPoint(x: 0.0, y: topInset), size: CGSize(width: layout.size.width, height: layout.size.height - topInset)))
         transition.updateFrame(node: self.filterContainerNode, frame: CGRect(origin: CGPoint(x: 0.0, y: navigationBarHeight + 6.0), size: CGSize(width: layout.size.width, height: 38.0)))
         
-        var isForum = false
-        if case .forum = self.location {
-            isForum = true
-        }
-        
         let filters: [ChatListSearchFilter]
         if let suggestedFilters = self.suggestedFilters, !suggestedFilters.isEmpty {
             filters = suggestedFilters
         } else {
-            filters = defaultAvailableSearchPanes(isForum: isForum, hasDownloads: self.hasDownloads, hasPublicPosts: self.showPublicPostsTab).map(\.filter)
+            filters = defaultAvailableSearchPanes(hasDownloads: self.hasDownloads, hasPublicPosts: self.showPublicPostsTab).map(\.filter)
         }
         
         let overflowInset: CGFloat = 20.0
@@ -888,9 +852,9 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         
         let availablePanes: [ChatListSearchPaneKey]
         if self.displaySearchFilters {
-            availablePanes = defaultAvailableSearchPanes(isForum: isForum, hasDownloads: self.hasDownloads, hasPublicPosts: self.hasPublicPostsTab)
+            availablePanes = defaultAvailableSearchPanes(hasDownloads: self.hasDownloads, hasPublicPosts: self.hasPublicPostsTab)
         } else {
-            availablePanes = isForum ? [.topics] : [.chats]
+            availablePanes = [.chats]
         }
 
         self.paneContainerNode.update(size: CGSize(width: layout.size.width, height: layout.size.height - topInset), sideInset: layout.safeInsets.left, bottomInset: bottomInset, visibleHeight: layout.size.height - topInset, presentationData: self.presentationData, availablePanes: availablePanes, transition: transition)
@@ -1347,7 +1311,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
             
             self.context.engine.messages.ensureMessagesAreLocallyAvailable(messages: messages.values.filter { messageIds.contains($0.id) })
             
-            let peerSelectionController = self.context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: self.context, filter: [.onlyWriteable, .excludeDisabled], multipleSelection: true, selectForumThreads: true))
+            let peerSelectionController = self.context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: self.context, filter: [.onlyWriteable, .excludeDisabled], multipleSelection: true))
             peerSelectionController.multiplePeersSelected = { [weak self, weak peerSelectionController] peers, peerMap, messageText, mode, forwardOptions, _ in
                 guard let strongSelf = self, let strongController = peerSelectionController else {
                     return
@@ -1540,14 +1504,8 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
                                     }
                                 }
 
-                                if let threadId = threadId {
-                                    let _ = (strongSelf.context.sharedContext.chatControllerForForumThread(context: strongSelf.context, peerId: peerId, threadId: threadId)
-                                    |> deliverOnMainQueue).startStandalone(next: { chatController in
-                                        proceed(chatController)
-                                    })
-                                } else {
-                                    proceed(strongSelf.context.sharedContext.makeChatController(context: strongSelf.context, chatLocation: .peer(id: peerId), subject: nil, botStart: nil, mode: .standard(.default), params: nil))
-                                }
+                                let _ = threadId
+                                proceed(strongSelf.context.sharedContext.makeChatController(context: strongSelf.context, chatLocation: .peer(id: peerId), subject: nil, botStart: nil, mode: .standard(.default), params: nil))
 
                                 strongSelf.updateState { state in
                                     return state.withUpdatedSelectedMessageIds(nil)

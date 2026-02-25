@@ -140,8 +140,6 @@ private struct CommandChatInputContextPanelEntry: Comparable, Identifiable {
                     },
                     present: { _ in
                     },
-                    openForumThread: { _, _ in
-                    },
                     openStorageManagement: {
                     },
                     openPasswordSetup: {
@@ -209,11 +207,8 @@ private struct CommandChatInputContextPanelEntry: Comparable, Identifiable {
                         ignoreUnreadBadge: false,
                         displayAsMessage: false,
                         hasFailedMessages: false,
-                        forumTopicData: nil,
-                        topForumTopicItems: [],
                         autoremoveTimeout: nil,
                         requiresPremiumForMessaging: false,
-                        displayAsTopicList: false,
                         tags: [],
                         customMessageListData: ChatListItemContent.CustomMessageListData(
                             commandPrefix: "/\(shortcut.shortcut)",

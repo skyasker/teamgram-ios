@@ -401,11 +401,8 @@ extension ChatControllerImpl {
                                     }))
                                 }
                             }
-                            if let threadId = threadId {
-                                let _ = (strongSelf.context.sharedContext.chatControllerForForumThread(context: strongSelf.context, peerId: peerId, threadId: threadId)
-                                |> deliverOnMainQueue).startStandalone(next: { chatController in
-                                    proceed(chatController)
-                                })
+                            if threadId != nil {
+                                proceed(ChatControllerImpl(context: strongSelf.context, chatLocation: .peer(id: peerId)))
                             } else {
                                 proceed(ChatControllerImpl(context: strongSelf.context, chatLocation: .peer(id: peerId)))
                             }

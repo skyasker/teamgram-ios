@@ -70,15 +70,7 @@ private func createChannel(postbox: Postbox, network: Network, stateManager: Acc
                 |> castError(CreateChannelError.self)
                 |> timeout(5.0, queue: Queue.concurrentDefaultQueue(), alternate: .fail(.generic))
                 |> mapToSignal { peerId -> Signal<PeerId, CreateChannelError> in
-                    if title.contains("*forum") {
-                        return _internal_setChannelForumMode(postbox: postbox, network: network, stateManager: stateManager, peerId: peerId, isForum: true)
-                        |> castError(CreateChannelError.self)
-                        |> map { _ -> PeerId in
-                        }
-                        |> then(.single(peerId))
-                    } else {
-                        return .single(peerId)
-                    }
+                    return .single(peerId)
                 }
             } else {
                 return .fail(.generic)

@@ -517,14 +517,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             strongSelf.emptyListAction?(nil)
         }
         
-        secondaryEmptyAction = { [weak self] in
-            guard let strongSelf = self, case let .forum(peerId) = strongSelf.location, let controller = strongSelf.controller else {
-                return
-            }
-            
-            let chatController = strongSelf.context.sharedContext.makeChatController(context: strongSelf.context, chatLocation: .peer(id: peerId), subject: nil, botStart: nil, mode: .standard(.default), params: nil)
-            (controller.navigationController as? NavigationController)?.replaceController(controller, with: chatController, animated: false)
-        }
+        secondaryEmptyAction = {}
         
         let inlineContentPanRecognizer = InteractiveTransitionGestureRecognizer(target: self, action: #selector(self.inlineContentPanGesture(_:)), allowedDirections: { [weak self] _ in
             guard let strongSelf = self, strongSelf.inlineStackContainerNode != nil else {
@@ -667,15 +660,8 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                         return
                     }
                     
-                    var isForum = false
-                    if case .forum = controller.location {
-                        isForum = true
-                    }
-                    
-                    let filter: ChatListSearchFilter = isForum ? .topics : .chats
-                    
                     controller.activateSearch(
-                        filter: filter,
+                        filter: .chats,
                         query: nil,
                         skipScrolling: false,
                         searchContentNode: searchContentNode
@@ -811,10 +797,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 options.insert(.input)
             }
             
-            var heightInset: CGFloat = 0.0
-            if case .forum = self.location {
-                heightInset = 4.0
-            }
+            let heightInset: CGFloat = 0.0
             
             let bottomInset: CGFloat = layout.insets(options: options).bottom
             if !layout.safeInsets.left.isZero {
@@ -923,9 +906,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         let effectiveLocation = self.inlineStackContainerNode?.location ?? self.location
         
         let filter: ChatListNodePeersFilter = []
-        if case .forum = effectiveLocation {
-            //filter.insert(.excludeRecent)
-        }
         
         let contentNode = ChatListSearchContainerNode(context: self.context, animationCache: self.animationCache, animationRenderer: self.animationRenderer, filter: filter, requestPeerType: nil, location: effectiveLocation, displaySearchFilters: displaySearchFilters, hasDownloads: hasDownloads, initialFilter: initialFilter, openPeer: { [weak self] peer, _, threadId, dismissSearch in
             self?.requestOpenPeerFromSearch?(peer, threadId, dismissSearch)
@@ -1092,13 +1072,8 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     }
     
     func makeInlineChatList(location: ChatListControllerLocation) -> ChatListContainerNode {
-        var forumPeerId: EnginePeer.Id?
-        if case let .forum(peerId) = location {
-            forumPeerId = peerId
-        }
-        
         let inlineStackContainerNode = ChatListContainerNode(context: self.context, controller: self.controller, location: location, previewing: false, controlsHistoryPreload: false, isInlineMode: true, presentationData: self.presentationData, animationCache: self.animationCache, animationRenderer: self.animationRenderer, filterBecameEmpty: {}, filterEmptyAction: { [weak self] in
-            self?.emptyListAction?(forumPeerId)
+            self?.emptyListAction?(nil)
         }, secondaryEmptyAction: {})
         return inlineStackContainerNode
     }

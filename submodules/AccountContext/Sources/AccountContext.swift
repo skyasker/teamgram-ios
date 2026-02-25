@@ -573,7 +573,6 @@ public enum PeerInfoControllerMode {
     case nearbyPeer(distance: Int32)
     case group(PeerId)
     case reaction(MessageId)
-    case forumTopic(thread: ChatReplyThreadMessage)
     case myProfile
     case gifts
     case myProfileGifts
@@ -627,7 +626,6 @@ public enum ContactListActionItemIcon : Equatable {
 
 public enum ChatListSearchFilter: Equatable {
     case chats
-    case topics
     case channels
     case media
     case downloads
@@ -643,8 +641,6 @@ public enum ChatListSearchFilter: Equatable {
         switch self {
         case .chats:
             return 0
-        case .topics:
-            return 1
         case .channels:
             return 2
         case .media:
@@ -934,9 +930,6 @@ public protocol SharedAccountContext: AnyObject {
     func makeBotSettingsScreen(context: AccountContext, peerId: EnginePeer.Id?) -> ViewController
     
     func navigateToChatController(_ params: NavigateToChatControllerParams)
-    func navigateToForumChannel(context: AccountContext, peerId: EnginePeer.Id, navigationController: NavigationController)
-    func navigateToForumThread(context: AccountContext, peerId: EnginePeer.Id, threadId: Int64, messageId: EngineMessage.Id?,  navigationController: NavigationController, activateInput: ChatControllerActivateInput?, scrollToEndIfExists: Bool, keepStack: NavigateToChatKeepStack) -> Signal<Never, NoError>
-    func chatControllerForForumThread(context: AccountContext, peerId: EnginePeer.Id, threadId: Int64) -> Signal<ChatController, NoError>
     func openStorageUsage(context: AccountContext)
     func openLocationScreen(context: AccountContext, messageId: MessageId, navigationController: NavigationController)
     func openExternalUrl(context: AccountContext, urlContext: OpenURLContext, url: String, forceExternal: Bool, presentationData: PresentationData, navigationController: NavigationController?, dismissInput: @escaping () -> Void)
