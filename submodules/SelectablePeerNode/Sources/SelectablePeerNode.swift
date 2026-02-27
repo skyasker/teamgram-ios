@@ -192,9 +192,11 @@ public final class SelectablePeerNode: ASDisplayNode {
             defaultColor = self.theme.textColor
         }
         
-        var isForum = false
-        if let peer = peer.chatMainPeer, case let .channel(channel) = peer, channel.flags.contains(.isForum) {
-            isForum = true
+        let isForum: Bool
+        if let peer = peer.chatMainPeer, case let .channel(channel) = peer {
+            isForum = channel.flags.contains(.isForum)
+        } else {
+            isForum = false
         }
         
         let text: String
@@ -364,9 +366,11 @@ public final class SelectablePeerNode: ASDisplayNode {
                 self.textNode.attributedText = NSAttributedString(string: attributedText.string, font: textFont, textColor: selected ? self.theme.selectedTextColor : self.theme.textColor, paragraphAlignment: .center)
             }
             
-            var isForum = false
-            if let peer = self.peer?.chatMainPeer, case let .channel(channel) = peer, channel.flags.contains(.isForum) {
-                isForum = true
+            let isForum: Bool
+            if let peer = self.peer?.chatMainPeer, case let .channel(channel) = peer {
+                isForum = channel.flags.contains(.isForum)
+            } else {
+                isForum = false
             }
             
             if selected {

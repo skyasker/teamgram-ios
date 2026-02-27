@@ -24,20 +24,12 @@ public func navigateToChatControllerImpl(_ params: NavigateToChatControllerParam
         let _ = params.context.engine.peers.ensurePeerIsLocallyAvailable(peer: peer).startStandalone()
     }
     
-    var viewForumAsMessages: Signal<Bool, NoError> = .single(false)
-    if case let .peer(peer) = params.chatLocation, peer.id == params.context.account.peerId {
-        viewForumAsMessages = params.context.engine.data.get(
-            TelegramEngine.EngineData.Item.Peer.DisplaySavedChatsAsTopics()
-        )
-        |> map { value in
-            return !value
-        }
-    }
+    let shouldOpenSavedMessagesAsChat: Signal<Bool, NoError> = .single(true)
     
-    let _ = (viewForumAsMessages
+    let _ = (shouldOpenSavedMessagesAsChat
     |> take(1)
-    |> deliverOnMainQueue).start(next: { viewForumAsMessages in
-        if !params.forceOpenChat, !viewForumAsMessages, params.subject == nil, case let .peer(peer) = params.chatLocation, peer.id == params.context.account.peerId {
+    |> deliverOnMainQueue).start(next: { shouldOpenSavedMessagesAsChat in
+        if !params.forceOpenChat, !shouldOpenSavedMessagesAsChat, params.subject == nil, case let .peer(peer) = params.chatLocation, peer.id == params.context.account.peerId {
             if let controller = params.context.sharedContext.makePeerInfoController(context: params.context, updatedPresentationData: nil, peer: peer._asPeer(), mode: .generic, avatarInitiallyExpanded: false, fromChat: false, requestsContext: nil) {
                 params.navigationController.pushViewController(controller, animated: params.animated, completion: {
                 })

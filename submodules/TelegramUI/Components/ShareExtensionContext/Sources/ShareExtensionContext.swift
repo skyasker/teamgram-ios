@@ -523,8 +523,8 @@ public class ShareRootControllerImpl {
                             } |> runOn(Queue.mainQueue())
                         }
                         
-                        let sentItems: ([PeerId], [PeerId: Int64], [PreparedShareItemContent], ShareControllerAccountContext, Bool, String) -> Signal<ShareControllerExternalStatus, NoError> = { peerIds, threadIds, contents, account, silently, additionalText in
-                            let sentItems = sentShareItems(accountPeerId: account.accountPeerId, postbox: account.stateManager.postbox, network: account.stateManager.network, stateManager: account.stateManager, auxiliaryMethods: makeTelegramAccountAuxiliaryMethods(uploadInBackground: nil), to: peerIds, threadIds: threadIds, items: contents, silently: silently, additionalText: additionalText)
+                        let sentItems: ([PeerId], [PreparedShareItemContent], ShareControllerAccountContext, Bool, String) -> Signal<ShareControllerExternalStatus, NoError> = { peerIds, contents, account, silently, additionalText in
+                            let sentItems = sentShareItems(accountPeerId: account.accountPeerId, postbox: account.stateManager.postbox, network: account.stateManager.network, stateManager: account.stateManager, auxiliaryMethods: makeTelegramAccountAuxiliaryMethods(uploadInBackground: nil), to: peerIds, items: contents, silently: silently, additionalText: additionalText)
                             |> `catch` { _ -> Signal<
                                 Float, NoError> in
                                 return .complete()
@@ -548,7 +548,7 @@ public class ShareRootControllerImpl {
                                 }
                             }
                         }
-                        let shareController = ShareController(environment: environment, currentContext: context, subject: .fromExternal(itemCount, { peerIds, threadIds, additionalText, account, silently in
+                        let shareController = ShareController(environment: environment, currentContext: context, subject: .fromExternal(itemCount, { peerIds, additionalText, account, silently in
                             if let strongSelf = self, let inputItems = strongSelf.getExtensionContext()?.inputItems, !inputItems.isEmpty, !peerIds.isEmpty {
                                 let rawSignals = TGItemProviderSignals.itemSignals(forInputItems: inputItems)!
                                 return preparedShareItems(postbox: account.stateManager.postbox, network: account.stateManager.network, to: peerIds[0], dataItems: rawSignals)
@@ -574,11 +574,11 @@ public class ShareRootControllerImpl {
                                         return requestUserInteraction(value)
                                         |> castError(ShareControllerError.self)
                                         |> mapToSignal { contents -> Signal<ShareControllerExternalStatus, ShareControllerError> in
-                                            return sentItems(peerIds, threadIds, contents, account, silently, additionalText)
+                                            return sentItems(peerIds, contents, account, silently, additionalText)
                                             |> castError(ShareControllerError.self)
                                         }
                                     case let .done(contents):
-                                        return sentItems(peerIds, threadIds, contents, account, silently, additionalText)
+                                        return sentItems(peerIds, contents, account, silently, additionalText)
                                         |> castError(ShareControllerError.self)
                                     }
                                 }
@@ -908,7 +908,7 @@ private func attemptChatImport(
                     attemptSelectionImpl?(peer)
                 }, createNewGroup: {
                     createNewGroupImpl?()
-                }, pretendPresentedInModal: true, selectForumThreads: false))
+                }, pretendPresentedInModal: true))
                 
                 controller.customDismiss = {
                     //inForeground.set(false)
@@ -1030,7 +1030,7 @@ private func attemptChatImport(
                         resolvedGroupTitle = "Group"
                     }
                     let controller = standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: presentationData.strings.ChatImport_CreateGroupAlertTitle, text: presentationData.strings.ChatImport_CreateGroupAlertText(resolvedGroupTitle).string, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.ChatImport_CreateGroupAlertImportAction, action: {
-                        var signal: Signal<PeerId?, NoError> = _internal_createSupergroup(postbox: context.account.stateManager.postbox, network: context.account.stateManager.network, stateManager: context.account.stateManager, title: resolvedGroupTitle, description: nil, username: nil, isForum: false, isForHistoryImport: true)
+                        var signal: Signal<PeerId?, NoError> = _internal_createSupergroup(postbox: context.account.stateManager.postbox, network: context.account.stateManager.network, stateManager: context.account.stateManager, title: resolvedGroupTitle, description: nil, username: nil, isForHistoryImport: true)
                         |> map(Optional.init)
                         |> `catch` { _ -> Signal<PeerId?, NoError> in
                             return .single(nil)
@@ -1073,7 +1073,7 @@ private func attemptChatImport(
                 var attemptSelectionImpl: ((EnginePeer) -> Void)?
                 let controller = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.onlyPrivateChats, .excludeDisabled, .doNotSearchMessages], hasChatListSelector: false, hasContactSelector: true, hasGlobalSearch: false, title: presentationData.strings.ChatImport_Title, attemptSelection: { peer, _, _ in
                     attemptSelectionImpl?(peer)
-                }, pretendPresentedInModal: true, selectForumThreads: true))
+                }, pretendPresentedInModal: true))
                 
                 controller.customDismiss = {
                     //inForeground.set(false)
@@ -1148,7 +1148,7 @@ private func attemptChatImport(
                     attemptSelectionImpl?(peer)
                 }, createNewGroup: {
                     createNewGroupImpl?()
-                }, pretendPresentedInModal: true, selectForumThreads: true))
+                }, pretendPresentedInModal: true))
                 
                 controller.customDismiss = {
                     //inForeground.set(false)
@@ -1266,7 +1266,7 @@ private func attemptChatImport(
                         resolvedGroupTitle = "Group"
                     }
                     let controller = standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: presentationData.strings.ChatImport_CreateGroupAlertTitle, text: presentationData.strings.ChatImport_CreateGroupAlertText(resolvedGroupTitle).string, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.ChatImport_CreateGroupAlertImportAction, action: {
-                        var signal: Signal<PeerId?, NoError> = _internal_createSupergroup(postbox: context.account.postbox, network: context.account.network, stateManager: context.account.stateManager, title: resolvedGroupTitle, description: nil, username: nil, isForum: false, isForHistoryImport: true)
+                        var signal: Signal<PeerId?, NoError> = _internal_createSupergroup(postbox: context.account.postbox, network: context.account.network, stateManager: context.account.stateManager, title: resolvedGroupTitle, description: nil, username: nil, isForHistoryImport: true)
                         |> map(Optional.init)
                         |> `catch` { _ -> Signal<PeerId?, NoError> in
                             return .single(nil)

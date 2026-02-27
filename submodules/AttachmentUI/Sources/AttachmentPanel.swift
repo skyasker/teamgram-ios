@@ -1182,7 +1182,6 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate {
         }, updateShowWebView: { _ in
         }, insertText: { _ in
         }, backwardsDeleteText: {
-        }, restartTopic: {
         }, toggleTranslation: { _ in
         }, changeTranslationLanguage: { _ in
         }, addDoNotTranslateLanguage: { _ in

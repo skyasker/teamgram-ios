@@ -47,7 +47,7 @@ public enum ReplyMarkupButtonRequestPeerType: Codable, Equatable {
         enum CodingKeys: String, CodingKey {
             case isCreator = "cr"
             case hasUsername = "un"
-            case isForum = "fo"
+            case forumRequirement = "fo"
             case botParticipant = "bo"
             case userAdminRights = "ur"
             case botAdminRights = "br"
@@ -55,7 +55,7 @@ public enum ReplyMarkupButtonRequestPeerType: Codable, Equatable {
         
         public var isCreator: Bool
         public var hasUsername: Bool?
-        public var isForum: Bool?
+        public var forumRequirement: Bool?
         public var botParticipant: Bool
         public var userAdminRights: TelegramChatAdminRights?
         public var botAdminRights: TelegramChatAdminRights?
@@ -70,7 +70,7 @@ public enum ReplyMarkupButtonRequestPeerType: Codable, Equatable {
         ) {
             self.isCreator = isCreator
             self.hasUsername = hasUsername
-            self.isForum = isForum
+            self.forumRequirement = isForum
             self.botParticipant = botParticipant
             self.userAdminRights = userAdminRights
             self.botAdminRights = botAdminRights
@@ -81,7 +81,7 @@ public enum ReplyMarkupButtonRequestPeerType: Codable, Equatable {
             
             self.isCreator = try container.decode(Bool.self, forKey: .isCreator)
             self.hasUsername = try container.decodeIfPresent(Bool.self, forKey: .hasUsername)
-            self.isForum = try container.decodeIfPresent(Bool.self, forKey: .isForum)
+            self.forumRequirement = try container.decodeIfPresent(Bool.self, forKey: .forumRequirement)
             self.botParticipant = try container.decode(Bool.self, forKey: .botParticipant)
             self.userAdminRights = try container.decodeIfPresent(TelegramChatAdminRights.self, forKey: .userAdminRights)
             self.botAdminRights = try container.decodeIfPresent(TelegramChatAdminRights.self, forKey: .botAdminRights)
@@ -92,7 +92,7 @@ public enum ReplyMarkupButtonRequestPeerType: Codable, Equatable {
             
             try container.encode(self.isCreator, forKey: .isCreator)
             try container.encodeIfPresent(self.hasUsername, forKey: .hasUsername)
-            try container.encodeIfPresent(self.isForum, forKey: .isForum)
+            try container.encodeIfPresent(self.forumRequirement, forKey: .forumRequirement)
             try container.encode(self.botParticipant, forKey: .botParticipant)
             try container.encodeIfPresent(self.userAdminRights, forKey: .userAdminRights)
             try container.encodeIfPresent(self.botAdminRights, forKey: .botAdminRights)

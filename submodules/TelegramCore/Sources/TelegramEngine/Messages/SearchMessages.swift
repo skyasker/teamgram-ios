@@ -138,11 +138,8 @@ private func mergedState(transaction: Transaction, seedConfiguration: SeedConfig
     
     var renderedMessages: [Message] = []
     for message in messages {
-        var peerIsForum = false
-        if let peerId = message.peerId, let peer = peers[peerId], peer.isForum {
-            peerIsForum = true
-        }
-        if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: peerIsForum) {
+        let peer = message.peerId.flatMap({ peers[$0] })
+        if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: apiMessagePeerIsForum(message, peer: peer)) {
             var associatedThreadInfo: Message.AssociatedThreadInfo?
             if let threadId = message.threadId, let threadInfo = transaction.getMessageHistoryThreadInfo(peerId: message.id.peerId, threadId: threadId) {
                 associatedThreadInfo = seedConfiguration.decodeMessageThreadInfo(threadInfo.data)
@@ -649,7 +646,7 @@ func _internal_downloadMessage(accountPeerId: PeerId, postbox: Postbox, network:
                         
                         var renderedMessages: [Message] = []
                         for message in messages {
-                            if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: peer.isForum), let renderedMessage = locallyRenderedMessage(message: message, peers: peers) {
+                            if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: apiMessagePeerIsForum(message, peer: peer)), let renderedMessage = locallyRenderedMessage(message: message, peers: peers) {
                                 renderedMessages.append(renderedMessage)
                             }
                         }
@@ -729,11 +726,8 @@ func fetchRemoteMessage(accountPeerId: PeerId, postbox: Postbox, source: FetchMe
             
             var renderedMessages: [Message] = []
             for message in messages {
-                var peerIsForum = false
-                if let peerId = message.peerId, let peer = transaction.getPeer(peerId) ?? parsedPeers.get(peerId), peer.isForum {
-                    peerIsForum = true
-                }
-                if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: peerIsForum, namespace: id.namespace), case let .Id(updatedId) = message.id {
+                let messagePeer = message.peerId.flatMap({ transaction.getPeer($0) ?? parsedPeers.get($0) })
+                if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: apiMessagePeerIsForum(message, peer: messagePeer), namespace: id.namespace), case let .Id(updatedId) = message.id {
                     var addedExisting = false
                     if transaction.getMessage(updatedId) != nil {
                         transaction.updateMessage(updatedId, update: { _ in
@@ -783,7 +777,7 @@ func _internal_searchMessageIdByTimestamp(account: Account, peerId: PeerId, thre
                             messages = []
                         }
                         for message in messages {
-                            if let message = StoreMessage(apiMessage: message, accountPeerId: account.peerId, peerIsForum: peer.isForum) {
+                            if let message = StoreMessage(apiMessage: message, accountPeerId: account.peerId, peerIsForum: apiMessagePeerIsForum(message, peer: peer)) {
                                 return message.index
                             }
                         }
@@ -814,7 +808,7 @@ func _internal_searchMessageIdByTimestamp(account: Account, peerId: PeerId, thre
                             messages = []
                         }
                         for message in messages {
-                            if let message = StoreMessage(apiMessage: message, accountPeerId: account.peerId, peerIsForum: peer.isForum) {
+                            if let message = StoreMessage(apiMessage: message, accountPeerId: account.peerId, peerIsForum: apiMessagePeerIsForum(message, peer: peer)) {
                                 return message.index
                             }
                         }
@@ -847,7 +841,7 @@ func _internal_searchMessageIdByTimestamp(account: Account, peerId: PeerId, thre
                                 messages = []
                         }
                         for message in messages {
-                            if let message = StoreMessage(apiMessage: message, accountPeerId: account.peerId, peerIsForum: secondaryPeer.isForum) {
+                            if let message = StoreMessage(apiMessage: message, accountPeerId: account.peerId, peerIsForum: apiMessagePeerIsForum(message, peer: secondaryPeer)) {
                                 return message.index
                             }
                         }
@@ -871,7 +865,7 @@ func _internal_searchMessageIdByTimestamp(account: Account, peerId: PeerId, thre
                             messages = []
                     }
                     for message in messages {
-                        if let message = StoreMessage(apiMessage: message, accountPeerId: account.peerId, peerIsForum: peer.isForum) {
+                        if let message = StoreMessage(apiMessage: message, accountPeerId: account.peerId, peerIsForum: apiMessagePeerIsForum(message, peer: peer)) {
                             return message.index
                         }
                     }

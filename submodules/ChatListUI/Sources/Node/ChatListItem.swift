@@ -572,8 +572,6 @@ private func leftRevealOptions(strings: PresentationStrings, theme: Presentation
         }
     case .savedMessagesChats:
         return []
-    default:
-        return []
     }
 }
 
@@ -804,8 +802,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
     var avatarTapRecognizer: UITapGestureRecognizer?
     private var avatarMediaNode: ChatListMediaPreviewNode?
     
-    private var inlineNavigationMarkLayer: SimpleLayer?
-    
     public let titleNode: TextNode
     public let authorNode: AuthorNode
     private var compoundHighlightingNode: LinkHighlightingNode?
@@ -826,8 +822,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
     let statusNode: ChatListStatusNode
     let badgeNode: ChatListBadgeNode
     let mentionBadgeNode: ChatListBadgeNode
-    var avatarBadgeNode: ChatListBadgeNode?
-    var avatarBadgeBackground: ASImageNode?
     let onlineNode: PeerOnlineMarkerNode
     var avatarTimerBadge: AvatarBadgeView?
     let pinnedIconNode: ASImageNode
@@ -1124,22 +1118,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             }
         })
         
-        self.contextContainer.shouldBegin = { [weak self] location in
-            guard let strongSelf = self, let item = strongSelf.item else {
+        self.contextContainer.shouldBegin = { [weak self] _ in
+            guard let strongSelf = self, strongSelf.item != nil else {
                 return false
             }
-            
             strongSelf.contextContainer.additionalActivationProgressLayer = nil
-            if let inlineNavigationLocation = item.interaction.inlineNavigationLocation {
-                if case let .peer(peerId) = inlineNavigationLocation.location {
-                    if case let .chatList(index) = item.index, index.messageIndex.id.peerId == peerId {
-                        return false
-                    }
-                }
-                strongSelf.contextContainer.targetNodeForActivationProgress = strongSelf.avatarContainerNode
-            } else {
-                strongSelf.contextContainer.targetNodeForActivationProgress = nil
-            }
+            strongSelf.contextContainer.targetNodeForActivationProgress = nil
             
             return true
         }
@@ -1349,7 +1333,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             let italicTextFont = Font.italic(floor(item.presentationData.fontSize.itemListBaseFontSize * 15.0 / 17.0))
             let dateFont = Font.regular(floor(item.presentationData.fontSize.itemListBaseFontSize * 14.0 / 17.0))
             let badgeFont = Font.with(size: floor(item.presentationData.fontSize.itemListBaseFontSize * 14.0 / 17.0), design: .regular, weight: .regular, traits: [.monospacedNumbers])
-            let avatarBadgeFont = Font.with(size: floor(item.presentationData.fontSize.itemListBaseFontSize * 16.0 / 17.0), design: .regular, weight: .regular, traits: [.monospacedNumbers])
             
             let account = item.context.account
             var messages: [EngineMessage]
@@ -1488,7 +1471,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             var statusState = ChatListStatusNodeState.none
             
             var currentBadgeBackgroundImage: UIImage?
-            var currentAvatarBadgeBackgroundImage: UIImage?
             var currentMentionBadgeImage: UIImage?
             var currentPinnedIconImage: UIImage?
             var currentMutedIconImage: UIImage?
@@ -1548,9 +1530,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 avatarDiameter = 40.0
                 avatarLeftInset = 17.0 + avatarDiameter
             } else {
-                if item.interaction.isInlineMode {
-                    avatarLeftInset = 12.0
-                } else if !useChatListLayout {
+                if !useChatListLayout {
                     avatarLeftInset = 50.0
                 } else {
                     avatarLeftInset = 18.0 + avatarDiameter
@@ -1558,10 +1538,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             }
             
             let badgeDiameter = floor(item.presentationData.fontSize.baseDisplaySize * 20.0 / 17.0)
-            let avatarBadgeDiameter: CGFloat = floor(floor(item.presentationData.fontSize.itemListBaseFontSize * 22.0 / 17.0))
             let avatarTimerBadgeDiameter: CGFloat = floor(floor(item.presentationData.fontSize.itemListBaseFontSize * 24.0 / 17.0))
-            
-            let currentAvatarBadgeCleanBackgroundImage: UIImage? = PresentationResourcesChatList.badgeBackgroundBorder(item.presentationData.theme, diameter: avatarBadgeDiameter + 4.0)
             
             let leftInset: CGFloat = params.leftInset + avatarLeftInset
             
@@ -2189,11 +2166,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     if unreadCount.muted {
                         badgeTextColor = theme.unreadBadgeInactiveTextColor
                         currentBadgeBackgroundImage = PresentationResourcesChatList.badgeBackgroundInactive(item.presentationData.theme, diameter: badgeDiameter)
-                        currentAvatarBadgeBackgroundImage = PresentationResourcesChatList.badgeBackgroundInactive(item.presentationData.theme, diameter: avatarBadgeDiameter)
                     } else {
                         badgeTextColor = theme.unreadBadgeActiveTextColor
                         currentBadgeBackgroundImage = PresentationResourcesChatList.badgeBackgroundActive(item.presentationData.theme, diameter: badgeDiameter)
-                        currentAvatarBadgeBackgroundImage = PresentationResourcesChatList.badgeBackgroundActive(item.presentationData.theme, diameter: avatarBadgeDiameter)
                     }
                     let unreadCountText = compactNumericCountString(Int(unreadCount.count), decimalSeparator: item.presentationData.dateTimeFormat.decimalSeparator)
                     if unreadCount.count > 0 {
@@ -2443,10 +2418,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             
             let maxTitleLines: Int = 1
             
-            var titleLeftCutout: CGFloat = 0.0
-            if item.interaction.isInlineMode {
-                titleLeftCutout = 22.0
-            }
+            let titleLeftCutout: CGFloat = 0.0
             
             if let titleAttributedStringValue = titleAttributedString, titleAttributedStringValue.length == 0 {
                 titleAttributedString = NSAttributedString(string: " ", font: titleFont, textColor: theme.titleColor)
@@ -2552,11 +2524,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     }
             }
             
-            if item.interaction.inlineNavigationLocation != nil {
-                peerRevealOptions = []
-                peerLeftRevealOptions = []
-            }
-            
             let (onlineLayout, onlineApply) = onlineLayout(online, onlineIsVoiceChat)
             var animateContent = false
             if let currentItem = currentItem, currentItem.content.chatLocation == item.content.chatLocation {
@@ -2636,16 +2603,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     
                     var mainContentFrame: CGRect
                     var mainContentBoundsOffset: CGFloat
-                    var mainContentAlpha: CGFloat = 1.0
+                    let mainContentAlpha: CGFloat = 1.0
                     
                     if useChatListLayout {
                         mainContentFrame = CGRect(origin: CGPoint(x: leftInset - 2.0, y: 0.0), size: CGSize(width: layout.contentSize.width, height: layout.contentSize.height))
                         mainContentBoundsOffset = mainContentFrame.origin.x
-                        
-                        if let inlineNavigationLocation = item.interaction.inlineNavigationLocation {
-                            mainContentAlpha = 1.0 - inlineNavigationLocation.progress
-                            mainContentBoundsOffset += (mainContentFrame.width - mainContentFrame.minX) * inlineNavigationLocation.progress
-                        }
                     } else {
                         mainContentFrame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: layout.contentSize.width, height: layout.contentSize.height))
                         mainContentBoundsOffset = 0.0
@@ -2726,111 +2688,13 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     let contentRect = rawContentRect.offsetBy(dx: editingOffset + leftInset + revealOffset, dy: 0.0)
                     
                     let avatarFrame = CGRect(origin: CGPoint(x: leftInset - avatarLeftInset + editingOffset + 10.0 + revealOffset, y: floor((itemHeight - avatarDiameter) / 2.0)), size: CGSize(width: avatarDiameter, height: avatarDiameter))
-                    var avatarScaleOffset: CGFloat = 0.0
-                    var avatarScale: CGFloat = 1.0
-                    if let inlineNavigationLocation = item.interaction.inlineNavigationLocation {
-                        let targetAvatarScale: CGFloat = floor(item.presentationData.fontSize.itemListBaseFontSize * 54.0 / 17.0) / avatarFrame.width
-                        avatarScale = targetAvatarScale * inlineNavigationLocation.progress + 1.0 * (1.0 - inlineNavigationLocation.progress)
-                        
-                        let targetAvatarScaleOffset: CGFloat = -(avatarFrame.width - avatarFrame.width * avatarScale) * 0.5
-                        avatarScaleOffset = targetAvatarScaleOffset * inlineNavigationLocation.progress
-                    }
                     
                     transition.updateFrame(node: strongSelf.avatarContainerNode, frame: avatarFrame)
-                    transition.updatePosition(node: strongSelf.avatarNode, position: avatarFrame.offsetBy(dx: -avatarFrame.minX, dy: -avatarFrame.minY).center.offsetBy(dx: avatarScaleOffset, dy: 0.0))
+                    transition.updatePosition(node: strongSelf.avatarNode, position: avatarFrame.offsetBy(dx: -avatarFrame.minX, dy: -avatarFrame.minY).center)
                     transition.updateBounds(node: strongSelf.avatarNode, bounds: CGRect(origin: CGPoint(), size: avatarFrame.size))
-                    transition.updateTransformScale(node: strongSelf.avatarNode, scale: avatarScale)
+                    transition.updateTransformScale(node: strongSelf.avatarNode, scale: 1.0)
                     strongSelf.avatarNode.updateSize(size: avatarFrame.size)
                     strongSelf.updateVideoVisibility()
-                    
-                    var itemPeerId: EnginePeer.Id?
-                    if case let .chatList(index) = item.index {
-                        itemPeerId = index.messageIndex.id.peerId
-                    }
-                    
-                    if let itemPeerId = itemPeerId, let inlineNavigationLocation = item.interaction.inlineNavigationLocation, inlineNavigationLocation.location.peerId == itemPeerId {
-                        let inlineNavigationMarkLayer: SimpleLayer
-                        var animateIn = false
-                        if let current = strongSelf.inlineNavigationMarkLayer {
-                            inlineNavigationMarkLayer = current
-                        } else {
-                            inlineNavigationMarkLayer = SimpleLayer()
-                            strongSelf.inlineNavigationMarkLayer = inlineNavigationMarkLayer
-                            inlineNavigationMarkLayer.cornerRadius = 4.0
-                            animateIn = true
-                            strongSelf.layer.addSublayer(inlineNavigationMarkLayer)
-                        }
-                        inlineNavigationMarkLayer.backgroundColor = item.presentationData.theme.list.itemAccentColor.cgColor
-                        let markHeight: CGFloat = 50.0
-                        var markFrame = CGRect(origin: CGPoint(x: -4.0, y: avatarFrame.midY - markHeight * 0.5), size: CGSize(width: 8.0, height: markHeight))
-                        markFrame.origin.x -= (1.0 - inlineNavigationLocation.progress) * markFrame.width * 0.5
-                        if animateIn {
-                            inlineNavigationMarkLayer.frame = markFrame
-                            transition.animatePositionAdditive(layer: inlineNavigationMarkLayer, offset: CGPoint(x: -markFrame.width * 0.5, y: 0.0))
-                        } else {
-                            transition.updateFrame(layer: inlineNavigationMarkLayer, frame: markFrame)
-                        }
-                    } else {
-                        if let inlineNavigationMarkLayer = strongSelf.inlineNavigationMarkLayer {
-                            strongSelf.inlineNavigationMarkLayer = nil
-                            transition.updatePosition(layer: inlineNavigationMarkLayer, position: CGPoint(x: -inlineNavigationMarkLayer.bounds.width * 0.5, y: avatarFrame.midY))
-                        }
-                    }
-                    
-                    if let inlineNavigationLocation = item.interaction.inlineNavigationLocation, badgeContent != .none {
-                        var animateIn = false
-                        
-                        let avatarBadgeBackground: ASImageNode
-                        if let current = strongSelf.avatarBadgeBackground {
-                            avatarBadgeBackground = current
-                        } else {
-                            avatarBadgeBackground = ASImageNode()
-                            strongSelf.avatarBadgeBackground = avatarBadgeBackground
-                            strongSelf.avatarNode.addSubnode(avatarBadgeBackground)
-                        }
-                        
-                        avatarBadgeBackground.image = currentAvatarBadgeCleanBackgroundImage
-                        
-                        let avatarBadgeNode: ChatListBadgeNode
-                        if let current = strongSelf.avatarBadgeNode {
-                            avatarBadgeNode = current
-                        } else {
-                            animateIn = true
-                            avatarBadgeNode = ChatListBadgeNode()
-                            avatarBadgeNode.disableBounce = true
-                            strongSelf.avatarBadgeNode = avatarBadgeNode
-                            strongSelf.avatarNode.addSubnode(avatarBadgeNode)
-                        }
-                        
-                        let makeAvatarBadgeLayout = avatarBadgeNode.asyncLayout()
-                        let (avatarBadgeLayout, avatarBadgeApply) = makeAvatarBadgeLayout(CGSize(width: rawContentWidth, height: CGFloat.greatestFiniteMagnitude), avatarBadgeDiameter, avatarBadgeFont, currentAvatarBadgeBackgroundImage, badgeContent)
-                        let _ = avatarBadgeApply(animateBadges, false)
-                        let avatarBadgeFrame = CGRect(origin: CGPoint(x: avatarFrame.width - avatarBadgeLayout.width, y: avatarFrame.height - avatarBadgeLayout.height), size: avatarBadgeLayout)
-                        avatarBadgeNode.position = avatarBadgeFrame.center
-                        avatarBadgeNode.bounds = CGRect(origin: CGPoint(), size: avatarBadgeFrame.size)
-                        
-                        let avatarBadgeBackgroundFrame = avatarBadgeFrame.insetBy(dx: -2.0, dy: -2.0)
-                        avatarBadgeBackground.position = avatarBadgeBackgroundFrame.center
-                        avatarBadgeBackground.bounds = CGRect(origin: CGPoint(), size: avatarBadgeBackgroundFrame.size)
-                        
-                        if animateIn {
-                            ContainedViewLayoutTransition.immediate.updateSublayerTransformScale(node: avatarBadgeNode, scale: 0.00001)
-                            ContainedViewLayoutTransition.immediate.updateTransformScale(layer: avatarBadgeBackground.layer, scale: 0.00001)
-                        }
-                        transition.updateSublayerTransformScale(node: avatarBadgeNode, scale: max(0.00001, inlineNavigationLocation.progress))
-                        transition.updateTransformScale(layer: avatarBadgeBackground.layer, scale: max(0.00001, inlineNavigationLocation.progress))
-                    } else if let avatarBadgeNode = strongSelf.avatarBadgeNode {
-                        strongSelf.avatarBadgeNode = nil
-                        transition.updateSublayerTransformScale(node: avatarBadgeNode, scale: 0.00001, completion: { [weak avatarBadgeNode] _ in
-                            avatarBadgeNode?.removeFromSupernode()
-                        })
-                        if let avatarBadgeBackground = strongSelf.avatarBadgeBackground {
-                            strongSelf.avatarBadgeBackground = nil
-                            transition.updateTransformScale(layer: avatarBadgeBackground.layer, scale: 0.00001, completion: { [weak avatarBadgeBackground] _ in
-                                avatarBadgeBackground?.removeFromSupernode()
-                            })
-                        }
-                    }
                     
                     if let avatarIconView = strongSelf.avatarIconView {
                         strongSelf.avatarIconView = nil
@@ -2852,9 +2716,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     }
                     transition.updateFrame(node: strongSelf.onlineNode, frame: onlineFrame)
                     
-                    let onlineInlineNavigationFraction: CGFloat = item.interaction.inlineNavigationLocation?.progress ?? 0.0
-                    transition.updateAlpha(node: strongSelf.onlineNode, alpha: 1.0 - onlineInlineNavigationFraction)
-                    transition.updateSublayerTransformScale(node: strongSelf.onlineNode, scale: (1.0 - onlineInlineNavigationFraction) * 1.0 + onlineInlineNavigationFraction * 0.00001)
+                    transition.updateAlpha(node: strongSelf.onlineNode, alpha: 1.0)
+                    transition.updateSublayerTransformScale(node: strongSelf.onlineNode, scale: 1.0)
                     
                     let onlineIcon: UIImage?
                     if strongSelf.reallyHighlighted {
@@ -2870,7 +2733,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     if online {
                         autoremoveTimeoutFraction = 0.0
                     } else {
-                        autoremoveTimeoutFraction = 1.0 - onlineInlineNavigationFraction
+                        autoremoveTimeoutFraction = 1.0
                     }
                     
                     if let autoremoveTimeout = autoremoveTimeout {
@@ -3595,11 +3458,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     }
                     
                     transition.updateFrame(node: strongSelf.separatorNode, frame: CGRect(origin: CGPoint(x: separatorInset, y: layoutOffset + itemHeight - separatorHeight), size: CGSize(width: params.width - separatorInset, height: separatorHeight)))
-                    if let inlineNavigationLocation = item.interaction.inlineNavigationLocation {
-                        transition.updateAlpha(node: strongSelf.separatorNode, alpha: 1.0 - inlineNavigationLocation.progress)
-                    } else {
-                        transition.updateAlpha(node: strongSelf.separatorNode, alpha: 1.0)
-                    }
+                    transition.updateAlpha(node: strongSelf.separatorNode, alpha: 1.0)
                     
                     if case let .peer(peerData) = item.content, let customMessageListData = peerData.customMessageListData {
                         if customMessageListData.hideSeparator {
@@ -3631,11 +3490,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         strongSelf.backgroundNode.backgroundColor = backgroundColor
                     }
                     
-                    if let inlineNavigationLocation = item.interaction.inlineNavigationLocation {
-                        transition.updateAlpha(node: strongSelf.backgroundNode, alpha: 1.0 - inlineNavigationLocation.progress)
-                    } else {
-                        transition.updateAlpha(node: strongSelf.backgroundNode, alpha: 1.0)
-                    }
+                    transition.updateAlpha(node: strongSelf.backgroundNode, alpha: 1.0)
                     
                     strongSelf.highlightedBackgroundNode.backgroundColor = highlightedBackgroundColor
                     let topNegativeInset: CGFloat = 0.0
@@ -3667,7 +3522,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         strongSelf.view.accessibilityCustomActions = nil
                     }
                     
-                    strongSelf.avatarTapRecognizer?.isEnabled = item.interaction.inlineNavigationLocation == nil
+                    strongSelf.avatarTapRecognizer?.isEnabled = true
                     
                     if case .loading = item.content {
                         let shimmerNode: ShimmerEffectNode
@@ -3907,7 +3762,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
     }
     
     override public func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        guard let item = self.item, self.frame.height > 0.0 else {
+        guard self.item != nil, self.frame.height > 0.0 else {
             return nil
         }
         
@@ -3923,9 +3778,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             if matches {
                 return compoundTextButtonNode.view
             }
-        }
-        
-        if let _ = item.interaction.inlineNavigationLocation {
         }
         
         return super.hitTest(point, with: event)

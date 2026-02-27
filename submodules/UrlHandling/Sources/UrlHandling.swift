@@ -705,7 +705,7 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
                             case .appStart:
                                 return .single(.result(.peer(peer._asPeer(), .chat(textInputState: nil, subject: nil, peekData: nil))))
                             case let .channelMessage(id, timecode):
-                                if case let .channel(channel) = peer, channel.flags.contains(.isForum) {
+                                if case let .channel(channel) = peer {
                                     let messageId = MessageId(peerId: channel.id, namespace: Namespaces.Message.Cloud, id: id)
                                     return context.engine.messages.getMessagesLoadIfNecessary([messageId], strategy: .cloud(skipLocal: false))
                                     |> `catch` { _ in
@@ -716,23 +716,10 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
                                         case .progress:
                                             return .single(.progress)
                                         case let .result(messages):
-                                            if let threadId = messages.first?.threadId {
-                                                return context.engine.peers.fetchForumChannelTopic(id: channel.id, threadId: threadId)
-                                                |> map { result -> ResolveInternalUrlResult in
-                                                    switch result {
-                                                    case .progress:
-                                                        return .progress
-                                                    case let .result(info):
-                                                        if let _ = info {
-                                                            return .result(.replyThreadMessage(replyThreadMessage: ChatReplyThreadMessage(peerId: channel.id, threadId: threadId, channelMessageId: nil, isChannelPost: false, isForumPost: true, maxMessage: nil, maxReadIncomingMessageId: nil, maxReadOutgoingMessageId: nil, unreadCount: 0, initialFilledHoles: IndexSet(), initialAnchor: .automatic, isNotAvailable: false), messageId: messageId))
-                                                        } else {
-                                                            return .result(.peer(peer._asPeer(), .chat(textInputState: nil, subject: nil, peekData: nil)))
-                                                        }
-                                                    }
-                                                }
-                                            } else {
-                                                return .single(.result(.peer(peer._asPeer(), .chat(textInputState: nil, subject: nil, peekData: nil))))
+                                            guard let threadId = messages.first?.threadId else {
+                                                return .single(.result(.channelMessage(peer: peer._asPeer(), messageId: messageId, timecode: timecode)))
                                             }
+                                            return .single(.result(.replyThreadMessage(replyThreadMessage: ChatReplyThreadMessage(peerId: channel.id, threadId: threadId, channelMessageId: nil, isChannelPost: false, maxMessage: nil, maxReadIncomingMessageId: nil, maxReadOutgoingMessageId: nil, unreadCount: 0, initialFilledHoles: IndexSet(), initialAnchor: .automatic, isNotAvailable: false), messageId: messageId)))
                                         }
                                     }
                                 } else {
@@ -740,34 +727,17 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
                                 }
                             case let .replyThread(id, replyId):
                                 let replyThreadMessageId = MessageId(peerId: peer.id, namespace: Namespaces.Message.Cloud, id: id)
-                            
-                                if case let .channel(channel) = peer, channel.flags.contains(.isForum) {
-                                    return context.engine.peers.fetchForumChannelTopic(id: channel.id, threadId: Int64(replyThreadMessageId.id))
-                                    |> map { result -> ResolveInternalUrlResult in
-                                        switch result {
-                                        case .progress:
-                                            return .progress
-                                        case let .result(info):
-                                            if let _ = info {
-                                                return .result(.replyThreadMessage(replyThreadMessage: ChatReplyThreadMessage(peerId: channel.id, threadId: Int64(replyThreadMessageId.id), channelMessageId: nil, isChannelPost: false, isForumPost: true, maxMessage: nil, maxReadIncomingMessageId: nil, maxReadOutgoingMessageId: nil, unreadCount: 0, initialFilledHoles: IndexSet(), initialAnchor: .automatic, isNotAvailable: false), messageId: MessageId(peerId: channel.id, namespace: Namespaces.Message.Cloud, id: replyId)))
-                                            } else {
-                                                return .result(.peer(peer._asPeer(), .chat(textInputState: nil, subject: nil, peekData: nil)))
-                                            }
-                                        }
-                                    }
-                                } else {
-                                    return .single(.progress) |> then(context.engine.messages.fetchChannelReplyThreadMessage(messageId: replyThreadMessageId, atMessageId: nil)
-                                    |> map(Optional.init)
-                                    |> `catch` { _ -> Signal<ChatReplyThreadMessage?, NoError> in
-                                        return .single(nil)
-                                    }
-                                    |> map { result -> ResolveInternalUrlResult in
-                                        guard let result = result else {
-                                            return .result(.channelMessage(peer: peer._asPeer(), messageId: replyThreadMessageId, timecode: nil))
-                                        }
-                                        return .result(.replyThreadMessage(replyThreadMessage: result, messageId: MessageId(peerId: result.peerId, namespace: Namespaces.Message.Cloud, id: replyId)))
-                                    })
+                                return .single(.progress) |> then(context.engine.messages.fetchChannelReplyThreadMessage(messageId: replyThreadMessageId, atMessageId: nil)
+                                |> map(Optional.init)
+                                |> `catch` { _ -> Signal<ChatReplyThreadMessage?, NoError> in
+                                    return .single(nil)
                                 }
+                                |> map { result -> ResolveInternalUrlResult in
+                                    guard let result = result else {
+                                        return .result(.channelMessage(peer: peer._asPeer(), messageId: replyThreadMessageId, timecode: nil))
+                                    }
+                                    return .result(.replyThreadMessage(replyThreadMessage: result, messageId: MessageId(peerId: result.peerId, namespace: Namespaces.Message.Cloud, id: replyId)))
+                                })
                             case .voiceChat:
                                 return .single(.result(.peer(peer._asPeer(), .chat(textInputState: nil, subject: nil, peekData: nil))))
                             case .referrer:
@@ -810,21 +780,21 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
                 return .single(.progress) |> then(foundPeer
                 |> mapToSignal { foundPeer -> Signal<ResolveInternalUrlResult, NoError> in
                     if let foundPeer = foundPeer {
-                        if case let .channel(channel) = foundPeer, channel.flags.contains(.isForum) {
+                        let fallbackMessageSubjectResult: ResolveInternalUrlResult = .result(.peer(foundPeer._asPeer(), .chat(textInputState: nil, subject: .message(id: .id(messageId), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: timecode, setupReply: false), peekData: nil)))
+                        if case let .channel(channel) = foundPeer {
                             if let threadId = threadId {
-                                return context.engine.peers.fetchForumChannelTopic(id: channel.id, threadId: Int64(threadId))
-                                |> map { result -> ResolveInternalUrlResult in
-                                    switch result {
-                                    case .progress:
-                                        return .progress
-                                    case let .result(info):
-                                        if let _ = info {
-                                            return .result(.replyThreadMessage(replyThreadMessage: ChatReplyThreadMessage(peerId: channel.id, threadId: Int64(threadId), channelMessageId: nil, isChannelPost: false, isForumPost: true, maxMessage: nil, maxReadIncomingMessageId: nil, maxReadOutgoingMessageId: nil, unreadCount: 0, initialFilledHoles: IndexSet(), initialAnchor: .automatic, isNotAvailable: false), messageId: messageId))
-                                        } else {
-                                            return .result(.peer(peer?._asPeer(), .chat(textInputState: nil, subject: nil, peekData: nil)))
-                                        }
-                                    }
+                                let replyThreadMessageId = MessageId(peerId: foundPeer.id, namespace: Namespaces.Message.Cloud, id: threadId)
+                                return .single(.progress) |> then(context.engine.messages.fetchChannelReplyThreadMessage(messageId: replyThreadMessageId, atMessageId: nil)
+                                |> map(Optional.init)
+                                |> `catch` { _ -> Signal<ChatReplyThreadMessage?, NoError> in
+                                    return .single(nil)
                                 }
+                                |> map { result -> ResolveInternalUrlResult in
+                                    guard let result = result else {
+                                        return .result(.channelMessage(peer: foundPeer._asPeer(), messageId: replyThreadMessageId, timecode: timecode))
+                                    }
+                                    return .result(.replyThreadMessage(replyThreadMessage: result, messageId: messageId))
+                                })
                             } else {
                                 return context.engine.messages.getMessagesLoadIfNecessary([messageId], strategy: .cloud(skipLocal: false))
                                 |> `catch` { _ in
@@ -835,34 +805,21 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
                                     case .progress:
                                         return .single(.progress)
                                     case let .result(messages):
-                                        if let threadId = messages.first?.threadId {
-                                            return context.engine.peers.fetchForumChannelTopic(id: channel.id, threadId: threadId)
-                                            |> map { result -> ResolveInternalUrlResult in
-                                                switch result {
-                                                case .progress:
-                                                    return .progress
-                                                case let .result(info):
-                                                    if let _ = info {
-                                                        return .result(.replyThreadMessage(replyThreadMessage: ChatReplyThreadMessage(peerId: channel.id, threadId: threadId, channelMessageId: nil, isChannelPost: false, isForumPost: true, maxMessage: nil, maxReadIncomingMessageId: nil, maxReadOutgoingMessageId: nil, unreadCount: 0, initialFilledHoles: IndexSet(), initialAnchor: .automatic, isNotAvailable: false), messageId: messageId))
-                                                    } else {
-                                                        return .result(.peer(peer?._asPeer(), .chat(textInputState: nil, subject: nil, peekData: nil)))
-                                                    }
-                                                }
-                                            }
+                                        if let resolvedThreadId = messages.first?.threadId {
+                                            return .single(.result(.replyThreadMessage(replyThreadMessage: ChatReplyThreadMessage(peerId: channel.id, threadId: resolvedThreadId, channelMessageId: nil, isChannelPost: false, maxMessage: nil, maxReadIncomingMessageId: nil, maxReadOutgoingMessageId: nil, unreadCount: 0, initialFilledHoles: IndexSet(), initialAnchor: .automatic, isNotAvailable: false), messageId: messageId)))
                                         } else {
-                                            return context.engine.peers.fetchForumChannelTopic(id: channel.id, threadId: Int64(messageId.id))
-                                            |> map { result -> ResolveInternalUrlResult in
-                                                switch result {
-                                                case .progress:
-                                                    return .progress
-                                                case let .result(info):
-                                                    if let _ = info {
-                                                        return .result(.replyThread(messageId: messageId))
-                                                    } else {
-                                                        return .result(.peer(foundPeer._asPeer(), .chat(textInputState: nil, subject: nil, peekData: nil)))
-                                                    }
-                                                }
+                                            return .single(.progress) |> then(context.engine.messages.fetchChannelReplyThreadMessage(messageId: messageId, atMessageId: nil)
+                                            |> map(Optional.init)
+                                            |> `catch` { _ -> Signal<ChatReplyThreadMessage?, NoError> in
+                                                return .single(nil)
                                             }
+                                            |> map { result -> ResolveInternalUrlResult in
+                                                if result != nil {
+                                                    return .result(.replyThread(messageId: messageId))
+                                                } else {
+                                                    return fallbackMessageSubjectResult
+                                                }
+                                            })
                                         }
                                     }
                                 }
@@ -881,7 +838,7 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
                                 return .result(.replyThreadMessage(replyThreadMessage: result, messageId: messageId))
                             })
                         } else {
-                            return .single(.result(.peer(foundPeer._asPeer(), .chat(textInputState: nil, subject: .message(id: .id(messageId), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: timecode, setupReply: false), peekData: nil))))
+                            return .single(fallbackMessageSubjectResult)
                         }
                     } else {
                         return .single(.result(.inaccessiblePeer))

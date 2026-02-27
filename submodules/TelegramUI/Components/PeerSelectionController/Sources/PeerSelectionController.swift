@@ -22,8 +22,6 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
     public var peerSelected: ((EnginePeer, Int64?) -> Void)?
     public var multiplePeersSelected: (([EnginePeer], [EnginePeer.Id: EnginePeer], NSAttributedString, AttachmentTextInputPanelSendMode, ChatInterfaceForwardOptionsState?, ChatSendMessageActionSheetController.SendParameters?) -> Void)?
     private let filter: ChatListNodePeersFilter
-    private let forumPeerId: EnginePeer.Id?
-    private let selectForumThreads: Bool
     
     private let attemptSelection: ((EnginePeer, Int64?, ChatListDisabledPeerReason) -> Void)?
     private let createNewGroup: (() -> Void)?
@@ -90,7 +88,6 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
     public init(_ params: PeerSelectionControllerParams) {
         self.context = params.context
         self.filter = params.filter
-        self.forumPeerId = params.forumPeerId
         self.hasChatListSelector = params.hasChatListSelector
         self.hasContactSelector = params.hasContactSelector
         self.hasGlobalSearch = params.hasGlobalSearch
@@ -100,7 +97,6 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
         self.pretendPresentedInModal = params.pretendPresentedInModal
         self.forwardedMessageIds = params.forwardedMessageIds
         self.hasTypeHeaders = params.hasTypeHeaders
-        self.selectForumThreads = params.selectForumThreads
         self.requestPeerType = params.requestPeerType
         self.hasCreation = params.hasCreation
         self.immediatelyActivateMultipleSelection = params.immediatelyActivateMultipleSelection
@@ -139,10 +135,8 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
             self.title = self.customTitle ?? self.presentationData.strings.Conversation_ForwardTitle
         }
         
-        if params.forumPeerId == nil {
-            self.navigationPresentation = .modal
-            self.navigationItem.leftBarButtonItem = UIBarButtonItem(title: self.presentationData.strings.Common_Cancel, style: .plain, target: self, action: #selector(self.cancelPressed))
-        }
+        self.navigationPresentation = .modal
+        self.navigationItem.leftBarButtonItem = UIBarButtonItem(title: self.presentationData.strings.Common_Cancel, style: .plain, target: self, action: #selector(self.cancelPressed))
         self.navigationItem.backBarButtonItem = UIBarButtonItem(title: self.presentationData.strings.Common_Back, style: .plain, target: nil, action: nil)
         
         self.scrollToTop = { [weak self] in
@@ -202,7 +196,7 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
     }
     
     override public func loadDisplayNode() {
-        self.displayNode = PeerSelectionControllerNode(context: self.context, controller: self, presentationData: self.presentationData, filter: self.filter, forumPeerId: self.forumPeerId, hasChatListSelector: self.hasChatListSelector, hasContactSelector: self.hasContactSelector, hasGlobalSearch: self.hasGlobalSearch, forwardedMessageIds: self.forwardedMessageIds, hasTypeHeaders: self.hasTypeHeaders, requestPeerType: self.requestPeerType, hasCreation: self.hasCreation, createNewGroup: self.createNewGroup, present: { [weak self] c, a in
+        self.displayNode = PeerSelectionControllerNode(context: self.context, controller: self, presentationData: self.presentationData, filter: self.filter, hasChatListSelector: self.hasChatListSelector, hasContactSelector: self.hasContactSelector, hasGlobalSearch: self.hasGlobalSearch, forwardedMessageIds: self.forwardedMessageIds, hasTypeHeaders: self.hasTypeHeaders, requestPeerType: self.requestPeerType, hasCreation: self.hasCreation, createNewGroup: self.createNewGroup, present: { [weak self] c, a in
             self?.present(c, in: .window(.root), with: a)
         }, presentInGlobalOverlay: { [weak self] c, a in
             self?.presentInGlobalOverlay(c, with: a)
@@ -226,32 +220,7 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
         
         self.peerSelectionNode.requestOpenPeer = { [weak self] peer, threadId in
             if let strongSelf = self, let peerSelected = strongSelf.peerSelected {
-                if case let .channel(peer) = peer, peer.flags.contains(.isForum), threadId == nil, strongSelf.selectForumThreads {
-                    let controller = PeerSelectionControllerImpl(
-                        PeerSelectionControllerParams(
-                            context: strongSelf.context,
-                            updatedPresentationData: nil,
-                            filter: strongSelf.filter,
-                            forumPeerId: peer.id,
-                            hasFilters: false,
-                            hasChatListSelector: false,
-                            hasContactSelector: false,
-                            hasGlobalSearch: false,
-                            title: EnginePeer(peer).compactDisplayTitle,
-                            attemptSelection: strongSelf.attemptSelection,
-                            createNewGroup: nil,
-                            pretendPresentedInModal: false,
-                            multipleSelection: false,
-                            forwardedMessageIds: [],
-                            hasTypeHeaders: false,
-                            selectForumThreads: false
-                        )
-                    )
-                    controller.peerSelected = strongSelf.peerSelected
-                    strongSelf.push(controller)
-                } else {
-                    peerSelected(peer, threadId)
-                }
+                peerSelected(peer, threadId)
             }
         }
         
@@ -266,32 +235,7 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
                 strongSelf.openMessageFromSearchDisposable.set((_internal_storedMessageFromSearchPeer(postbox: strongSelf.context.account.postbox, peer: peer._asPeer())
                 |> deliverOnMainQueue).start(completed: { [weak strongSelf] in
                     if let strongSelf = strongSelf, let peerSelected = strongSelf.peerSelected {
-                        if case let .channel(peer) = peer, peer.flags.contains(.isForum), threadId == nil, strongSelf.selectForumThreads {
-                            let controller = PeerSelectionControllerImpl(
-                                PeerSelectionControllerParams(
-                                    context: strongSelf.context,
-                                    updatedPresentationData: nil,
-                                    filter: strongSelf.filter,
-                                    forumPeerId: peer.id,
-                                    hasFilters: false,
-                                    hasChatListSelector: false,
-                                    hasContactSelector: false,
-                                    hasGlobalSearch: false,
-                                    title: EnginePeer(peer).compactDisplayTitle,
-                                    attemptSelection: strongSelf.attemptSelection,
-                                    createNewGroup: nil,
-                                    pretendPresentedInModal: false,
-                                    multipleSelection: false,
-                                    forwardedMessageIds: [],
-                                    hasTypeHeaders: false,
-                                    selectForumThreads: false
-                                )
-                            )
-                            controller.peerSelected = strongSelf.peerSelected
-                            strongSelf.push(controller)
-                        } else {
-                            peerSelected(peer, threadId)
-                        }
+                        peerSelected(peer, threadId)
                     }
                 }))
             }

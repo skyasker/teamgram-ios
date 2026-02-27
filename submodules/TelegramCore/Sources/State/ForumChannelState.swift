@@ -9,8 +9,4 @@ enum InternalAccountState {
     static func deleteMessages(transaction: Transaction, ids: [MessageId], forEachMedia: ((Media) -> Void)?) {
         transaction.deleteMessages(ids, forEachMedia: forEachMedia)
     }
-    
-    static func invalidateChannelState(peerId: PeerId) {
-        
-    }
 }

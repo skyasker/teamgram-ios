@@ -139,7 +139,7 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                 namespace = Namespaces.Message.ScheduledCloud
             }
             
-            if let apiMessage = apiMessage, let apiMessagePeerId = apiMessage.peerId, let updatedMessage = StoreMessage(apiMessage: apiMessage, accountPeerId: accountPeerId, peerIsForum: transaction.getPeer(apiMessagePeerId)?.isForum ?? false, namespace: namespace) {
+            if let apiMessage = apiMessage, let apiMessagePeerId = apiMessage.peerId, let updatedMessage = StoreMessage(apiMessage: apiMessage, accountPeerId: accountPeerId, peerIsForum: apiMessagePeerIsForum(apiMessage, peer: transaction.getPeer(apiMessagePeerId)), namespace: namespace) {
                 media = updatedMessage.media
                 attributes = updatedMessage.attributes
                 text = updatedMessage.text
@@ -396,14 +396,8 @@ func applyUpdateGroupMessages(postbox: Postbox, stateManager: AccountStateManage
         
         var resultMessages: [MessageId: StoreMessage] = [:]
         for apiMessage in result.messages {
-            var peerIsForum = false
-            if let apiMessagePeerId = apiMessage.peerId, let peer = transaction.getPeer(apiMessagePeerId) {
-                if peer.isForum {
-                    peerIsForum = true
-                }
-            }
-            
-            if let resultMessage = StoreMessage(apiMessage: apiMessage, accountPeerId: stateManager.accountPeerId, peerIsForum: peerIsForum, namespace: namespace), case let .Id(id) = resultMessage.id {
+            let peer = apiMessage.peerId.flatMap({ transaction.getPeer($0) })
+            if let resultMessage = StoreMessage(apiMessage: apiMessage, accountPeerId: stateManager.accountPeerId, peerIsForum: apiMessagePeerIsForum(apiMessage, peer: peer), namespace: namespace), case let .Id(id) = resultMessage.id {
                 resultMessages[id] = resultMessage
             }
         }

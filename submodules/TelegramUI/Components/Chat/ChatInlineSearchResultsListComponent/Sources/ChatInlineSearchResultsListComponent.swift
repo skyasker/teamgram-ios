@@ -622,20 +622,9 @@ public final class ChatInlineSearchResultsListComponent: Component {
                         },
                         setPeerMuted: { _, _ in
                         },
-                        setPeerThreadMuted: { _, _, _ in
-                        },
                         deletePeer: { _, _ in
                         },
-                        deletePeerThread: { _, _ in
-                        },
-                        setPeerThreadStopped: { _, _, _ in
-                        },
-                        setPeerThreadPinned: { _, _, _ in
-                        },
-                        setPeerThreadHidden: { _, _, _ in
-                        }, togglePeerMarkedUnread: { _, _ in
-                        },
-                        toggleThreadsSelection: { _, _ in
+                        togglePeerMarkedUnread: { _, _ in
                         },
                         hidePsa: { _ in
                         },
@@ -785,13 +774,7 @@ public final class ChatInlineSearchResultsListComponent: Component {
                             context: component.context,
                             chatListLocation: component.peerId == component.context.account.peerId ? .savedMessagesChats : .chatList(groupId: .root),
                             filterData: nil,
-                            index: .forum(
-                                pinnedIndex: .none,
-                                timestamp: message.timestamp,
-                                threadId: message.threadId ?? component.context.account.peerId.toInt64(),
-                                namespace: message.id.namespace,
-                                id: message.id.id
-                            ),
+                            index: .chatList(ChatListIndex(pinningIndex: nil, messageIndex: message.index)),
                             content: .peer(ChatListItemContent.PeerData(
                                 messages: [message],
                                 peer: renderedPeer,

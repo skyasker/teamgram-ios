@@ -99,16 +99,6 @@ func rightNavigationButtonForChatInterfaceState(context: AccountContext, present
         }
     }
     
-    if let channel = presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, channel.flags.contains(.isForum), let moreInfoNavigationButton = moreInfoNavigationButton {
-        if case .replyThread = presentationInterfaceState.chatLocation {
-        } else {
-            if case .pinnedMessages = presentationInterfaceState.subject {
-            } else {
-                return moreInfoNavigationButton
-            }
-        }
-    }
-    
     var hasMessages = false
     if let chatHistoryState = presentationInterfaceState.chatHistoryState {
         if case .loaded(false, _) = chatHistoryState {
@@ -153,8 +143,7 @@ func rightNavigationButtonForChatInterfaceState(context: AccountContext, present
     }
     
     if case .replyThread = presentationInterfaceState.chatLocation {
-        if let channel = presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, channel.flags.contains(.isForum) {
-        } else if hasMessages {
+        if hasMessages {
             if case .search = currentButton?.action {
                 return currentButton
             } else {

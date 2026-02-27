@@ -270,13 +270,7 @@ func openResolvedUrlImpl(
                     guard let navigationController else {
                         return
                     }
-                    let chatController: Signal<ChatController, NoError>
-                    if let threadId {
-                        let _ = threadId
-                        chatController = .single(ChatControllerImpl(context: context, chatLocation: .peer(id: peerId)))
-                    } else {
-                        chatController = .single(ChatControllerImpl(context: context, chatLocation: .peer(id: peerId)))
-                    }
+                    let chatController: Signal<ChatController, NoError> = .single(ChatControllerImpl(context: context, chatLocation: .peer(id: peerId)))
                     
                     let _ = (chatController
                     |> deliverOnMainQueue).start(next: { [weak navigationController] chatController in
@@ -350,7 +344,7 @@ func openResolvedUrlImpl(
                     present(shareController, nil)
                     context.sharedContext.applicationBindings.dismissNativeController()
                 } else {
-                    let controller = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.onlyWriteable, .excludeDisabled], selectForumThreads: true))
+                    let controller = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.onlyWriteable, .excludeDisabled]))
                     controller.peerSelected = { peer, threadId in
                         continueWithPeer(peer.id, threadId)
                     }

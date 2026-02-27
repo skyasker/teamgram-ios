@@ -297,7 +297,7 @@ func withResolvedAssociatedMessages<T>(postbox: Postbox, source: FetchMessageHis
                     for (peer, messages, chats, users) in results {
                         if !messages.isEmpty {
                             for message in messages {
-                                if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: peer.isForum) {
+                                if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: apiMessagePeerIsForum(message, peer: peer)) {
                                     additionalMessages.append(message)
                                 }
                             }
@@ -884,7 +884,7 @@ func fetchMessageHistoryHole(accountPeerId: PeerId, source: FetchMessageHistoryH
                     var storeMessages: [StoreMessage] = []
                     
                     for message in messages {
-                        if let storeMessage = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: peer.isForum, namespace: namespace) {
+                        if let storeMessage = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: apiMessagePeerIsForum(message, peer: peer), namespace: namespace) {
                             if let channelPts = channelPts {
                                 var attributes = storeMessage.attributes
                                 attributes.append(ChannelMessageStateVersionAttribute(pts: channelPts))
@@ -1090,19 +1090,6 @@ func fetchChatListHole(postbox: Postbox, network: Network, accountPeerId: PeerId
                     }
                 })
             }
-            for (peerId, value) in fetchedChats.viewForumAsMessages {
-                if value {
-                    transaction.updatePeerCachedData(peerIds: Set([peerId]), update: { _, current in
-                        if peerId.namespace == Namespaces.Peer.CloudChannel {
-                            let current = (current as? CachedChannelData) ?? CachedChannelData()
-                            return current.withUpdatedViewForumAsMessages(.known(value))
-                        } else {
-                            return current
-                        }
-                    })
-                }
-            }
-            
             transaction.replaceChatListHole(groupId: groupId, index: hole.index, hole: fetchedChats.lowerNonPinnedIndex.flatMap(ChatListHole.init))
             
             for peerId in fetchedChats.chatPeerIds {
@@ -1147,5 +1134,3 @@ func fetchChatListHole(postbox: Postbox, network: Network, accountPeerId: PeerId
         |> ignoreValues
     }
 }
-
-

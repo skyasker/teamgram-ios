@@ -26,7 +26,6 @@ final class MutableMessageHistorySavedMessagesIndexView: MutablePostboxView {
     fileprivate let peerId: PeerId
     fileprivate var peer: Peer?
     fileprivate var items: [Item] = []
-    private var hole: ForumTopicListHolesEntry?
     fileprivate var isLoading: Bool = false
     
     init(postbox: PostboxImpl, peerId: PeerId) {
@@ -42,16 +41,6 @@ final class MutableMessageHistorySavedMessagesIndexView: MutablePostboxView {
         
         let validIndexBoundary = postbox.peerThreadCombinedStateTable.get(peerId: self.peerId)?.validIndexBoundary
         self.isLoading = validIndexBoundary == nil
-        
-        if let validIndexBoundary = validIndexBoundary {
-            if validIndexBoundary.messageId != 1 {
-                self.hole = ForumTopicListHolesEntry(peerId: self.peerId, index: validIndexBoundary)
-            } else {
-                self.hole = nil
-            }
-        } else {
-            self.hole = ForumTopicListHolesEntry(peerId: self.peerId, index: nil)
-        }
         
         if !self.isLoading {
             let pinnedThreadIds = postbox.messageHistoryThreadPinnedTable.get(peerId: self.peerId)
@@ -98,10 +87,6 @@ final class MutableMessageHistorySavedMessagesIndexView: MutablePostboxView {
         return updated
     }
     
-    func topHole() -> ForumTopicListHolesEntry? {
-        return self.hole
-    }
-
     func refreshDueToExternalTransaction(postbox: PostboxImpl) -> Bool {
         self.reload(postbox: postbox)
         

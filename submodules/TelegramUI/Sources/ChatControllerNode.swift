@@ -2756,7 +2756,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                                 threadId: peer.id.toInt64(),
                                 channelMessageId: nil,
                                 isChannelPost: false,
-                                isForumPost: false,
                                 maxMessage: nil,
                                 maxReadIncomingMessageId: nil,
                                 maxReadOutgoingMessageId: nil,

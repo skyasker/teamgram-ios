@@ -9,7 +9,6 @@ func managedServiceViews(accountPeerId: PeerId, network: Network, postbox: Postb
     
     disposable.add(managedHoles.1)
     disposable.add(managedChatListHoles(network: network, postbox: postbox, accountPeerId: accountPeerId).start())
-    disposable.add(managedForumTopicListHoles(network: network, postbox: postbox, accountPeerId: accountPeerId).start())
     
     return (managedHoles.0, disposable)
 }

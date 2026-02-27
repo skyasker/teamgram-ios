@@ -205,12 +205,7 @@ final class AdminUserActionsPeerComponent: Component {
                 transition.setFrame(layer: self.avatarNode.layer, frame: avatarFrame)
             }
             if let peer = component.peer {
-                let clipStyle: AvatarNodeClipStyle
-                if case let .channel(channel) = peer, channel.flags.contains(.isForum) {
-                    clipStyle = .roundedRect
-                } else {
-                    clipStyle = .round
-                }
+                let clipStyle: AvatarNodeClipStyle = .round
                 self.avatarNode.setPeer(context: component.context, theme: component.theme, peer: peer, clipStyle: clipStyle, displayDimensions: CGSize(width: avatarSize, height: avatarSize))
             }
             

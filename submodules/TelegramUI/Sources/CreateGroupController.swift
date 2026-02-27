@@ -696,7 +696,7 @@ public func createGroupControllerImpl(context: AccountContext, peerIds: [PeerId]
                         }
                     case let .requestPeer(group):
                         let createGroupSignal: () -> Signal<CreateGroupResult?, CreateGroupError> = {
-                            return context.engine.peers.createSupergroup(title: title, description: nil, isForum: false)
+                            return context.engine.peers.createSupergroup(title: title, description: nil)
                             |> map { peerId -> CreateGroupResult? in
                                 return CreateGroupResult(peerId: peerId, result: TelegramInvitePeersResult(forbiddenPeers: []))
                             }

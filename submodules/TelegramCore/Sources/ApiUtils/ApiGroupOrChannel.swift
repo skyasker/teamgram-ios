@@ -128,9 +128,7 @@ func parseTelegramGroupOrChannel(chat: Api.Chat) -> Peer? {
         if (flags & Int32(1 << 29)) != 0 {
             channelFlags.insert(.requestToJoin)
         }
-        if (flags & Int32(1 << 30)) != 0 {
-            channelFlags.insert(.isForum)
-        }
+        let _ = flags & Int32(1 << 30)
         
         var storiesHidden: Bool?
         if flags2 & (1 << 2) == 0 { // stories_hidden_min

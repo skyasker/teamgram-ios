@@ -89,14 +89,8 @@ public final class ChatListNodeInteraction {
     let setPeerIdWithRevealedOptions: (EnginePeer.Id?, EnginePeer.Id?) -> Void
     let setItemPinned: (EngineChatList.PinnedItem.Id, Bool) -> Void
     let setPeerMuted: (EnginePeer.Id, Bool) -> Void
-    let setPeerThreadMuted: (EnginePeer.Id, Int64?, Bool) -> Void
     let deletePeer: (EnginePeer.Id, Bool) -> Void
-    let deletePeerThread: (EnginePeer.Id, Int64) -> Void
-    let setPeerThreadStopped: (EnginePeer.Id, Int64, Bool) -> Void
-    let setPeerThreadPinned: (EnginePeer.Id, Int64, Bool) -> Void
-    let setPeerThreadHidden: (EnginePeer.Id, Int64, Bool) -> Void
     let togglePeerMarkedUnread: (EnginePeer.Id, Bool) -> Void
-    let toggleThreadsSelection: ([Int64], Bool) -> Void
     let hidePsa: (EnginePeer.Id) -> Void
     let activateChatPreview: ((ChatListItem, Int64?, ASDisplayNode, ContextGesture?, CGPoint?) -> Void)?
     let present: (ViewController) -> Void
@@ -119,9 +113,6 @@ public final class ChatListNodeInteraction {
     
     var isSearchMode: Bool = false
     
-    var isInlineMode: Bool = false
-    var inlineNavigationLocation: ChatListHighlightedLocation?
-    
     let animationCache: AnimationCache
     let animationRenderer: MultiAnimationRenderer
     
@@ -140,14 +131,8 @@ public final class ChatListNodeInteraction {
         setPeerIdWithRevealedOptions: @escaping (EnginePeer.Id?, EnginePeer.Id?) -> Void,
         setItemPinned: @escaping (EngineChatList.PinnedItem.Id, Bool) -> Void,
         setPeerMuted: @escaping (EnginePeer.Id, Bool) -> Void,
-        setPeerThreadMuted: @escaping (EnginePeer.Id, Int64?, Bool) -> Void,
         deletePeer: @escaping (EnginePeer.Id, Bool) -> Void,
-        deletePeerThread: @escaping (EnginePeer.Id, Int64) -> Void,
-        setPeerThreadStopped: @escaping (EnginePeer.Id, Int64, Bool) -> Void,
-        setPeerThreadPinned: @escaping (EnginePeer.Id, Int64, Bool) -> Void,
-        setPeerThreadHidden: @escaping (EnginePeer.Id, Int64, Bool) -> Void,
         togglePeerMarkedUnread: @escaping (EnginePeer.Id, Bool) -> Void,
-        toggleThreadsSelection: @escaping ([Int64], Bool) -> Void,
         hidePsa: @escaping (EnginePeer.Id) -> Void,
         activateChatPreview: ((ChatListItem, Int64?, ASDisplayNode, ContextGesture?, CGPoint?) -> Void)?,
         present: @escaping (ViewController) -> Void,
@@ -176,14 +161,8 @@ public final class ChatListNodeInteraction {
         self.setPeerIdWithRevealedOptions = setPeerIdWithRevealedOptions
         self.setItemPinned = setItemPinned
         self.setPeerMuted = setPeerMuted
-        self.setPeerThreadMuted = setPeerThreadMuted
         self.deletePeer = deletePeer
-        self.deletePeerThread = deletePeerThread
-        self.setPeerThreadStopped = setPeerThreadStopped
-        self.setPeerThreadPinned = setPeerThreadPinned
-        self.setPeerThreadHidden = setPeerThreadHidden
         self.togglePeerMarkedUnread = togglePeerMarkedUnread
-        self.toggleThreadsSelection = toggleThreadsSelection
         self.hidePsa = hidePsa
         self.activateChatPreview = activateChatPreview
         self.present = present
@@ -257,7 +236,6 @@ public struct ChatListNodeState: Equatable {
     public var hiddenPsaPeerId: EnginePeer.Id?
     public var foundPeers: [(EnginePeer, EnginePeer?)]
     public var selectedPeerMap: [EnginePeer.Id: EnginePeer]
-    public var selectedThreadIds: Set<Int64>
     
     public init(
         presentationData: ChatListPresentationData,
@@ -270,8 +248,7 @@ public struct ChatListNodeState: Equatable {
         peerInputActivities: ChatListNodePeerInputActivities?,
         pendingRemovalItemIds: Set<ItemId>,
         pendingClearHistoryPeerIds: Set<ItemId>,
-        hiddenPsaPeerId: EnginePeer.Id?,
-        selectedThreadIds: Set<Int64>
+        hiddenPsaPeerId: EnginePeer.Id?
     ) {
         self.presentationData = presentationData
         self.editing = editing
@@ -284,7 +261,6 @@ public struct ChatListNodeState: Equatable {
         self.pendingRemovalItemIds = pendingRemovalItemIds
         self.pendingClearHistoryPeerIds = pendingClearHistoryPeerIds
         self.hiddenPsaPeerId = hiddenPsaPeerId
-        self.selectedThreadIds = selectedThreadIds
     }
     
     public static func ==(lhs: ChatListNodeState, rhs: ChatListNodeState) -> Bool {
@@ -319,9 +295,6 @@ public struct ChatListNodeState: Equatable {
             return false
         }
         if lhs.hiddenPsaPeerId != rhs.hiddenPsaPeerId {
-            return false
-        }
-        if lhs.selectedThreadIds != rhs.selectedThreadIds {
             return false
         }
         return true
@@ -1016,7 +989,7 @@ public enum ChatListNodeScrollPosition {
 }
 
 public enum ChatListNodeEmptyState: Equatable {
-    case notEmpty(containsChats: Bool, onlyGeneralThread: Bool)
+    case notEmpty(containsChats: Bool)
     case empty(isLoading: Bool)
 }
 
@@ -1046,10 +1019,6 @@ public final class ChatListNode: ListView {
     public var addContact: ((String) -> Void)?
     public var activateSearch: (() -> Void)?
     public var deletePeerChat: ((EnginePeer.Id, Bool) -> Void)?
-    public var deletePeerThread: ((EnginePeer.Id, Int64) -> Void)?
-    public var setPeerThreadStopped: ((EnginePeer.Id, Int64, Bool) -> Void)?
-    public var setPeerThreadPinned: ((EnginePeer.Id, Int64, Bool) -> Void)?
-    public var setPeerThreadHidden: ((EnginePeer.Id, Int64, Bool) -> Void)?
     public var presentAlert: ((String) -> Void)?
     public var present: ((ViewController) -> Void)?
     public var push: ((ViewController) -> Void)?
@@ -1162,7 +1131,7 @@ public final class ChatListNode: ListView {
     
     public var synchronousDrawingWhenNotAnimated: Bool = false
     
-    public init(context: AccountContext, location: ChatListControllerLocation, previewing: Bool, fillPreloadItems: Bool, mode: ChatListNodeMode, isPeerEnabled: ((EnginePeer) -> Bool)? = nil, theme: PresentationTheme, fontSize: PresentationFontSize, strings: PresentationStrings, dateTimeFormat: PresentationDateTimeFormat, nameSortOrder: PresentationPersonNameOrder, nameDisplayOrder: PresentationPersonNameOrder, animationCache: AnimationCache, animationRenderer: MultiAnimationRenderer, disableAnimations: Bool, isInlineMode: Bool, autoSetReady: Bool, isMainTab: Bool?) {
+    public init(context: AccountContext, location: ChatListControllerLocation, previewing: Bool, fillPreloadItems: Bool, mode: ChatListNodeMode, isPeerEnabled: ((EnginePeer) -> Bool)? = nil, theme: PresentationTheme, fontSize: PresentationFontSize, strings: PresentationStrings, dateTimeFormat: PresentationDateTimeFormat, nameSortOrder: PresentationPersonNameOrder, nameDisplayOrder: PresentationPersonNameOrder, animationCache: AnimationCache, animationRenderer: MultiAnimationRenderer, disableAnimations: Bool, autoSetReady: Bool, isMainTab: Bool?) {
         self.context = context
         self.location = location
         self.fillPreloadItems = fillPreloadItems
@@ -1172,7 +1141,7 @@ public final class ChatListNode: ListView {
         self.autoSetReady = autoSetReady
         
         // 详细打印每个参数
-        Logger.shared.log("对话列表参数", "location=\(location), previewing=\(previewing), fillPreloadItems=\(fillPreloadItems), mode=\(mode), disableAnimations=\(disableAnimations), isInlineMode=\(isInlineMode), autoSetReady=\(autoSetReady), isMainTab=\(String(describing: isMainTab))")
+        Logger.shared.log("对话列表参数", "location=\(location), previewing=\(previewing), fillPreloadItems=\(fillPreloadItems), mode=\(mode), disableAnimations=\(disableAnimations), autoSetReady=\(autoSetReady), isMainTab=\(String(describing: isMainTab))")
 
         if let isMainTab {
             self.isMainTab.set(isMainTab)
@@ -1183,7 +1152,7 @@ public final class ChatListNode: ListView {
             isSelecting = true
         }
         
-        self.currentState = ChatListNodeState(presentationData: ChatListPresentationData(theme: theme, fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameSortOrder: nameSortOrder, nameDisplayOrder: nameDisplayOrder, disableAnimations: disableAnimations), editing: isSelecting, peerIdWithRevealedOptions: nil, selectedPeerIds: Set(), foundPeers: [], selectedPeerMap: [:], selectedAdditionalCategoryIds: Set(), peerInputActivities: nil, pendingRemovalItemIds: Set(), pendingClearHistoryPeerIds: Set(), hiddenPsaPeerId: nil, selectedThreadIds: Set())
+        self.currentState = ChatListNodeState(presentationData: ChatListPresentationData(theme: theme, fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameSortOrder: nameSortOrder, nameDisplayOrder: nameDisplayOrder, disableAnimations: disableAnimations), editing: isSelecting, peerIdWithRevealedOptions: nil, selectedPeerIds: Set(), foundPeers: [], selectedPeerMap: [:], selectedAdditionalCategoryIds: Set(), peerInputActivities: nil, pendingRemovalItemIds: Set(), pendingClearHistoryPeerIds: Set(), hiddenPsaPeerId: nil)
         self.statePromise = ValuePromise(self.currentState, ignoreRepeated: true)
         
         self.theme = theme
@@ -1352,27 +1321,8 @@ public final class ChatListNode: ListView {
                 }
                 self?.setCurrentRemovingItemId(nil)
             })
-        }, setPeerThreadMuted: { [weak self] peerId, threadId, value in
-            self?.setCurrentRemovingItemId(ChatListNodeState.ItemId(peerId: peerId, threadId: threadId))
-            let _ = (context.engine.peers.updatePeerMuteSetting(peerId: peerId, threadId: threadId, muteInterval: value ? Int32.max : 0)
-            |> deliverOnMainQueue).startStandalone(completed: {
-                self?.updateState { state in
-                    var state = state
-                    state.peerIdWithRevealedOptions = nil
-                    return state
-                }
-                self?.setCurrentRemovingItemId(nil)
-            })
         }, deletePeer: { [weak self] peerId, joined in
             self?.deletePeerChat?(peerId, joined)
-        }, deletePeerThread: { [weak self] peerId, threadId in
-            self?.deletePeerThread?(peerId, threadId)
-        }, setPeerThreadStopped: { [weak self] peerId, threadId, isStopped in
-            self?.setPeerThreadStopped?(peerId, threadId, isStopped)
-        }, setPeerThreadPinned: { [weak self] peerId, threadId, isPinned in
-            self?.setPeerThreadPinned?(peerId, threadId, isPinned)
-        }, setPeerThreadHidden: { [weak self] peerId, threadId, isHidden in
-            self?.setPeerThreadHidden?(peerId, threadId, isHidden)
         }, togglePeerMarkedUnread: { [weak self, weak context] peerId, animated in
             guard let context = context else {
                 return
@@ -1387,23 +1337,6 @@ public final class ChatListNode: ListView {
                 }
                 self?.setCurrentRemovingItemId(nil)
             })
-        }, toggleThreadsSelection: { [weak self] threadIds, selected in
-            self?.updateState { state in
-                var state = state
-                if selected {
-                    for threadId in threadIds {
-                        state.selectedThreadIds.insert(threadId)
-                    }
-                } else {
-                    for threadId in threadIds {
-                        state.selectedThreadIds.remove(threadId)
-                    }
-                }
-                return state
-            }
-            if selected && !threadIds.isEmpty {
-                self?.didBeginSelectingChats?()
-            }
         }, hidePsa: { [weak self] id in
             self?.hidePsa?(id)
         }, activateChatPreview: { [weak self] item, threadId, node, gesture, location in
@@ -1561,8 +1494,6 @@ public final class ChatListNode: ListView {
             }
             self.openPhotoSetup?()
         })
-        nodeInteraction.isInlineMode = isInlineMode
-        
         let viewProcessingQueue = self.viewProcessingQueue
         
         let shouldLoadCanMessagePeer: Bool
@@ -2313,10 +2244,6 @@ public final class ChatListNode: ListView {
                         }
                     case .savedMessagesChats:
                         return
-                    default:
-                        guard case .global = chatPeerId.category else {
-                            continue
-                        }
                     }
                     var cachedChatResult: [(EnginePeer, PeerInputActivity)] = []
                     for (peerId, activity) in activities {
@@ -2358,11 +2285,6 @@ public final class ChatListNode: ListView {
                             itemId = ChatListNodePeerInputActivities.ItemId(peerId: chatPeerId.peerId, threadId: nil)
                         case .savedMessagesChats:
                             return [:]
-                        default:
-                            guard case .global = chatPeerId.category else {
-                                continue
-                            }
-                            itemId = ChatListNodePeerInputActivities.ItemId(peerId: chatPeerId.peerId, threadId: nil)
                         }
                         
                         var chatResult: [(EnginePeer, PeerInputActivity)] = []
@@ -2513,8 +2435,6 @@ public final class ChatListNode: ListView {
                     return .single(false)
                 }
             case .savedMessagesChats:
-                return .single(false)
-            default:
                 return .single(false)
             }
         }
@@ -2668,11 +2588,8 @@ public final class ChatListNode: ListView {
                                         if let combinedReadState = peerEntry.readState {
                                             hasUnread = combinedReadState.count > 0
                                         }
-                                        switch peerEntry.index {
-                                        case let .chatList(index):
+                                        if case let .chatList(index) = peerEntry.index {
                                             preloadItems.append(ChatHistoryPreloadItem(index: index, threadId: nil, isMuted: peerEntry.isRemovedFromTotalUnreadCount, hasUnread: hasUnread))
-                                        default:
-                                            break
                                         }
                                     }
                                 default:
@@ -2779,7 +2696,7 @@ public final class ChatListNode: ListView {
                                 break
                             }
                         }
-                        isEmptyState = .notEmpty(containsChats: containsChats, onlyGeneralThread: false)
+                        isEmptyState = .notEmpty(containsChats: containsChats)
                     }
                     
                     var insertedPeerIds: [EnginePeer.Id] = []
@@ -2905,36 +2822,9 @@ public final class ChatListNode: ListView {
     public var ignoreStoryInsetAdjustment: Bool = false
     private var previousStoriesInset: CGFloat?
     
-    public func updateLayout(transition: ContainedViewLayoutTransition, updateSizeAndInsets: ListViewUpdateSizeAndInsets, visibleTopInset: CGFloat, originalTopInset: CGFloat, storiesInset: CGFloat, inlineNavigationLocation: ChatListControllerLocation?, inlineNavigationTransitionFraction: CGFloat) {
+    public func updateLayout(transition: ContainedViewLayoutTransition, updateSizeAndInsets: ListViewUpdateSizeAndInsets, visibleTopInset: CGFloat, originalTopInset: CGFloat, storiesInset: CGFloat) {
         //print("inset: \(updateSizeAndInsets.insets.top)")
-        Logger.shared.log("ChatListNode-updateLayout更新布局", "visibleTopInset: \(visibleTopInset), originalTopInset: \(originalTopInset), storiesInset: \(storiesInset), inlineNavigationLocation: \(String(describing: inlineNavigationLocation)), inlineNavigationTransitionFraction: \(inlineNavigationTransitionFraction)")
-
-        let _ = inlineNavigationLocation
-        let _ = inlineNavigationTransitionFraction
-        let highlightedLocation: ChatListHighlightedLocation? = nil
-        var navigationLocationPresenceUpdated = false
-        if (self.interaction?.inlineNavigationLocation == nil) != (highlightedLocation == nil) {
-            navigationLocationPresenceUpdated = true
-        }
-        
-        var navigationLocationUpdated = false
-        if self.interaction?.inlineNavigationLocation != highlightedLocation {
-            self.interaction?.inlineNavigationLocation = highlightedLocation
-            navigationLocationUpdated = true
-        }
-        
-        let insetDelta: CGFloat = 0.0
-        if navigationLocationPresenceUpdated {
-            let targetTopInset: CGFloat
-            if highlightedLocation != nil {
-                targetTopInset = self.visibleTopInset ?? self.insets.top
-            } else {
-                targetTopInset = self.originalTopInset ?? self.insets.top
-            }
-            let immediateInsetDelta = self.insets.top - targetTopInset
-            
-            self.transaction(deleteIndices: [], insertIndicesAndItems: [], updateIndicesAndItems: [], options: [.Synchronous], scrollToItem: nil, additionalScrollDistance: immediateInsetDelta, updateSizeAndInsets: ListViewUpdateSizeAndInsets(size: self.visibleSize, insets: UIEdgeInsets(top: targetTopInset, left: self.insets.left, bottom: self.insets.bottom, right: self.insets.right), duration: 0.0, curve: .Default(duration: 0.0)), stationaryItemRange: nil, updateOpaqueState: nil, completion: { _ in })
-        }
+        Logger.shared.log("ChatListNode-updateLayout更新布局", "visibleTopInset: \(visibleTopInset), originalTopInset: \(originalTopInset), storiesInset: \(storiesInset)")
         
         self.visualInsets = UIEdgeInsets(top: visibleTopInset, left: 0.0, bottom: 0.0, right: 0.0)
             
@@ -2960,16 +2850,7 @@ public final class ChatListNode: ListView {
         self.previousStoriesInset = storiesInset
         //print("storiesInset: \(storiesInset), additionalScrollDistance: \(additionalScrollDistance)")
         
-        var options: ListViewDeleteAndInsertOptions = [.Synchronous, .LowLatency]
-        if navigationLocationUpdated {
-            options.insert(.ForceUpdate)
-            
-            if transition.isAnimated {
-                options.insert(.AnimateInsertion)
-            }
-            
-            additionalScrollDistance += insetDelta
-        }
+        let options: ListViewDeleteAndInsertOptions = [.Synchronous, .LowLatency]
         self.ignoreStopScrolling = true
         self.transaction(deleteIndices: [], insertIndicesAndItems: [], updateIndicesAndItems: [], options: options, scrollToItem: nil, additionalScrollDistance: additionalScrollDistance, updateSizeAndInsets: updateSizeAndInsets, stationaryItemRange: nil, updateOpaqueState: nil, completion: { _ in })
         self.ignoreStopScrolling = false
@@ -3221,23 +3102,6 @@ public final class ChatListNode: ListView {
         return resultPeer
     }
     
-    private func threadIdAtPoint(_ point: CGPoint) -> Int64? {
-        var resultThreadId: Int64?
-        self.forEachVisibleItemNode { itemNode in
-            if resultThreadId == nil, let itemNode = itemNode as? ListViewItemNode, itemNode.frame.contains(point) {
-                if let itemNode = itemNode as? ChatListItemNode, let item = itemNode.item {
-                    switch item.content {
-                        case let .peer(peerData):
-                            resultThreadId = peerData.threadInfo?.id
-                        default:
-                            break
-                    }
-                }
-            }
-        }
-        return resultThreadId
-    }
-    
     private var selectionPanState: (selecting: Bool, initialPeerId: EnginePeer.Id, toggledPeerIds: [[EnginePeer.Id]])?
     private var selectionScrollActivationTimer: SwiftSignalKit.Timer?
     private var selectionScrollDisplayLink: ConstantDisplayLinkAnimator?
@@ -3257,12 +3121,6 @@ public final class ChatListNode: ListView {
                     }
                 case .savedMessagesChats:
                     break
-                default:
-                    if let peer = self.peerAtPoint(location) {
-                        let selecting = !self.currentState.selectedPeerIds.contains(peer.id)
-                        self.selectionPanState = (selecting, peer.id, [])
-                        self.interaction?.togglePeersSelection([.peer(peer)], selecting)
-                    }
                 }
             case .changed:
                 self.handlePanSelection(location: location)
@@ -3332,44 +3190,6 @@ public final class ChatListNode: ListView {
             }
         case .savedMessagesChats:
             break
-        default:
-            if let state = self.selectionPanState {
-                hasState = true
-                if let peer = self.peerAtPoint(location) {
-                    if peer.id == state.initialPeerId {
-                        if !state.toggledPeerIds.isEmpty {
-                            self.interaction?.togglePeersSelection(state.toggledPeerIds.flatMap { $0.compactMap({ .peerId($0) }) }, !state.selecting)
-                            self.selectionPanState = (state.selecting, state.initialPeerId, [])
-                        }
-                    } else if state.toggledPeerIds.last?.first != peer.id {
-                        var updatedToggledPeerIds: [[EnginePeer.Id]] = []
-                        var previouslyToggled = false
-                        for i in (0 ..< state.toggledPeerIds.count) {
-                            if let peerId = state.toggledPeerIds[i].first {
-                                if peerId == peer.id {
-                                    previouslyToggled = true
-                                    updatedToggledPeerIds = Array(state.toggledPeerIds.prefix(i + 1))
-                                    
-                                    let peerIdsToToggle = Array(state.toggledPeerIds.suffix(state.toggledPeerIds.count - i - 1)).flatMap { $0 }
-                                    self.interaction?.togglePeersSelection(peerIdsToToggle.compactMap { .peerId($0) }, !state.selecting)
-                                    break
-                                }
-                            }
-                        }
-                        
-                        if !previouslyToggled {
-                            updatedToggledPeerIds = state.toggledPeerIds
-                            let isSelected = self.currentState.selectedPeerIds.contains(peer.id)
-                            if state.selecting != isSelected {
-                                updatedToggledPeerIds.append([peer.id])
-                                self.interaction?.togglePeersSelection([.peer(peer)], state.selecting)
-                            }
-                        }
-                        
-                        self.selectionPanState = (state.selecting, state.initialPeerId, updatedToggledPeerIds)
-                    }
-                }
-            }
         }
         guard hasState else {
             return

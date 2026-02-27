@@ -111,11 +111,7 @@ private func actionForPeer(context: AccountContext, peer: Peer, interfaceState: 
                         if channel.flags.contains(.requestToJoin) {
                             return .applyToJoin
                         } else {
-                            if channel.flags.contains(.isForum) {
-                                return .join
-                            } else {
-                                return .joinGroup
-                            }
+                            return .joinGroup
                         }
                     } else {
                         return .join

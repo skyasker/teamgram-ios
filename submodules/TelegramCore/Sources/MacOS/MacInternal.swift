@@ -29,7 +29,7 @@ public func requestUpdatesXml(account: Account, source: String) -> Signal<Data, 
                     |> mapToSignal { result in
                         switch result {
                         case let .channelMessages(_, _, _, _, apiMessages, _, apiChats, apiUsers):
-                            if let apiMessage = apiMessages.first, let storeMessage = StoreMessage(apiMessage: apiMessage, accountPeerId: account.peerId, peerIsForum: peer.isForum) {
+                            if let apiMessage = apiMessages.first, let storeMessage = StoreMessage(apiMessage: apiMessage, accountPeerId: account.peerId, peerIsForum: apiMessagePeerIsForum(apiMessage, peer: peer)) {
                                 
                                 var peers: [PeerId: Peer] = [:]
                                 for chat in apiChats {
@@ -112,7 +112,7 @@ public func downloadAppUpdate(account: Account, source: String, messageId: Int32
                             }
                             
                             let messageAndFile:(Message, TelegramMediaFile)? = apiMessages.compactMap { value in
-                                return StoreMessage(apiMessage: value, accountPeerId: account.peerId, peerIsForum: peer.isForum)
+                                return StoreMessage(apiMessage: value, accountPeerId: account.peerId, peerIsForum: apiMessagePeerIsForum(value, peer: peer))
                                 }.compactMap { value in
                                     return locallyRenderedMessage(message: value, peers: peers)
                                 }.sorted(by: {
@@ -195,7 +195,7 @@ public func requestApplicationIcons(engine: TelegramEngine, source: String = "ma
                     case let .channelMessages(_, _, _, _, apiMessages, _, apiChats, apiUsers):
                         var icons: [TelegramApplicationIcons.Icon] = []
                         for apiMessage in apiMessages.reversed() {
-                            if let storeMessage = StoreMessage(apiMessage: apiMessage, accountPeerId: engine.account.peerId, peerIsForum: peer.isForum) {
+                            if let storeMessage = StoreMessage(apiMessage: apiMessage, accountPeerId: engine.account.peerId, peerIsForum: apiMessagePeerIsForum(apiMessage, peer: peer)) {
                                 var peers: [PeerId: Peer] = [:]
                                 for chat in apiChats {
                                     if let groupOrChannel = parseTelegramGroupOrChannel(chat: chat) {

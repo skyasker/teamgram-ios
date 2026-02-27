@@ -130,6 +130,43 @@ func apiMessagePeerId(_ messsage: Api.Message) -> PeerId? {
     }
 }
 
+@inline(__always)
+func apiMessageContainsForumTopicReference(_ message: Api.Message) -> Bool {
+    switch message {
+    case let .message(flags, _, _, _, _, _, _, _, _, _, replyTo, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _):
+        if (flags & (1 << 27)) != 0 {
+            return true
+        }
+        if let replyTo {
+            if case let .messageReplyHeader(innerFlags, _, _, _, _, _, _, _, _) = replyTo, (innerFlags & (1 << 3)) != 0 {
+                return true
+            }
+        }
+        return false
+    case let .messageService(flags, _, _, _, replyTo, _, _, _, _):
+        if (flags & (1 << 27)) != 0 {
+            return true
+        }
+        if let replyTo {
+            if case let .messageReplyHeader(innerFlags, _, _, _, _, _, _, _, _) = replyTo, (innerFlags & (1 << 3)) != 0 {
+                return true
+            }
+        }
+        return false
+    case .messageEmpty:
+        return false
+    }
+}
+
+@inline(__always)
+func apiMessagePeerIsForum(_ message: Api.Message, peer: Peer?) -> Bool {
+    let _ = peer
+    if apiMessageContainsForumTopicReference(message) {
+        return true
+    }
+    return false
+}
+
 func apiMessagePeerIds(_ message: Api.Message) -> [PeerId] {
     switch message {
         case let .message(_, _, _, fromId, _, chatPeerId, savedPeerId, fwdHeader, viaBotId, viaBusinessBotId, replyTo, _, _, media, _, entities, _, _, _, _, _, _, _, _, _, _, _, _, _, _):

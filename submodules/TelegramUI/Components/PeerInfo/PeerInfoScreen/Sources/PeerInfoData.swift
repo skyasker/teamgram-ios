@@ -979,15 +979,7 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 |> distinctUntilChanged
                 
                 if peerId == context.account.peerId {
-                    hasSavedMessagesChats = combineLatest(
-                        context.engine.messages.savedMessagesHasPeersOtherThanSaved(),
-                        context.engine.data.get(
-                            TelegramEngine.EngineData.Item.Peer.DisplaySavedChatsAsTopics()
-                        )
-                    )
-                    |> map { hasChats, displayAsTopics -> Bool in
-                        return hasChats || displayAsTopics
-                    }
+                    hasSavedMessagesChats = context.engine.messages.savedMessagesHasPeersOtherThanSaved()
                     |> distinctUntilChanged
                 } else {
                     hasSavedMessagesChats = context.engine.messages.savedMessagesPeerListHead()
@@ -1834,7 +1826,7 @@ func peerInfoCanEdit(peer: Peer?, chatLocation: ChatLocation, threadData: Messag
         }
         return true
     } else if let peer = peer as? TelegramChannel {
-        if peer.flags.contains(.isForum), let threadData = threadData {
+        if let threadData = threadData {
             if peer.flags.contains(.isCreator) {
                 return true
             } else if threadData.isOwnedByMe {

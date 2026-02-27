@@ -591,7 +591,6 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                                 let mappedReactionSettings = PeerReactionSettings(allowedReactions: mappedAllowedReactions, maxReactionCount: reactionsLimit, starsAllowed: starsAllowed)
                                                 
                                                 let membersHidden = (flags2 & (1 << 2)) != 0
-                                                let forumViewAsMessages = (flags2 & (1 << 6)) != 0
                                                 
                                                 let wallpaper = wallpaper.flatMap { TelegramWallpaper(apiWallpaper: $0) }
                                                 
@@ -621,7 +620,6 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                                     .withUpdatedSendAsPeerId(sendAsPeerId)
                                                     .withUpdatedReactionSettings(.known(mappedReactionSettings))
                                                     .withUpdatedMembersHidden(.known(PeerMembersHidden(value: membersHidden)))
-                                                    .withUpdatedViewForumAsMessages(.known(forumViewAsMessages))
                                                     .withUpdatedWallpaper(wallpaper)
                                                     .withUpdatedBoostsToUnrestrict(boostsUnrestrict)
                                                     .withUpdatedAppliedBoosts(appliedBoosts)

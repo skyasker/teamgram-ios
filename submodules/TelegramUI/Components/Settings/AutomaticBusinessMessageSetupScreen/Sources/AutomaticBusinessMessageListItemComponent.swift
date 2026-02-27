@@ -149,20 +149,9 @@ final class GreetingMessageListItemComponent: Component {
                     },
                     setPeerMuted: { _, _ in
                     },
-                    setPeerThreadMuted: { _, _, _ in
-                    },
                     deletePeer: { _, _ in
                     },
-                    deletePeerThread: { _, _ in
-                    },
-                    setPeerThreadStopped: { _, _, _ in
-                    },
-                    setPeerThreadPinned: { _, _, _ in
-                    },
-                    setPeerThreadHidden: { _, _, _ in
-                    }, togglePeerMarkedUnread: { _, _ in
-                    },
-                    toggleThreadsSelection: { _, _ in
+                    togglePeerMarkedUnread: { _, _ in
                     },
                     hidePsa: { _ in
                     },

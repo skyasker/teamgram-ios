@@ -171,7 +171,7 @@ func channelAdminLogEvents(accountPeerId: PeerId, postbox: Postbox, network: Net
                                     case let .channelAdminLogEvent(_, _, _, apiAction):
                                         switch apiAction {
                                         case let .channelAdminLogEventActionDeleteMessage(apiMessage):
-                                            if let messageId = apiMessage.id(namespace: Namespaces.Message.Cloud), messageId == replyAttribute.messageId, let message = StoreMessage(apiMessage: apiMessage, accountPeerId: accountPeerId, peerIsForum: peer.isForum), let replyMessage = locallyRenderedMessage(message: message, peers: peers, associatedThreadInfo: associatedThreadInfo) {
+                                            if let messageId = apiMessage.id(namespace: Namespaces.Message.Cloud), messageId == replyAttribute.messageId, let message = StoreMessage(apiMessage: apiMessage, accountPeerId: accountPeerId, peerIsForum: apiMessagePeerIsForum(apiMessage, peer: peer)), let replyMessage = locallyRenderedMessage(message: message, peers: peers, associatedThreadInfo: associatedThreadInfo) {
                                                 associatedMessages[replyMessage.id] = replyMessage
                                                 foundDeletedReplyMessage = true
                                             }
@@ -211,16 +211,16 @@ func channelAdminLogEvents(accountPeerId: PeerId, postbox: Postbox, network: Net
                                     case .messageEmpty:
                                         action = .updatePinned(nil)
                                     default:
-                                        if let message = StoreMessage(apiMessage: new, accountPeerId: accountPeerId, peerIsForum: peer.isForum), let rendered = renderedMessage(message: message) {
+                                        if let message = StoreMessage(apiMessage: new, accountPeerId: accountPeerId, peerIsForum: apiMessagePeerIsForum(new, peer: peer)), let rendered = renderedMessage(message: message) {
                                             action = .updatePinned(rendered)
                                         }
                                     }
                                 case let .channelAdminLogEventActionEditMessage(prev, new):
-                                    if let prev = StoreMessage(apiMessage: prev, accountPeerId: accountPeerId, peerIsForum: peer.isForum), let prevRendered = renderedMessage(message: prev), let new = StoreMessage(apiMessage: new, accountPeerId: accountPeerId, peerIsForum: peer.isForum), let newRendered = renderedMessage(message: new) {
+                                    if let prev = StoreMessage(apiMessage: prev, accountPeerId: accountPeerId, peerIsForum: apiMessagePeerIsForum(prev, peer: peer)), let prevRendered = renderedMessage(message: prev), let new = StoreMessage(apiMessage: new, accountPeerId: accountPeerId, peerIsForum: apiMessagePeerIsForum(new, peer: peer)), let newRendered = renderedMessage(message: new) {
                                         action = .editMessage(prev: prevRendered, new: newRendered)
                                     }
                                 case let .channelAdminLogEventActionDeleteMessage(message):
-                                    if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: peer.isForum), let rendered = renderedMessage(message: message) {
+                                    if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: apiMessagePeerIsForum(message, peer: peer)), let rendered = renderedMessage(message: message) {
                                         action = .deleteMessage(rendered)
                                     }
                                 case .channelAdminLogEventActionParticipantJoin:
@@ -254,7 +254,7 @@ func channelAdminLogEvents(accountPeerId: PeerId, postbox: Postbox, network: Net
                                 case let .channelAdminLogEventActionDefaultBannedRights(prevBannedRights, newBannedRights):
                                     action = .updateDefaultBannedRights(prev: TelegramChatBannedRights(apiBannedRights: prevBannedRights), new: TelegramChatBannedRights(apiBannedRights: newBannedRights))
                                 case let .channelAdminLogEventActionStopPoll(message):
-                                    if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: peer.isForum), let rendered = renderedMessage(message: message) {
+                                    if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: apiMessagePeerIsForum(message, peer: peer)), let rendered = renderedMessage(message: message) {
                                         action = .pollStopped(rendered)
                                     }
                                 case let .channelAdminLogEventActionChangeLinkedChat(prevValue, newValue):
@@ -278,17 +278,17 @@ func channelAdminLogEvents(accountPeerId: PeerId, postbox: Postbox, network: Net
                                 case let .channelAdminLogEventActionToggleNoForwards(new):
                                     action = .toggleCopyProtection(boolFromApiValue(new))
                                 case let .channelAdminLogEventActionSendMessage(message):
-                                    if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: peer.isForum), let rendered = renderedMessage(message: message) {
+                                    if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: apiMessagePeerIsForum(message, peer: peer)), let rendered = renderedMessage(message: message) {
                                         action = .sendMessage(rendered)
                                     }
                                 case let .channelAdminLogEventActionChangeAvailableReactions(prevValue, newValue):
                                     action = .changeAvailableReactions(previousValue: PeerAllowedReactions(apiReactions: prevValue), updatedValue: PeerAllowedReactions(apiReactions: newValue))
                                 case let .channelAdminLogEventActionChangeUsernames(prevValue, newValue):
                                     action = .changeUsernames(prev: prevValue, new: newValue)
-                                case let .channelAdminLogEventActionCreateTopic(topic):
-                                    let _ = topic
-                                case let .channelAdminLogEventActionDeleteTopic(topic):
-                                    let _ = topic
+                                case .channelAdminLogEventActionCreateTopic:
+                                    break
+                                case .channelAdminLogEventActionDeleteTopic:
+                                    break
                                 case let .channelAdminLogEventActionEditTopic(prevTopic, newTopic):
                                     let _ = prevTopic
                                     let _ = newTopic

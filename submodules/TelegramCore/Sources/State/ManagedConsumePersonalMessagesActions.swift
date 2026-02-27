@@ -533,30 +533,8 @@ func managedSynchronizeMessageHistoryTagSummaries(postbox: Postbox, network: Net
 
 private func synchronizeMessageHistoryTagSummary(accountPeerId: PeerId, postbox: Postbox, network: Network, entry: InvalidatedMessageHistoryTagsSummaryEntry) -> Signal<Void, NoError> {
     return postbox.transaction { transaction -> Signal<Void, NoError> in
-        if let threadId = entry.key.threadId {
-            if let peer = transaction.getPeer(entry.key.peerId) as? TelegramChannel, peer.flags.contains(.isForum), let inputPeer = apiInputPeer(peer) {
-                return network.request(Api.functions.messages.getReplies(peer: inputPeer, msgId: Int32(clamping: threadId), offsetId: 0, offsetDate: 0, addOffset: 0, limit: 1, maxId: 0, minId: 0, hash: 0))
-                |> map(Optional.init)
-                |> `catch` { _ -> Signal<Api.messages.Messages?, NoError> in
-                    return .single(nil)
-                }
-                |> mapToSignal { result -> Signal<Void, NoError> in
-                    guard let result = result else {
-                        return .complete()
-                    }
-                    return postbox.transaction { transaction -> Void in
-                        switch result {
-                        case let .channelMessages(_, _, count, _, messages, _, _, _):
-                            let topId: Int32 = messages.first?.id(namespace: Namespaces.Message.Cloud)?.id ?? 1
-                            transaction.replaceMessageTagSummary(peerId: entry.key.peerId, threadId: threadId, tagMask: entry.key.tagMask, namespace: entry.key.namespace, customTag: nil, count: count, maxId: topId)
-                        default:
-                            break
-                        }
-                    }
-                }
-            } else {
-                return .complete()
-            }
+        if entry.key.threadId != nil {
+            return .complete()
         } else {
             if entry.key.peerId != accountPeerId {
                 return .single(Void())

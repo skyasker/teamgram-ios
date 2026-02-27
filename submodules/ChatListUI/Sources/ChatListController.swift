@@ -81,18 +81,14 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     private let controlsHistoryPreload: Bool
     private let hideNetworkActivityStatus: Bool
     
-    // 是个接口,在TelegramUI/Components/AnimationCache 定义
     private let animationCache: AnimationCache
-    // 是个接口,在TelegramUI/Components/MultiAnimationRenderer 定义
     private let animationRenderer: MultiAnimationRenderer
     
-    // 是个枚举,在AccountContext包中定义
     public let location: ChatListControllerLocation
     public let previewing: Bool
     
     let openMessageFromSearchDisposable: MetaDisposable = MetaDisposable()
     
-    // 最重要的 ControllerNode
     private var chatListDisplayNode: ChatListControllerNode {
         return super.displayNode as! ChatListControllerNode
     }
@@ -102,15 +98,12 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     private let primaryInfoReady = Promise<Bool>()
     private let mainReady = Promise<Bool>()
     
-    private var pendingSecondaryContext: ChatListLocationContext?
-    fileprivate private(set) var secondaryContext: ChatListLocationContext?
-    
     fileprivate var effectiveContext: ChatListLocationContext? {
-        return self.secondaryContext ?? self.primaryContext
+        return self.primaryContext
     }
     
     public var effectiveLocation: ChatListControllerLocation {
-        return self.secondaryContext?.location ?? self.location
+        return self.location
     }
     
     private var badgeDisposable: Disposable?
@@ -127,7 +120,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     private var didSuggestLocalization = false
     
     
-    // 是个类,在TelegramPresentationData包
     private var presentationData: PresentationData
     private let presentationDataValue = Promise<PresentationData>()
     private var presentationDataDisposable: Disposable?
@@ -156,7 +148,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     
     var currentTooltipUpdateTimer: Foundation.Timer?
     
-    // 在TelegramUI/Components/FullScreenEffectView 包
     private var fullScreenEffectView: RippleEffectView?
     
     public override func updateNavigationCustomData(_ data: Any?, progress: CGFloat, transition: ContainedViewLayoutTransition) {
@@ -295,18 +286,9 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 case .none, .unknown:
                     strongSelf.chatListDisplayNode.willScrollToTop()
                     strongSelf.chatListDisplayNode.effectiveContainerNode.currentItemNode.scrollToPosition(.top(adjustForTempInset: false))
-                case let .known(offset):
-                    if offset <= ChatListNavigationBar.searchScrollHeight + 1.0 && strongSelf.chatListDisplayNode.inlineStackContainerNode != nil {
-                        // 退出inlineStack
-                        strongSelf.setInlineChatList(location: nil)
-                    } else {
-                        strongSelf.chatListDisplayNode.willScrollToTop()
-                        if let inlineStackContainerNode = strongSelf.chatListDisplayNode.inlineStackContainerNode {
-                            inlineStackContainerNode.currentItemNode.scrollToPosition(.top(adjustForTempInset: false))
-                        } else {
-                            strongSelf.chatListDisplayNode.effectiveContainerNode.currentItemNode.scrollToPosition(.top(adjustForTempInset: false))
-                        }
-                    }
+                case .known:
+                    strongSelf.chatListDisplayNode.willScrollToTop()
+                    strongSelf.chatListDisplayNode.effectiveContainerNode.currentItemNode.scrollToPosition(.top(adjustForTempInset: false))
                 }
             }
         }
@@ -648,17 +630,12 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     }
     
     private func updateNavigationMetadata() {
-        guard let currentContext = self.secondaryContext ?? self.primaryContext else {
+        guard let currentContext = self.primaryContext else {
             return
         }
         
         switch currentContext.location {
         case .chatList, .savedMessagesChats:
-            self.navigationBar?.userInfo = nil
-            self.navigationBar?.allowsCustomTransition = {
-                return false
-            }
-        default:
             self.navigationBar?.userInfo = nil
             self.navigationBar?.allowsCustomTransition = {
                 return false
@@ -673,8 +650,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         return componentView.findTitleView()
     }
     
-    func openStatusSetup(sourceView: UIView) {
-        let _ = sourceView
+    func openStatusSetup(sourceView _: UIView) {
     }
     
     func allowAutomaticOrder() {
@@ -761,16 +737,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             }
             strongSelf.deletePeerChat(peerId: peerId, joined: joined)
         }
-        self.chatListDisplayNode.mainContainerNode.deletePeerThread = { _, _ in
-        }
-        self.chatListDisplayNode.mainContainerNode.setPeerThreadStopped = { _, _, _ in
-        }
-        self.chatListDisplayNode.mainContainerNode.setPeerThreadPinned = { _, _, _ in
-        }
-        self.chatListDisplayNode.mainContainerNode.setPeerThreadHidden = { _, _, _ in
-        }
-        
-        self.chatListDisplayNode.mainContainerNode.peerSelected = { [weak self] peer, threadId, animated, activateInput, promoInfo in
+        self.chatListDisplayNode.mainContainerNode.peerSelected = { [weak self] peer, _, animated, activateInput, promoInfo in
             guard let self else {
                 return
             }
@@ -790,7 +757,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 }
                 
                 let _ = cachedDataView
-                let _ = threadId
                 var navigationAnimationOptions: NavigationAnimationOptions = []
                 var groupId: EngineChatList.Group = .root
                 if case let .chatList(groupIdValue) = self.location {
@@ -919,7 +885,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             self.presentUnsupportedAlert()
         }
         
-        self.chatListDisplayNode.requestOpenMessageFromSearch = { [weak self] peer, threadId, messageId, deactivateOnAction in
+        self.chatListDisplayNode.requestOpenMessageFromSearch = { [weak self] peer, _, messageId, deactivateOnAction in
             if let strongSelf = self {
                 strongSelf.openMessageFromSearchDisposable.set((strongSelf.context.engine.peers.ensurePeerIsLocallyAvailable(peer: peer)
                 |> deliverOnMainQueue).startStrict(next: { [weak strongSelf] actualPeer in
@@ -933,7 +899,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                             if case .chatList(.root) = strongSelf.location {
                                 navigationAnimationOptions = .removeOnMasterDetails
                             }
-                            let _ = threadId
                             strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: .peer(actualPeer), subject: .message(id: .id(messageId), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: nil, setupReply: false), purposefulAction: {
                                 if deactivateOnAction {
                                     self?.deactivateSearch(animated: false)
@@ -946,7 +911,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             }
         }
         
-        self.chatListDisplayNode.requestOpenPeerFromSearch = { [weak self] peer, threadId, dismissSearch in
+        self.chatListDisplayNode.requestOpenPeerFromSearch = { [weak self] peer, _, dismissSearch in
             if let strongSelf = self {
                 let storedPeer = strongSelf.context.engine.peers.ensurePeerIsLocallyAvailable(peer: peer) |> map { _ -> Void in return Void() }
                 strongSelf.openMessageFromSearchDisposable.set((storedPeer |> deliverOnMainQueue).startStrict(completed: { [weak strongSelf] in
@@ -963,7 +928,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                             if case .chatList(.root) = strongSelf.location {
                                 navigationAnimationOptions = .removeOnMasterDetails
                             }
-                            let _ = threadId
                             strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: .peer(peer), purposefulAction: { [weak self] in
                                 self?.deactivateSearch(animated: false)
                             }, scrollToEndIfExists: scrollToEndIfExists, options: navigationAnimationOptions))
@@ -1437,26 +1401,8 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 } : nil
             )
         }
-        var secondaryContent: ChatListHeaderComponent.Content?
-        if let secondaryContext = self.secondaryContext {
-            secondaryContent = ChatListHeaderComponent.Content(
-                title: self.plainTitle,
-                navigationBackTitle: nil,
-                titleComponent: secondaryContext.chatTitleComponent.flatMap { AnyComponent<Empty>($0) },
-                chatListTitle: secondaryContext.chatListTitle,
-                leftButton: secondaryContext.leftButton,
-                rightButtons: secondaryContext.rightButtons,
-                backTitle: nil,
-                backPressed: { [weak self] in
-                    guard let self else {
-                        return
-                    }
-                    self.setInlineChatList(location: nil)
-                }
-            )
-        }
-        
-        return (primaryContent, secondaryContent)
+
+        return (primaryContent, nil)
     }
     
     override public func updateNavigationBarLayout(_ layout: ContainerViewLayout, transition: ContainedViewLayoutTransition) {
@@ -1509,8 +1455,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         }
     }
     
-    public func scrollToStories(peerId: EnginePeer.Id? = nil) {
-        let _ = peerId
+    public func scrollToStories(peerId _: EnginePeer.Id? = nil) {
     }
     
     public func scrollToStoriesAnimated() {
@@ -1528,28 +1473,23 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     }
     
     @objc fileprivate func editPressed() {
-        if self.secondaryContext == nil {
-            if case .chatList(.root) = self.chatListDisplayNode.effectiveContainerNode.location {
-                self.effectiveContext?.leftButton = AnyComponentWithIdentity(id: "done", component: AnyComponent(NavigationButtonComponent(
-                    content: .text(title: self.presentationData.strings.Common_Done, isBold: true),
-                    pressed: { [weak self] _ in
-                        self?.donePressed()
-                    }
-                )))
-                (self.navigationController as? NavigationController)?.updateMasterDetailsBlackout(.details, transition: .animated(duration: 0.5, curve: .spring))
-            } else {
-                self.effectiveContext?.rightButton = AnyComponentWithIdentity(id: "done", component: AnyComponent(NavigationButtonComponent(
-                    content: .text(title: self.presentationData.strings.Common_Done, isBold: true),
-                    pressed: { [weak self] _ in
-                        self?.donePressed()
-                    }
-                )))
-                (self.navigationController as? NavigationController)?.updateMasterDetailsBlackout(.master, transition: .animated(duration: 0.5, curve: .spring))
-            }
+        if case .chatList(.root) = self.chatListDisplayNode.effectiveContainerNode.location {
+            self.effectiveContext?.leftButton = AnyComponentWithIdentity(id: "done", component: AnyComponent(NavigationButtonComponent(
+                content: .text(title: self.presentationData.strings.Common_Done, isBold: true),
+                pressed: { [weak self] _ in
+                    self?.donePressed()
+                }
+            )))
+            (self.navigationController as? NavigationController)?.updateMasterDetailsBlackout(.details, transition: .animated(duration: 0.5, curve: .spring))
+        } else {
+            self.effectiveContext?.rightButton = AnyComponentWithIdentity(id: "done", component: AnyComponent(NavigationButtonComponent(
+                content: .text(title: self.presentationData.strings.Common_Done, isBold: true),
+                pressed: { [weak self] _ in
+                    self?.donePressed()
+                }
+            )))
+            (self.navigationController as? NavigationController)?.updateMasterDetailsBlackout(.master, transition: .animated(duration: 0.5, curve: .spring))
         }
-        
-        //TODO:update search enabled
-        //self.searchContentNode?.setIsEnabled(false, animated: true)
         
         self.chatListDisplayNode.didBeginSelectingChatsWhileEditing = false
         self.chatListDisplayNode.effectiveContainerNode.updateState { state in
@@ -1567,16 +1507,12 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     @objc fileprivate func donePressed() {
         (self.navigationController as? NavigationController)?.updateMasterDetailsBlackout(nil, transition: .animated(duration: 0.4, curve: .spring))
         
-        //TODO:update search enabled
-        //self.searchContentNode?.setIsEnabled(true, animated: true)
-        
         self.chatListDisplayNode.didBeginSelectingChatsWhileEditing = false
         self.chatListDisplayNode.effectiveContainerNode.updateState { state in
             var state = state
             state.editing = false
             state.peerIdWithRevealedOptions = nil
             state.selectedPeerIds.removeAll()
-            state.selectedThreadIds.removeAll()
             return state
         }
         self.chatListDisplayNode.isEditing = false
@@ -1586,54 +1522,11 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         }
     }
     
-    public func setInlineChatList(location: ChatListControllerLocation?, animated: Bool = true) {
-        if let location {
-            let inlineNode = self.chatListDisplayNode.makeInlineChatList(location: location)
-            let pendingSecondaryContext = ChatListLocationContext(
-                context: self.context,
-                location: location,
-                parentController: self,
-                hideNetworkActivityStatus: false,
-                containerNode: inlineNode
-            )
-            
-            self.pendingSecondaryContext = pendingSecondaryContext
-            let _ = (pendingSecondaryContext.ready.get()
-            |> filter { $0 }
-            |> take(1)
-            |> deliverOnMainQueue).startStandalone(next: { [weak self, weak pendingSecondaryContext] _ in
-                guard let self, let pendingSecondaryContext = pendingSecondaryContext, self.pendingSecondaryContext === pendingSecondaryContext else {
-                    return
-                }
-                
-                if self.chatListDisplayNode.effectiveContainerNode.currentItemNode.currentState.editing {
-                    self.donePressed()
-                }
-                
-                self.secondaryContext = pendingSecondaryContext
-                self.setToolbar(pendingSecondaryContext.toolbar, transition: animated ? .animated(duration: 0.5, curve: .spring) : .immediate)
-                self.chatListDisplayNode.setInlineChatList(inlineStackContainerNode: inlineNode)
-                self.updateNavigationMetadata()
-            })
-        } else {
-            if self.chatListDisplayNode.effectiveContainerNode.currentItemNode.currentState.editing {
-                self.donePressed()
-            }
-            
-            self.secondaryContext = nil
-            self.setToolbar(self.primaryContext?.toolbar, transition: animated ? .animated(duration: 0.5, curve: .spring) : .immediate)
-            self.chatListDisplayNode.setInlineChatList(inlineStackContainerNode: nil)
-            self.updateNavigationMetadata()
-        }
-    }
-    
     private func navigationBackPressed() {
         self.dismiss()
     }
     
     public static func openMoreMenu(context: AccountContext, peerId: EnginePeer.Id, sourceController: ViewController, sourceView: UIView, gesture: ContextGesture?) {
-        let _ = sourceView
-        let _ = gesture
         let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
         |> deliverOnMainQueue).startStandalone(next: { peer in
             guard let peer = peer, case let .channel(channel) = peer else {
@@ -1982,7 +1875,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                                 return
                             }
                             
-                            strongSelf.chatListDisplayNode.effectiveContainerNode.updateState(onlyCurrent: false, { state in
+                            strongSelf.chatListDisplayNode.effectiveContainerNode.updateState({ state in
                                 var state = state
                                 for peerId in peerIds {
                                     state.pendingRemovalItemIds.insert(ChatListNodeState.ItemId(peerId: peerId, threadId: nil))
@@ -2020,7 +1913,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                                     let _ = (signal
                                              |> deliverOnMainQueue).start()
                                     
-                                    strongSelf.chatListDisplayNode.effectiveContainerNode.updateState(onlyCurrent: false, { state in
+                                    strongSelf.chatListDisplayNode.effectiveContainerNode.updateState({ state in
                                         var state = state
                                         for peerId in peerIds {
                                             state.selectedPeerIds.remove(peerId)
@@ -2031,7 +1924,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                                     return true
                                 } else if value == .undo {
                                     strongSelf.chatListDisplayNode.effectiveContainerNode.currentItemNode.setCurrentRemovingItemId(ChatListNodeState.ItemId(peerId: peerIds.first!, threadId: nil))
-                                    strongSelf.chatListDisplayNode.effectiveContainerNode.updateState(onlyCurrent: false, { state in
+                                    strongSelf.chatListDisplayNode.effectiveContainerNode.updateState({ state in
                                         var state = state
                                         for peerId in peerIds {
                                             state.pendingRemovalItemIds.remove(ChatListNodeState.ItemId(peerId: peerId, threadId: nil))
@@ -2054,7 +1947,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                             return
                         }
                         
-                        strongSelf.chatListDisplayNode.effectiveContainerNode.updateState(onlyCurrent: false, { state in
+                        strongSelf.chatListDisplayNode.effectiveContainerNode.updateState({ state in
                             var state = state
                             for peerId in peerIds {
                                 state.pendingRemovalItemIds.insert(ChatListNodeState.ItemId(peerId: peerId, threadId: nil))
@@ -2092,7 +1985,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                                 let _ = (signal
                                 |> deliverOnMainQueue).start()
                                 
-                                strongSelf.chatListDisplayNode.effectiveContainerNode.updateState(onlyCurrent: false, { state in
+                                strongSelf.chatListDisplayNode.effectiveContainerNode.updateState({ state in
                                     var state = state
                                     for peerId in peerIds {
                                         state.selectedPeerIds.remove(peerId)
@@ -2103,7 +1996,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                                 return true
                             } else if value == .undo {
                                 strongSelf.chatListDisplayNode.effectiveContainerNode.currentItemNode.setCurrentRemovingItemId(ChatListNodeState.ItemId(peerId: peerIds.first!, threadId: nil))
-                                strongSelf.chatListDisplayNode.effectiveContainerNode.updateState(onlyCurrent: false, { state in
+                                strongSelf.chatListDisplayNode.effectiveContainerNode.updateState({ state in
                                     var state = state
                                     for peerId in peerIds {
                                         state.pendingRemovalItemIds.remove(ChatListNodeState.ItemId(peerId: peerId, threadId: nil))
@@ -2928,29 +2821,23 @@ private final class ChatListLocationContext {
         
         let context = self.context
         let location = self.location
-        let peerIdsAndOptions: Signal<(ChatListSelectionOptions, Set<PeerId>, Set<Int64>)?, NoError> = containerNode.currentItemState
-        |> map { state, _ -> (Set<PeerId>, Set<Int64>)? in
+        let peerIdsAndOptions: Signal<(ChatListSelectionOptions, Set<PeerId>)?, NoError> = containerNode.currentItemState
+        |> map { state, _ -> Set<PeerId>? in
             if !state.editing {
                 return nil
             }
-            return (state.selectedPeerIds, state.selectedThreadIds)
+            return state.selectedPeerIds
         }
         |> distinctUntilChanged(isEqual: { lhs, rhs in
-            if lhs?.0 != rhs?.0 {
-                return false
-            }
-            if lhs?.1 != rhs?.1 {
-                return false
-            }
-            return true
+            return lhs == rhs
         })
-        |> mapToSignal { selectedPeerIdsAndThreadIds -> Signal<(ChatListSelectionOptions, Set<PeerId>, Set<Int64>)?, NoError> in
-            if let (selectedPeerIds, selectedThreadIds) = selectedPeerIdsAndThreadIds {
+        |> mapToSignal { selectedPeerIds -> Signal<(ChatListSelectionOptions, Set<PeerId>)?, NoError> in
+            if let selectedPeerIds {
                 switch location {
                 case .chatList:
                     return chatListSelectionOptions(context: context, peerIds: selectedPeerIds)
-                    |> map { options -> (ChatListSelectionOptions, Set<PeerId>, Set<Int64>)? in
-                        return (options, selectedPeerIds, selectedThreadIds)
+                    |> map { options -> (ChatListSelectionOptions, Set<PeerId>)? in
+                        return (options, selectedPeerIds)
                     }
                 default:
                     return .single(nil)
@@ -2973,7 +2860,7 @@ private final class ChatListLocationContext {
                 return
             }
             var toolbar: Toolbar?
-            if let (options, _, _) = peerIdsAndOptions {
+            if let (options, _) = peerIdsAndOptions {
                 if case .chatList(.root) = location {
                     let leftAction: ToolbarAction
                     switch options.read {
@@ -3051,7 +2938,6 @@ private final class ChatListLocationContext {
         default:
             defaultTitle = ""
         }
-        let previousEditingAndNetworkState = self.previousEditingAndNetworkStateValue.swap((stateAndFilterId.state.editing, networkState))
         
         var titleContent: NetworkStatusTitle
         
@@ -3061,14 +2947,7 @@ private final class ChatListLocationContext {
             }
             let title = !stateAndFilterId.state.selectedPeerIds.isEmpty ? presentationData.strings.ChatList_SelectedChats(Int32(stateAndFilterId.state.selectedPeerIds.count)) : defaultTitle
             
-            var animated = false
-            if let (previousEditing, previousNetworkState) = previousEditingAndNetworkState {
-                if previousEditing != stateAndFilterId.state.editing, previousNetworkState == networkState, case .online = networkState {
-                    animated = true
-                }
-            }
             titleContent = NetworkStatusTitle(text: title, activity: false, hasProxy: false, connectsViaProxy: false, isPasscodeSet: false, isManuallyLocked: false, peerStatus: peerStatus)
-            let _ = animated
         } else {
             var isRoot = false
             if case .chatList(.root) = self.location {
@@ -3106,11 +2985,10 @@ private final class ChatListLocationContext {
                             primaryContext.performMoreAction(sourceView: sourceView)
                         }
                     },
-                    contextAction: { [weak self] sourceView, gesture in
+                    contextAction: { [weak self] sourceView, _ in
                         guard let self, let parentController = self.parentController else {
                             return
                         }
-                        let _ = gesture
                         parentController.primaryContext?.performMoreAction(sourceView: sourceView)
                     }
                 )))
@@ -3197,11 +3075,6 @@ private final class ChatListLocationContext {
         self.parentController?.requestLayout(transition: .animated(duration: 0.45, curve: .spring))
     }
     
-    private func performMoreAction(sourceView: UIView) {
-        guard let parentController = self.parentController else {
-            return
-        }
-        let _ = parentController
-        let _ = sourceView
+    private func performMoreAction(sourceView _: UIView) {
     }
 }

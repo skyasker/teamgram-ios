@@ -546,8 +546,7 @@ func moveReplyMessageToAnotherChat(selfController: ChatControllerImpl, replySubj
                 attemptSelectionImpl?(peer, reason)
             },
             multipleSelection: false,
-            forwardedMessageIds: [],
-            selectForumThreads: true
+            forwardedMessageIds: []
         ))
         let context = selfController.context
         attemptSelectionImpl = { [weak selfController, weak controller] peer, reason in

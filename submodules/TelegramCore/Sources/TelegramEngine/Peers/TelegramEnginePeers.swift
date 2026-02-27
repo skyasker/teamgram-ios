@@ -408,8 +408,8 @@ public extension TelegramEngine {
             return _internal_createChannel(account: self.account, title: title, description: description, username: username)
         }
 
-        public func createSupergroup(title: String, description: String?, username: String? = nil, isForum: Bool = false, location: (latitude: Double, longitude: Double, address: String)? = nil, isForHistoryImport: Bool = false) -> Signal<PeerId, CreateChannelError> {
-            return _internal_createSupergroup(postbox: self.account.postbox, network: self.account.network, stateManager: account.stateManager, title: title, description: description, username: username, isForum: isForum, location: location, isForHistoryImport: isForHistoryImport)
+        public func createSupergroup(title: String, description: String?, username: String? = nil, location: (latitude: Double, longitude: Double, address: String)? = nil, isForHistoryImport: Bool = false) -> Signal<PeerId, CreateChannelError> {
+            return _internal_createSupergroup(postbox: self.account.postbox, network: self.account.network, stateManager: account.stateManager, title: title, description: description, username: username, location: location, isForHistoryImport: isForHistoryImport)
         }
 
         public func deleteChannel(peerId: PeerId) -> Signal<Void, DeleteChannelError> {
@@ -760,32 +760,6 @@ public extension TelegramEngine {
             }
         }
         
-        public func getNextUnreadForumTopic(peerId: PeerId, topicId: Int32) -> Signal<(id: Int64, data: MessageHistoryThreadData)?, NoError> {
-            return self.account.postbox.transaction { transaction -> (id: Int64, data: MessageHistoryThreadData)? in
-                var unreadThreads: [(id: Int64, data: MessageHistoryThreadData, index: MessageIndex)] = []
-                for item in transaction.getMessageHistoryThreadIndex(peerId: peerId, limit: 100) {
-                    if item.threadId == Int64(topicId) {
-                        continue
-                    }
-                    guard let data = item.info.data.get(MessageHistoryThreadData.self) else {
-                        continue
-                    }
-                    if data.incomingUnreadCount <= 0 {
-                        continue
-                    }
-                    guard let messageIndex = transaction.getMessageHistoryThreadTopMessage(peerId: peerId, threadId: item.threadId, namespaces: Set([Namespaces.Message.Cloud])) else {
-                        continue
-                    }
-                    unreadThreads.append((item.threadId, data, messageIndex))
-                }
-                if let result = unreadThreads.min(by: { $0.index > $1.index }) {
-                    return (result.id, result.data)
-                } else {
-                    return nil
-                }
-            }
-        }
-
         public func getOpaqueChatInterfaceState(peerId: PeerId, threadId: Int64?) -> Signal<OpaqueChatInterfaceState?, NoError> {
             return self.account.postbox.transaction { transaction -> OpaqueChatInterfaceState? in
                 let storedState: StoredPeerChatInterfaceState?
@@ -934,94 +908,6 @@ public extension TelegramEngine {
             |> ignoreValues
         }
         
-        public func setChannelForumMode(id: EnginePeer.Id, isForum: Bool) -> Signal<Never, NoError> {
-            let _ = id
-            let _ = isForum
-            return .complete()
-        }
-        
-        public func createForumChannelTopic(id: EnginePeer.Id, title: String, iconColor: Int32, iconFileId: Int64?) -> Signal<Int64, CreateForumChannelTopicError> {
-            let _ = id
-            let _ = title
-            let _ = iconColor
-            let _ = iconFileId
-            return .fail(.generic)
-        }
-        
-        public func fetchForumChannelTopic(id: EnginePeer.Id, threadId: Int64) -> Signal<FetchForumChannelTopicResult, NoError> {
-            let _ = id
-            let _ = threadId
-            return .single(.result(nil))
-        }
-        
-        public func editForumChannelTopic(id: EnginePeer.Id, threadId: Int64, title: String, iconFileId: Int64?) -> Signal<Never, EditForumChannelTopicError> {
-            let _ = id
-            let _ = threadId
-            let _ = title
-            let _ = iconFileId
-            return .fail(.generic)
-        }
-        
-        public func setForumChannelTopicClosed(id: EnginePeer.Id, threadId: Int64, isClosed: Bool) -> Signal<Never, EditForumChannelTopicError> {
-            let _ = id
-            let _ = threadId
-            let _ = isClosed
-            return .fail(.generic)
-        }
-        
-        public func setForumChannelTopicHidden(id: EnginePeer.Id, threadId: Int64, isHidden: Bool) -> Signal<Never, EditForumChannelTopicError> {
-            let _ = id
-            let _ = threadId
-            let _ = isHidden
-            return .fail(.generic)
-        }
-        
-        public func removeForumChannelThread(id: EnginePeer.Id, threadId: Int64) -> Signal<Never, NoError> {
-            return self.account.postbox.transaction { transaction -> Void in
-                cloudChatAddClearHistoryOperation(transaction: transaction, peerId: id, threadId: threadId, explicitTopMessageId: nil, minTimestamp: nil, maxTimestamp: nil, type: CloudChatClearHistoryType(.forEveryone))
-                
-                transaction.setMessageHistoryThreadInfo(peerId: id, threadId: threadId, info: nil)
-                
-                _internal_clearHistory(transaction: transaction, mediaBox: self.account.postbox.mediaBox, peerId: id, threadId: threadId, namespaces: .not(Namespaces.Message.allNonRegular))
-            }
-            |> ignoreValues
-        }
-        
-        public func removeForumChannelThreads(id: EnginePeer.Id, threadIds: [Int64]) -> Signal<Never, NoError> {
-            return self.account.postbox.transaction { transaction -> Void in
-                for threadId in threadIds {
-                    cloudChatAddClearHistoryOperation(transaction: transaction, peerId: id, threadId: threadId, explicitTopMessageId: nil, minTimestamp: nil, maxTimestamp: nil, type: CloudChatClearHistoryType(.forEveryone))
-                    
-                    transaction.setMessageHistoryThreadInfo(peerId: id, threadId: threadId, info: nil)
-                    
-                    _internal_clearHistory(transaction: transaction, mediaBox: self.account.postbox.mediaBox, peerId: id, threadId: threadId, namespaces: .not(Namespaces.Message.allNonRegular))
-                }
-            }
-            |> ignoreValues
-        }
-        
-        public func toggleForumChannelTopicPinned(id: EnginePeer.Id, threadId: Int64) -> Signal<Never, SetForumChannelTopicPinnedError> {
-            let _ = id
-            let _ = threadId
-            return .fail(.generic)
-        }
-        
-        public func getForumChannelPinnedTopics(id: EnginePeer.Id) -> Signal<[Int64], NoError> {
-            let _ = id
-            return .single([])
-        }
-        
-        public func setForumChannelPinnedTopics(id: EnginePeer.Id, threadIds: [Int64]) -> Signal<Never, SetForumChannelTopicPinnedError> {
-            let _ = id
-            let _ = threadIds
-            return .fail(.generic)
-        }
-        
-        public func forumChannelTopicNotificationExceptions(id: EnginePeer.Id) -> Signal<[EngineMessageHistoryThread.NotificationException], NoError> {
-            let _ = id
-            return .single([])
-        }
-        
         public func importContactToken(token: String) -> Signal<EnginePeer?, NoError> {
             return _internal_importContactToken(account: self.account, token: token)
         }
@@ -1059,12 +945,6 @@ public extension TelegramEngine {
                 }
                 |> ignoreValues
             }
-        }
-        
-        public func updateForumViewAsMessages(peerId: EnginePeer.Id, value: Bool) -> Signal<Never, NoError> {
-            let _ = peerId
-            let _ = value
-            return .complete()
         }
         
         public func keepPeerUpdated(id: EnginePeer.Id, forceUpdate: Bool) -> Signal<Never, NoError> {
@@ -1108,14 +988,6 @@ public extension TelegramEngine {
             return .single(false)
         }
 
-        public func updateSavedMessagesViewAsTopics(value: Bool) {
-            let _ = (self.account.postbox.transaction { transaction -> Void in
-                transaction.updatePreferencesEntry(key: PreferencesKeys.displaySavedChatsAsTopics(), { _ in
-                    return PreferencesEntry(EngineDisplaySavedChatsAsTopics(value: value))
-                })
-            }).start()
-        }
-        
         public func getCollectibleUsernameInfo(username: String) -> Signal<TelegramCollectibleItemInfo?, NoError> {
             return self.account.network.request(Api.functions.fragment.getCollectibleInfo(collectible: .inputCollectibleUsername(username: username)))
             |> map(Optional.init)

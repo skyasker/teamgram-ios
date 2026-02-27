@@ -305,9 +305,8 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
         
             context.sharedContext.navigateToChat(accountId: self.context.account.id, peerId: toId.peerId, messageId: toId)
         }, navigateToMessageStandalone: { _ in
-        }, navigateToThreadMessage: { [weak self] peerId, threadId, _ in
+        }, navigateToThreadMessage: { [weak self] peerId, _, _ in
             if let context = self?.context {
-                let _ = threadId
                 context.sharedContext.navigateToChat(accountId: context.account.id, peerId: peerId, messageId: nil)
             }
         }, tapMessage: nil, clickThroughMessage: { _, _ in }, toggleMessagesSelection: { _, _ in }, sendCurrentMessage: { _, _ in }, sendMessage: { _ in }, sendSticker: { _, _, _, _, _, _, _, _, _ in return false }, sendEmoji: { _, _, _ in }, sendGif: { _, _, _, _, _ in return false }, sendBotContextResultAsGif: { _, _, _, _, _, _ in return false

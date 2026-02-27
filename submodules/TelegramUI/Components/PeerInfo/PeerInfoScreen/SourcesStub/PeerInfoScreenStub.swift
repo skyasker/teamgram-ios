@@ -42,7 +42,7 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen {
         isSettings: Bool = false,
         isMyProfile: Bool = false,
         hintGroupInCommon: PeerId? = nil,
-        forumTopicThread: ChatReplyThreadMessage? = nil,
+        threadMessage _: ChatReplyThreadMessage? = nil,
         switchToGifts: Bool = false,
         switchToGroupsInCommon: Bool = false
     ) {
@@ -54,7 +54,6 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen {
         let _ = isSettings
         let _ = isMyProfile
         let _ = hintGroupInCommon
-        let _ = forumTopicThread
         let _ = switchToGifts
         let _ = switchToGroupsInCommon
         self.context = context

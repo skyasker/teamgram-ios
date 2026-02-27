@@ -395,11 +395,7 @@ extension ChatControllerImpl {
                 }
                 
                 if case let .replyThread(replyThreadMessageId) = strongSelf.chatLocation {
-                    if let channel = combinedInitialData.initialData?.peer as? TelegramChannel, channel.flags.contains(.isForum) {
-                        pinnedMessageId = nil
-                    } else {
-                        pinnedMessageId = replyThreadMessageId.effectiveTopId
-                    }
+                    pinnedMessageId = replyThreadMessageId.effectiveTopId
                 }
                 
                 var pinnedMessage: ChatPinnedMessage?
@@ -552,19 +548,8 @@ extension ChatControllerImpl {
         
         if let peerId = self.chatLocation.peerId {
             let customEmojiAvailable: Signal<Bool, NoError> = .single(true)
-            let isForum = self.context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
-            |> map { peer -> Bool in
-                if case let .channel(channel) = peer {
-                    return channel.flags.contains(.isForum)
-                } else {
-                    return false
-                }
-            }
-            |> distinctUntilChanged
-            
             let context = self.context
             let threadData: Signal<ChatPresentationInterfaceState.ThreadData?, NoError>
-            let forumTopicData: Signal<ChatPresentationInterfaceState.ThreadData?, NoError>
             if let threadId = self.chatLocation.threadId {
                 let viewKey: PostboxViewKey = .messageHistoryThreadInfo(peerId: peerId, threadId: threadId)
                 threadData = context.account.postbox.combinedView(keys: [viewKey])
@@ -578,27 +563,7 @@ extension ChatControllerImpl {
                     return ChatPresentationInterfaceState.ThreadData(title: data.info.title, icon: data.info.icon, iconColor: data.info.iconColor, isOwnedByMe: data.isOwnedByMe, isClosed: data.isClosed)
                 }
                 |> distinctUntilChanged
-                forumTopicData = .single(nil)
             } else {
-                forumTopicData = isForum
-                |> mapToSignal { isForum -> Signal<ChatPresentationInterfaceState.ThreadData?, NoError> in
-                    if isForum {
-                        let viewKey: PostboxViewKey = .messageHistoryThreadInfo(peerId: peerId, threadId: 1)
-                        return context.account.postbox.combinedView(keys: [viewKey])
-                        |> map { views -> ChatPresentationInterfaceState.ThreadData? in
-                            guard let view = views.views[viewKey] as? MessageHistoryThreadInfoView else {
-                                return nil
-                            }
-                            guard let data = view.info?.data.get(MessageHistoryThreadData.self) else {
-                                return nil
-                            }
-                            return ChatPresentationInterfaceState.ThreadData(title: data.info.title, icon: data.info.icon, iconColor: data.info.iconColor, isOwnedByMe: data.isOwnedByMe, isClosed: data.isClosed)
-                        }
-                        |> distinctUntilChanged
-                    } else {
-                        return .single(nil)
-                    }
-                }
                 threadData = .single(nil)
             }
 
@@ -651,10 +616,8 @@ extension ChatControllerImpl {
                 isTopReplyThreadMessageShown |> debug_measureTimeToFirstEvent(label: "cachedData_isTopReplyThreadMessageShown"),
                 topPinnedMessage |> debug_measureTimeToFirstEvent(label: "cachedData_topPinnedMessage"),
                 customEmojiAvailable |> debug_measureTimeToFirstEvent(label: "cachedData_customEmojiAvailable"),
-                isForum |> debug_measureTimeToFirstEvent(label: "cachedData_isForum"),
-                threadData |> debug_measureTimeToFirstEvent(label: "cachedData_threadData"),
-                forumTopicData |> debug_measureTimeToFirstEvent(label: "cachedData_forumTopicData")
-            ).startStrict(next: { [weak self] cachedDataAndMessages, hasPendingMessages, isTopReplyThreadMessageShown, topPinnedMessage, customEmojiAvailable, isForum, threadData, forumTopicData in
+                threadData |> debug_measureTimeToFirstEvent(label: "cachedData_threadData")
+            ).startStrict(next: { [weak self] cachedDataAndMessages, hasPendingMessages, isTopReplyThreadMessageShown, topPinnedMessage, customEmojiAvailable, threadData in
                 if let strongSelf = self {
                     let (cachedData, messages) = cachedDataAndMessages
                     
@@ -704,19 +667,14 @@ extension ChatControllerImpl {
                     var pinnedMessage: ChatPinnedMessage?
                     switch strongSelf.chatLocation {
                     case let .replyThread(replyThreadMessage):
-                        if isForum {
-                            pinnedMessageId = topPinnedMessage?.message.id
-                            pinnedMessage = topPinnedMessage
+                        if isTopReplyThreadMessageShown {
+                            pinnedMessageId = nil
                         } else {
-                            if isTopReplyThreadMessageShown {
-                                pinnedMessageId = nil
-                            } else {
-                                pinnedMessageId = replyThreadMessage.effectiveTopId
-                            }
-                            if let pinnedMessageId = pinnedMessageId {
-                                if let message = messages?[pinnedMessageId] {
-                                    pinnedMessage = ChatPinnedMessage(message: message, index: 0, totalCount: 1, topMessageId: message.id)
-                                }
+                            pinnedMessageId = replyThreadMessage.effectiveTopId
+                        }
+                        if let pinnedMessageId = pinnedMessageId {
+                            if let message = messages?[pinnedMessageId] {
+                                pinnedMessage = ChatPinnedMessage(message: message, index: 0, totalCount: 1, topMessageId: message.id)
                             }
                         }
                     case .peer:
@@ -820,7 +778,7 @@ extension ChatControllerImpl {
                         }
                     }
                 
-                    if strongSelf.presentationInterfaceState.pinnedMessageId != pinnedMessageId || strongSelf.presentationInterfaceState.pinnedMessage != pinnedMessage || strongSelf.presentationInterfaceState.peerIsBlocked != peerIsBlocked || pinnedMessageUpdated || voiceMessagesAvailableUpdated || strongSelf.presentationInterfaceState.slowmodeState != slowmodeState || customEmojiAvailable != strongSelf.presentationInterfaceState.customEmojiAvailable || threadData != strongSelf.presentationInterfaceState.threadData || forumTopicData != strongSelf.presentationInterfaceState.forumTopicData {
+                    if strongSelf.presentationInterfaceState.pinnedMessageId != pinnedMessageId || strongSelf.presentationInterfaceState.pinnedMessage != pinnedMessage || strongSelf.presentationInterfaceState.peerIsBlocked != peerIsBlocked || pinnedMessageUpdated || voiceMessagesAvailableUpdated || strongSelf.presentationInterfaceState.slowmodeState != slowmodeState || customEmojiAvailable != strongSelf.presentationInterfaceState.customEmojiAvailable || threadData != strongSelf.presentationInterfaceState.threadData {
                         strongSelf.updateChatPresentationInterfaceState(animated: strongSelf.willAppear, interactive: strongSelf.willAppear, { state in
                             return state
                             .updatedPinnedMessageId(pinnedMessageId)
@@ -829,8 +787,6 @@ extension ChatControllerImpl {
                             .updatedVoiceMessagesAvailable(voiceMessagesAvailable)
                             .updatedCustomEmojiAvailable(customEmojiAvailable)
                             .updatedThreadData(threadData)
-                            .updatedForumTopicData(forumTopicData)
-                            .updatedIsGeneralThreadClosed(forumTopicData?.isClosed)
                             .updatedTitlePanelContext({ context in
                                 if pinnedMessageId != nil {
                                     if !context.contains(where: {
@@ -3890,12 +3846,6 @@ extension ChatControllerImpl {
                 return
             }
             textInputPanelNode.backwardsDeleteText()
-        }, restartTopic: { [weak self] in
-            guard let strongSelf = self, let peerId = strongSelf.chatLocation.peerId, let threadId = strongSelf.chatLocation.threadId else {
-                return
-            }
-            let _ = peerId
-            let _ = threadId
         }, toggleTranslation: { [weak self] type in
             guard let strongSelf = self, let peerId = strongSelf.chatLocation.peerId else {
                 return
@@ -4460,25 +4410,7 @@ extension ChatControllerImpl {
                     updatedChatNavigationStack.insert(ChatNavigationStackItem(peerId: peerId, threadId: strongSelf.chatLocation.threadId), at: 0)
                 }
                 
-                let chatLocation: NavigateToChatControllerParams.Location
-                if let threadData {
-                    chatLocation = .replyThread(ChatReplyThreadMessage(
-                        peerId: peer.id,
-                        threadId: threadData.id,
-                        channelMessageId: nil,
-                        isChannelPost: false,
-                        isForumPost: true,
-                        maxMessage: nil,
-                        maxReadIncomingMessageId: nil,
-                        maxReadOutgoingMessageId: nil,
-                        unreadCount: 0,
-                        initialFilledHoles: IndexSet(),
-                        initialAnchor: .automatic,
-                        isNotAvailable: false
-                    ))
-                } else {
-                    chatLocation = .peer(peer)
-                }
+                let chatLocation: NavigateToChatControllerParams.Location = .peer(peer)
 
                 strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: chatLocation, animated: false, chatNavigationStack: updatedChatNavigationStack, completion: { nextController in
                     (nextController as! ChatControllerImpl).animateFromPreviousController(snapshotState: snapshotState)

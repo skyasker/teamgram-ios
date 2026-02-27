@@ -8,9 +8,9 @@ import Display
 final class DynamicIslandMaskNode: ASDisplayNode {
     var animationNode: AnimationNode?
     
-    var isForum = false {
+    var useTopicMask = false {
         didSet {
-            if self.isForum != oldValue {
+            if self.useTopicMask != oldValue {
                 self.animationNode?.removeFromSupernode()
                 let animationNode = AnimationNode(animation: "ForumAvatarMask")
                 self.addSubnode(animationNode)

@@ -50,7 +50,6 @@ public final class PeerSelectionControllerParams {
     public let updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?
     public let filter: ChatListNodePeersFilter
     public let requestPeerType: [ReplyMarkupButtonRequestPeerType]?
-    public let forumPeerId: EnginePeer.Id?
     public let hasFilters: Bool
     public let hasChatListSelector: Bool
     public let hasContactSelector: Bool
@@ -63,7 +62,6 @@ public final class PeerSelectionControllerParams {
     public let multipleSelectionLimit: Int32?
     public let forwardedMessageIds: [EngineMessage.Id]
     public let hasTypeHeaders: Bool
-    public let selectForumThreads: Bool
     public let hasCreation: Bool
     public let immediatelyActivateMultipleSelection: Bool
     
@@ -72,7 +70,6 @@ public final class PeerSelectionControllerParams {
         updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)? = nil,
         filter: ChatListNodePeersFilter = [.onlyWriteable],
         requestPeerType: [ReplyMarkupButtonRequestPeerType]? = nil,
-        forumPeerId: EnginePeer.Id? = nil,
         hasFilters: Bool = false,
         hasChatListSelector: Bool = true,
         hasContactSelector: Bool = true,
@@ -85,7 +82,6 @@ public final class PeerSelectionControllerParams {
         multipleSelectionLimit: Int32? = nil,
         forwardedMessageIds: [EngineMessage.Id] = [],
         hasTypeHeaders: Bool = false,
-        selectForumThreads: Bool = false,
         hasCreation: Bool = false,
         immediatelyActivateMultipleSelection: Bool = false
     ) {
@@ -93,7 +89,6 @@ public final class PeerSelectionControllerParams {
         self.updatedPresentationData = updatedPresentationData
         self.filter = filter
         self.requestPeerType = requestPeerType
-        self.forumPeerId = forumPeerId
         self.hasFilters = hasFilters
         self.hasChatListSelector = hasChatListSelector
         self.hasContactSelector = hasContactSelector
@@ -106,7 +101,6 @@ public final class PeerSelectionControllerParams {
         self.multipleSelectionLimit = multipleSelectionLimit
         self.forwardedMessageIds = forwardedMessageIds
         self.hasTypeHeaders = hasTypeHeaders
-        self.selectForumThreads = selectForumThreads
         self.hasCreation = hasCreation
         self.immediatelyActivateMultipleSelection = immediatelyActivateMultipleSelection
     }

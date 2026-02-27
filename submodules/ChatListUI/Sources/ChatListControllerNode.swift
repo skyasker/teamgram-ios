@@ -23,7 +23,6 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
     let location: ChatListControllerLocation
     private let chatListMode: ChatListNodeMode
     private let previewing: Bool
-    private let isInlineMode: Bool
     private let controlsHistoryPreload: Bool
     private let filterBecameEmpty: () -> Void
     private let filterEmptyAction: () -> Void
@@ -46,7 +45,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
 
     public private(set) var transitionFraction: CGFloat = 0.0
 
-    private var validLayout: (layout: ContainerViewLayout, navigationBarHeight: CGFloat, visualNavigationHeight: CGFloat, originalNavigationHeight: CGFloat, cleanNavigationBarHeight: CGFloat, insets: UIEdgeInsets, isReorderingFilters: Bool, isEditing: Bool, inlineNavigationLocation: ChatListControllerLocation?, inlineNavigationTransitionFraction: CGFloat, storiesInset: CGFloat)?
+    private var validLayout: (layout: ContainerViewLayout, navigationBarHeight: CGFloat, visualNavigationHeight: CGFloat, originalNavigationHeight: CGFloat, cleanNavigationBarHeight: CGFloat, insets: UIEdgeInsets, isReorderingFilters: Bool, isEditing: Bool, storiesInset: CGFloat)?
 
     private var scrollingOffset: (navigationHeight: CGFloat, offset: CGFloat)?
 
@@ -93,18 +92,6 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         itemNode.listNode.deletePeerChat = { [weak self] peerId, joined in
             self?.deletePeerChat?(peerId, joined)
         }
-        itemNode.listNode.deletePeerThread = { [weak self] peerId, threadId in
-            self?.deletePeerThread?(peerId, threadId)
-        }
-        itemNode.listNode.setPeerThreadStopped = { [weak self] peerId, threadId, isStopped in
-            self?.setPeerThreadStopped?(peerId, threadId, isStopped)
-        }
-        itemNode.listNode.setPeerThreadPinned = { [weak self] peerId, threadId, isPinned in
-            self?.setPeerThreadPinned?(peerId, threadId, isPinned)
-        }
-        itemNode.listNode.setPeerThreadHidden = { [weak self] peerId, threadId, isHidden in
-            self?.setPeerThreadHidden?(peerId, threadId, isHidden)
-        }
         itemNode.listNode.peerSelected = { [weak self] peerId, threadId, animated, activateInput, promoInfo in
             self?.peerSelected?(peerId, threadId, animated, activateInput, promoInfo)
         }
@@ -143,10 +130,6 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
             }
 
             self.didBeginInteractiveDragging?(listView)
-
-            if self.isInlineMode {
-                return
-            }
 
             guard self.validLayout != nil else {
                 return
@@ -240,10 +223,6 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
     var push: ((ViewController) -> Void)?
     var hidePsa: ((EnginePeer.Id) -> Void)?
     var deletePeerChat: ((EnginePeer.Id, Bool) -> Void)?
-    var deletePeerThread: ((EnginePeer.Id, Int64) -> Void)?
-    var setPeerThreadStopped: ((EnginePeer.Id, Int64, Bool) -> Void)?
-    var setPeerThreadPinned: ((EnginePeer.Id, Int64, Bool) -> Void)?
-    var setPeerThreadHidden: ((EnginePeer.Id, Int64, Bool) -> Void)?
     public var peerSelected: ((EnginePeer, Int64?, Bool, Bool, ChatListNodeEntryPromoInfo?) -> Void)?
     public var disabledPeerSelected: ((EnginePeer, Int64?, ChatListDisabledPeerReason) -> Void)?
     var contentOffset: ListViewVisibleContentOffset?
@@ -268,7 +247,6 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         chatListMode: ChatListNodeMode = .chatList(appendContacts: true),
         previewing: Bool,
         controlsHistoryPreload: Bool,
-        isInlineMode: Bool,
         presentationData: PresentationData,
         animationCache: AnimationCache,
         animationRenderer: MultiAnimationRenderer,
@@ -281,7 +259,6 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         self.location = location
         self.chatListMode = chatListMode
         self.previewing = previewing
-        self.isInlineMode = isInlineMode
         self.filterBecameEmpty = filterBecameEmpty
         self.filterEmptyAction = filterEmptyAction
         self.secondaryEmptyAction = secondaryEmptyAction
@@ -297,7 +274,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
 
         super.init()
 
-        self.itemNode = ChatListContainerItemNode(context: context, controller: controller, location: location, chatListMode: chatListMode, previewing: previewing, isInlineMode: isInlineMode, controlsHistoryPreload: controlsHistoryPreload, presentationData: presentationData, animationCache: animationCache, animationRenderer: animationRenderer, becameEmpty: { [weak self] in
+        self.itemNode = ChatListContainerItemNode(context: context, controller: controller, location: location, chatListMode: chatListMode, previewing: previewing, controlsHistoryPreload: controlsHistoryPreload, presentationData: presentationData, animationCache: animationCache, animationRenderer: animationRenderer, becameEmpty: { [weak self] in
             self?.filterBecameEmpty()
         }, emptyAction: { [weak self] in
             self?.filterEmptyAction()
@@ -319,10 +296,10 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
     }
 
     public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-        if let _ = otherGestureRecognizer as? InteractiveTransitionGestureRecognizer {
+        if otherGestureRecognizer is InteractiveTransitionGestureRecognizer {
             return false
         }
-        if let _ = otherGestureRecognizer as? UIPanGestureRecognizer {
+        if otherGestureRecognizer is UIPanGestureRecognizer {
             return true
         }
         return false
@@ -334,14 +311,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
 
     public func updatePresentationData(_ presentationData: PresentationData) {
         self.presentationData = presentationData
-
-        if let validLayout = self.validLayout {
-            if let _ = validLayout.inlineNavigationLocation {
-                self.backgroundColor = self.presentationData.theme.chatList.backgroundColor.mixedWith(self.presentationData.theme.chatList.pinnedItemBackgroundColor, alpha: validLayout.inlineNavigationTransitionFraction)
-            } else {
-                self.backgroundColor = self.presentationData.theme.chatList.backgroundColor
-            }
-        }
+        self.backgroundColor = self.presentationData.theme.chatList.backgroundColor
 
         self.leftSeparatorLayer.backgroundColor = self.presentationData.theme.rootController.navigationBar.separatorColor.cgColor
 
@@ -356,8 +326,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         self.itemNode.listNode.updateSelectedChatLocation(data, progress: progress, transition: transition)
     }
 
-    func updateState(onlyCurrent: Bool = true, _ f: (ChatListNodeState) -> ChatListNodeState) {
-        let _ = onlyCurrent
+    func updateState(_ f: (ChatListNodeState) -> ChatListNodeState) {
         self.itemNode.listNode.updateState(f)
     }
 
@@ -366,26 +335,22 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         self.itemNode.updateScrollingOffset(navigationHeight: navigationHeight, offset: offset, transition: transition)
     }
 
-    public func update(layout: ContainerViewLayout, navigationBarHeight: CGFloat, visualNavigationHeight: CGFloat, originalNavigationHeight: CGFloat, cleanNavigationBarHeight: CGFloat, insets: UIEdgeInsets, isReorderingFilters: Bool, isEditing: Bool, inlineNavigationLocation: ChatListControllerLocation?, inlineNavigationTransitionFraction: CGFloat, storiesInset: CGFloat, transition: ContainedViewLayoutTransition) {
-        self.validLayout = (layout, navigationBarHeight, visualNavigationHeight, originalNavigationHeight, cleanNavigationBarHeight, insets, isReorderingFilters, isEditing, inlineNavigationLocation, inlineNavigationTransitionFraction, storiesInset)
+    public func update(layout: ContainerViewLayout, navigationBarHeight: CGFloat, visualNavigationHeight: CGFloat, originalNavigationHeight: CGFloat, cleanNavigationBarHeight: CGFloat, insets: UIEdgeInsets, isReorderingFilters: Bool, isEditing: Bool, storiesInset: CGFloat, transition: ContainedViewLayoutTransition) {
+        self.validLayout = (layout, navigationBarHeight, visualNavigationHeight, originalNavigationHeight, cleanNavigationBarHeight, insets, isReorderingFilters, isEditing, storiesInset)
 
         self._validLayoutReady.set(.single(true))
 
         transition.updateAlpha(node: self, alpha: isReorderingFilters ? 0.5 : 1.0)
         self.isUserInteractionEnabled = !isReorderingFilters
 
-        if let _ = inlineNavigationLocation {
-            transition.updateBackgroundColor(node: self, color: self.presentationData.theme.chatList.backgroundColor.mixedWith(self.presentationData.theme.chatList.pinnedItemBackgroundColor, alpha: inlineNavigationTransitionFraction))
-        } else {
-            transition.updateBackgroundColor(node: self, color: self.presentationData.theme.chatList.backgroundColor)
-        }
+        transition.updateBackgroundColor(node: self, color: self.presentationData.theme.chatList.backgroundColor)
 
         transition.updateFrame(layer: self.leftSeparatorLayer, frame: CGRect(origin: CGPoint(x: -UIScreenPixel, y: 0.0), size: CGSize(width: UIScreenPixel, height: layout.size.height)))
 
         let itemFrame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: layout.size)
         transition.updateFrame(node: self.itemNode, frame: itemFrame)
 
-        self.itemNode.updateLayout(size: layout.size, insets: insets, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, inlineNavigationLocation: inlineNavigationLocation, inlineNavigationTransitionFraction: inlineNavigationTransitionFraction, storiesInset: storiesInset, transition: transition)
+        self.itemNode.updateLayout(size: layout.size, insets: insets, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, storiesInset: storiesInset, transition: transition)
         if let scrollingOffset = self.scrollingOffset {
             self.itemNode.updateScrollingOffset(navigationHeight: scrollingOffset.navigationHeight, offset: scrollingOffset.offset, transition: transition)
         }
@@ -394,11 +359,6 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
 
 
 final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
-    private enum ActiveScrollablePane {
-        case main
-        case inline
-    }
-    
     private let context: AccountContext
     private let location: ChatListControllerLocation
     private var presentationData: PresentationData
@@ -408,17 +368,8 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     let mainContainerNode: ChatListContainerNode
     
     var effectiveContainerNode: ChatListContainerNode {
-        if let inlineStackContainerNode = self.inlineStackContainerNode {
-            return inlineStackContainerNode
-        } else {
-            return self.mainContainerNode
-        }
+        return self.mainContainerNode
     }
-    
-    private(set) var inlineStackContainerTransitionFraction: CGFloat = 0.0
-    private(set) var inlineStackContainerNode: ChatListContainerNode?
-    private var inlineContentPanRecognizer: InteractiveTransitionGestureRecognizer?
-    var temporaryContentOffsetChangeTransition: ContainedViewLayoutTransition?
     
     private var tapRecognizer: UITapGestureRecognizer?
     var navigationBar: NavigationBar?
@@ -436,12 +387,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     var isReorderingFilters: Bool = false
     var didBeginSelectingChatsWhileEditing: Bool = false
     var isEditing: Bool = false
-    
-    private var tempNavigationScrollingTransition: ContainedViewLayoutTransition?
-    
-    private var allowOverscrollItemExpansion: Bool = false
-    private var currentOverscrollItemExpansionTimestamp: Double?
-    private var activeScrollablePane: ActiveScrollablePane?
     
     private var containerLayout: (layout: ContainerViewLayout, navigationBarHeight: CGFloat, visualNavigationHeight: CGFloat, cleanNavigationBarHeight: CGFloat, storiesInset: CGFloat)?
     
@@ -471,7 +416,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         var filterBecameEmpty: (() -> Void)?
         var filterEmptyAction: (() -> Void)?
         var secondaryEmptyAction: (() -> Void)?
-        self.mainContainerNode = ChatListContainerNode(context: context, controller: controller, location: location, previewing: previewing, controlsHistoryPreload: controlsHistoryPreload, isInlineMode: false, presentationData: presentationData, animationCache: animationCache, animationRenderer: animationRenderer, filterBecameEmpty: {
+        self.mainContainerNode = ChatListContainerNode(context: context, controller: controller, location: location, previewing: previewing, controlsHistoryPreload: controlsHistoryPreload, presentationData: presentationData, animationCache: animationCache, animationRenderer: animationRenderer, filterBecameEmpty: {
             filterBecameEmpty?()
         }, filterEmptyAction: {
             filterEmptyAction?()
@@ -518,19 +463,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         }
         
         secondaryEmptyAction = {}
-        
-        let inlineContentPanRecognizer = InteractiveTransitionGestureRecognizer(target: self, action: #selector(self.inlineContentPanGesture(_:)), allowedDirections: { [weak self] _ in
-            guard let strongSelf = self, strongSelf.inlineStackContainerNode != nil else {
-                return []
-            }
-            let directions: InteractiveTransitionGestureRecognizerDirections = [.rightCenter]
-            return directions
-        }, edgeWidth: .widthMultiplier(factor: 1.0 / 6.0, min: 22.0, max: 80.0))
-        inlineContentPanRecognizer.delegate = self.wrappedGestureRecognizerDelegate
-        inlineContentPanRecognizer.delaysTouchesBegan = false
-        inlineContentPanRecognizer.cancelsTouchesInView = true
-        self.inlineContentPanRecognizer = inlineContentPanRecognizer
-        self.view.addGestureRecognizer(inlineContentPanRecognizer)
     }
     
     override func didLoad() {
@@ -553,62 +485,13 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     }
     
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-        if let _ = otherGestureRecognizer as? InteractiveTransitionGestureRecognizer {
+        if otherGestureRecognizer is InteractiveTransitionGestureRecognizer {
             return false
         }
-        if let _ = otherGestureRecognizer as? UIPanGestureRecognizer {
+        if otherGestureRecognizer is UIPanGestureRecognizer {
             return true
         }
         return false
-    }
-    
-    @objc private func inlineContentPanGesture(_ recognizer: UIPanGestureRecognizer) {
-        switch recognizer.state {
-        case .began:
-            break
-        case .changed:
-            if let inlineStackContainerNode = self.inlineStackContainerNode {
-                let translation = recognizer.translation(in: self.view)
-                var transitionFraction = translation.x / inlineStackContainerNode.bounds.width
-                transitionFraction = 1.0 - max(0.0, min(1.0, transitionFraction))
-                self.inlineStackContainerTransitionFraction = transitionFraction
-                self.controller?.requestLayout(transition: .immediate)
-            }
-        case .cancelled, .ended:
-            if let inlineStackContainerNode = self.inlineStackContainerNode {
-                let translation = recognizer.translation(in: self.view)
-                let velocity = recognizer.velocity(in: self.view)
-                var directionIsToRight: Bool?
-                if abs(velocity.x) > 10.0 {
-                    if translation.x > 0.0 {
-                        if velocity.x <= 0.0 {
-                            directionIsToRight = nil
-                        } else {
-                            directionIsToRight = true
-                        }
-                    } else {
-                        if velocity.x >= 0.0 {
-                            directionIsToRight = nil
-                        } else {
-                            directionIsToRight = false
-                        }
-                    }
-                } else {
-                    if abs(translation.x) > inlineStackContainerNode.bounds.width / 2.0 {
-                        directionIsToRight = translation.x > inlineStackContainerNode.bounds.width / 2.0
-                    }
-                }
-                
-                if let directionIsToRight = directionIsToRight, directionIsToRight {
-                    self.controller?.setInlineChatList(location: nil)
-                } else {
-                    self.inlineStackContainerTransitionFraction = 1.0
-                    self.controller?.requestLayout(transition: .animated(duration: 0.4, curve: .spring))
-                }
-            }
-        default:
-            break
-        }
     }
     
     func updatePresentationData(_ presentationData: PresentationData) {
@@ -617,7 +500,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         self.backgroundColor = self.presentationData.theme.chatList.backgroundColor
         
         self.mainContainerNode.updatePresentationData(presentationData)
-        self.inlineStackContainerNode?.updatePresentationData(presentationData)
         self.searchDisplayController?.updatePresentationData(presentationData)
         
         if let toolbarNode = self.toolbarNode {
@@ -649,8 +531,8 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 isSearchActive: self.isSearchDisplayControllerActive,
                 isSearchEnabled: true,
                 primaryContent: headerContent?.primaryContent,
-                secondaryContent: headerContent?.secondaryContent,
-                secondaryTransition: self.inlineStackContainerTransitionFraction,
+                secondaryContent: nil,
+                secondaryTransition: 0.0,
                 tabsNode: tabsNode,
                 tabsNodeIsSearch: tabsNodeIsSearch,
                 accessoryPanelContainer: self.controller?.accessoryPanelContainer,
@@ -714,25 +596,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             mainOffset = 0.0
         }
         
-        let resultingOffset: CGFloat
-        if let inlineStackContainerNode = self.inlineStackContainerNode {
-            var inlineOffset: CGFloat
-            if let contentOffset = inlineStackContainerNode.contentOffset, case let .known(value) = contentOffset {
-                inlineOffset = value
-            } else {
-                inlineOffset = navigationHeight
-            }
-            inlineOffset = min(inlineOffset, ChatListNavigationBar.searchScrollHeight)
-            if abs(inlineOffset) < 0.1 {
-                inlineOffset = 0.0
-            }
-            
-            resultingOffset = mainOffset * (1.0 - self.inlineStackContainerTransitionFraction) + inlineOffset * self.inlineStackContainerTransitionFraction
-        } else {
-            resultingOffset = mainOffset
-        }
-        
-        var offset = resultingOffset
+        var offset = mainOffset
         if self.isSearchDisplayControllerActive {
             offset = 0.0
         }
@@ -740,22 +604,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         if let navigationBarComponentView = self.navigationBarView.view as? ChatListNavigationBar.View {
             navigationBarComponentView.applyScroll(offset: offset, allowAvatarsExpansion: false, forceUpdate: false, transition: ComponentTransition(transition))
         }
-        
-        let mainDelta: CGFloat
-        if let _ = self.inlineStackContainerNode {
-            let compensatedMainOffset: CGFloat
-            if case .main = self.activeScrollablePane, self.mainContainerNode.currentItemNode.isDragging, !self.isSearchDisplayControllerActive, mainOffset < 0.0 {
-                // Keep compensation continuous near the top while the left pane is overscrolling.
-                // This avoids the visible hitch caused by abruptly clamping negative offsets to zero.
-                compensatedMainOffset = mainOffset
-            } else {
-                compensatedMainOffset = max(0.0, mainOffset)
-            }
-            mainDelta = resultingOffset - compensatedMainOffset
-        } else {
-            mainDelta = 0.0
-        }
-        transition.updateSublayerTransformOffset(layer: self.mainContainerNode.layer, offset: CGPoint(x: 0.0, y: -mainDelta))
     }
     
     func requestNavigationBarLayout(transition: ComponentTransition) {
@@ -841,46 +689,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         self.controller?.presentationContext.containerLayoutUpdated(childrenLayout, transition: transition)
         
         transition.updateFrame(node: self.mainContainerNode, frame: CGRect(origin: CGPoint(), size: layout.size))
-        var mainNavigationBarHeight = navigationBarHeight
-        var cleanMainNavigationBarHeight = cleanNavigationBarHeight
-        var mainInsets = insets
-        if self.inlineStackContainerNode != nil && "".isEmpty {
-            mainNavigationBarHeight = visualNavigationHeight
-            cleanMainNavigationBarHeight = visualNavigationHeight
-            mainInsets.top = visualNavigationHeight
-        }
-        self.mainContainerNode.update(layout: layout, navigationBarHeight: mainNavigationBarHeight, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: navigationBarHeight, cleanNavigationBarHeight: cleanMainNavigationBarHeight, insets: mainInsets, isReorderingFilters: self.isReorderingFilters, isEditing: self.isEditing, inlineNavigationLocation: self.inlineStackContainerNode?.location, inlineNavigationTransitionFraction: self.inlineStackContainerTransitionFraction, storiesInset: storiesInset, transition: transition)
-        
-        if let inlineStackContainerNode = self.inlineStackContainerNode {
-            var inlineStackContainerNodeTransition = transition
-            var animateIn = false
-            if inlineStackContainerNode.supernode == nil {
-                self.insertSubnode(inlineStackContainerNode, aboveSubnode: self.mainContainerNode)
-                inlineStackContainerNodeTransition = .immediate
-                animateIn = true
-            }
-            
-            let inlineSideInset: CGFloat = layout.safeInsets.left + 72.0
-            var inlineStackFrame = CGRect(origin: CGPoint(x: inlineSideInset, y: 0.0), size: CGSize(width: layout.size.width - inlineSideInset, height: layout.size.height))
-            inlineStackFrame.origin.x += (1.0 - self.inlineStackContainerTransitionFraction) * inlineStackFrame.width
-            inlineStackContainerNodeTransition.updateFrame(node: inlineStackContainerNode, frame: inlineStackFrame)
-            var inlineLayout = layout
-            inlineLayout.size.width -= inlineSideInset
-            inlineLayout.safeInsets.left = 0.0
-            inlineLayout.intrinsicInsets.left = 0.0
-            inlineLayout.additionalInsets.left = 0.0
-            
-            var inlineInsets = insets
-            inlineInsets.left = 0.0
-            
-            let inlineNavigationHeight: CGFloat = navigationBarLayout.navigationHeight - navigationBarLayout.storiesInset
-            
-            inlineStackContainerNode.update(layout: inlineLayout, navigationBarHeight: inlineNavigationHeight, visualNavigationHeight: inlineNavigationHeight, originalNavigationHeight: inlineNavigationHeight, cleanNavigationBarHeight: inlineNavigationHeight, insets: inlineInsets, isReorderingFilters: self.isReorderingFilters, isEditing: self.isEditing, inlineNavigationLocation: nil, inlineNavigationTransitionFraction: 0.0, storiesInset: storiesInset, transition: inlineStackContainerNodeTransition)
-            
-            if animateIn {
-                transition.animatePosition(node: inlineStackContainerNode, from: CGPoint(x: inlineStackContainerNode.position.x + inlineStackContainerNode.bounds.width + UIScreenPixel, y: inlineStackContainerNode.position.y))
-            }
-        }
+        self.mainContainerNode.update(layout: layout, navigationBarHeight: navigationBarHeight, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: navigationBarHeight, cleanNavigationBarHeight: cleanNavigationBarHeight, insets: insets, isReorderingFilters: self.isReorderingFilters, isEditing: self.isEditing, storiesInset: storiesInset, transition: transition)
         
         self.tapRecognizer?.isEnabled = self.isReorderingFilters
         
@@ -903,7 +712,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             return nil
         }
         
-        let effectiveLocation = self.inlineStackContainerNode?.location ?? self.location
+        let effectiveLocation = self.location
         
         let filter: ChatListNodePeersFilter = []
         
@@ -936,7 +745,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             }
         })
         self.mainContainerNode.accessibilityElementsHidden = true
-        self.inlineStackContainerNode?.accessibilityElementsHidden = true
                 
         return (contentNode.filterContainerNode, { [weak self] focus in
             guard let strongSelf = self else {
@@ -969,7 +777,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             self.isSearchDisplayControllerActive = false
             self.searchDisplayController = nil
             self.mainContainerNode.accessibilityElementsHidden = false
-            self.inlineStackContainerNode?.accessibilityElementsHidden = false
             
             return { [weak self, weak placeholderNode] in
                 if let strongSelf = self, let placeholderNode, let (layout, _, _, cleanNavigationBarHeight, _) = strongSelf.containerLayout {
@@ -986,11 +793,8 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     }
     
     func clearHighlightAnimated(_ animated: Bool) {
-        self.mainContainerNode.currentItemNode.clearHighlightAnimated(true)
-        self.inlineStackContainerNode?.currentItemNode.clearHighlightAnimated(true)
+        self.mainContainerNode.currentItemNode.clearHighlightAnimated(animated)
     }
-    
-    private var contentOffsetSyncLockedIn: Bool = false
     
     func willScrollToTop() {
         if let navigationBarComponentView = self.navigationBarView.view as? ChatListNavigationBar.View {
@@ -998,20 +802,15 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         }
     }
     
-    private func contentOffsetChanged(offset: ListViewVisibleContentOffset, listView: ListView, isPrimary: Bool) {
+    private func contentOffsetChanged(offset _: ListViewVisibleContentOffset, listView _: ListView, isPrimary _: Bool) {
         guard let containerLayout = self.containerLayout else {
             return
         }
-        self.updateNavigationScrolling(navigationHeight: containerLayout.navigationBarHeight, transition: self.tempNavigationScrollingTransition ?? .immediate)
+        self.updateNavigationScrolling(navigationHeight: containerLayout.navigationBarHeight, transition: .immediate)
     }
     
-    private func shouldStopScrolling(listView: ListView, velocity: CGFloat, isPrimary: Bool) -> Bool {
+    private func shouldStopScrolling(listView: ListView, velocity: CGFloat, isPrimary _: Bool) -> Bool {
         if abs(velocity) > 0.8 {
-            return false
-        }
-        
-        if !isPrimary || self.inlineStackContainerNode == nil {
-        } else {
             return false
         }
         
@@ -1031,23 +830,13 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         return false
     }
     
-    private func didBeginInteractiveDragging(listView: ListView, isPrimary: Bool) {
-        self.activeScrollablePane = isPrimary ? .main : .inline
-        self.allowOverscrollItemExpansion = true
+    private func didBeginInteractiveDragging(listView _: ListView, isPrimary _: Bool) {
     }
     
-    private func endedInteractiveDragging(listView: ListView, isPrimary: Bool) {
-        self.allowOverscrollItemExpansion = false
-        self.currentOverscrollItemExpansionTimestamp = nil
+    private func endedInteractiveDragging(listView _: ListView, isPrimary _: Bool) {
     }
     
-    private func contentScrollingEnded(listView: ListView, isPrimary: Bool) -> Bool {
-        if self.inlineStackContainerNode != nil {
-            if !isPrimary {
-                self.activeScrollablePane = .inline
-            }
-            return false
-        }
+    private func contentScrollingEnded(listView: ListView, isPrimary _: Bool) -> Bool {
         
         guard let navigationBarComponentView = self.navigationBarView.view as? ChatListNavigationBar.View else {
             return false
@@ -1071,109 +860,9 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         return false
     }
     
-    func makeInlineChatList(location: ChatListControllerLocation) -> ChatListContainerNode {
-        let inlineStackContainerNode = ChatListContainerNode(context: self.context, controller: self.controller, location: location, previewing: false, controlsHistoryPreload: false, isInlineMode: true, presentationData: self.presentationData, animationCache: self.animationCache, animationRenderer: self.animationRenderer, filterBecameEmpty: {}, filterEmptyAction: { [weak self] in
-            self?.emptyListAction?(nil)
-        }, secondaryEmptyAction: {})
-        return inlineStackContainerNode
-    }
-    
-    func setInlineChatList(inlineStackContainerNode: ChatListContainerNode?) {
-        if let inlineStackContainerNode = inlineStackContainerNode {
-            if self.inlineStackContainerNode !== inlineStackContainerNode {
-                self.activeScrollablePane = .inline
-                inlineStackContainerNode.leftSeparatorLayer.isHidden = false
-                
-                inlineStackContainerNode.presentAlert = self.mainContainerNode.presentAlert
-                inlineStackContainerNode.present = self.mainContainerNode.present
-                inlineStackContainerNode.push = self.mainContainerNode.push
-                inlineStackContainerNode.deletePeerChat = self.mainContainerNode.deletePeerChat
-                inlineStackContainerNode.deletePeerThread = self.mainContainerNode.deletePeerThread
-                inlineStackContainerNode.setPeerThreadStopped = self.mainContainerNode.setPeerThreadStopped
-                inlineStackContainerNode.setPeerThreadPinned = self.mainContainerNode.setPeerThreadPinned
-                inlineStackContainerNode.setPeerThreadHidden = self.mainContainerNode.setPeerThreadHidden
-                inlineStackContainerNode.peerSelected = self.mainContainerNode.peerSelected
-                inlineStackContainerNode.contentOffsetChanged = { [weak self] offset, listView in
-                    self?.contentOffsetChanged(offset: offset, listView: listView, isPrimary: false)
-                }
-                inlineStackContainerNode.didBeginInteractiveDragging = { [weak self] listView in
-                    self?.didBeginInteractiveDragging(listView: listView, isPrimary: false)
-                }
-                inlineStackContainerNode.endedInteractiveDragging = { [weak self] listView in
-                    self?.endedInteractiveDragging(listView: listView, isPrimary: false)
-                }
-                inlineStackContainerNode.shouldStopScrolling = { [weak self] listView, velocity in
-                    return self?.shouldStopScrolling(listView: listView, velocity: velocity, isPrimary: false) ?? false
-                }
-                inlineStackContainerNode.contentScrollingEnded = { [weak self] listView in
-                    return self?.contentScrollingEnded(listView: listView, isPrimary: false) ?? false
-                }
-                
-                inlineStackContainerNode.activateChatPreview = self.mainContainerNode.activateChatPreview
-                inlineStackContainerNode.addedVisibleChatsWithPeerIds = self.mainContainerNode.addedVisibleChatsWithPeerIds
-                inlineStackContainerNode.didBeginSelectingChats = self.mainContainerNode.didBeginSelectingChats
-                
-                let previousInlineStackContainerNode = self.inlineStackContainerNode
-                
-                if let navigationBarComponentView = self.navigationBarView.view as? ChatListNavigationBar.View, let clippedScrollOffset = navigationBarComponentView.clippedScrollOffset {
-                    let scrollOffset = max(0.0, clippedScrollOffset)
-                    inlineStackContainerNode.initialScrollingOffset = scrollOffset
-                }
-                
-                self.inlineStackContainerNode = inlineStackContainerNode
-                self.inlineStackContainerTransitionFraction = 1.0
-                
-                if let _ = self.containerLayout {
-                    let transition: ContainedViewLayoutTransition = .animated(duration: 0.5, curve: .spring)
-                    
-                    if let contentOffset = self.mainContainerNode.contentOffset, case let .known(offset) = contentOffset, offset < 0.0 {
-                        if let containerLayout = self.containerLayout {
-                            self.updateNavigationScrolling(navigationHeight: containerLayout.navigationBarHeight, transition: transition)
-                            self.mainContainerNode.scrollToTop(animated: true, adjustForTempInset: false)
-                        }
-                    }
-                    
-                    if let previousInlineStackContainerNode {
-                        transition.updatePosition(node: previousInlineStackContainerNode, position: CGPoint(x: previousInlineStackContainerNode.position.x + previousInlineStackContainerNode.bounds.width + UIScreenPixel, y: previousInlineStackContainerNode.position.y), completion: { [weak previousInlineStackContainerNode] _ in
-                            previousInlineStackContainerNode?.removeFromSupernode()
-                        })
-                    }
-                    
-                    self.controller?.requestLayout(transition: transition)
-                } else {
-                    previousInlineStackContainerNode?.removeFromSupernode()
-                }
-            }
-        } else {
-            self.activeScrollablePane = nil
-            if let inlineStackContainerNode = self.inlineStackContainerNode {
-                self.inlineStackContainerNode = nil
-                self.inlineStackContainerTransitionFraction = 0.0
-                
-                if let _ = self.containerLayout {
-                    let transition: ContainedViewLayoutTransition = .animated(duration: 0.4, curve: .spring)
-                    
-                    transition.updatePosition(node: inlineStackContainerNode, position: CGPoint(x: inlineStackContainerNode.position.x + inlineStackContainerNode.bounds.width + UIScreenPixel, y: inlineStackContainerNode.position.y), completion: { [weak inlineStackContainerNode] _ in
-                        inlineStackContainerNode?.removeFromSupernode()
-                    })
-                    
-                    self.temporaryContentOffsetChangeTransition = transition
-                    self.tempNavigationScrollingTransition = transition
-                    self.controller?.requestLayout(transition: transition)
-                    self.temporaryContentOffsetChangeTransition = nil
-                    self.tempNavigationScrollingTransition = nil
-                } else {
-                    inlineStackContainerNode.removeFromSupernode()
-                }
-            }
-        }
-    }
-    
     func scrollToTop() {
         if let searchDisplayController = self.searchDisplayController {
             searchDisplayController.contentNode.scrollToTop()
-        } else if let inlineStackContainerNode = self.inlineStackContainerNode {
-            inlineStackContainerNode.scrollToTop(animated: true, adjustForTempInset: false)
         } else {
             self.mainContainerNode.scrollToTop(animated: true, adjustForTempInset: false)
         }

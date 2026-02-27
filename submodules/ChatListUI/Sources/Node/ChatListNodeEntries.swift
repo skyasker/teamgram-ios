@@ -512,11 +512,8 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
         pinnedIndexOffset += UInt16(filteredAdditionalItemEntries.count)
     }
     
-    var hiddenGeneralThread: ChatListNodeEntry?
-    
     loop: for entry in view.items {
         var peerId: EnginePeer.Id?
-        let threadId: Int64? = nil
         var activityItemId: ChatListNodePeerInputActivities.ItemId?
         if case let .chatList(index) = entry.index {
             peerId = index.messageIndex.id.peerId
@@ -526,12 +523,12 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
         if let savedMessagesPeer = savedMessagesPeer, let peerId = peerId, savedMessagesPeer.id == peerId || foundPeerIds.contains(peerId) {
             continue loop
         }
-        if let peerId = peerId, state.pendingRemovalItemIds.contains(ChatListNodeState.ItemId(peerId: peerId, threadId: threadId)) {
+        if let peerId = peerId, state.pendingRemovalItemIds.contains(ChatListNodeState.ItemId(peerId: peerId, threadId: nil)) {
             continue loop
         }
         var updatedMessages = entry.messages
         var updatedCombinedReadState = entry.readCounters
-        if let peerId = peerId, state.pendingClearHistoryPeerIds.contains(ChatListNodeState.ItemId(peerId: peerId, threadId: threadId)) {
+        if let peerId = peerId, state.pendingClearHistoryPeerIds.contains(ChatListNodeState.ItemId(peerId: peerId, threadId: nil)) {
             updatedMessages = []
             updatedCombinedReadState = nil
         }
@@ -543,24 +540,14 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
                 
         var hasActiveRevealControls = false
         if let peerId {
-            hasActiveRevealControls = ChatListNodeState.ItemId(peerId: peerId, threadId: threadId) == state.peerIdWithRevealedOptions
+            hasActiveRevealControls = ChatListNodeState.ItemId(peerId: peerId, threadId: nil) == state.peerIdWithRevealedOptions
         }
         var inputActivities: [(EnginePeer, PeerInputActivity)]?
         if let activityItemId {
             inputActivities = state.peerInputActivities?.activities[activityItemId]
         }
         
-        var isSelected = false
-        if let threadId, threadId != 0 {
-            isSelected = state.selectedThreadIds.contains(threadId)
-        } else if let peerId {
-            isSelected = state.selectedPeerIds.contains(peerId)
-        }
-        
-        var threadInfo: ChatListItemContent.ThreadInfo?
-        if let threadData = entry.threadData, let threadId = threadId {
-            threadInfo = ChatListItemContent.ThreadInfo(id: threadId, info: threadData.info, isOwnedByMe: threadData.isOwnedByMe, isClosed: threadData.isClosed, isHidden: threadData.isHidden)
-        }
+        let isSelected = peerId.flatMap { state.selectedPeerIds.contains($0) } ?? false
 
         let entry: ChatListNodeEntry = .PeerEntry(ChatListNodeEntry.PeerEntryData(
             index: offsetPinnedIndex(entry.index, offset: pinnedIndexOffset),
@@ -571,7 +558,7 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
             draftState: draftState,
             mediaDraftContentType: entry.mediaDraftContentType,
             peer: entry.renderedPeer,
-            threadInfo: threadInfo,
+            threadInfo: nil,
             presence: entry.presence,
             hasUnseenMentions: entry.hasUnseenMentions,
             hasUnseenReactions: entry.hasUnseenReactions,
@@ -583,19 +570,10 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
             hasFailedMessages: entry.hasFailed,
             isContact: entry.isContact,
             autoremoveTimeout: entry.autoremoveTimeout,
-            revealed: threadId == 1 && state.editing,
+            revealed: false,
             requiresPremiumForMessaging: entry.isPremiumRequiredToMessage
         ))
-        
-        if let threadInfo, threadInfo.isHidden {
-            hiddenGeneralThread = entry
-        } else {
-            result.append(entry)
-        }
-    }
-    
-    if let hiddenGeneralThread {
-        result.append(hiddenGeneralThread)
+        result.append(entry)
     }
     
     if !view.hasLater {

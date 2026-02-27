@@ -184,11 +184,8 @@ private func synchronizePinnedChats(transaction: Transaction, postbox: Postbox, 
             }
                 
                 for message in messages {
-                    var peerIsForum = false
-                    if let peerId = message.peerId, let peer = parsedPeers.get(peerId), peer.isForum {
-                        peerIsForum = true
-                    }
-                    if let storeMessage = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: peerIsForum) {
+                    let peer = message.peerId.flatMap({ parsedPeers.get($0) })
+                    if let storeMessage = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: apiMessagePeerIsForum(message, peer: peer)) {
                         storeMessages.append(storeMessage)
                     }
                 }
@@ -264,9 +261,8 @@ private func synchronizePinnedChats(transaction: Transaction, postbox: Postbox, 
                     |> `catch` { _ -> Signal<Api.Bool, NoError> in
                         return .single(Api.Bool.boolFalse)
                     }
-                    |> mapToSignal { result -> Signal<Void, NoError> in
-                        return postbox.transaction { transaction -> Void in
-                        }
+                    |> mapToSignal { _ -> Signal<Void, NoError> in
+                        return .complete()
                     }
                 }
             }
@@ -283,57 +279,10 @@ private func synchronizePinnedSavedChats(transaction: Transaction, postbox: Post
         return .single(nil)
     }
     |> mapToSignal { dialogs -> Signal<Void, NoError> in
-        guard let dialogs = dialogs else {
+        guard dialogs != nil else {
             return .never()
         }
-        
-        let _ = dialogs
-        
-        /*return postbox.transaction { transaction -> Signal<Void, NoError> in
-            var storeMessages: [StoreMessage] = []
-            var remoteItemIds: [PeerId] = []
-            
-            let parsedPeers: AccumulatedPeers
-            
-            switch dialogs {
-            case .savedDialogs(let dialogs, let messages, let chats, let users), .savedDialogs(_, let dialogs, let messages, let chats, let users):
-                parsedPeers = AccumulatedPeers(transaction: transaction, chats: chats, users: users)
-                
-                loop: for dialog in dialogs {
-                    switch dialog {
-                    case let .savedDialog(_, peer, _):
-                        remoteItemIds.append(peer.peerId)
-                    }
-                }
-                
-                for message in messages {
-                    var peerIsForum = false
-                    if let peerId = message.peerId, let peer = parsedPeers.get(peerId), peer.isForum {
-                        peerIsForum = true
-                    }
-                    if let storeMessage = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: peerIsForum) {
-                        storeMessages.append(storeMessage)
-                    }
-                }
-            case .savedDialogsNotModified:
-                parsedPeers = AccumulatedPeers(transaction: transaction, chats: [], users: [])
-            }
-            
-            let resultingItemIds: [PeerId] = remoteItemIds
-            
-            return postbox.transaction { transaction -> Signal<Void, NoError> in
-                updatePeers(transaction: transaction, accountPeerId: accountPeerId, peers: parsedPeers)
-                
-                transaction.setPeerPinnedThreads(peerId: accountPeerId, threadIds: resultingItemIds.map { $0.toInt64() })
-                
-                let _ = transaction.addMessages(storeMessages, location: .UpperHistoryBlock)
-                
-                return .complete()
-            }
-            |> switchToLatest
-        }
-        |> switchToLatest*/
-        
+
         return .complete()
     }
 }

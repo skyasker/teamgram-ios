@@ -22,7 +22,6 @@ struct ParsedDialogs {
     let topMessageIds: [PeerId: MessageId]
     let storeMessages: [StoreMessage]
     let ttlPeriods: [PeerId: CachedPeerAutoremoveTimeout]
-    let viewForumAsMessages: [PeerId: Bool]
     
     let lowerNonPinnedIndex: MessageIndex?
     let referencedFolders: [PeerGroupId: PeerGroupUnreadCountersSummary]
@@ -55,7 +54,6 @@ private func parseDialogs(accountPeerId: PeerId, apiDialogs: [Api.Dialog], apiMe
     var channelStates: [PeerId: Int32] = [:]
     var topMessageIds: [PeerId: MessageId] = [:]
     var ttlPeriods: [PeerId: CachedPeerAutoremoveTimeout] = [:]
-    var viewForumAsMessages: [PeerId: Bool] = [:]
     
     var storeMessages: [StoreMessage] = []
     var nonPinnedDialogsTopMessageIds = Set<MessageId>()
@@ -100,7 +98,6 @@ private func parseDialogs(accountPeerId: PeerId, apiDialogs: [Api.Dialog], apiMe
                 apiNotificationSettings = peerNotificationSettings
                 apiChannelPts = pts
             
-                viewForumAsMessages[peer.peerId] = (flags & (1 << 6)) != 0
                 ttlPeriods[peer.peerId] = .known(ttlPeriod.flatMap(CachedPeerAutoremoveTimeout.Value.init(peerValue:)))
                         
                 let isPinned = (flags & (1 << 2)) != 0
@@ -142,12 +139,9 @@ private func parseDialogs(accountPeerId: PeerId, apiDialogs: [Api.Dialog], apiMe
     
     var lowerNonPinnedIndex: MessageIndex?
     
-    for message in apiMessages {
-        var peerIsForum = false
-        if let peerId = message.peerId, let peer = peers.get(peerId), peer.isForum {
-            peerIsForum = true
-        }
-        if let storeMessage = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: peerIsForum) {
+    for apiMessage in apiMessages {
+        let peer = apiMessage.peerId.flatMap({ peers.get($0) })
+        if let storeMessage = StoreMessage(apiMessage: apiMessage, accountPeerId: accountPeerId, peerIsForum: apiMessagePeerIsForum(apiMessage, peer: peer)) {
             var updatedStoreMessage = storeMessage
             if case let .Id(id) = storeMessage.id {
                 if let channelPts = channelStates[id.peerId] {
@@ -178,7 +172,6 @@ private func parseDialogs(accountPeerId: PeerId, apiDialogs: [Api.Dialog], apiMe
         topMessageIds: topMessageIds,
         storeMessages: storeMessages,
         ttlPeriods: ttlPeriods,
-        viewForumAsMessages: viewForumAsMessages,
     
         lowerNonPinnedIndex: lowerNonPinnedIndex,
         referencedFolders: referencedFolders
@@ -190,7 +183,6 @@ struct FetchedChatList {
     var peers: AccumulatedPeers
     var notificationSettings: [PeerId: PeerNotificationSettings]
     var ttlPeriods: [PeerId: CachedPeerAutoremoveTimeout]
-    var viewForumAsMessages: [PeerId: Bool]
     var readStates: [PeerId: [MessageId.Namespace: PeerReadState]]
     var mentionTagSummaries: [PeerId: MessageHistoryTagNamespaceSummary]
     var reactionTagSummaries: [PeerId: MessageHistoryTagNamespaceSummary]
@@ -298,7 +290,6 @@ func fetchChatList(accountPeerId: PeerId, postbox: Postbox, network: Network, lo
                     var peers = AccumulatedPeers()
                     var notificationSettings: [PeerId: PeerNotificationSettings] = [:]
                     var ttlPeriods: [PeerId: CachedPeerAutoremoveTimeout] = [:]
-                    var viewForumAsMessages: [PeerId: Bool] = [:]
                     var readStates: [PeerId: [MessageId.Namespace: PeerReadState]] = [:]
                     var mentionTagSummaries: [PeerId: MessageHistoryTagNamespaceSummary] = [:]
                     var reactionTagSummaries: [PeerId: MessageHistoryTagNamespaceSummary] = [:]
@@ -309,7 +300,6 @@ func fetchChatList(accountPeerId: PeerId, postbox: Postbox, network: Network, lo
                     peers = peers.union(with: parsedRemoteChats.peers)
                     notificationSettings.merge(parsedRemoteChats.notificationSettings, uniquingKeysWith: { _, updated in updated })
                     ttlPeriods.merge(parsedRemoteChats.ttlPeriods, uniquingKeysWith: { _, updated in updated })
-                    viewForumAsMessages.merge(parsedRemoteChats.viewForumAsMessages, uniquingKeysWith: { _, updated in updated })
                     readStates.merge(parsedRemoteChats.readStates, uniquingKeysWith: { _, updated in updated })
                     mentionTagSummaries.merge(parsedRemoteChats.mentionTagSummaries, uniquingKeysWith: { _, updated in updated })
                     reactionTagSummaries.merge(parsedRemoteChats.reactionTagSummaries, uniquingKeysWith: { _, updated in updated })
@@ -321,7 +311,6 @@ func fetchChatList(accountPeerId: PeerId, postbox: Postbox, network: Network, lo
                         peers = peers.union(with: parsedPinnedChats.peers)
                         notificationSettings.merge(parsedPinnedChats.notificationSettings, uniquingKeysWith: { _, updated in updated })
                         ttlPeriods.merge(parsedPinnedChats.ttlPeriods, uniquingKeysWith: { _, updated in updated })
-                        viewForumAsMessages.merge(parsedPinnedChats.viewForumAsMessages, uniquingKeysWith: { _, updated in updated })
                         readStates.merge(parsedPinnedChats.readStates, uniquingKeysWith: { _, updated in updated })
                         mentionTagSummaries.merge(parsedPinnedChats.mentionTagSummaries, uniquingKeysWith: { _, updated in updated })
                         reactionTagSummaries.merge(parsedPinnedChats.reactionTagSummaries, uniquingKeysWith: { _, updated in updated })
@@ -346,7 +335,6 @@ func fetchChatList(accountPeerId: PeerId, postbox: Postbox, network: Network, lo
                         peers = peers.union(with: folderChats.peers)
                         notificationSettings.merge(folderChats.notificationSettings, uniquingKeysWith: { _, updated in updated })
                         ttlPeriods.merge(folderChats.ttlPeriods, uniquingKeysWith: { _, updated in updated })
-                        viewForumAsMessages.merge(folderChats.viewForumAsMessages, uniquingKeysWith: { _, updated in updated })
                         readStates.merge(folderChats.readStates, uniquingKeysWith: { _, updated in updated })
                         mentionTagSummaries.merge(folderChats.mentionTagSummaries, uniquingKeysWith: { _, updated in updated })
                         reactionTagSummaries.merge(folderChats.reactionTagSummaries, uniquingKeysWith: { _, updated in updated })
@@ -381,7 +369,6 @@ func fetchChatList(accountPeerId: PeerId, postbox: Postbox, network: Network, lo
                         peers: peers,
                         notificationSettings: notificationSettings,
                         ttlPeriods: ttlPeriods,
-                        viewForumAsMessages: viewForumAsMessages,
                         readStates: readStates,
                         mentionTagSummaries: mentionTagSummaries,
                         reactionTagSummaries: reactionTagSummaries,
@@ -397,14 +384,6 @@ func fetchChatList(accountPeerId: PeerId, postbox: Postbox, network: Network, lo
                         threadInfos: [:]
                     )
                     return resolveUnknownEmojiFiles(postbox: postbox, source: .network(network), messages: storeMessages, reactions: [], result: result)
-                    |> mapToSignal { result in
-                        if let result = result {
-                            return resolveForumThreads(accountPeerId: accountPeerId, postbox: postbox, network: network, fetchedChatList: result)
-                            |> map(Optional.init)
-                        } else {
-                            return .single(result)
-                        }
-                    }
                 }
             }
         }

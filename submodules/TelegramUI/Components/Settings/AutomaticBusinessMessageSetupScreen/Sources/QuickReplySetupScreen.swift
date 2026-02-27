@@ -158,8 +158,6 @@ final class QuickReplySetupScreenComponent: Component {
                     },
                     setPeerMuted: { _, _ in
                     },
-                    setPeerThreadMuted: { _, _, _ in
-                    },
                     deletePeer: { [weak listNode] _, _ in
                         guard let listNode, let parentView = listNode.parentView else {
                             return
@@ -168,16 +166,7 @@ final class QuickReplySetupScreenComponent: Component {
                             parentView.openDeleteShortcuts(ids: [itemId])
                         }
                     },
-                    deletePeerThread: { _, _ in
-                    },
-                    setPeerThreadStopped: { _, _, _ in
-                    },
-                    setPeerThreadPinned: { _, _, _ in
-                    },
-                    setPeerThreadHidden: { _, _, _ in
-                    }, togglePeerMarkedUnread: { _, _ in
-                    },
-                    toggleThreadsSelection: { _, _ in
+                    togglePeerMarkedUnread: { _, _ in
                     },
                     hidePsa: { _ in
                     },

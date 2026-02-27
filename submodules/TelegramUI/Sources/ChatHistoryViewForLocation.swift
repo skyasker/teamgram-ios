@@ -151,7 +151,7 @@ func chatHistoryViewForLocation(
                         var scrollPosition: ChatHistoryViewScrollPosition?
                         
                         let canScrollToRead: Bool
-                        if case let .replyThread(message) = chatLocation, !message.isForumPost {
+                        if case let .replyThread(message) = chatLocation {
                             if message.peerId == context.account.peerId {
                                 canScrollToRead = false
                             } else {
@@ -161,12 +161,6 @@ func chatHistoryViewForLocation(
                             canScrollToRead = true
                         } else {
                             canScrollToRead = false
-                        }
-                        
-                        if tag == nil, case let .replyThread(message) = chatLocation, message.isForumPost, view.maxReadIndex == nil {
-                            if case let .message(index) = view.anchorIndex {
-                                scrollPosition = .index(subject: MessageHistoryScrollToSubject(index: .message(index), quote: nil), position: .bottom(0.0), directionHint: .Up, animated: false, highlight: false, displayLink: false, setupReply: false)
-                            }
                         }
                         
                         if let maxReadIndex = view.maxReadIndex, tag == nil, canScrollToRead {

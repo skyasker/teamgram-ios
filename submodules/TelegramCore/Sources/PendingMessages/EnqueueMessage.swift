@@ -712,12 +712,9 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
                             if let message = transaction.getMessage(replyToMessageId.messageId) {
                                 if let threadIdValue = message.threadId {
                                     if threadIdValue == 1 {
-                                        if let channel = transaction.getPeer(message.id.peerId) as? TelegramChannel, channel.flags.contains(.isForum) {
-                                            threadId = threadIdValue
-                                        } else {
-                                            if let channel = message.peers[message.id.peerId] as? TelegramChannel, case .group = channel.info {
-                                                threadId = Int64(replyToMessageId.messageId.id)
-                                            }
+                                        threadId = threadIdValue
+                                        if message.associatedThreadInfo == nil, let channel = message.peers[message.id.peerId] as? TelegramChannel, case .group = channel.info {
+                                            threadId = Int64(replyToMessageId.messageId.id)
                                         }
                                     } else {
                                         threadId = threadIdValue
@@ -729,10 +726,6 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
                         }
                     }
                 
-                    if threadId == nil, let channel = transaction.getPeer(peerId) as? TelegramChannel, channel.flags.contains(.isForum) {
-                        threadId = 1
-                    }
-                    
                     storeMessages.append(StoreMessage(peerId: peerId, namespace: messageNamespace, globallyUniqueId: randomId, groupingKey: localGroupingKey, threadId: threadId, timestamp: effectiveTimestamp, flags: flags, tags: tags, globalTags: globalTags, localTags: localTags, forwardInfo: nil, authorId: authorId, text: text, attributes: attributes, media: mediaList))
                 case let .forward(source, threadId, grouping, requestedAttributes, _):
                     let sourceMessage = transaction.getMessage(source)
@@ -953,10 +946,6 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
                             return augmentMediaWithReference(.message(message: MessageReference(sourceMessage), media: media))
                         }
                         
-                        if threadId == nil, let channel = transaction.getPeer(peerId) as? TelegramChannel, channel.flags.contains(.isForum) {
-                            threadId = 1
-                        }
-                                                
                         storeMessages.append(StoreMessage(peerId: peerId, namespace: messageNamespace, globallyUniqueId: randomId, groupingKey: localGroupingKey, threadId: threadId, timestamp: effectiveTimestamp, flags: flags, tags: tags, globalTags: globalTags, localTags: [], forwardInfo: forwardInfo, authorId: authorId, text: messageText, attributes: attributes, media: augmentedMediaList))
                     }
             }

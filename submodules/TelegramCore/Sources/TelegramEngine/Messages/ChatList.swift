@@ -33,66 +33,18 @@ public final class EngineChatList: Equatable {
     public final class Item: Equatable {
         public enum Id: Hashable {
             case chatList(EnginePeer.Id)
-            case forum(Int64)
-        }
-        
-        public enum PinnedIndex: Equatable, Comparable {
-            case none
-            case index(Int)
-            
-            public static func <(lhs: PinnedIndex, rhs: PinnedIndex) -> Bool {
-                switch lhs {
-                case .none:
-                    switch rhs {
-                    case .none:
-                        return false
-                    case .index:
-                        return false
-                    }
-                case let .index(lhsValue):
-                    switch rhs {
-                    case .none:
-                        return true
-                    case let .index(rhsValue):
-                        return lhsValue >= rhsValue
-                    }
-                }
-            }
         }
         
         public enum Index: Equatable, Comparable {
             public typealias ChatList = ChatListIndex
             
             case chatList(ChatListIndex)
-            case forum(pinnedIndex: PinnedIndex, timestamp: Int32, threadId: Int64, namespace: EngineMessage.Id.Namespace, id: EngineMessage.Id.Id)
             
             public static func <(lhs: Index, rhs: Index) -> Bool {
-                switch lhs {
-                case let .chatList(lhsIndex):
-                    if case let .chatList(rhsIndex) = rhs {
-                        return lhsIndex < rhsIndex
-                    } else {
-                        return true
-                    }
-                case let .forum(lhsPinnedIndex, lhsTimestamp, lhsThreadId, lhsNamespace, lhsId):
-                    if case let .forum(rhsPinnedIndex, rhsTimestamp, rhsThreadId, rhsNamespace, rhsId) = rhs {
-                        if lhsPinnedIndex != rhsPinnedIndex {
-                            return lhsPinnedIndex < rhsPinnedIndex
-                        }
-                        if lhsTimestamp != rhsTimestamp {
-                            return lhsTimestamp < rhsTimestamp
-                        }
-                        if lhsThreadId != rhsThreadId {
-                            return lhsThreadId < rhsThreadId
-                        }
-                        if lhsNamespace != rhsNamespace {
-                            return lhsNamespace < rhsNamespace
-                        }
-                        return lhsId < rhsId
-                    } else {
-                        return false
-                    }
+                guard case let .chatList(lhsIndex) = lhs, case let .chatList(rhsIndex) = rhs else {
+                    return false
                 }
+                return lhsIndex < rhsIndex
             }
         }
 
@@ -385,10 +337,8 @@ extension EngineChatList.Item {
             
             let readCounters = readState.flatMap(EnginePeerReadCounters.init)
             
-            if let channel = renderedPeer.peer as? TelegramChannel {
-                if channel.flags.contains(.isForum) {
-                    draft = nil
-                }
+            if messages.contains(where: { $0.threadId != nil }) {
+                draft = nil
             }
 
             self.init(

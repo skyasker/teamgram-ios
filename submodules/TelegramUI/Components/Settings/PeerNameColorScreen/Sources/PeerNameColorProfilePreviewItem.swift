@@ -267,13 +267,7 @@ final class PeerNameColorProfilePreviewItemNode: ListViewItemNode {
                     backgroundView.frame = coverFrame
                 }
                 
-                let clipStyle: AvatarNodeClipStyle
-                switch item.peer {
-                case let .channel(channel) where channel.isForum:
-                    clipStyle = .roundedRect
-                default:
-                    clipStyle = .round
-                }
+                let clipStyle: AvatarNodeClipStyle = .round
                 self.avatarNode.setPeer(
                     context: item.context,
                     theme: item.theme,

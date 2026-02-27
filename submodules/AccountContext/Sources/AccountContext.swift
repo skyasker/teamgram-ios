@@ -409,7 +409,7 @@ public extension ChatLocation {
         case .peer, .customChatContents:
             return self
         case let .replyThread(message):
-            return .replyThread(message: message.normalized)
+            return .replyThread(message: message)
         }
     }
 }

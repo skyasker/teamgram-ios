@@ -64,27 +64,15 @@ public let telegramPostboxSeedConfiguration: SeedConfiguration = {
                 case .broadcast:
                     return .channel
                 case .group:
-                    if channel.flags.contains(.isForum) {
-                        return .group
-                    } else {
-                        return .group
-                    }
+                    return .group
                 }
             } else {
                 assertionFailure()
                 return .nonContact
             }
         },
-        peerSummaryIsThreadBased: { peer in
-            if let channel = peer as? TelegramChannel {
-                if channel.flags.contains(.isForum) {
-                    return true
-                } else {
-                    return false
-                }
-            } else {
-                return false
-            }
+        peerSummaryIsThreadBased: { _ in
+            return false
         },
         additionalChatListIndexNamespace: Namespaces.Message.Cloud,
         messageNamespacesRequiringGroupStatsValidation: [Namespaces.Message.Cloud],
@@ -167,12 +155,7 @@ public let telegramPostboxSeedConfiguration: SeedConfiguration = {
             }
             return nil
         },
-        decodeDisplayPeerAsRegularChat: { cachedData in
-            if let cachedData = cachedData as? CachedChannelData {
-                if case let .known(value) = cachedData.viewForumAsMessages {
-                    return value
-                }
-            }
+        decodeDisplayPeerAsRegularChat: { _ in
             return false
         },
         isPeerUpgradeMessage: { message in
@@ -232,8 +215,7 @@ public let telegramPostboxSeedConfiguration: SeedConfiguration = {
             }
             
             return result
-        },
-        displaySavedMessagesAsTopicListPreferencesKey: PreferencesKeys.displaySavedChatsAsTopics()
+        }
     )
 }()
 

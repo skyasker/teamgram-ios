@@ -14,7 +14,7 @@ public enum CreateChannelError {
 
 public enum CreateChannelMode {
     case channel
-    case supergroup(isForum: Bool)
+    case supergroup
 }
 
 private func createChannel(postbox: Postbox, network: Network, stateManager: AccountStateManager, title: String, description: String?, username: String?, mode: CreateChannelMode, location: (latitude: Double, longitude: Double, address: String)? = nil, isForHistoryImport: Bool = false) -> Signal<PeerId, CreateChannelError> {
@@ -23,11 +23,8 @@ private func createChannel(postbox: Postbox, network: Network, stateManager: Acc
         switch mode {
         case .channel:
             flags |= (1 << 0)
-        case let .supergroup(isForum):
+        case .supergroup:
             flags |= (1 << 1)
-            if isForum {
-                flags |= (1 << 5)
-            }
         }
         if isForHistoryImport {
             flags |= (1 << 3)
@@ -85,8 +82,8 @@ func _internal_createChannel(account: Account, title: String, description: Strin
     return createChannel(postbox: account.postbox, network: account.network, stateManager: account.stateManager, title: title, description: description, username: nil, mode: .channel)
 }
 
-public func _internal_createSupergroup(postbox: Postbox, network: Network, stateManager: AccountStateManager, title: String, description: String?, username: String?, isForum: Bool, location: (latitude: Double, longitude: Double, address: String)? = nil, isForHistoryImport: Bool = false) -> Signal<PeerId, CreateChannelError> {
-    return createChannel(postbox: postbox, network: network, stateManager: stateManager, title: title, description: description, username: username, mode: .supergroup(isForum: isForum), location: location, isForHistoryImport: isForHistoryImport)
+public func _internal_createSupergroup(postbox: Postbox, network: Network, stateManager: AccountStateManager, title: String, description: String?, username: String?, location: (latitude: Double, longitude: Double, address: String)? = nil, isForHistoryImport: Bool = false) -> Signal<PeerId, CreateChannelError> {
+    return createChannel(postbox: postbox, network: network, stateManager: stateManager, title: title, description: description, username: username, mode: .supergroup, location: location, isForHistoryImport: isForHistoryImport)
 }
 
 public enum DeleteChannelError {

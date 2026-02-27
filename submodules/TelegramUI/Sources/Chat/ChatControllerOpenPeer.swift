@@ -207,11 +207,7 @@ extension ChatControllerImpl {
                                         }
                                     })
                                 } else {
-                                    if case let .channel(channel) = peer, channel.flags.contains(.isForum) {
-                                        self.effectiveNavigationController?.pushViewController(ChatListControllerImpl(context: self.context, location: .forum(peerId: channel.id), controlsHistoryPreload: false, enableDebugActions: false))
-                                    } else {
-                                        self.effectiveNavigationController?.pushViewController(ChatControllerImpl(context: self.context, chatLocation: .peer(id: peer.id), subject: subject))
-                                    }
+                                    self.effectiveNavigationController?.pushViewController(ChatControllerImpl(context: self.context, chatLocation: .peer(id: peer.id), subject: subject))
                                 }
                             case .withBotStartPayload:
                                 break
@@ -223,7 +219,7 @@ extension ChatControllerImpl {
                             break
                         case let .chat(textInputState, _, _):
                             if let textInputState = textInputState {
-                                let controller = self.context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: self.context, updatedPresentationData: self.updatedPresentationData, requestPeerType: peerTypes.flatMap { $0.requestPeerTypes }, selectForumThreads: true))
+                                let controller = self.context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: self.context, updatedPresentationData: self.updatedPresentationData, requestPeerType: peerTypes.flatMap { $0.requestPeerTypes }))
                                 controller.peerSelected = { [weak self, weak controller] peer, threadId in
                                     let peerId = peer.id
                                     
@@ -248,13 +244,7 @@ extension ChatControllerImpl {
                                                 strongSelf.updateChatPresentationInterfaceState(animated: false, interactive: true, { $0.updatedInterfaceState({ $0.withoutSelectionState() }) })
                                                                                                         
                                                 if let navigationController = strongSelf.effectiveNavigationController {
-                                                    let chatController: Signal<ChatController, NoError>
-                                                    if let threadId {
-                                                        let _ = threadId
-                                                        chatController = .single(ChatControllerImpl(context: strongSelf.context, chatLocation: .peer(id: peerId)))
-                                                    } else {
-                                                        chatController = .single(ChatControllerImpl(context: strongSelf.context, chatLocation: .peer(id: peerId)))
-                                                    }
+                                                    let chatController: Signal<ChatController, NoError> = .single(ChatControllerImpl(context: strongSelf.context, chatLocation: .peer(id: peerId)))
                                                     
                                                     let _ = (chatController
                                                     |> deliverOnMainQueue).start(next: { [weak self, weak navigationController] chatController in

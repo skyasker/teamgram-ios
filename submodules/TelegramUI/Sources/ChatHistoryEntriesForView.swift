@@ -128,14 +128,6 @@ func chatHistoryEntriesForView(
             continue
         }
         
-        if case let .replyThread(replyThreadMessage) = location, replyThreadMessage.isForumPost {
-            for media in message.media {
-                if let action = media as? TelegramMediaAction, case .topicCreated = action.action {
-                    continue loop
-                }
-            }
-        }
-        
         count += 1
         
         if let customThreadOutgoingReadState = customThreadOutgoingReadState {
@@ -354,7 +346,7 @@ func chatHistoryEntriesForView(
     }
     
     var addedThreadHead = false
-    if case let .replyThread(replyThreadMessage) = location, !replyThreadMessage.isForumPost, view.earlierId == nil, !view.holeEarlier, !view.isLoading {
+    if case let .replyThread(replyThreadMessage) = location, view.earlierId == nil, !view.holeEarlier, !view.isLoading {
         loop: for entry in view.additionalData {
             switch entry {
             case let .message(id, messages) where id == replyThreadMessage.effectiveTopId:
@@ -405,10 +397,8 @@ func chatHistoryEntriesForView(
                         }
                     }
                     
-                    if !replyThreadMessage.isForumPost {
-                        let replyCount = view.entries.isEmpty ? 0 : 1
-                        entries.insert(.ReplyCountEntry(messages[0].index, replyThreadMessage.isChannelPost, replyCount, presentationData), at: 1)
-                    }
+                    let replyCount = view.entries.isEmpty ? 0 : 1
+                    entries.insert(.ReplyCountEntry(messages[0].index, replyThreadMessage.isChannelPost, replyCount, presentationData), at: 1)
                 }
                 break loop
             default:

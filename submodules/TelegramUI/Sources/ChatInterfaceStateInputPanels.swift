@@ -165,60 +165,14 @@ func inputPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState
             case .member:
                 isMember = true
             case .left:
-                if case let .replyThread(message) = chatPresentationInterfaceState.chatLocation {
-                    if !message.isForumPost && !channel.flags.contains(.joinToSend) {
+                if case .replyThread = chatPresentationInterfaceState.chatLocation {
+                    if !channel.flags.contains(.joinToSend) {
                         isMember = true
                     }
                 }
             }
             
-            if channel.flags.contains(.isForum) && isMember {
-                var canManage = false
-                if channel.flags.contains(.isCreator) {
-                    canManage = true
-                } else if channel.hasPermission(.manageTopics) {
-                    canManage = true
-                }
-                
-                if let threadData = chatPresentationInterfaceState.threadData {
-                    if threadData.isClosed {
-                        if threadData.isOwnedByMe {
-                            canManage = true
-                        }
-                        if !canManage {
-                            if let currentPanel = (currentPanel as? ChatRestrictedInputPanelNode) ?? (currentSecondaryPanel as? ChatRestrictedInputPanelNode) {
-                                return (currentPanel, nil)
-                            } else {
-                                let panel = ChatRestrictedInputPanelNode()
-                                panel.context = context
-                                panel.interfaceInteraction = interfaceInteraction
-                                return (panel, nil)
-                            }
-                        }
-                    }
-                } else if let isGeneralThreadClosed = chatPresentationInterfaceState.isGeneralThreadClosed, isGeneralThreadClosed && chatPresentationInterfaceState.interfaceState.replyMessageSubject == nil {
-                    if !canManage {
-                        if let currentPanel = (currentPanel as? ChatRestrictedInputPanelNode) ?? (currentSecondaryPanel as? ChatRestrictedInputPanelNode) {
-                            return (currentPanel, nil)
-                        } else {
-                            let panel = ChatRestrictedInputPanelNode()
-                            panel.context = context
-                            panel.interfaceInteraction = interfaceInteraction
-                            return (panel, nil)
-                        }
-                    }
-                } else if let replyMessage = chatPresentationInterfaceState.replyMessage, let threadInfo = replyMessage.associatedThreadInfo, threadInfo.isClosed {
-                    if let currentPanel = (currentPanel as? ChatRestrictedInputPanelNode) ?? (currentSecondaryPanel as? ChatRestrictedInputPanelNode) {
-                        return (currentPanel, nil)
-                    } else {
-                        let panel = ChatRestrictedInputPanelNode()
-                        panel.context = context
-                        panel.interfaceInteraction = interfaceInteraction
-                        return (panel, nil)
-                    }
-                }
-            }
-                        
+            
             if case .group = channel.info, isMember && !channel.hasPermission(.sendSomething) && !canBypassRestrictions(chatPresentationInterfaceState: chatPresentationInterfaceState) && !channel.flags.contains(.isGigagroup) {
                 if let currentPanel = (currentPanel as? ChatRestrictedInputPanelNode) ?? (currentSecondaryPanel as? ChatRestrictedInputPanelNode) {
                     return (currentPanel, nil)
@@ -273,21 +227,6 @@ func inputPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState
                 }
             }
             
-            if channel.flags.contains(.isForum) {
-                /*if let _ = chatPresentationInterfaceState.threadData {
-                } else {
-                    if chatPresentationInterfaceState.interfaceState.replyMessageSubject == nil {
-                        if let currentPanel = (currentPanel as? ChatRestrictedInputPanelNode) ?? (currentSecondaryPanel as? ChatRestrictedInputPanelNode) {
-                            return (currentPanel, nil)
-                        } else {
-                            let panel = ChatRestrictedInputPanelNode()
-                            panel.context = context
-                            panel.interfaceInteraction = interfaceInteraction
-                            return (panel, nil)
-                        }
-                    }
-                }*/
-            }
         } else if let group = peer as? TelegramGroup {
             switch group.membership {
             case .Removed, .Left:

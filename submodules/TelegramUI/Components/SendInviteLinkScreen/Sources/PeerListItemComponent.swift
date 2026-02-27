@@ -237,12 +237,7 @@ final class PeerListItemComponent: Component {
                 transition.setFrame(layer: self.avatarNode.layer, frame: avatarFrame)
             }
             if let peer = component.peer {
-                let clipStyle: AvatarNodeClipStyle
-                if case let .channel(channel) = peer, channel.flags.contains(.isForum) {
-                    clipStyle = .roundedRect
-                } else {
-                    clipStyle = .round
-                }
+                let clipStyle: AvatarNodeClipStyle = .round
                 if peer.id == component.context.account.peerId {
                     self.avatarNode.setPeer(context: component.context, theme: component.theme, peer: peer, overrideImage: .savedMessagesIcon, clipStyle: clipStyle, displayDimensions: CGSize(width: avatarSize, height: avatarSize))
                 } else {

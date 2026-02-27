@@ -283,25 +283,6 @@ func canReplyInChat(_ chatPresentationInterfaceState: ChatPresentationInterfaceS
         }
     }
 
-    if let channel = peer as? TelegramChannel, channel.flags.contains(.isForum) {
-        if let threadData = chatPresentationInterfaceState.threadData {
-            if threadData.isClosed {
-                var canManage = false
-                if channel.flags.contains(.isCreator) {
-                    canManage = true
-                } else if channel.hasPermission(.manageTopics) {
-                    canManage = true
-                } else if threadData.isOwnedByMe {
-                    canManage = true
-                }
-
-                if !canManage {
-                    return false
-                }
-            }
-        }
-    }
-
     var canReply = false
     switch chatPresentationInterfaceState.chatLocation {
     case .peer:
@@ -481,12 +462,6 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
 
     let message = messages[0]
 
-    if case .peer = chatPresentationInterfaceState.chatLocation, let channel = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramChannel, channel.flags.contains(.isForum) {
-        if message.threadId == nil {
-            canReply = false
-        }
-    }
-
     if Namespaces.Message.allNonRegular.contains(message.id.namespace) || message.id.peerId.isRepliesOrVerificationCodes {
         canReply = false
         canPin = false
@@ -579,20 +554,9 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         )
     }
 
-    let readCounters: Signal<Bool, NoError>
-    if case let .replyThread(threadMessage) = chatPresentationInterfaceState.chatLocation, threadMessage.isForumPost {
-        readCounters = context.engine.data.get(TelegramEngine.EngineData.Item.Peer.ThreadData(id: threadMessage.peerId, threadId: threadMessage.threadId))
-        |> map { threadData -> Bool in
-            guard let threadData else {
-                return false
-            }
-            return threadData.maxOutgoingReadId >= message.id.id
-        }
-    } else {
-        readCounters = context.engine.data.get(TelegramEngine.EngineData.Item.Messages.PeerReadCounters(id: messages[0].id.peerId))
-        |> map { readCounters -> Bool in
-            return readCounters.isOutgoingMessageIndexRead(message.index)
-        }
+    let readCounters: Signal<Bool, NoError> = context.engine.data.get(TelegramEngine.EngineData.Item.Messages.PeerReadCounters(id: messages[0].id.peerId))
+    |> map { readCounters -> Bool in
+        return readCounters.isOutgoingMessageIndexRead(message.index)
     }
 
     let isScheduled = chatPresentationInterfaceState.subject == .scheduledMessages
@@ -1059,7 +1023,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
         }
 
-        if let _ = threadId, !isPinnedMessages {
+        if threadId != nil, !isPinnedMessages {
             let text: String
             if threadMessageCount != 0 {
                 text = chatPresentationInterfaceState.strings.Conversation_ContextViewReplies(Int32(threadMessageCount))
@@ -1118,12 +1082,10 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
         }
 
-        var canPin = data.canPin
-        if case let .replyThread(message) = chatPresentationInterfaceState.chatLocation {
-            if !message.isForumPost {
-                canPin = false
-            }
-        }
+    var canPin = data.canPin
+    if case .replyThread = chatPresentationInterfaceState.chatLocation {
+        canPin = false
+    }
         if isMigrated {
             canPin = false
         }

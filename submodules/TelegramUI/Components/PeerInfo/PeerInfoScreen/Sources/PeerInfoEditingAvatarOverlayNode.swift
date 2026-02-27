@@ -70,12 +70,7 @@ final class PeerInfoEditingAvatarOverlayNode: ASDisplayNode {
         
         let transition = ContainedViewLayoutTransition.animated(duration: 0.2, curve: .linear)
         
-        let clipStyle: AvatarNodeClipStyle
-        if let channel = peer as? TelegramChannel, channel.flags.contains(.isForum) {
-            clipStyle = .roundedRect
-        } else {
-            clipStyle = .round
-        }
+        let clipStyle: AvatarNodeClipStyle = .round
         
         var isPersonal = false
         if let updatingAvatar, case let .image(image) = updatingAvatar, image.isPersonal {
@@ -130,14 +125,7 @@ final class PeerInfoEditingAvatarOverlayNode: ASDisplayNode {
                 }
             }
             if !overlayHidden && self.updatingAvatarOverlay.image == nil {
-                switch clipStyle {
-                case .round:
-                    self.updatingAvatarOverlay.image = generateFilledCircleImage(diameter: avatarSize, color: UIColor(white: 0.0, alpha: 0.4), backgroundColor: nil)
-                case .roundedRect:
-                    self.updatingAvatarOverlay.image = generateFilledRoundedRectImage(size: CGSize(width: avatarSize, height: avatarSize), cornerRadius: avatarSize * 0.25, color: UIColor(white: 0.0, alpha: 0.4), backgroundColor: nil)
-                default:
-                    break
-                }
+                self.updatingAvatarOverlay.image = generateFilledCircleImage(diameter: avatarSize, color: UIColor(white: 0.0, alpha: 0.4), backgroundColor: nil)
             }
         } else {
             self.statusNode.transitionToState(.none)

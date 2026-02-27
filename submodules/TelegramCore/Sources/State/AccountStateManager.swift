@@ -1994,9 +1994,7 @@ public func messagesForNotification(transaction: Transaction, id: MessageId, alw
     }
     
     if let channel = message.peers[message.id.peerId] as? TelegramChannel {
-        if !channel.flags.contains(.isForum) {
-            threadData = nil
-        }
+        threadData = nil
         switch channel.participationStatus {
         case .kicked, .left:
             return ([], false, sound, false, threadData)

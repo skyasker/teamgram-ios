@@ -458,9 +458,6 @@ final class MutableChatListView {
     
     private var currentHiddenPeerIds = Set<PeerId>()
     
-    private let displaySavedMessagesAsTopicListPreferencesKey: ValueBoxKey
-    private(set) var displaySavedMessagesAsTopicList: PreferencesEntry?
-    
     private let accountPeerId: PeerId?
     private(set) var accountPeer: Peer?
     
@@ -473,8 +470,6 @@ final class MutableChatListView {
         self.accountPeerId = accountPeerId
         
         self.currentHiddenPeerIds = postbox.hiddenChatIds
-        
-        self.displaySavedMessagesAsTopicListPreferencesKey = postbox.seedConfiguration.displaySavedMessagesAsTopicListPreferencesKey
         
         var spaces: [ChatListViewSpace] = [
             .group(groupId: self.groupId, pinned: .notPinned, predicate: filterPredicate)
@@ -511,14 +506,10 @@ final class MutableChatListView {
             }
         }
         
-        self.displaySavedMessagesAsTopicList = postbox.preferencesTable.get(key: self.displaySavedMessagesAsTopicListPreferencesKey)
-        
         self.accountPeer = self.accountPeerId.flatMap(postbox.peerTable.get)
     }
     
     private func reloadGroups(postbox: PostboxImpl) {
-        self.displaySavedMessagesAsTopicList = postbox.preferencesTable.get(key: self.displaySavedMessagesAsTopicListPreferencesKey)
-        
         self.accountPeer = self.accountPeerId.flatMap(postbox.peerTable.get)
     }
     
@@ -529,14 +520,10 @@ final class MutableChatListView {
         self.sampledState = self.state.sample(postbox: postbox, currentTransaction: currentTransaction)
         updated = true
         
-        let currentDisplaySavedMessagesAsTopicList = self.displaySavedMessagesAsTopicList
         let currentAccountPeer = self.accountPeer
         
         self.reloadGroups(postbox: postbox)
         
-        if self.displaySavedMessagesAsTopicList != currentDisplaySavedMessagesAsTopicList {
-            updated = true
-        }
         if !arePeersEqual(self.accountPeer, currentAccountPeer) {
             updated = true
         }
@@ -566,20 +553,6 @@ final class MutableChatListView {
             if self.state.replay(postbox: postbox, currentTransaction: currentTransaction, transaction: transaction) {
                 self.sampledState = self.state.sample(postbox: postbox, currentTransaction: currentTransaction)
                 hasChanges = true
-            }
-        }
-        
-        if !transaction.currentPreferencesOperations.isEmpty {
-            for operation in transaction.currentPreferencesOperations {
-                switch operation {
-                case let .update(key, value):
-                    if key == self.displaySavedMessagesAsTopicListPreferencesKey {
-                        if self.displaySavedMessagesAsTopicList != value {
-                            self.displaySavedMessagesAsTopicList = value
-                            hasChanges = true
-                        }
-                    }
-                }
             }
         }
         
@@ -729,7 +702,6 @@ public final class ChatListView {
     public let entries: [ChatListEntry]
     public let earlierIndex: ChatListIndex?
     public let laterIndex: ChatListIndex?
-    public let displaySavedMessagesAsTopicList: PreferencesEntry?
     public let accountPeer: Peer?
     
     init(_ mutableView: MutableChatListView) {
@@ -793,7 +765,6 @@ public final class ChatListView {
         }
         
         self.additionalItemEntries = additionalItemEntries
-        self.displaySavedMessagesAsTopicList = mutableView.displaySavedMessagesAsTopicList
         self.accountPeer = mutableView.accountPeer
     }
 }

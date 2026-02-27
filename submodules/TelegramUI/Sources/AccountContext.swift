@@ -463,7 +463,7 @@ public final class AccountContextImpl: AccountContext {
         case let .peer(peerId):
             return .peer(peerId: peerId, threadId: nil)
         case let .replyThread(data):
-            if data.isForumPost || data.peerId.namespace != Namespaces.Peer.CloudChannel {
+            if data.peerId.namespace != Namespaces.Peer.CloudChannel {
                 return .peer(peerId: data.peerId, threadId: data.threadId)
             } else {
                 let context = chatLocationContext(holder: contextHolder, account: self.account, data: data)
@@ -479,17 +479,7 @@ public final class AccountContextImpl: AccountContext {
         case .peer:
             return .single(nil)
         case let .replyThread(data):
-            if data.isForumPost, let peerId = location.peerId {
-                let viewKey: PostboxViewKey = .messageHistoryThreadInfo(peerId: data.peerId, threadId: data.threadId)
-                return self.account.postbox.combinedView(keys: [viewKey])
-                |> map { views -> MessageId? in
-                    if let threadInfo = views.views[viewKey] as? MessageHistoryThreadInfoView, let data = threadInfo.info?.data.get(MessageHistoryThreadData.self) {
-                        return MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: data.maxOutgoingReadId)
-                    } else {
-                        return nil
-                    }
-                }
-            } else if data.peerId.namespace == Namespaces.Peer.CloudChannel {
+            if data.peerId.namespace == Namespaces.Peer.CloudChannel {
                 let context = chatLocationContext(holder: contextHolder, account: self.account, data: data)
                 return context.maxReadOutgoingMessageId
             } else {
@@ -517,17 +507,7 @@ public final class AccountContextImpl: AccountContext {
                 return Int(unreadCount)
             }
         case let .replyThread(data):
-            if data.isForumPost {
-                let viewKey: PostboxViewKey = .messageHistoryThreadInfo(peerId: data.peerId, threadId: data.threadId)
-                return self.account.postbox.combinedView(keys: [viewKey])
-                |> map { views -> Int in
-                    if let threadInfo = views.views[viewKey] as? MessageHistoryThreadInfoView, let data = threadInfo.info?.data.get(MessageHistoryThreadData.self) {
-                        return Int(data.incomingUnreadCount)
-                    } else {
-                        return 0
-                    }
-                }
-            } else if data.peerId.namespace != Namespaces.Peer.CloudChannel {
+            if data.peerId.namespace != Namespaces.Peer.CloudChannel {
                 return .single(0)
             } else {
                 let context = chatLocationContext(holder: contextHolder, account: self.account, data: data)

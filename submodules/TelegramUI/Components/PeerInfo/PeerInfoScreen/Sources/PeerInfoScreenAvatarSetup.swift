@@ -26,22 +26,12 @@ extension PeerInfoScreenImpl {
         self.view.endEditing(true)
         
         let peerId = self.peerId
-        var isForum = false
-        if let peer = peer as? TelegramChannel, peer.flags.contains(.isForum) {
-            isForum = true
-        }
-        
-        var currentIsVideo = false
         var emojiMarkup: TelegramMediaImage.EmojiMarkup?
         let item = self.controllerNode.headerNode.avatarListNode.listContainerNode.currentItemNode?.item
-        if let item = item, case let .image(_, _, videoRepresentations, _, _, emojiMarkupValue) = item {
-            currentIsVideo = !videoRepresentations.isEmpty
+        if let item = item, case let .image(_, _, _, _, _, emojiMarkupValue) = item {
             emojiMarkup = emojiMarkupValue
         }
-        
-        let _ = isForum
-        let _ = currentIsVideo
-        
+
         let _ = (self.context.engine.data.get(
             TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)
         )
@@ -132,7 +122,7 @@ extension PeerInfoScreenImpl {
                         peerType = .group
                     } else if case let .channel(channel) = peer {
                         if case .group = channel.info {
-                            peerType = channel.flags.contains(.isForum) ? .forum : .group
+                            peerType = .group
                         } else {
                             peerType = .channel
                         }

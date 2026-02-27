@@ -856,7 +856,7 @@ public enum ChatListSearchEntry: Comparable, Identifiable {
                         peerContextAction(EnginePeer(peer.peer), .search(nil), node, gesture, location)
                     }
                 }, animationCache: interaction.animationCache, animationRenderer: interaction.animationRenderer)
-            case let .message(message, peer, readState, threadInfo, presentationData, _, selected, displayCustomHeader, orderingKey, _, section, allPaused, requiresPremiumForMessaging, searchScope):
+            case let .message(message, peer, readState, _, presentationData, _, selected, displayCustomHeader, orderingKey, _, section, allPaused, requiresPremiumForMessaging, searchScope):
                 let header: ChatListSearchItemHeader
                 switch orderingKey {
                 case .downloading:
@@ -920,10 +920,6 @@ public enum ChatListSearchEntry: Comparable, Identifiable {
                     let displayAsMessage = false
                     switch location {
                     case .chatList, .savedMessagesChats:
-                        let _ = threadInfo
-                        index = .chatList(EngineChatList.Item.Index.ChatList(pinningIndex: nil, messageIndex: message.index))
-                    default:
-                        let _ = threadInfo
                         index = .chatList(EngineChatList.Item.Index.ChatList(pinningIndex: nil, messageIndex: message.index))
                     }
                     return ChatListItem(presentationData: presentationData, context: context, chatListLocation: location, filterData: nil, index: index, content: .peer(ChatListItemContent.PeerData(
@@ -2230,8 +2226,6 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                 })
             }
             
-            let foundThreads: Signal<[EngineChatList.Item], NoError> = .single([])
-            
             return combineLatest(
                 accountPeer,
                 foundLocalPeers,
@@ -2242,14 +2236,12 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                 searchStatePromise.get(),
                 selectionPromise.get(),
                 resolvedMessage,
-                fixedRecentlySearchedPeers,
-                foundThreads
+                fixedRecentlySearchedPeers
             )
-            |> map { accountPeer, foundLocalPeers, foundRemotePeers, foundRemoteMessages, foundPublicMessages, presentationData, searchState, selectionState, resolvedMessage, recentPeers, allAndFoundThreads -> ([ChatListSearchEntry], Bool)? in
+            |> map { accountPeer, foundLocalPeers, foundRemotePeers, foundRemoteMessages, foundPublicMessages, presentationData, searchState, selectionState, resolvedMessage, recentPeers -> ([ChatListSearchEntry], Bool)? in
                 let isSearching = foundRemotePeers.2 || foundRemoteMessages.1 || foundPublicMessages.1
                 var entries: [ChatListSearchEntry] = []
                 var index = 0
-                let _ = allAndFoundThreads
                 
                 var recentPeers = recentPeers
                 if query != nil {
@@ -2730,8 +2722,6 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                 let _ = context.engine.peers.addRecentlySearchedPeer(peerId: peer.id).startStandalone()
             case .savedMessagesChats:
                 break
-            default:
-                break
             }
             self?.listNode.clearHighlightAnimated(true)
         }, disabledPeerSelected: { _, _, _ in
@@ -2751,14 +2741,8 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
         }, setPeerIdWithRevealedOptions: { _, _ in
         }, setItemPinned: { _, _ in
         }, setPeerMuted: { _, _ in
-        }, setPeerThreadMuted: { _, _, _ in
         }, deletePeer: { _, _ in
-        }, deletePeerThread: { _, _ in
-        }, setPeerThreadStopped: { _, _, _ in
-        }, setPeerThreadPinned: { _, _, _ in
-        }, setPeerThreadHidden: { _, _, _ in
         }, togglePeerMarkedUnread: { _, _ in
-        }, toggleThreadsSelection: { _, _ in
         }, hidePsa: { _ in
         }, activateChatPreview: { item, _, node, gesture, location in
             guard let peerContextAction = interaction.peerContextAction else {
@@ -3361,8 +3345,6 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                             case .chatList:
                                 let _ = context.engine.peers.addRecentlySearchedPeer(peerId: peer.id).startStandalone()
                             case .savedMessagesChats:
-                                break
-                            default:
                                 break
                             }
                         }
@@ -4377,7 +4359,7 @@ public final class ChatListSearchShimmerNode: ASDisplayNode {
             var peers: [EnginePeer.Id: EnginePeer] = [:]
             peers[peer1.id] = peer1
             let interaction = ChatListNodeInteraction(context: context, animationCache: animationCache, animationRenderer: animationRenderer, activateSearch: {}, peerSelected: { _, _, _, _, _ in }, disabledPeerSelected: { _, _, _ in }, togglePeerSelected: { _, _ in }, togglePeersSelection: { _, _ in }, additionalCategorySelected: { _ in
-            }, messageSelected: { _, _, _, _ in}, addContact: { _ in }, setPeerIdWithRevealedOptions: { _, _ in }, setItemPinned: { _, _ in }, setPeerMuted: { _, _ in }, setPeerThreadMuted: { _, _, _ in }, deletePeer: { _, _ in }, deletePeerThread: { _, _ in }, setPeerThreadStopped: { _, _, _ in }, setPeerThreadPinned: { _, _, _ in }, setPeerThreadHidden: { _, _, _ in }, togglePeerMarkedUnread: { _, _ in }, toggleThreadsSelection: { _, _ in }, hidePsa: { _ in }, activateChatPreview: { _, _, _, gesture, _ in
+            }, messageSelected: { _, _, _, _ in}, addContact: { _ in }, setPeerIdWithRevealedOptions: { _, _ in }, setItemPinned: { _, _ in }, setPeerMuted: { _, _ in }, deletePeer: { _, _ in }, togglePeerMarkedUnread: { _, _ in }, hidePsa: { _ in }, activateChatPreview: { _, _, _, gesture, _ in
                 gesture?.cancel()
             }, present: { _ in }, openStorageManagement: {}, openPasswordSetup: {}, openPremiumIntro: {}, openPremiumGift: { _, _ in }, openPremiumManagement: {}, openActiveSessions: {
             }, openBirthdaySetup: {
@@ -4388,9 +4370,7 @@ public final class ChatListSearchShimmerNode: ASDisplayNode {
             }, openWebApp: { _ in
             }, openPhotoSetup: {
             })
-            let isInlineMode = false
             interaction.isSearchMode = true
-            interaction.isInlineMode = isInlineMode
             
             let items = (0 ..< 2).compactMap { _ -> ListViewItem? in
                 switch key {
@@ -4621,24 +4601,14 @@ public final class ChatListSearchShimmerNode: ASDisplayNode {
                         let selectionOffset: CGFloat = hasSelection ? 45.0 : 0.0
                         
                         if let itemNode = itemNodes[sampleIndex] as? ChatListItemNode {
-                            if !isInlineMode {
-                                if !itemNode.avatarNode.isHidden {
-                                    context.fillEllipse(in: itemNode.avatarNode.view.convert(itemNode.avatarNode.bounds, to: itemNode.view).offsetBy(dx: 0.0, dy: currentY))
-                                }
+                            if !itemNode.avatarNode.isHidden {
+                                context.fillEllipse(in: itemNode.avatarNode.view.convert(itemNode.avatarNode.bounds, to: itemNode.view).offsetBy(dx: 0.0, dy: currentY))
                             }
                             
                             let titleFrame = itemNode.titleNode.frame.offsetBy(dx: 0.0, dy: currentY)
-                            if isInlineMode {
-                                fillLabelPlaceholderRect(origin: CGPoint(x: titleFrame.minX + 22.0, y: floor(titleFrame.midY - fakeLabelPlaceholderHeight / 2.0)), width: 60.0 - 22.0)
-                            } else {
-                                fillLabelPlaceholderRect(origin: CGPoint(x: titleFrame.minX, y: floor(titleFrame.midY - fakeLabelPlaceholderHeight / 2.0)), width: 60.0)
-                            }
+                            fillLabelPlaceholderRect(origin: CGPoint(x: titleFrame.minX, y: floor(titleFrame.midY - fakeLabelPlaceholderHeight / 2.0)), width: 60.0)
                             
                             let textFrame = itemNode.textNode.textNode.frame.offsetBy(dx: 0.0, dy: currentY)
-                            
-                            if isInlineMode {
-                                context.fillEllipse(in: CGRect(origin: CGPoint(x: textFrame.minX, y: titleFrame.minY + 2.0), size: CGSize(width: 16.0, height: 16.0)))
-                            }
                             
                             fillLabelPlaceholderRect(origin: CGPoint(x: textFrame.minX, y: currentY + itemHeight - floor(itemNode.titleNode.frame.midY - fakeLabelPlaceholderHeight / 2.0) - fakeLabelPlaceholderHeight), width: 60.0)
                             

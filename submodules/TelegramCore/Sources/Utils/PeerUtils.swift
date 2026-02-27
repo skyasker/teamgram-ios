@@ -243,11 +243,7 @@ public extension Peer {
     }
     
     var isForum: Bool {
-        if let channel = self as? TelegramChannel {
-            return channel.flags.contains(.isForum)
-        } else {
-            return false
-        }
+        return false
     }
     
     var nameColor: PeerNameColor? {

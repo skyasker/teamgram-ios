@@ -157,7 +157,6 @@ public final class ChatPanelInterfaceInteraction {
     public let updateShowWebView: ((Bool) -> Bool) -> Void
     public let insertText: (NSAttributedString) -> Void
     public let backwardsDeleteText: () -> Void
-    public let restartTopic: () -> Void
     public let toggleTranslation: (ChatTranslationDisplayType) -> Void
     public let changeTranslationLanguage: (String) -> Void
     public let addDoNotTranslateLanguage: (String) -> Void
@@ -268,7 +267,6 @@ public final class ChatPanelInterfaceInteraction {
         updateShowWebView: @escaping ((Bool) -> Bool) -> Void,
         insertText: @escaping (NSAttributedString) -> Void,
         backwardsDeleteText: @escaping () -> Void,
-        restartTopic: @escaping () -> Void,
         toggleTranslation:  @escaping (ChatTranslationDisplayType) -> Void,
         changeTranslationLanguage: @escaping (String) -> Void,
         addDoNotTranslateLanguage:  @escaping (String) -> Void,
@@ -378,7 +376,6 @@ public final class ChatPanelInterfaceInteraction {
         self.updateShowWebView = updateShowWebView
         self.insertText = insertText
         self.backwardsDeleteText = backwardsDeleteText
-        self.restartTopic = restartTopic
         self.toggleTranslation = toggleTranslation
         self.changeTranslationLanguage = changeTranslationLanguage
         self.addDoNotTranslateLanguage = addDoNotTranslateLanguage
@@ -496,7 +493,6 @@ public final class ChatPanelInterfaceInteraction {
         }, updateShowWebView: { _ in
         }, insertText: { _ in
         }, backwardsDeleteText: {
-        }, restartTopic: {
         }, toggleTranslation: { _ in
         }, changeTranslationLanguage: { _ in
         }, addDoNotTranslateLanguage: { _ in

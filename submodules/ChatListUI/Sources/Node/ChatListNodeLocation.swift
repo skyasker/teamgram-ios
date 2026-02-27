@@ -141,12 +141,5 @@ func chatListViewForLocation(chatListLocation: ChatListControllerLocation, locat
             isFirst = false
             return ChatListNodeViewUpdate(list: list, type: type, scrollPosition: nil)
         }
-    default:
-        return chatListViewForLocation(
-            chatListLocation: .chatList(groupId: .root),
-            location: location,
-            account: account,
-            shouldLoadCanMessagePeer: shouldLoadCanMessagePeer
-        )
     }
 }

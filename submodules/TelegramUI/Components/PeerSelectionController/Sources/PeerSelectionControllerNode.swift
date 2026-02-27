@@ -34,7 +34,6 @@ final class PeerSelectionControllerNode: ASDisplayNode {
     private let presentInGlobalOverlay: (ViewController, Any?) -> Void
     private let dismiss: () -> Void
     private let filter: ChatListNodePeersFilter
-    private let forumPeerId: EnginePeer.Id?
     private let hasGlobalSearch: Bool
     private let forwardedMessageIds: [EngineMessage.Id]
     private let hasTypeHeaders: Bool
@@ -109,14 +108,13 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         return (self.presentationData, self.presentationDataPromise.get())
     }
     
-    init(context: AccountContext, controller: PeerSelectionControllerImpl, presentationData: PresentationData, filter: ChatListNodePeersFilter, forumPeerId: EnginePeer.Id?, hasChatListSelector: Bool, hasContactSelector: Bool, hasGlobalSearch: Bool, forwardedMessageIds: [EngineMessage.Id], hasTypeHeaders: Bool, requestPeerType: [ReplyMarkupButtonRequestPeerType]?, hasCreation: Bool, createNewGroup: (() -> Void)?, present: @escaping (ViewController, Any?) -> Void, presentInGlobalOverlay: @escaping (ViewController, Any?) -> Void, dismiss: @escaping () -> Void) {
+    init(context: AccountContext, controller: PeerSelectionControllerImpl, presentationData: PresentationData, filter: ChatListNodePeersFilter, hasChatListSelector: Bool, hasContactSelector: Bool, hasGlobalSearch: Bool, forwardedMessageIds: [EngineMessage.Id], hasTypeHeaders: Bool, requestPeerType: [ReplyMarkupButtonRequestPeerType]?, hasCreation: Bool, createNewGroup: (() -> Void)?, present: @escaping (ViewController, Any?) -> Void, presentInGlobalOverlay: @escaping (ViewController, Any?) -> Void, dismiss: @escaping () -> Void) {
         self.context = context
         self.controller = controller
         self.present = present
         self.presentInGlobalOverlay = presentInGlobalOverlay
         self.dismiss = dismiss
         self.filter = filter
-        self.forumPeerId = forumPeerId
         self.hasGlobalSearch = hasGlobalSearch
         self.forwardedMessageIds = forwardedMessageIds
         self.hasTypeHeaders = hasTypeHeaders
@@ -192,12 +190,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
             chatListCategories.append(ChatListNodeAdditionalCategory(id: 0, icon: PresentationResourcesItemList.createGroupIcon(self.presentationData.theme), smallIcon: nil, title: self.presentationData.strings.PeerSelection_ImportIntoNewGroup, appearance: .action))
         }
         
-        let chatListLocation: ChatListControllerLocation
-        if let forumPeerId = self.forumPeerId {
-            chatListLocation = .forum(peerId: forumPeerId)
-        } else {
-            chatListLocation = .chatList(groupId: .root)
-        }
+        let chatListLocation: ChatListControllerLocation = .chatList(groupId: .root)
         
         let chatListMode: ChatListNodeMode
         if let requestPeerType = self.requestPeerType {
@@ -206,7 +199,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
             chatListMode = .peers(filter: filter, isSelecting: false, additionalCategories: chatListCategories, displayAutoremoveTimeout: false, displayPresence: false)
         }
        
-        self.chatListNode = ChatListNode(context: context, location: chatListLocation, previewing: false, fillPreloadItems: false, mode: chatListMode, theme: self.presentationData.theme, fontSize: presentationData.listsFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameSortOrder: presentationData.nameSortOrder, nameDisplayOrder: presentationData.nameDisplayOrder, animationCache: self.animationCache, animationRenderer: self.animationRenderer, disableAnimations: true, isInlineMode: false, autoSetReady: true, isMainTab: false)
+        self.chatListNode = ChatListNode(context: context, location: chatListLocation, previewing: false, fillPreloadItems: false, mode: chatListMode, theme: self.presentationData.theme, fontSize: presentationData.listsFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameSortOrder: presentationData.nameSortOrder, nameDisplayOrder: presentationData.nameDisplayOrder, animationCache: self.animationCache, animationRenderer: self.animationRenderer, disableAnimations: true, autoSetReady: true, isMainTab: false)
         if let multipleSelectionLimit = controller.multipleSelectionLimit {
             self.chatListNode?.selectionLimit = multipleSelectionLimit
         }
@@ -720,7 +713,6 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         }, updateShowWebView: { _ in
         }, insertText: { _ in
         }, backwardsDeleteText: {
-        }, restartTopic: {
         }, toggleTranslation: { _ in
         }, changeTranslationLanguage: { _ in
         }, addDoNotTranslateLanguage: { _ in
@@ -1107,7 +1099,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         let updateSizeAndInsets = ListViewUpdateSizeAndInsets(size: layout.size, insets: insets, headerInsets: headerInsets, duration: duration, curve: curve)
         
         if let chatListNode = self.chatListNode {
-            chatListNode.updateLayout(transition: transition, updateSizeAndInsets: updateSizeAndInsets, visibleTopInset: updateSizeAndInsets.insets.top, originalTopInset: updateSizeAndInsets.insets.top, storiesInset: 0.0, inlineNavigationLocation: nil, inlineNavigationTransitionFraction: 0.0)
+            chatListNode.updateLayout(transition: transition, updateSizeAndInsets: updateSizeAndInsets, visibleTopInset: updateSizeAndInsets.insets.top, originalTopInset: updateSizeAndInsets.insets.top, storiesInset: 0.0)
         }
         
         if let contactListNode = self.contactListNode {
@@ -1132,12 +1124,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         if self.chatListNode?.supernode != nil {
             self.chatListNode?.accessibilityElementsHidden = true
             
-            let chatListLocation: ChatListControllerLocation
-            if let forumPeerId = self.forumPeerId {
-                chatListLocation = .forum(peerId: forumPeerId)
-            } else {
-                chatListLocation = .chatList(groupId: EngineChatList.Group(.root))
-            }
+            let chatListLocation: ChatListControllerLocation = .chatList(groupId: EngineChatList.Group(.root))
             
             self.searchDisplayController = SearchDisplayController(
                 presentationData: self.presentationData,
@@ -1556,13 +1543,6 @@ private func stringForRequestPeerType(strings: PresentationStrings, peerType: Re
                 append(strings.RequestPeer_Requirement_Group_HasUsernameOn)
             } else {
                 append(strings.RequestPeer_Requirement_Group_HasUsernameOff)
-            }
-        }
-        if let isForum = group.isForum {
-            if isForum {
-                append(strings.RequestPeer_Requirement_Group_ForumOn)
-            } else {
-                append(strings.RequestPeer_Requirement_Group_ForumOff)
             }
         }
         if group.botParticipant {

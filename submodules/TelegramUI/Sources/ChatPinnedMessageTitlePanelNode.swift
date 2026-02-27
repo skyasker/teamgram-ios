@@ -295,7 +295,7 @@ final class ChatPinnedMessageTitlePanelNode: ChatTitleAccessoryPanelNode {
         }
         
         let isReplyThread: Bool
-        if case let .replyThread(message) = interfaceState.chatLocation, !message.isForumPost {
+        if case .replyThread = interfaceState.chatLocation {
             isReplyThread = true
         } else {
             isReplyThread = false

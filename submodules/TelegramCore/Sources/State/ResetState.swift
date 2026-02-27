@@ -20,11 +20,14 @@ func _internal_resetAccountState(postbox: Postbox, network: Network, accountPeer
                     transaction.addHole(peerId: peerId, threadId: nil, namespace: Namespaces.Message.Cloud, space: .everywhere, range: 1 ... (Int32.max - 1))
                     
                     if peerId.namespace == Namespaces.Peer.CloudChannel {
-                        if let channel = transaction.getPeer(peerId) as? TelegramChannel, channel.flags.contains(.isForum) {
-                            transaction.setPeerPinnedThreads(peerId: peerId, threadIds: [])
-                            for threadId in transaction.setMessageHistoryThreads(peerId: peerId) {
-                                transaction.setMessageHistoryThreadInfo(peerId: peerId, threadId: threadId, info: nil)
-                                transaction.addHole(peerId: peerId, threadId: threadId, namespace: Namespaces.Message.Cloud, space: .everywhere, range: 1 ... (Int32.max - 1))
+                        if transaction.getPeer(peerId) is TelegramChannel {
+                            let threadIds = transaction.setMessageHistoryThreads(peerId: peerId)
+                            if !threadIds.isEmpty {
+                                transaction.setPeerPinnedThreads(peerId: peerId, threadIds: [])
+                                for threadId in threadIds {
+                                    transaction.setMessageHistoryThreadInfo(peerId: peerId, threadId: threadId, info: nil)
+                                    transaction.addHole(peerId: peerId, threadId: threadId, namespace: Namespaces.Message.Cloud, space: .everywhere, range: 1 ... (Int32.max - 1))
+                                }
                             }
                         }
                         transaction.updatePeerCachedData(peerIds: Set([peerId]), update: { _, _ in nil })
@@ -66,19 +69,6 @@ func _internal_resetAccountState(postbox: Postbox, network: Network, accountPeer
                         }
                     })
                 }
-                for (peerId, value) in fetchedChats.viewForumAsMessages {
-                    if value {
-                        transaction.updatePeerCachedData(peerIds: Set([peerId]), update: { _, current in
-                            if peerId.namespace == Namespaces.Peer.CloudChannel {
-                                let current = (current as? CachedChannelData) ?? CachedChannelData()
-                                return current.withUpdatedViewForumAsMessages(.known(value))
-                            } else {
-                                return current
-                            }
-                        })
-                    }
-                }
-                
                 for hole in transaction.allChatListHoles(groupId: .root) {
                     transaction.replaceChatListHole(groupId: .root, index: hole.index, hole: nil)
                 }

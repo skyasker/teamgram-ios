@@ -88,14 +88,7 @@ final class PeerInfoEditingAvatarNode: ASDisplayNode {
         self.avatarNode.setPeer(context: self.context, theme: theme, peer: EnginePeer(peer), overrideImage: overrideImage, clipStyle: .none, synchronousLoad: false, displayDimensions: CGSize(width: avatarSize, height: avatarSize))
         self.avatarNode.frame = CGRect(origin: CGPoint(x: -avatarSize / 2.0, y: -avatarSize / 2.0), size: CGSize(width: avatarSize, height: avatarSize))
         
-        var isForum = false
-        let avatarCornerRadius: CGFloat
-        if let channel = peer as? TelegramChannel, channel.flags.contains(.isForum) {
-            isForum = true
-            avatarCornerRadius = floor(avatarSize * 0.25)
-        } else {
-            avatarCornerRadius = avatarSize / 2.0
-        }
+        let avatarCornerRadius: CGFloat = avatarSize / 2.0
         if self.avatarNode.layer.cornerRadius != 0.0 {
             ContainedViewLayoutTransition.animated(duration: 0.3, curve: .easeInOut).updateCornerRadius(layer: self.avatarNode.layer, cornerRadius: avatarCornerRadius)
         } else {
@@ -174,12 +167,7 @@ final class PeerInfoEditingAvatarNode: ASDisplayNode {
                     self.videoContent = videoContent
                     self.videoNode = videoNode
                     
-                    let maskPath: UIBezierPath
-                    if isForum {
-                        maskPath = UIBezierPath(roundedRect: CGRect(origin: CGPoint(), size: self.avatarNode.frame.size), cornerRadius: avatarCornerRadius)
-                    } else {
-                        maskPath = UIBezierPath(ovalIn: CGRect(origin: CGPoint(), size: self.avatarNode.frame.size))
-                    }
+                    let maskPath = UIBezierPath(ovalIn: CGRect(origin: CGPoint(), size: self.avatarNode.frame.size))
                     let shape = CAShapeLayer()
                     shape.path = maskPath.cgPath
                     videoNode.layer.mask = shape

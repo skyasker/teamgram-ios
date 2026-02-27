@@ -957,7 +957,7 @@ public final class ShareController: ViewController {
             return true
         }
         
-        self.controllerNode.share = { [weak self] text, peerIds, topicIds, showNames, silently in
+        self.controllerNode.share = { [weak self] text, peerIds, showNames, silently in
             guard let self else {
                 return .complete()
             }
@@ -973,9 +973,9 @@ public final class ShareController: ViewController {
             }
             
             if useLegacy {
-                return self.shareLegacy(text: text, peerIds: peerIds, topicIds: topicIds, showNames: showNames, silently: silently)
+                return self.shareLegacy(text: text, peerIds: peerIds, showNames: showNames, silently: silently)
             } else {
-                return self.shareModern(text: text, peerIds: peerIds, topicIds: topicIds, showNames: showNames, silently: silently)
+                return self.shareModern(text: text, peerIds: peerIds, showNames: showNames, silently: silently)
             }
         }
         self.controllerNode.shareExternal = { [weak self] _ in
@@ -1245,7 +1245,7 @@ public final class ShareController: ViewController {
         super.loadView()
     }
     
-    private func shareModern(text: String, peerIds: [EnginePeer.Id], topicIds: [EnginePeer.Id: Int64], showNames: Bool, silently: Bool) -> Signal<ShareState, ShareControllerError> {
+    private func shareModern(text: String, peerIds: [EnginePeer.Id], showNames: Bool, silently: Bool) -> Signal<ShareState, ShareControllerError> {
         return self.currentContext.stateManager.postbox.combinedView(
             keys: peerIds.map { peerId in
                 return PostboxViewKey.basicPeer(peerId)
@@ -1313,11 +1313,6 @@ public final class ShareController: ViewController {
                         return .fail(.generic)
                     }
                     
-                    var replyToMessageId: MessageId?
-                    if let topicId = topicIds[peerId] {
-                        replyToMessageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: topicId))
-                    }
-                    
                     var messages: [StandaloneSendEnqueueMessage] = []
                     if !text.isEmpty {
                         messages.append(StandaloneSendEnqueueMessage(
@@ -1325,7 +1320,7 @@ public final class ShareController: ViewController {
                                 string: url + "\n\n" + text,
                                 entities: []
                             )),
-                            replyToMessageId: replyToMessageId
+                            replyToMessageId: nil
                         ))
                     } else {
                         messages.append(StandaloneSendEnqueueMessage(
@@ -1333,7 +1328,7 @@ public final class ShareController: ViewController {
                                 string: url,
                                 entities: []
                             )),
-                            replyToMessageId: replyToMessageId
+                            replyToMessageId: nil
                         ))
                     }
                     messages = transformMessages(messages, showNames: showNames, silently: silently)
@@ -1352,7 +1347,7 @@ public final class ShareController: ViewController {
                             return .single(nil)
                         }),
                         peerId: peerId,
-                        threadId: topicIds[peerId],
+                        threadId: nil,
                         messages: messages
                     ))
                 }
@@ -1375,11 +1370,6 @@ public final class ShareController: ViewController {
                         return .fail(.generic)
                     }
                     
-                    var replyToMessageId: MessageId?
-                    if let topicId = topicIds[peerId] {
-                        replyToMessageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: topicId))
-                    }
-                    
                     var messages: [StandaloneSendEnqueueMessage] = []
                     if !text.isEmpty {
                         messages.append(StandaloneSendEnqueueMessage(
@@ -1387,7 +1377,7 @@ public final class ShareController: ViewController {
                                 string: text,
                                 entities: []
                             )),
-                            replyToMessageId: replyToMessageId
+                            replyToMessageId: nil
                         ))
                     }
                     messages.append(StandaloneSendEnqueueMessage(
@@ -1395,7 +1385,7 @@ public final class ShareController: ViewController {
                             string: string,
                             entities: []
                         )),
-                        replyToMessageId: replyToMessageId
+                        replyToMessageId: nil
                     ))
                     messages = transformMessages(messages, showNames: showNames, silently: silently)
                     shareSignals.append(standaloneSendEnqueueMessages(
@@ -1413,7 +1403,7 @@ public final class ShareController: ViewController {
                             return .single(nil)
                         }),
                         peerId: peerId,
-                        threadId: topicIds[peerId],
+                        threadId: nil,
                         messages: messages
                     ))
                 }
@@ -1436,11 +1426,6 @@ public final class ShareController: ViewController {
                         return .fail(.generic)
                     }
                     
-                    var replyToMessageId: MessageId?
-                    if let topicId = topicIds[peerId] {
-                        replyToMessageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: topicId))
-                    }
-                    
                     var messages: [StandaloneSendEnqueueMessage] = []
                     if !text.isEmpty {
                         messages.append(StandaloneSendEnqueueMessage(
@@ -1448,7 +1433,7 @@ public final class ShareController: ViewController {
                                 string: text,
                                 entities: []
                             )),
-                            replyToMessageId: replyToMessageId
+                            replyToMessageId: nil
                         ))
                     }
                     let attributedText = NSMutableAttributedString(string: string, attributes: [ChatTextInputAttributes.italic: true as NSNumber])
@@ -1460,7 +1445,7 @@ public final class ShareController: ViewController {
                             string: attributedText.string,
                             entities: entities
                         )),
-                        replyToMessageId: replyToMessageId
+                        replyToMessageId: nil
                     ))
                     messages = transformMessages(messages, showNames: showNames, silently: silently)
                     shareSignals.append(standaloneSendEnqueueMessages(
@@ -1478,7 +1463,7 @@ public final class ShareController: ViewController {
                             return .single(nil)
                         }),
                         peerId: peerId,
-                        threadId: topicIds[peerId],
+                        threadId: nil,
                         messages: messages
                     ))
                 }
@@ -1501,11 +1486,6 @@ public final class ShareController: ViewController {
                         return .fail(.generic)
                     }
                     
-                    var replyToMessageId: MessageId?
-                    if let topicId = topicIds[peerId] {
-                        replyToMessageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: topicId))
-                    }
-                    
                     var messages: [StandaloneSendEnqueueMessage] = []
                     
                     if let representation = representations.last {
@@ -1519,7 +1499,7 @@ public final class ShareController: ViewController {
                                     entities: []
                                 )
                             ),
-                            replyToMessageId: replyToMessageId
+                            replyToMessageId: nil
                         ))
                     }
                     messages = transformMessages(messages, showNames: showNames, silently: silently)
@@ -1538,7 +1518,7 @@ public final class ShareController: ViewController {
                             return .single(nil)
                         }),
                         peerId: peerId,
-                        threadId: topicIds[peerId],
+                        threadId: nil,
                         messages: messages
                     ))
                 }
@@ -1606,11 +1586,6 @@ public final class ShareController: ViewController {
                         return .fail(.generic)
                     }
                     
-                    var replyToMessageId: MessageId?
-                    if let topicId = topicIds[peerId] {
-                        replyToMessageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: topicId))
-                    }
-                    
                     var messages: [StandaloneSendEnqueueMessage] = []
                     if !text.isEmpty && !sendTextAsCaption {
                         messages.append(StandaloneSendEnqueueMessage(
@@ -1618,7 +1593,7 @@ public final class ShareController: ViewController {
                                 string: text,
                                 entities: []
                             )),
-                            replyToMessageId: replyToMessageId
+                            replyToMessageId: nil
                         ))
                     }
                     
@@ -1630,7 +1605,7 @@ public final class ShareController: ViewController {
                                 entities: []
                             )
                         ),
-                        replyToMessageId: replyToMessageId
+                        replyToMessageId: nil
                     ))
                     messages = transformMessages(messages, showNames: showNames, silently: silently)
                     shareSignals.append(standaloneSendEnqueueMessages(
@@ -1648,7 +1623,7 @@ public final class ShareController: ViewController {
                             return .single(nil)
                         }),
                         peerId: peerId,
-                        threadId: topicIds[peerId],
+                        threadId: nil,
                         messages: messages
                     ))
                 }
@@ -1671,11 +1646,6 @@ public final class ShareController: ViewController {
                         return .fail(.generic)
                     }
                     
-                    var replyToMessageId: MessageId?
-                    if let topicId = topicIds[peerId] {
-                        replyToMessageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: topicId))
-                    }
-                    
                     var messages: [StandaloneSendEnqueueMessage] = []
                     if !text.isEmpty {
                         messages.append(StandaloneSendEnqueueMessage(
@@ -1683,13 +1653,13 @@ public final class ShareController: ViewController {
                                 string: text,
                                 entities: []
                             )),
-                            replyToMessageId: replyToMessageId
+                            replyToMessageId: nil
                         ))
                     }
                     
                     messages.append(StandaloneSendEnqueueMessage(
                         content: .map(map: media),
-                        replyToMessageId: replyToMessageId
+                        replyToMessageId: nil
                     ))
                     messages = transformMessages(messages, showNames: showNames, silently: silently)
                     shareSignals.append(standaloneSendEnqueueMessages(
@@ -1707,7 +1677,7 @@ public final class ShareController: ViewController {
                             return .single(nil)
                         }),
                         peerId: peerId,
-                        threadId: topicIds[peerId],
+                        threadId: nil,
                         messages: messages
                     ))
                 }
@@ -1715,13 +1685,6 @@ public final class ShareController: ViewController {
                 for peerId in peerIds {
                     guard let maybePeer = peers[peerId], let peer = maybePeer else {
                         continue
-                    }
-                    
-                    var replyToMessageId: MessageId?
-                    var threadId: Int64?
-                    if let topicId = topicIds[peerId] {
-                        replyToMessageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: topicId))
-                        threadId = topicId
                     }
                     
                     var messagesToEnqueue: [StandaloneSendEnqueueMessage] = []
@@ -1744,7 +1707,7 @@ public final class ShareController: ViewController {
                                 string: text,
                                 entities: []
                             )),
-                            replyToMessageId: replyToMessageId
+                            replyToMessageId: nil
                         ))
                     }
                     for message in messages {
@@ -1806,9 +1769,9 @@ public final class ShareController: ViewController {
                         messagesToEnqueue.append(StandaloneSendEnqueueMessage(
                             content: .forward(forward: StandaloneSendEnqueueMessage.Forward(
                                 sourceId: message.id,
-                                threadId: threadId
+                                threadId: nil
                             )),
-                            replyToMessageId: replyToMessageId
+                            replyToMessageId: nil
                         ))
                     }
                     messagesToEnqueue = transformMessages(messagesToEnqueue, showNames: showNames, silently: silently)
@@ -1827,12 +1790,12 @@ public final class ShareController: ViewController {
                             return .single(nil)
                         }),
                         peerId: peerId,
-                        threadId: topicIds[peerId],
+                        threadId: nil,
                         messages: messagesToEnqueue
                     ))
                 }
             case let .fromExternal(_, f):
-                return f(peerIds, topicIds, text, strongSelf.currentContext, silently)
+                return f(peerIds, text, strongSelf.currentContext, silently)
                 |> map { state -> ShareState in
                     switch state {
                     case let .preparing(long):
@@ -1887,7 +1850,7 @@ public final class ShareController: ViewController {
         }
     }
     
-    private func shareLegacy(text: String, peerIds: [EnginePeer.Id], topicIds: [EnginePeer.Id: Int64], showNames: Bool, silently: Bool) -> Signal<ShareState, ShareControllerError> {
+    private func shareLegacy(text: String, peerIds: [EnginePeer.Id], showNames: Bool, silently: Bool) -> Signal<ShareState, ShareControllerError> {
         guard let currentContext = self.currentContext as? ShareControllerAppAccountContext else {
             return .single(.done([]))
         }
@@ -1959,20 +1922,11 @@ public final class ShareController: ViewController {
                         return .fail(.generic)
                     }
                     
-                    var replyToMessageId: MessageId?
-                    var threadId: Int64?
-                    if let topicId = topicIds[peerId] {
-                        replyToMessageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: topicId))
-                        threadId = topicId
-                    }
-                    
                     var messages: [EnqueueMessage] = []
                     if !text.isEmpty {
-                        messages.append(.message(text: url + "\n\n" + text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: threadId, replyToMessageId: replyToMessageId.flatMap {
-                            EngineMessageReplySubject(messageId: $0, quote: nil)
-                        }, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
+                        messages.append(.message(text: url + "\n\n" + text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: nil, replyToMessageId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
                     } else {
-                        messages.append(.message(text: url, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: threadId, replyToMessageId: replyToMessageId.flatMap { EngineMessageReplySubject(messageId: $0, quote: nil) }, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
+                        messages.append(.message(text: url, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: nil, replyToMessageId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
                     }
                     messages = transformMessages(messages, showNames: showNames, silently: silently)
                     shareSignals.append(enqueueMessages(account: currentContext.context.account, peerId: peerId, messages: messages))
@@ -1996,18 +1950,11 @@ public final class ShareController: ViewController {
                         return .fail(.generic)
                     }
                     
-                    var replyToMessageId: MessageId?
-                    var threadId: Int64?
-                    if let topicId = topicIds[peerId] {
-                        replyToMessageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: topicId))
-                        threadId = topicId
-                    }
-                    
                     var messages: [EnqueueMessage] = []
                     if !text.isEmpty {
-                        messages.append(.message(text: text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: threadId, replyToMessageId: replyToMessageId.flatMap { EngineMessageReplySubject(messageId: $0, quote: nil) }, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
+                        messages.append(.message(text: text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: nil, replyToMessageId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
                     }
-                    messages.append(.message(text: string, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: threadId, replyToMessageId: replyToMessageId.flatMap { EngineMessageReplySubject(messageId: $0, quote: nil) }, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
+                    messages.append(.message(text: string, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: nil, replyToMessageId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
                     messages = transformMessages(messages, showNames: showNames, silently: silently)
                     shareSignals.append(enqueueMessages(account: currentContext.context.account, peerId: peerId, messages: messages))
                 }
@@ -2030,21 +1977,14 @@ public final class ShareController: ViewController {
                         return .fail(.generic)
                     }
                     
-                    var replyToMessageId: MessageId?
-                    var threadId: Int64?
-                    if let topicId = topicIds[peerId] {
-                        replyToMessageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: topicId))
-                        threadId = topicId
-                    }
-                    
                     var messages: [EnqueueMessage] = []
                     if !text.isEmpty {
-                        messages.append(.message(text: text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: threadId, replyToMessageId: replyToMessageId.flatMap { EngineMessageReplySubject(messageId: $0, quote: nil) }, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
+                        messages.append(.message(text: text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: nil, replyToMessageId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
                     }
                     let attributedText = NSMutableAttributedString(string: string, attributes: [ChatTextInputAttributes.italic: true as NSNumber])
                     attributedText.append(NSAttributedString(string: "\n\n\(url)"))
                     let entities = generateChatInputTextEntities(attributedText)
-                    messages.append(.message(text: attributedText.string, attributes: [TextEntitiesMessageAttribute(entities: entities)], inlineStickers: [:], mediaReference: nil, threadId: threadId, replyToMessageId: replyToMessageId.flatMap { EngineMessageReplySubject(messageId: $0, quote: nil) }, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
+                    messages.append(.message(text: attributedText.string, attributes: [TextEntitiesMessageAttribute(entities: entities)], inlineStickers: [:], mediaReference: nil, threadId: nil, replyToMessageId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
                     messages = transformMessages(messages, showNames: showNames, silently: silently)
                     shareSignals.append(enqueueMessages(account: currentContext.context.account, peerId: peerId, messages: messages))
                 }
@@ -2067,15 +2007,8 @@ public final class ShareController: ViewController {
                         return .fail(.generic)
                     }
                     
-                    var replyToMessageId: MessageId?
-                    var threadId: Int64?
-                    if let topicId = topicIds[peerId] {
-                        replyToMessageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: topicId))
-                        threadId = topicId
-                    }
-                    
                     var messages: [EnqueueMessage] = []
-                    messages.append(.message(text: text, attributes: [], inlineStickers: [:], mediaReference: .standalone(media: TelegramMediaImage(imageId: MediaId(namespace: Namespaces.Media.LocalImage, id: Int64.random(in: Int64.min ... Int64.max)), representations: representations.map({ $0.representation }), immediateThumbnailData: nil, reference: nil, partialReference: nil, flags: [])), threadId: threadId, replyToMessageId: replyToMessageId.flatMap { EngineMessageReplySubject(messageId: $0, quote: nil) }, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
+                    messages.append(.message(text: text, attributes: [], inlineStickers: [:], mediaReference: .standalone(media: TelegramMediaImage(imageId: MediaId(namespace: Namespaces.Media.LocalImage, id: Int64.random(in: Int64.min ... Int64.max)), representations: representations.map({ $0.representation }), immediateThumbnailData: nil, reference: nil, partialReference: nil, flags: [])), threadId: nil, replyToMessageId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
                     messages = transformMessages(messages, showNames: showNames, silently: silently)
                     shareSignals.append(enqueueMessages(account: currentContext.context.account, peerId: peerId, messages: messages))
                 }
@@ -2150,25 +2083,18 @@ public final class ShareController: ViewController {
                         return .fail(.generic)
                     }
                     
-                    var replyToMessageId: MessageId?
-                    var threadId: Int64?
-                    if let topicId = topicIds[peerId] {
-                        replyToMessageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: topicId))
-                        threadId = topicId
-                    }
-                    
                     var messages: [EnqueueMessage] = []
                     if !text.isEmpty && !sendTextAsCaption {
-                        messages.append(.message(text: text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: threadId, replyToMessageId: replyToMessageId.flatMap { EngineMessageReplySubject(messageId: $0, quote: nil) }, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
+                        messages.append(.message(text: text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: nil, replyToMessageId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
                     }
                     var attributes: [MessageAttribute] = []
                     if let startAtTimestamp = mediaParameters?.startAtTimestamp, let startAtTimestampNode = strongSelf.controllerNode.startAtTimestampNode, startAtTimestampNode.value {
                         attributes.append(ForwardVideoTimestampAttribute(timestamp: startAtTimestamp))
                     }
                     if let forwardSourceMessageId {
-                        messages.append(.forward(source: forwardSourceMessageId, threadId: threadId, grouping: .auto, attributes: attributes, correlationId: nil))
+                        messages.append(.forward(source: forwardSourceMessageId, threadId: nil, grouping: .auto, attributes: attributes, correlationId: nil))
                     } else {
-                        messages.append(.message(text: sendTextAsCaption ? text : "", attributes: attributes, inlineStickers: [:], mediaReference: mediaReference, threadId: threadId, replyToMessageId: replyToMessageId.flatMap { EngineMessageReplySubject(messageId: $0, quote: nil) }, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
+                        messages.append(.message(text: sendTextAsCaption ? text : "", attributes: attributes, inlineStickers: [:], mediaReference: mediaReference, threadId: nil, replyToMessageId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
                     }
                     messages = transformMessages(messages, showNames: showNames, silently: silently)
                     shareSignals.append(enqueueMessages(account: currentContext.context.account, peerId: peerId, messages: messages))
@@ -2192,18 +2118,11 @@ public final class ShareController: ViewController {
                         return .fail(.generic)
                     }
                     
-                    var replyToMessageId: MessageId?
-                    var threadId: Int64?
-                    if let topicId = topicIds[peerId] {
-                        replyToMessageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: topicId))
-                        threadId = topicId
-                    }
-                    
                     var messages: [EnqueueMessage] = []
                     if !text.isEmpty {
-                        messages.append(.message(text: text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: threadId, replyToMessageId: replyToMessageId.flatMap { EngineMessageReplySubject(messageId: $0, quote: nil) }, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
+                        messages.append(.message(text: text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: nil, replyToMessageId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
                     }
-                    messages.append(.message(text: "", attributes: [], inlineStickers: [:], mediaReference: .standalone(media: media), threadId: threadId, replyToMessageId: replyToMessageId.flatMap { EngineMessageReplySubject(messageId: $0, quote: nil) }, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
+                    messages.append(.message(text: "", attributes: [], inlineStickers: [:], mediaReference: .standalone(media: media), threadId: nil, replyToMessageId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: []))
                     messages = transformMessages(messages, showNames: showNames, silently: silently)
                     shareSignals.append(enqueueMessages(account: currentContext.context.account, peerId: peerId, messages: messages))
                 }
@@ -2211,13 +2130,6 @@ public final class ShareController: ViewController {
                 for peerId in peerIds {
                     guard let maybePeer = peers[peerId], let peer = maybePeer else {
                         continue
-                    }
-                    
-                    var replyToMessageId: MessageId?
-                    var threadId: Int64?
-                    if let topicId = topicIds[peerId] {
-                        replyToMessageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: topicId))
-                        threadId = topicId
                     }
                     
                     var messagesToEnqueue: [EnqueueMessage] = []
@@ -2237,7 +2149,7 @@ public final class ShareController: ViewController {
                         
                         let correlationId = Int64.random(in: Int64.min ... Int64.max)
                         correlationIds.append(correlationId)
-                        messagesToEnqueue.append(.message(text: text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: threadId, replyToMessageId: replyToMessageId.flatMap { EngineMessageReplySubject(messageId: $0, quote: nil) }, localGroupingKey: nil, correlationId: correlationId, bubbleUpEmojiOrStickersets: []))
+                        messagesToEnqueue.append(.message(text: text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: nil, replyToMessageId: nil, localGroupingKey: nil, correlationId: correlationId, bubbleUpEmojiOrStickersets: []))
                     }
                     for message in messages {
                         for media in message.media {
@@ -2297,13 +2209,13 @@ public final class ShareController: ViewController {
                         
                         let correlationId = Int64.random(in: Int64.min ... Int64.max)
                         correlationIds.append(correlationId)
-                        messagesToEnqueue.append(.forward(source: message.id, threadId: threadId, grouping: .auto, attributes: [], correlationId: correlationId))
+                        messagesToEnqueue.append(.forward(source: message.id, threadId: nil, grouping: .auto, attributes: [], correlationId: correlationId))
                     }
                     messagesToEnqueue = transformMessages(messagesToEnqueue, showNames: showNames, silently: silently)
                     shareSignals.append(enqueueMessages(account: currentContext.context.account, peerId: peerId, messages: messagesToEnqueue))
                 }
             case let .fromExternal(_, f):
-                return f(peerIds, topicIds, text, currentContext, silently)
+                return f(peerIds, text, currentContext, silently)
                 |> map { state -> ShareState in
                     switch state {
                     case let .preparing(long):

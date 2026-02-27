@@ -23,7 +23,6 @@ private enum ChatReportPeerTitleButton: Equatable {
     case reportUserSpam
     case reportIrrelevantGeoLocation
     case addMembers
-    case restartTopic
     
     func title(strings: PresentationStrings) -> String {
         switch self {
@@ -49,8 +48,6 @@ private enum ChatReportPeerTitleButton: Equatable {
             return strings.Conversation_ReportGroupLocation
         case .addMembers:
             return strings.Conversation_AddMembers
-        case .restartTopic:
-            return strings.Chat_PanelRestartTopic
         }
     }
 }
@@ -95,26 +92,7 @@ private func peerButtons(_ state: ChatPresentationInterfaceState) -> [ChatReport
                 buttons.append(.shareMyPhoneNumber)
             }
         }
-    } else if let peer = state.renderedPeer?.chatMainPeer {
-        if let channel = peer as? TelegramChannel, channel.flags.contains(.isForum) {
-            if let threadData = state.threadData {
-                if threadData.isClosed {
-                    var canManage = false
-                    if channel.flags.contains(.isCreator) {
-                        canManage = true
-                    } else if channel.hasPermission(.manageTopics) {
-                        canManage = true
-                    } else if threadData.isOwnedByMe {
-                        canManage = true
-                    }
-                    
-                    if canManage {
-                        return [.restartTopic]
-                    }
-                }
-            }
-        }
-        
+    } else if state.renderedPeer?.chatMainPeer != nil {
         if case .peer = state.chatLocation {
             if let contactStatus = state.contactStatus, let peerStatusSettings = contactStatus.peerStatusSettings, peerStatusSettings.contains(.suggestAddMembers) {
                 buttons.append(.addMembers)
@@ -538,11 +516,7 @@ final class ChatReportPeerTitlePanelNode: ChatTitleAccessoryPanelNode {
         
         let closeButtonSize = self.closeButton.measure(CGSize(width: 100.0, height: 100.0))
         transition.updateFrame(node: self.closeButton, frame: CGRect(origin: CGPoint(x: width - contentRightInset - closeButtonSize.width, y: floorToScreenPixels((panelHeight - closeButtonSize.height) / 2.0)), size: closeButtonSize))
-        if updatedButtons.contains(.restartTopic) {
-            self.closeButton.isHidden = true
-        } else {
-            self.closeButton.isHidden = false
-        }
+        self.closeButton.isHidden = false
         
         self.emojiSeparatorNode.isHidden = true
         
@@ -637,8 +611,6 @@ final class ChatReportPeerTitlePanelNode: ChatTitleAccessoryPanelNode {
                     self.interfaceInteraction?.presentPeerContact()
                 case .reportIrrelevantGeoLocation:
                     self.interfaceInteraction?.reportPeerIrrelevantGeoLocation()
-                case .restartTopic:
-                    self.interfaceInteraction?.restartTopic()
                 }
                 break
             }

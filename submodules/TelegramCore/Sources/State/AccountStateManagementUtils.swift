@@ -114,11 +114,6 @@ private func peerIdsRequiringLocalChatStateFromUpdates(_ updates: [Api.Update]) 
             case let .updateChannelTooLong(_, channelId, _):
                 let peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
                 peerIds.insert(peerId)
-            case let .updateChannelPinnedTopics(_, channelId, order):
-                if order == nil {
-                    let peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
-                    peerIds.insert(peerId)
-                }
             case let .updateFolderPeers(folderPeers, _, _):
                 for peer in folderPeers {
                     switch peer {
@@ -342,11 +337,6 @@ private func peerIdsRequiringLocalChatStateFromDifference(_ difference: Api.upda
                 case let .updateChannelTooLong(_, channelId, _):
                     let peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
                     peerIds.insert(peerId)
-                case let .updateChannelPinnedTopics(_, channelId, order):
-                    if order == nil {
-                        let peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
-                        peerIds.insert(peerId)
-                    }
                 default:
                     break
                 }
@@ -369,11 +359,6 @@ private func peerIdsRequiringLocalChatStateFromDifference(_ difference: Api.upda
                 case let .updateChannelTooLong(_, channelId, _):
                     let peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
                     peerIds.insert(peerId)
-                case let .updateChannelPinnedTopics(_, channelId, order):
-                    if order == nil {
-                        let peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
-                        peerIds.insert(peerId)
-                    }
                 default:
                     break
                 }
@@ -740,20 +725,6 @@ private func sortedUpdates(_ updates: [Api.Update]) -> [Api.Update] {
                 } else {
                     updatesByChannel[peerId]!.append(update)
                 }
-            case let .updateChannelPinnedTopic(_, channelId, _):
-                let peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
-                if updatesByChannel[peerId] == nil {
-                    updatesByChannel[peerId] = [update]
-                } else {
-                    updatesByChannel[peerId]!.append(update)
-                }
-            case let .updateChannelPinnedTopics(_, channelId, _):
-                let peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
-                if updatesByChannel[peerId] == nil {
-                    updatesByChannel[peerId] = [update]
-                } else {
-                    updatesByChannel[peerId]!.append(update)
-                }
             case let .updateDeleteChannelMessages(channelId, _, _, _):
                 let peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
                 if updatesByChannel[peerId] == nil {
@@ -893,15 +864,6 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                         Logger.shared.log("State", "channel \(peerId) (\((updatedState.peers[peerId] as? TelegramChannel)?.title ?? "nil")) skip updateChannelTooLong by pts")
                     } else {
                         channelsToPoll[peerId] = channelPts
-                    }
-                }
-            case let .updateChannelPinnedTopics(_, channelId, order):
-                if let order = order {
-                    updatedState.addUpdatePinnedTopicOrder(peerId: PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId)), threadIds: order.map(Int64.init))
-                } else {
-                    let peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
-                    if case .none = channelsToPoll[peerId] {
-                        channelsToPoll[peerId] = nil
                     }
                 }
             case let .updateDeleteChannelMessages(channelId, messages, pts: pts, ptsCount):
@@ -1457,9 +1419,6 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                 } else {
                     updatedState.addUpdatePinnedSavedItemIds(operation: .sync)
                 }
-            case let .updateChannelPinnedTopic(flags, channelId, topicId):
-                let isPinned = (flags & (1 << 0)) != 0
-                updatedState.addUpdatePinnedTopic(peerId: PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId)), threadId: Int64(topicId), isPinned: isPinned)
             case let .updateReadMessagesContents(_, messages, _, _, date):
                 updatedState.addReadMessagesContents((nil, messages), date: date)
             case let .updateChannelReadMessagesContents(_, channelId, topMsgId, messages):
@@ -1721,42 +1680,17 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
             }
         }
         
-        return resolveForumThreads(accountPeerId: accountPeerId, postbox: postbox, network: network, state: finalState)
-        |> mapToSignal { finalState in
-            return resolveAssociatedMessages(accountPeerId: accountPeerId, postbox: postbox, network: network, state: finalState)
+        return resolveAssociatedMessages(accountPeerId: accountPeerId, postbox: postbox, network: network, state: finalState)
+        |> mapToSignal { resultingState -> Signal<AccountFinalState, NoError> in
+            return resolveAssociatedStories(postbox: postbox, network: network, accountPeerId: accountPeerId, state: resultingState)
             |> mapToSignal { resultingState -> Signal<AccountFinalState, NoError> in
-                return resolveAssociatedStories(postbox: postbox, network: network, accountPeerId: accountPeerId, state: resultingState)
-                |> mapToSignal { resultingState -> Signal<AccountFinalState, NoError> in
-                    return resolveMissingPeerChatInfos(accountPeerId: accountPeerId, network: network, state: resultingState)
-                    |> map { resultingState, resolveError -> AccountFinalState in
-                        return AccountFinalState(state: resultingState, shouldPoll: shouldPoll || hadError || resolveError, incomplete: missingUpdates, missingUpdatesFromChannels: Set(), discard: resolveError)
-                    }
+                return resolveMissingPeerChatInfos(accountPeerId: accountPeerId, network: network, state: resultingState)
+                |> map { resultingState, resolveError -> AccountFinalState in
+                    return AccountFinalState(state: resultingState, shouldPoll: shouldPoll || hadError || resolveError, incomplete: missingUpdates, missingUpdatesFromChannels: Set(), discard: resolveError)
                 }
             }
         }
     }
-}
-
-func resolveForumThreads(accountPeerId: PeerId, postbox: Postbox, network: Network, state: AccountMutableState) -> Signal<AccountMutableState, NoError> {
-    let _ = accountPeerId
-    let _ = postbox
-    let _ = network
-    return .single(state)
-}
-
-func resolveForumThreads(accountPeerId: PeerId, postbox: Postbox, network: Network, ids: [MessageId]) -> Signal<Void, NoError> {
-    let _ = accountPeerId
-    let _ = postbox
-    let _ = network
-    let _ = ids
-    return .single(Void())
-}
-
-func resolveForumThreads(accountPeerId: PeerId, postbox: Postbox, network: Network, fetchedChatList: FetchedChatList) -> Signal<FetchedChatList, NoError> {
-    let _ = accountPeerId
-    let _ = postbox
-    let _ = network
-    return .single(fetchedChatList)
 }
 
 func resolveAssociatedStories(postbox: Postbox, network: Network, accountPeerId: PeerId, state: AccountMutableState) -> Signal<AccountMutableState, NoError> {
@@ -1832,9 +1766,6 @@ private func resolveAssociatedMessages(accountPeerId: PeerId, postbox: Postbox, 
     
     if missingReplyMessageIds.isEmpty && missingGeneralMessageIds.isEmpty {
         return resolveUnknownEmojiFiles(postbox: postbox, source: .network(network), messages: messagesFromOperations(state: state), reactions: reactionsFromState(state), result: state)
-        |> mapToSignal { state in
-            return resolveForumThreads(accountPeerId: accountPeerId, postbox: postbox, network: network, state: state)
-        }
     } else {
         var missingPeers = false
         let _ = missingPeers
@@ -1934,9 +1865,6 @@ private func resolveAssociatedMessages(accountPeerId: PeerId, postbox: Postbox, 
         }
         |> mapToSignal { updatedState -> Signal<AccountMutableState, NoError> in
             return resolveUnknownEmojiFiles(postbox: postbox, source: .network(network), messages: messagesFromOperations(state: updatedState), reactions: reactionsFromState(updatedState), result: updatedState)
-            |> mapToSignal { state in
-                return resolveForumThreads(accountPeerId: accountPeerId, postbox: postbox, network: network, state: state)
-            }
         }
     }
 }
@@ -2217,8 +2145,6 @@ func resetChannels(accountPeerId: PeerId, postbox: Postbox, network: Network, pe
         var channelSynchronizedUntilMessage: [PeerId: MessageId.Id] = [:]
         var notificationSettings: [PeerId: TelegramPeerNotificationSettings] = [:]
         
-        var resetForumTopics = Set<PeerId>()
-        
         if let result = result {
             switch result {
                 case let .peerDialogs(dialogs, messages, chats, users, _):
@@ -2279,8 +2205,6 @@ func resetChannels(accountPeerId: PeerId, postbox: Postbox, network: Network, pe
                         updatedState.updatePeerChatInclusion(peerId: peerId, groupId: groupId, changedGroup: false)
                         
                         updatedState.updateAutoremoveTimeout(peer: apiPeer, value: apiTtlPeriod.flatMap(CachedPeerAutoremoveTimeout.Value.init(peerValue:)))
-                        
-                        resetForumTopics.insert(peerId)
                     }
                     
                     for message in messages {
@@ -2349,34 +2273,10 @@ func resetChannels(accountPeerId: PeerId, postbox: Postbox, network: Network, pe
             updatedState.updateNotificationSettings(.peer(peerId: peerId, threadId: nil), notificationSettings: settings)
         }
         
-        var resetTopicsSignals: [Signal<StateResetForumTopics, NoError>] = []
-        for resetForumTopicPeerId in resetForumTopics {
-            resetTopicsSignals.append(_internal_requestMessageHistoryThreads(accountPeerId: accountPeerId, postbox: postbox, network: network, peerId: resetForumTopicPeerId, query: nil, offsetIndex: nil, limit: 20)
-            |> map(StateResetForumTopics.result)
-            |> `catch` { _ -> Signal<StateResetForumTopics, NoError> in
-                return .single(.error(resetForumTopicPeerId))
-            })
-        }
-        return combineLatest(resetTopicsSignals)
-        |> mapToSignal { results -> Signal<AccountMutableState, NoError> in
-            var updatedState = updatedState
-            
-            for result in results {
-                let peerId: PeerId
-                switch result {
-                case let .result(item):
-                    peerId = item.peerId
-                case let .error(peerIdValue):
-                    peerId = peerIdValue
-                }
-                updatedState.resetForumTopicLists[peerId] = result
-            }
-            
-            // TODO: delete messages later than top
-            return resolveAssociatedMessages(accountPeerId: accountPeerId, postbox: postbox, network: network, state: updatedState)
-            |> mapToSignal { resultingState -> Signal<AccountMutableState, NoError> in
-                return resolveAssociatedStories(postbox: postbox, network: network, accountPeerId: accountPeerId, state: updatedState)
-            }
+        // TODO: delete messages later than top
+        return resolveAssociatedMessages(accountPeerId: accountPeerId, postbox: postbox, network: network, state: updatedState)
+        |> mapToSignal { resultingState -> Signal<AccountMutableState, NoError> in
+            return resolveAssociatedStories(postbox: postbox, network: network, accountPeerId: accountPeerId, state: resultingState)
         }
     }
 }
@@ -2429,10 +2329,8 @@ private func pollChannel(accountPeerId: PeerId, postbox: Postbox, network: Netwo
                 updatedState.mergeChats(chats)
                 updatedState.mergeUsers(users)
                 
-                var forumThreadIds = Set<MessageId>()
-                
                 for apiMessage in newMessages {
-                    var peerIsForum = peer.isForum
+                    var peerIsForum = updatedState.isPeerForum(peerId: peer.id)
                     if let peerId = apiMessage.peerId, updatedState.isPeerForum(peerId: peerId) {
                         peerIsForum = true
                     }
@@ -2449,12 +2347,6 @@ private func pollChannel(accountPeerId: PeerId, postbox: Postbox, network: Netwo
                         updatedState.addMessages([message], location: .UpperHistoryBlock)
                         if case let .Id(id) = message.id {
                             updatedState.updateChannelSynchronizedUntilMessage(id.peerId, id: id.id)
-                            
-                            if let threadId = message.threadId {
-                                if let channel = updatedState.peers[message.id.peerId] as? TelegramChannel, case .group = channel.info, channel.flags.contains(.isForum) {
-                                    forumThreadIds.insert(MessageId(peerId: message.id.peerId, namespace: message.id.namespace, id: Int32(clamping: threadId)))
-                                }
-                            }
                         }
                     }
                 }
@@ -2465,7 +2357,7 @@ private func pollChannel(accountPeerId: PeerId, postbox: Postbox, network: Netwo
                         let peerId = peer.id
                         updatedState.deleteMessages(messages.map({ MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: $0) }))
                     case let .updateEditChannelMessage(apiMessage, _, _):
-                        var peerIsForum = peer.isForum
+                        var peerIsForum = updatedState.isPeerForum(peerId: peer.id)
                         if let peerId = apiMessage.peerId, updatedState.isPeerForum(peerId: peerId) {
                             peerIsForum = true
                         }
@@ -2478,12 +2370,6 @@ private func pollChannel(accountPeerId: PeerId, postbox: Postbox, network: Netwo
                             var attributes = message.attributes
                             attributes.append(ChannelMessageStateVersionAttribute(pts: pts))
                             updatedState.editMessage(messageId, message: message.withUpdatedAttributes(attributes))
-                            
-                            if let threadId = message.threadId {
-                                if let channel = updatedState.peers[message.id.peerId] as? TelegramChannel, case .group = channel.info, channel.flags.contains(.isForum) {
-                                    forumThreadIds.insert(MessageId(peerId: message.id.peerId, namespace: message.id.namespace, id: Int32(clamping: threadId)))
-                                }
-                            }
                         } else {
                             Logger.shared.log("State", "Invalid updateEditChannelMessage")
                         }
@@ -2525,12 +2411,9 @@ private func pollChannel(accountPeerId: PeerId, postbox: Postbox, network: Netwo
                     }
                 }
                 
-                return resolveForumThreads(accountPeerId: accountPeerId, postbox: postbox, network: network, state: updatedState)
-                |> mapToSignal { updatedState in
-                    return resolveAssociatedStories(postbox: postbox, network: network, accountPeerId: accountPeerId, state: updatedState)
-                    |> map { updatedState -> (AccountMutableState, Bool, Int32?) in
-                        return (updatedState, true, apiTimeout)
-                    }
+                return resolveAssociatedStories(postbox: postbox, network: network, accountPeerId: accountPeerId, state: updatedState)
+                |> map { updatedState -> (AccountMutableState, Bool, Int32?) in
+                    return (updatedState, true, apiTimeout)
                 }
             case let .channelDifferenceEmpty(_, pts, timeout):
                 var updatedState = state
@@ -2564,12 +2447,7 @@ private func pollChannel(accountPeerId: PeerId, postbox: Postbox, network: Netwo
                     break
                 }
                 
-                var resetForumTopics = Set<PeerId>()
-                
-                var peerIsForum = peer.isForum
-                if updatedState.isPeerForum(peerId: peer.id) {
-                    peerIsForum = true
-                }
+                let peerIsForum = updatedState.isPeerForum(peerId: peer.id)
                 
                 if let (peer, pts, topMessage, readInboxMaxId, readOutboxMaxId, unreadCount, unreadMentionsCount, unreadReactionsCount, ttlPeriod) = parameters {
                     updatedState.updateChannelState(peer.peerId, pts: pts)
@@ -2581,7 +2459,6 @@ private func pollChannel(accountPeerId: PeerId, postbox: Postbox, network: Netwo
                     updatedState.mergeUsers(users)
                     
                     updatedState.setNeedsHoleFromPreviousState(peerId: peer.peerId, namespace: Namespaces.Message.Cloud, validateChannelPts: pts)
-                    resetForumTopics.insert(peer.peerId)
                     
                     for apiMessage in messages {
                         if var message = StoreMessage(apiMessage: apiMessage, accountPeerId: accountPeerId, peerIsForum: peerIsForum) {
@@ -2614,31 +2491,7 @@ private func pollChannel(accountPeerId: PeerId, postbox: Postbox, network: Netwo
                     assertionFailure()
                 }
                 
-                var resetTopicsSignals: [Signal<StateResetForumTopics, NoError>] = []
-                for resetForumTopicPeerId in resetForumTopics {
-                    resetTopicsSignals.append(_internal_requestMessageHistoryThreads(accountPeerId: accountPeerId, postbox: postbox, network: network, peerId: resetForumTopicPeerId, query: nil, offsetIndex: nil, limit: 20)
-                    |> map(StateResetForumTopics.result)
-                    |> `catch` { _ -> Signal<StateResetForumTopics, NoError> in
-                        return .single(.error(resetForumTopicPeerId))
-                    })
-                }
-                return combineLatest(resetTopicsSignals)
-                |> mapToSignal { results -> Signal<(AccountMutableState, Bool, Int32?), NoError> in
-                    var updatedState = updatedState
-                    
-                    for result in results {
-                        let peerId: PeerId
-                        switch result {
-                        case let .result(item):
-                            peerId = item.peerId
-                        case let .error(peerIdValue):
-                            peerId = peerIdValue
-                        }
-                        updatedState.resetForumTopicLists[peerId] = result
-                    }
-                    
-                    return .single((updatedState, true, apiTimeout))
-                }
+                return .single((updatedState, true, apiTimeout))
             }
         }
     } else {
@@ -2735,7 +2588,7 @@ private func optimizedOperations(_ operations: [AccountStateMutationOperation]) 
     var currentAddQuickReplyMessages: OptimizeAddMessagesState?
     for operation in operations {
         switch operation {
-        case .DeleteMessages, .DeleteMessagesWithGlobalIds, .EditMessage, .UpdateMessagePoll, .UpdateMessageReactions, .UpdateMedia, .MergeApiChats, .MergeApiUsers, .MergePeerPresences, .UpdatePeer, .ReadInbox, .ReadOutbox, .ReadGroupFeedInbox, .ResetReadState, .ResetIncomingReadState, .UpdatePeerChatUnreadMark, .ResetMessageTagSummary, .UpdateNotificationSettings, .UpdateGlobalNotificationSettings, .AddPeerInputActivity, .UpdateCachedPeerData, .UpdatePinnedItemIds, .UpdatePinnedSavedItemIds, .UpdatePinnedTopic, .UpdatePinnedTopicOrder, .ReadMessageContents, .UpdateMessageImpressionCount, .UpdateMessageForwardsCount, .UpdateInstalledStickerPacks, .UpdateRecentGifs, .UpdateChatInputState, .UpdateLangPack, .UpdateMinAvailableMessage, .UpdateIsContact, .UpdatePeerChatInclusion, .UpdateTheme, .UpdateReadThread, .UpdateMessagesPinned, .UpdateAutoremoveTimeout, .UpdateAttachMenuBots, .UpdateAudioTranscription, .UpdateConfig, .ResetForumTopic, .UpdateNewAuthorization, .UpdateWallpaper, .UpdateRevenueBalances, .ReportMessageDelivery:
+        case .DeleteMessages, .DeleteMessagesWithGlobalIds, .EditMessage, .UpdateMessagePoll, .UpdateMessageReactions, .UpdateMedia, .MergeApiChats, .MergeApiUsers, .MergePeerPresences, .UpdatePeer, .ReadInbox, .ReadOutbox, .ReadGroupFeedInbox, .ResetReadState, .ResetIncomingReadState, .UpdatePeerChatUnreadMark, .ResetMessageTagSummary, .UpdateNotificationSettings, .UpdateGlobalNotificationSettings, .AddPeerInputActivity, .UpdateCachedPeerData, .UpdatePinnedItemIds, .UpdatePinnedSavedItemIds, .ReadMessageContents, .UpdateMessageImpressionCount, .UpdateMessageForwardsCount, .UpdateInstalledStickerPacks, .UpdateRecentGifs, .UpdateChatInputState, .UpdateLangPack, .UpdateMinAvailableMessage, .UpdateIsContact, .UpdatePeerChatInclusion, .UpdateTheme, .UpdateReadThread, .UpdateMessagesPinned, .UpdateAutoremoveTimeout, .UpdateAttachMenuBots, .UpdateAudioTranscription, .UpdateConfig, .UpdateNewAuthorization, .UpdateWallpaper, .UpdateRevenueBalances, .ReportMessageDelivery:
                 if let currentAddMessages = currentAddMessages, !currentAddMessages.messages.isEmpty {
                     result.append(.AddMessages(currentAddMessages.messages, currentAddMessages.location))
                 }
@@ -3018,40 +2871,6 @@ func replayFinalState(
                     for message in messages {
                         if case let .Id(id) = message.id {
                             if let threadId = message.threadId {
-                                for media in message.media {
-                                    if let action = media as? TelegramMediaAction {
-                                        switch action.action {
-                                        case .topicCreated:
-                                            transaction.removeHole(peerId: id.peerId, threadId: threadId, namespace: Namespaces.Message.Cloud, space: .everywhere, range: 1 ... id.id)
-                                        case let .topicEdited(components):
-                                            if let initialData = transaction.getMessageHistoryThreadInfo(peerId: id.peerId, threadId: threadId)?.data.get(MessageHistoryThreadData.self) {
-                                                var data = initialData
-                                                
-                                                for component in components {
-                                                    switch component {
-                                                    case let .title(title):
-                                                        data.info = EngineMessageHistoryThread.Info(title: title, icon: data.info.icon, iconColor: data.info.iconColor)
-                                                    case let .iconFileId(fileId):
-                                                        data.info = EngineMessageHistoryThread.Info(title: data.info.title, icon: fileId == 0 ? nil : fileId, iconColor: data.info.iconColor)
-                                                    case let .isClosed(isClosed):
-                                                        data.isClosed = isClosed
-                                                    case let .isHidden(isHidden):
-                                                        data.isHidden = isHidden
-                                                    }
-                                                }
-                                                
-                                                if data != initialData {
-                                                    if let entry = StoredMessageHistoryThreadInfo(data) {
-                                                        transaction.setMessageHistoryThreadInfo(peerId: id.peerId, threadId: threadId, info: entry)
-                                                    }
-                                                }
-                                            }
-                                        default:
-                                            break
-                                        }
-                                    }
-                                }
-                                
                                 if id.peerId.namespace == Namespaces.Peer.CloudChannel {
                                     if !transaction.messageExists(id: id) {
                                         addMessageThreadStatsDifference(threadKey: MessageThreadKey(peerId: message.id.peerId, threadId: threadId), remove: 0, addedMessagePeer: message.authorId, addedMessageId: id, isOutgoing: !message.flags.contains(.Incoming))
@@ -3396,7 +3215,7 @@ func replayFinalState(
                     } else {
                         updatedIncomingThreadReadStates[threadMessageId] = readMaxId
                     }
-                    if let channel = transaction.getPeer(threadMessageId.peerId) as? TelegramChannel, case .group = channel.info, channel.flags.contains(.isForum) {
+                    if transaction.getPeer(threadMessageId.peerId) is TelegramChannel {
                         let threadId = Int64(threadMessageId.id)
                         if var data = transaction.getMessageHistoryThreadInfo(peerId: threadMessageId.peerId, threadId: threadId)?.data.get(MessageHistoryThreadData.self) {
                             if readMaxId > data.maxIncomingReadId {
@@ -3449,7 +3268,7 @@ func replayFinalState(
                     } else {
                         updatedOutgoingThreadReadStates[threadMessageId] = readMaxId
                     }
-                    if let channel = transaction.getPeer(threadMessageId.peerId) as? TelegramChannel, case .group = channel.info, channel.flags.contains(.isForum) {
+                    if transaction.getPeer(threadMessageId.peerId) is TelegramChannel {
                         if var data = transaction.getMessageHistoryThreadInfo(peerId: threadMessageId.peerId, threadId: Int64(threadMessageId.id))?.data.get(MessageHistoryThreadData.self) {
                             if readMaxId >= data.maxOutgoingReadId {
                                 data.maxOutgoingReadId = readMaxId
@@ -3793,18 +3612,6 @@ func replayFinalState(
                 case .sync:
                     addSynchronizePinnedSavedChatsOperation(transaction: transaction, accountPeerId: accountPeerId)
                 }
-            case let .UpdatePinnedTopic(peerId, threadId, isPinned):
-                var currentThreadIds = transaction.getPeerPinnedThreads(peerId: peerId)
-                if isPinned {
-                    if !currentThreadIds.contains(threadId) {
-                        currentThreadIds.insert(threadId, at: 0)
-                    }
-                } else {
-                    currentThreadIds.removeAll(where: { $0 == threadId })
-                }
-                transaction.setPeerPinnedThreads(peerId: peerId, threadIds: currentThreadIds)
-            case let .UpdatePinnedTopicOrder(peerId, threadIds):
-                transaction.setPeerPinnedThreads(peerId: peerId, threadIds: threadIds)
             case let .ReadMessageContents(peerIdAndMessageIds, date):
                 let (peerId, messageIds) = peerIdAndMessageIds
 
@@ -3959,17 +3766,6 @@ func replayFinalState(
                 })
             case .UpdateConfig:
                 updateConfig = true
-            case let .ResetForumTopic(topicId, data, pts):
-                if finalState.state.resetForumTopicLists[topicId.peerId] == nil {
-                    let _ = pts
-                    if let entry = StoredMessageHistoryThreadInfo(data.data) {
-                        transaction.setMessageHistoryThreadInfo(peerId: topicId.peerId, threadId: Int64(topicId.id), info: entry)
-                    } else {
-                        assertionFailure()
-                    }
-                    transaction.replaceMessageTagSummary(peerId: topicId.peerId, threadId: Int64(topicId.id), tagMask: .unseenPersonalMessage, namespace: Namespaces.Message.Cloud, customTag: nil, count: data.unreadMentionCount, maxId: data.topMessageId)
-                    transaction.replaceMessageTagSummary(peerId: topicId.peerId, threadId: Int64(topicId.id), tagMask: .unseenReaction, namespace: Namespaces.Message.Cloud, customTag: nil, count: data.unreadReactionCount, maxId: data.topMessageId)
-                }
             case let .UpdateNewAuthorization(isUnconfirmed, hash, date, device, location):
                 let id = NewSessionReview.Id(id: hash)
                 if isUnconfirmed {
@@ -4007,28 +3803,6 @@ func replayFinalState(
         } else {
             Logger.shared.log("State", "not adding hole for peer \(messageId.peerId), \(upperId) >= \(messageId.id) = false")
         }
-    }
-    
-    var resetForumTopicResults: [LoadMessageHistoryThreadsResult] = []
-    for (peerId, result) in finalState.state.resetForumTopicLists {
-        for item in transaction.getMessageHistoryThreadIndex(peerId: peerId, limit: 10000) {
-            let holeLowerBound = transaction.holeLowerBoundForTopValidRange(peerId: peerId, threadId: item.threadId, namespace: Namespaces.Message.Cloud, space: .everywhere)
-         
-            transaction.addHole(peerId: peerId, threadId: item.threadId, namespace: Namespaces.Message.Cloud, space: .everywhere, range: holeLowerBound ... (Int32.max - 1))
-            for tag in MessageTags.all {
-                transaction.addHole(peerId: peerId, threadId: item.threadId, namespace: Namespaces.Message.Cloud, space: .tag(tag), range: holeLowerBound ... (Int32.max - 1))
-            }
-        }
-        
-        switch result {
-        case let .result(value):
-            resetForumTopicResults.append(value)
-        case .error:
-            transaction.setPeerThreadCombinedState(peerId: peerId, state: nil)
-        }
-    }
-    if !resetForumTopicResults.isEmpty {
-        applyLoadMessageHistoryThreadsResults(accountPeerId: accountPeerId, transaction: transaction, results: resetForumTopicResults)
     }
     
 //TODO Please do not forget fix holes space.
