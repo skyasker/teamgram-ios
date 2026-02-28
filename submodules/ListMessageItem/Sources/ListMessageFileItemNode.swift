@@ -163,20 +163,19 @@ final class CachedChatListSearchResult {
 public final class ListMessageFileItemNode: ListMessageNode {
     public final class DescriptionNode: ASDisplayNode {
         let descriptionNode: TextNode
-        var titleTopicArrowNode: ASImageNode?
-        var topicTitleNode: TextNode?
-        var titleTopicIconView: ComponentHostView<Empty>?
-        var titleTopicIconComponent: EmojiStatusComponent?
+        var threadTitleNode: TextNode?
+        var titleThreadIconView: ComponentHostView<Empty>?
+        var titleThreadIconComponent: EmojiStatusComponent?
         
         var visibilityStatus: Bool = false {
             didSet {
                 if self.visibilityStatus != oldValue {
-                    if let titleTopicIconView = self.titleTopicIconView, let titleTopicIconComponent = self.titleTopicIconComponent {
-                        let _ = titleTopicIconView.update(
+                    if let titleThreadIconView = self.titleThreadIconView, let titleThreadIconComponent = self.titleThreadIconComponent {
+                        let _ = titleThreadIconView.update(
                             transition: .immediate,
-                            component: AnyComponent(titleTopicIconComponent.withVisibleForAnimations(self.visibilityStatus)),
+                            component: AnyComponent(titleThreadIconComponent.withVisibleForAnimations(self.visibilityStatus)),
                             environment: {},
-                            containerSize: titleTopicIconView.bounds.size
+                            containerSize: titleThreadIconView.bounds.size
                         )
                     }
                 }
@@ -192,13 +191,13 @@ public final class ListMessageFileItemNode: ListMessageNode {
             self.addSubnode(self.descriptionNode)
         }
         
-        func asyncLayout() -> (_ context: AccountContext, _ constrainedWidth: CGFloat, _ theme: PresentationTheme, _ authorTitle: NSAttributedString?, _ topic: (title: NSAttributedString, showIcon: Bool, iconId: Int64?, iconColor: Int32)?) -> (CGSize, () -> Void) {
+        func asyncLayout() -> (_ context: AccountContext, _ constrainedWidth: CGFloat, _ theme: PresentationTheme, _ authorTitle: NSAttributedString?, _ threadData: (title: NSAttributedString, showIcon: Bool, iconId: Int64?)?) -> (CGSize, () -> Void) {
             let makeDescriptionLayout = TextNode.asyncLayout(self.descriptionNode)
-            let makeTopicTitleLayout = TextNode.asyncLayout(self.topicTitleNode)
+            let makeThreadTitleLayout = TextNode.asyncLayout(self.threadTitleNode)
             
-            return { [weak self] context, constrainedWidth, theme, authorTitle, topic in
+            return { [weak self] context, constrainedWidth, theme, authorTitle, threadData in
                 var maxTitleWidth = constrainedWidth
-                if let _ = topic {
+                if let _ = threadData {
                     maxTitleWidth = floor(constrainedWidth * 0.7)
                 }
                 
@@ -206,27 +205,19 @@ public final class ListMessageFileItemNode: ListMessageNode {
                 
                 var remainingWidth = constrainedWidth - descriptionLayout.0.size.width
                 
-                var topicTitleArguments: TextNodeLayoutArguments?
-                var arrowIconImage: UIImage?
-                if let topic = topic {
+                var threadTitleArguments: TextNodeLayoutArguments?
+                if let threadData = threadData {
                     remainingWidth -= 22.0 + 2.0
                     
-                    if authorTitle != nil {
-                        arrowIconImage = PresentationResourcesItemList.topicArrowDescriptionIcon(theme)
-                        if let arrowIconImage = arrowIconImage {
-                            remainingWidth -= arrowIconImage.size.width + 6.0 * 2.0
-                        }
-                    }
-                    
-                    topicTitleArguments = TextNodeLayoutArguments(attributedString: topic.title, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: remainingWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets(top: 2.0, left: 1.0, bottom: 2.0, right: 1.0))
+                    threadTitleArguments = TextNodeLayoutArguments(attributedString: threadData.title, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: remainingWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets(top: 2.0, left: 1.0, bottom: 2.0, right: 1.0))
                 }
                 
-                let topicTitleLayout = topicTitleArguments.flatMap(makeTopicTitleLayout)
+                let threadTitleLayout = threadTitleArguments.flatMap(makeThreadTitleLayout)
                 
                 var size = descriptionLayout.0.size
-                if let topicTitleLayout = topicTitleLayout {
-                    size.height = max(size.height, topicTitleLayout.0.size.height)
-                    size.width += 10.0 + topicTitleLayout.0.size.width
+                if let threadTitleLayout = threadTitleLayout {
+                    size.height = max(size.height, threadTitleLayout.0.size.height)
+                    size.width += 10.0 + threadTitleLayout.0.size.width
                 }
                 
                 return (size, {
@@ -243,79 +234,54 @@ public final class ListMessageFileItemNode: ListMessageNode {
                         nextX = 0.0
                     }
                     
-                    if let arrowIconImage = arrowIconImage {
-                        let titleTopicArrowNode: ASImageNode
-                        if let current = self.titleTopicArrowNode {
-                            titleTopicArrowNode = current
+                    if let threadData, threadData.showIcon, let fileId = threadData.iconId, fileId != 0 {
+                        let titleThreadIconView: ComponentHostView<Empty>
+                        if let current = self.titleThreadIconView {
+                            titleThreadIconView = current
                         } else {
-                            titleTopicArrowNode = ASImageNode()
-                            self.titleTopicArrowNode = titleTopicArrowNode
-                            self.addSubnode(titleTopicArrowNode)
-                        }
-                        titleTopicArrowNode.image = arrowIconImage
-                        nextX += 6.0
-                        titleTopicArrowNode.frame = CGRect(origin: CGPoint(x: nextX, y: 5.0), size: arrowIconImage.size)
-                        nextX += arrowIconImage.size.width + 6.0
-                    } else {
-                        if let titleTopicArrowNode = self.titleTopicArrowNode {
-                            self.titleTopicArrowNode = nil
-                            titleTopicArrowNode.removeFromSupernode()
-                        }
-                    }
-                    
-                    if let topic, topic.showIcon {
-                        let titleTopicIconView: ComponentHostView<Empty>
-                        if let current = self.titleTopicIconView {
-                            titleTopicIconView = current
-                        } else {
-                            titleTopicIconView = ComponentHostView<Empty>()
-                            self.titleTopicIconView = titleTopicIconView
-                            self.view.addSubview(titleTopicIconView)
+                            titleThreadIconView = ComponentHostView<Empty>()
+                            self.titleThreadIconView = titleThreadIconView
+                            self.view.addSubview(titleThreadIconView)
                         }
                         
-                        let titleTopicIconContent: EmojiStatusComponent.Content
-                        if let fileId = topic.iconId, fileId != 0 {
-                            titleTopicIconContent = .animation(content: .customEmoji(fileId: fileId), size: CGSize(width: 36.0, height: 36.0), placeholderColor: theme.list.mediaPlaceholderColor, themeColor: theme.list.itemAccentColor, loopMode: .count(2))
-                        } else {
-                            titleTopicIconContent = .topic(title: String(topic.title.string.prefix(1)), color: topic.iconColor, size: CGSize(width: 22.0, height: 22.0))
-                        }
+                        let titleThreadIconContent: EmojiStatusComponent.Content = .animation(content: .customEmoji(fileId: fileId), size: CGSize(width: 36.0, height: 36.0), placeholderColor: theme.list.mediaPlaceholderColor, themeColor: theme.list.itemAccentColor, loopMode: .count(2))
                         
-                        let titleTopicIconComponent = EmojiStatusComponent(
+                        let titleThreadIconComponent = EmojiStatusComponent(
                             context: context,
                             animationCache: context.animationCache,
                             animationRenderer: context.animationRenderer,
-                            content: titleTopicIconContent,
+                            content: titleThreadIconContent,
                             isVisibleForAnimations: self.visibilityStatus,
                             action: nil
                         )
-                        self.titleTopicIconComponent = titleTopicIconComponent
+                        self.titleThreadIconComponent = titleThreadIconComponent
                         
-                        let iconSize = titleTopicIconView.update(
+                        let iconSize = titleThreadIconView.update(
                             transition: .immediate,
-                            component: AnyComponent(titleTopicIconComponent),
+                            component: AnyComponent(titleThreadIconComponent),
                             environment: {},
                             containerSize: CGSize(width: 22.0, height: 22.0)
                         )
-                        titleTopicIconView.frame = CGRect(origin: CGPoint(x: nextX, y: UIScreenPixel), size: iconSize)
+                        titleThreadIconView.frame = CGRect(origin: CGPoint(x: nextX, y: UIScreenPixel), size: iconSize)
                         nextX += iconSize.width + 2.0
                     } else {
-                        if let titleTopicIconView = self.titleTopicIconView {
-                            self.titleTopicIconView = nil
-                            titleTopicIconView.removeFromSuperview()
+                        if let titleThreadIconView = self.titleThreadIconView {
+                            self.titleThreadIconView = nil
+                            titleThreadIconView.removeFromSuperview()
                         }
                     }
                     
-                    if let topicTitleLayout = topicTitleLayout {
-                        let topicTitleNode = topicTitleLayout.1()
-                        if topicTitleNode.supernode == nil {
-                            self.addSubnode(topicTitleNode)
-                            self.topicTitleNode = topicTitleNode
+                    if let threadTitleLayout = threadTitleLayout {
+                        let threadTitleNode = threadTitleLayout.1()
+                        if threadTitleNode.supernode == nil {
+                            self.addSubnode(threadTitleNode)
+                            self.threadTitleNode = threadTitleNode
                         }
                         
-                        topicTitleNode.frame = CGRect(origin: CGPoint(x: nextX - 1.0, y: 0.0), size: topicTitleLayout.0.size)
-                    } else if let topicTitleNode = self.topicTitleNode {
-                        self.topicTitleNode = nil
-                        topicTitleNode.removeFromSupernode()
+                        threadTitleNode.frame = CGRect(origin: CGPoint(x: nextX - 1.0, y: 0.0), size: threadTitleLayout.0.size)
+                    } else if let threadTitleNode = self.threadTitleNode {
+                        self.threadTitleNode = nil
+                        threadTitleNode.removeFromSupernode()
                     }
                 })
             }
@@ -619,8 +585,8 @@ public final class ListMessageFileItemNode: ListMessageNode {
             
             let message = item.message
             
-            var titleExtraData: (title: NSAttributedString, showIcon: Bool, iconId: Int64?, iconColor: Int32)? = nil
-            var descriptionExtraData: (title: NSAttributedString, showIcon: Bool, iconId: Int64?, iconColor: Int32)? = nil
+            var titleExtraData: (title: NSAttributedString, showIcon: Bool, iconId: Int64?)? = nil
+            var descriptionExtraData: (title: NSAttributedString, showIcon: Bool, iconId: Int64?)? = nil
             var globalAuthorTitle: String?
             
             var selectedMedia: Media?
@@ -818,17 +784,11 @@ public final class ListMessageFileItemNode: ListMessageNode {
                 descriptionText = NSAttributedString(string: " ", font: descriptionFont, textColor: item.presentationData.theme.theme.list.itemSecondaryTextColor)
             }
             
-            if let _ = item.message?.threadId, item.message?.id.peerId.namespace == Namespaces.Peer.CloudChannel, let threadInfo = item.message?.associatedThreadInfo {
+            if let globalAuthorTitle = globalAuthorTitle {
                 if isInstantVideo || isVoice {
-                    titleExtraData = (NSAttributedString(string: threadInfo.title, font: titleFont, textColor: item.presentationData.theme.theme.list.itemPrimaryTextColor), true, threadInfo.icon, threadInfo.iconColor)
+                    titleExtraData = (NSAttributedString(string: globalAuthorTitle, font: titleFont, textColor: item.presentationData.theme.theme.list.itemPrimaryTextColor), false, nil)
                 } else {
-                    descriptionExtraData = (NSAttributedString(string: threadInfo.title, font: descriptionFont, textColor: item.presentationData.theme.theme.list.itemSecondaryTextColor), true, threadInfo.icon, threadInfo.iconColor)
-                }
-            } else if let globalAuthorTitle = globalAuthorTitle {
-                if isInstantVideo || isVoice {
-                    titleExtraData = (NSAttributedString(string: globalAuthorTitle, font: titleFont, textColor: item.presentationData.theme.theme.list.itemPrimaryTextColor), false, nil, 0)
-                } else {
-                    descriptionExtraData = (NSAttributedString(string: globalAuthorTitle, font: descriptionFont, textColor: item.presentationData.theme.theme.list.itemSecondaryTextColor), false, nil, 0)
+                    descriptionExtraData = (NSAttributedString(string: globalAuthorTitle, font: descriptionFont, textColor: item.presentationData.theme.theme.list.itemSecondaryTextColor), false, nil)
                 }
             }
             

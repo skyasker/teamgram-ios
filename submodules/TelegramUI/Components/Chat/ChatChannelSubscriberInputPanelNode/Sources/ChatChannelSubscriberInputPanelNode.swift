@@ -25,8 +25,6 @@ private enum SubscriberAction: Equatable {
     case unmuteNotifications
     case unpinMessages(Int)
     case hidePinnedMessages
-    case openChannel
-    case openGroup
     case openChat
 }
 
@@ -48,10 +46,6 @@ private func titleAndColorForAction(_ action: SubscriberAction, theme: Presentat
             return (strings.Chat_PanelUnpinAllMessages, theme.chat.inputPanel.panelControlAccentColor)
         case .hidePinnedMessages:
             return (strings.Chat_PanelHidePinnedMessages, theme.chat.inputPanel.panelControlAccentColor)
-        case .openChannel:
-            return (strings.SavedMessages_OpenChannel, theme.chat.inputPanel.panelControlAccentColor)
-        case .openGroup:
-            return (strings.SavedMessages_OpenGroup, theme.chat.inputPanel.panelControlAccentColor)
         case .openChat:
             return (strings.SavedMessages_OpenChat, theme.chat.inputPanel.panelControlAccentColor)
     }
@@ -59,17 +53,6 @@ private func titleAndColorForAction(_ action: SubscriberAction, theme: Presentat
 
 private func actionForPeer(context: AccountContext, peer: Peer, interfaceState: ChatPresentationInterfaceState, isJoining: Bool, isMuted: Bool) -> SubscriberAction? {
     if case let .replyThread(message) = interfaceState.chatLocation, message.peerId == context.account.peerId {
-        if let peer = interfaceState.savedMessagesTopicPeer {
-            if case let .channel(channel) = peer {
-                if case .broadcast = channel.info {
-                    return .openChannel
-                } else {
-                    return .openGroup
-                }
-            } else if case .legacyGroup = peer {
-                return .openGroup
-            }
-        }
         return .openChat
     } else if case .pinnedMessages = interfaceState.subject {
         var canManagePin = false
@@ -292,9 +275,9 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
             }
         case .hidePinnedMessages, .unpinMessages:
             self.interfaceInteraction?.unpinAllMessages()
-        case .openChannel, .openGroup, .openChat:
-            if let presentationInterfaceState = self.presentationInterfaceState, let savedMessagesTopicPeer = presentationInterfaceState.savedMessagesTopicPeer {
-                self.interfaceInteraction?.navigateToChat(savedMessagesTopicPeer.id)
+        case .openChat:
+            if let context = self.context {
+                self.interfaceInteraction?.navigateToChat(context.account.peerId)
             }
         }
     }

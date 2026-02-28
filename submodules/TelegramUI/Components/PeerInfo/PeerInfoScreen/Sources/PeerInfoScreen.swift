@@ -442,7 +442,7 @@ final class PeerInfoSelectionPanelNode: ASDisplayNode {
         self.backgroundNode.updateColor(color: presentationData.theme.rootController.navigationBar.blurredBackgroundColor, transition: .immediate)
         self.separatorNode.backgroundColor = presentationData.theme.rootController.navigationBar.separatorColor
         
-        let interfaceState = ChatPresentationInterfaceState(chatWallpaper: .color(0), theme: presentationData.theme, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, limitsConfiguration: .defaultValue, fontSize: .regular, bubbleCorners: PresentationChatBubbleCorners(mainRadius: 16.0, auxiliaryRadius: 8.0, mergeBubbleCorners: true), accountPeerId: self.context.account.peerId, mode: .standard(.default), chatLocation: .peer(id: self.peerId), subject: nil, peerNearbyData: nil, greetingData: nil, pendingUnpinnedAllMessages: false, importState: nil, threadData: nil, isGeneralThreadClosed: nil, replyMessage: nil, accountPeerColor: nil, businessIntro: nil, starGiftsAvailable: false)
+        let interfaceState = ChatPresentationInterfaceState(chatWallpaper: .color(0), theme: presentationData.theme, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, limitsConfiguration: .defaultValue, fontSize: .regular, bubbleCorners: PresentationChatBubbleCorners(mainRadius: 16.0, auxiliaryRadius: 8.0, mergeBubbleCorners: true), accountPeerId: self.context.account.peerId, mode: .standard(.default), chatLocation: .peer(id: self.peerId), subject: nil, peerNearbyData: nil, greetingData: nil, pendingUnpinnedAllMessages: false, importState: nil, threadData: nil, replyMessage: nil, accountPeerColor: nil, businessIntro: nil, starGiftsAvailable: false)
         let panelHeight = self.selectionPanel.updateLayout(width: layout.size.width, leftInset: layout.safeInsets.left, rightInset: layout.safeInsets.right, bottomInset: layout.intrinsicInsets.bottom, additionalSideInsets: UIEdgeInsets(), maxHeight: layout.size.height, isSecondary: false, transition: transition, interfaceState: interfaceState, metrics: layout.metrics, isMediaInputExpanded: false)
         
         transition.updateFrame(node: self.selectionPanel, frame: CGRect(origin: CGPoint(), size: CGSize(width: layout.size.width, height: panelHeight)))
@@ -3778,9 +3778,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 if let currentPaneKey = strongSelf.paneContainerNode.currentPaneKey {
                     switch currentPaneKey {
                     case .savedMessagesChats:
-                        if let controller = strongSelf.controller {
-                            PeerInfoScreenImpl.openSavedMessagesMoreMenu(context: strongSelf.context, sourceController: controller, isViewingAsTopics: true, sourceView: source.view, gesture: gesture)
-                        }
+                        strongSelf.displayMediaGalleryContextMenu(source: source, gesture: gesture)
                     default:
                         strongSelf.displayMediaGalleryContextMenu(source: source, gesture: gesture)
                     }
@@ -3946,41 +3944,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 
                 let contextController = ContextController(presentationData: strongSelf.presentationData, source: .controller(ContextControllerContentSourceImpl(controller: galleryController, sourceNode: node)), items: .single(ContextController.Items(content: .list(items))), gesture: gesture)
                 strongSelf.controller?.presentInGlobalOverlay(contextController)
-            }
-            
-            self.headerNode.displayEmojiPackTooltip = { [weak self] in
-                guard let strongSelf = self, let threadData = strongSelf.data?.threadData else {
-                    return
-                }
-                
-                if let icon = threadData.info.icon, icon != 0 {
-                    let _ = (strongSelf.context.engine.stickers.resolveInlineStickers(fileIds: [icon])
-                    |> deliverOnMainQueue).startStandalone(next: { [weak self] files in
-                        if let file = files.first?.value {
-                            var stickerPackReference: StickerPackReference?
-                            for attribute in file.attributes {
-                                if case let .CustomEmoji(_, _, _, packReference) = attribute {
-                                    stickerPackReference = packReference
-                                    break
-                                }
-                            }
-                            
-                            if let stickerPackReference = stickerPackReference {
-                                let _ = (strongSelf.context.engine.stickers.loadedStickerPack(reference: stickerPackReference, forceActualized: false)
-                                |> deliverOnMainQueue).startStandalone(next: { [weak self] stickerPack in
-                                    if let strongSelf = self, case let .result(info, _, _) = stickerPack {
-                                        strongSelf.controller?.present(UndoOverlayController(presentationData: strongSelf.presentationData, content: .sticker(context: strongSelf.context, file: file, loop: true, title: nil, text: strongSelf.presentationData.strings.PeerInfo_TopicIconInfoText(info.title).string, undoText: strongSelf.presentationData.strings.Stickers_PremiumPackView, customAction: nil), elevatedLayout: false, action: { [weak self] action in
-                                            if let strongSelf = self, action == .undo {
-                                                strongSelf.presentEmojiList(packReference: stickerPackReference)
-                                            }
-                                            return false
-                                        }), in: .current)
-                                    }
-                                })
-                            }
-                        }
-                    })
-                }
             }
             
             self.headerNode.navigateToPeerChat = { [weak self] in
@@ -10329,75 +10292,6 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
     public func openBirthdaySetup() {
         self.controllerNode.interaction.updateIsEditingBirthdate(true)
         self.controllerNode.headerNode.navigationButtonContainer.performAction?(.edit, nil, nil)
-    }
-    
-    public static func openSavedMessagesMoreMenu(context: AccountContext, sourceController: ViewController, isViewingAsTopics: Bool, sourceView: UIView, gesture: ContextGesture?) {
-        let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
-        |> deliverOnMainQueue).startStandalone(next: { peer in
-            guard let peer else {
-                return
-            }
-            
-            let strings = context.sharedContext.currentPresentationData.with { $0 }.strings
-            
-            var items: [ContextMenuItem] = []
-            
-            items.append(.action(ContextMenuActionItem(text: strings.Chat_SavedMessagesModeMenu_ViewAsChats, icon: { theme in
-                if !isViewingAsTopics {
-                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: .clear)
-                }
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: theme.contextMenu.primaryColor)
-            }, iconPosition: .left, action: { [weak sourceController] _, a in
-                a(.default)
-                
-                guard let sourceController = sourceController, let navigationController = sourceController.navigationController as? NavigationController else {
-                    return
-                }
-                
-                if let infoController = navigationController.viewControllers.first(where: { c in
-                    if let c = c as? PeerInfoScreenImpl, case .peer(context.account.peerId) = c.chatLocation {
-                        return true
-                    }
-                    return false
-                }) {
-                    let _ = navigationController.popToViewController(infoController, animated: false)
-                } else {
-                    if let infoController = context.sharedContext.makePeerInfoController(context: context, updatedPresentationData: nil, peer: peer._asPeer(), mode: .generic, avatarInitiallyExpanded: false, fromChat: false, requestsContext: nil) {
-                        navigationController.replaceController(sourceController, with: infoController, animated: false)
-                    }
-                }
-            })))
-            items.append(.action(ContextMenuActionItem(text: strings.Chat_SavedMessagesModeMenu_ViewAsMessages, icon: { theme in
-                if isViewingAsTopics {
-                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: .clear)
-                }
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: theme.contextMenu.primaryColor)
-            }, iconPosition: .left, action: { [weak sourceController] _, a in
-                a(.default)
-                
-                guard let sourceController = sourceController, let navigationController = sourceController.navigationController as? NavigationController else {
-                    return
-                }
-                
-                if let chatController = navigationController.viewControllers.first(where: { c in
-                    if let c = c as? ChatController, case .peer(context.account.peerId) = c.chatLocation {
-                        return true
-                    }
-                    return false
-                }) {
-                    let _ = navigationController.popToViewController(chatController, animated: false)
-                } else {
-                    let chatController = context.sharedContext.makeChatController(context: context, chatLocation: .peer(id: context.account.peerId), subject: nil, botStart: nil, mode: .standard(.default), params: nil)
-                    
-                    navigationController.replaceController(sourceController, with: chatController, animated: false)
-                }
-                
-            })))
-            
-            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-            let contextController = ContextController(presentationData: presentationData, source: .reference(HeaderContextReferenceContentSource(controller: sourceController, sourceView: sourceView)), items: .single(ContextController.Items(content: .list(items))), gesture: gesture)
-            sourceController.presentInGlobalOverlay(contextController)
-        })
     }
     
     public static func preloadBirthdayAnimations(context: AccountContext, birthday: TelegramBirthday) {

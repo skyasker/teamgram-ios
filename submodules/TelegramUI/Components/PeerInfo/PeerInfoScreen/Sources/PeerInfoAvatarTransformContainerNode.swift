@@ -166,7 +166,7 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
                 } else if let iconFileId = threadInfo.icon {
                     content = .animation(content: .customEmoji(fileId: iconFileId), size: CGSize(width: avatarSize, height: avatarSize), placeholderColor: theme.list.mediaPlaceholderColor, themeColor: theme.list.itemAccentColor, loopMode: .forever)
                 } else {
-                    content = .topic(title: String(threadInfo.title.prefix(1)), color: threadInfo.iconColor, size: CGSize(width: avatarSize, height: avatarSize))
+                    content = .image(image: PresentationResourcesChat.chatGeneralThreadIcon(theme))
                 }
                 let _ = iconView.update(
                     transition: .immediate,

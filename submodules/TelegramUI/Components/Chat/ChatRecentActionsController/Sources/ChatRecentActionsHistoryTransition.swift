@@ -778,7 +778,6 @@ struct ChatRecentActionsEntry: Comparable, Identifiable {
                                 (.banSendPolls, self.presentationData.strings.Channel_AdminLog_SendPolls),
                                 (.banAddMembers, self.presentationData.strings.Channel_AdminLog_AddMembers),
                                 (.banPinMessages, self.presentationData.strings.Channel_AdminLog_PinMessages),
-                                (.banManageTopics, self.presentationData.strings.Channel_AdminLog_ManageTopics),
                                 (.banChangeInfo, self.presentationData.strings.Channel_AdminLog_ChangeInfo)
                             ]
                             
@@ -923,7 +922,6 @@ struct ChatRecentActionsEntry: Comparable, Identifiable {
                                     (.canBanUsers, self.presentationData.strings.Channel_AdminLog_CanBanUsers),
                                     (.canInviteUsers, self.presentationData.strings.Channel_AdminLog_CanInviteUsersViaLink),
                                     (.canPinMessages, self.presentationData.strings.Channel_AdminLog_CanPinMessages),
-                                    (.canManageTopics, self.presentationData.strings.Channel_AdminLog_CanManageTopics),
                                     (.canBeAnonymous, self.presentationData.strings.Channel_AdminLog_CanBeAnonymous),
                                     (.canAddAdmins, self.presentationData.strings.Channel_AdminLog_CanAddAdmins),
                                     
@@ -1139,7 +1137,6 @@ struct ChatRecentActionsEntry: Comparable, Identifiable {
                     (.banSendPolls, self.presentationData.strings.Channel_AdminLog_SendPolls),
                     (.banAddMembers, self.presentationData.strings.Channel_AdminLog_AddMembers),
                     (.banPinMessages, self.presentationData.strings.Channel_AdminLog_PinMessages),
-                    (.banManageTopics, self.presentationData.strings.Channel_AdminLog_ManageTopics),
                     (.banChangeInfo, self.presentationData.strings.Channel_AdminLog_ChangeInfo)
                 ]
         

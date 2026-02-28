@@ -525,12 +525,10 @@ final class AvatarComponent: Component {
                 }
                 
                 let avatarIconContent: EmojiStatusComponent.Content
-                if threadData.id == 1 {
-                    avatarIconContent = .image(image: PresentationResourcesChatList.generalTopicIcon(theme))
-                } else if let fileId = threadData.data.info.icon, fileId != 0 {
+                if let fileId = threadData.data.info.icon, fileId != 0 {
                     avatarIconContent = .animation(content: .customEmoji(fileId: fileId), size: CGSize(width: 48.0, height: 48.0), placeholderColor: theme.list.mediaPlaceholderColor, themeColor: theme.list.itemAccentColor, loopMode: .count(0))
                 } else {
-                    avatarIconContent = .topic(title: String(threadData.data.info.title.prefix(1)), color: threadData.data.info.iconColor, size: CGSize(width: 32.0, height: 32.0))
+                    avatarIconContent = .image(image: PresentationResourcesChatList.generalThreadIcon(theme))
                 }
                 
                 let avatarIcon: ComponentView<Empty>

@@ -125,7 +125,6 @@ final class ChatIntroItemComponent: Component {
                 pendingUnpinnedAllMessages: false,
                 importState: nil,
                 threadData: nil,
-                isGeneralThreadClosed: nil,
                 replyMessage: nil,
                 accountPeerColor: nil,
                 businessIntro: nil,

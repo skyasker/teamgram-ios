@@ -1008,37 +1008,6 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             })))
         }
 
-        var threadId: Int64?
-        var threadMessageCount: Int = 0
-        if case .peer = chatPresentationInterfaceState.chatLocation, let channel = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramChannel, case .group = channel.info {
-            if let value = messages[0].threadId {
-                threadId = value
-            } else {
-                for attribute in messages[0].attributes {
-                    if let attribute = attribute as? ReplyThreadMessageAttribute, attribute.count > 0 {
-                        threadId = Int64(messages[0].id.id)
-                        threadMessageCount = Int(attribute.count)
-                    }
-                }
-            }
-        }
-
-        if threadId != nil, !isPinnedMessages {
-            let text: String
-            if threadMessageCount != 0 {
-                text = chatPresentationInterfaceState.strings.Conversation_ContextViewReplies(Int32(threadMessageCount))
-            } else {
-                text = chatPresentationInterfaceState.strings.Conversation_ContextViewThread
-            }
-            actions.append(.action(ContextMenuActionItem(text: text, icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Replies"), color: theme.actionSheet.primaryTextColor)
-            }, action: { c, _ in
-                c?.dismiss(completion: {
-                    controllerInteraction.openMessageReplies(messages[0].id, true, true)
-                })
-            })))
-        }
-
         let isMigrated: Bool
         if chatPresentationInterfaceState.renderedPeer?.peer is TelegramChannel && message.id.peerId.namespace == Namespaces.Peer.CloudGroup {
             isMigrated = true

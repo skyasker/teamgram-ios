@@ -129,14 +129,3 @@ public protocol ChatMessageItem: ListViewItem {
     
     func mergedWithItems(top: ListViewItem?, bottom: ListViewItem?, isRotated: Bool) -> (top: ChatMessageMerge, bottom: ChatMessageMerge, dateAtBottom: Bool)
 }
-
-public func hasCommentButton(item: ChatMessageItem) -> Bool {
-    let firstMessage = item.content.firstMessage
-    if let channel = firstMessage.peers[firstMessage.id.peerId] as? TelegramChannel, case .broadcast = channel.info {
-        return true
-    }
-    if firstMessage.id.peerId.isReplies {
-        return true
-    }
-    return false
-}

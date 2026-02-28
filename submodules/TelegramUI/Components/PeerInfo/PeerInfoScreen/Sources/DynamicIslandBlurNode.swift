@@ -8,17 +8,6 @@ import Display
 final class DynamicIslandMaskNode: ASDisplayNode {
     var animationNode: AnimationNode?
     
-    var useTopicMask = false {
-        didSet {
-            if self.useTopicMask != oldValue {
-                self.animationNode?.removeFromSupernode()
-                let animationNode = AnimationNode(animation: "ForumAvatarMask")
-                self.addSubnode(animationNode)
-                self.animationNode = animationNode
-            }
-        }
-    }
-    
     override init() {
         let animationNode = AnimationNode(animation: "UserAvatarMask")
         self.animationNode = animationNode

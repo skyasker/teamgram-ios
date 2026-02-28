@@ -78,25 +78,10 @@ public class ChatMessageShareButton: ASDisplayNode {
     }
     
     public func update(presentationData: ChatPresentationData, controllerInteraction: ChatControllerInteraction, chatLocation: ChatLocation, subject: ChatControllerSubject?, message: Message, account: Account, disableComments: Bool = false) -> CGSize {
-        var isReplies = false
-        var replyCount = 0
-        if let channel = message.peers[message.id.peerId] as? TelegramChannel, case .broadcast = channel.info {
-            for attribute in message.attributes {
-                if let attribute = attribute as? ReplyThreadMessageAttribute {
-                    replyCount = Int(attribute.count)
-                    isReplies = true
-                    break
-                }
-            }
-        }
-        if case let .replyThread(replyThreadMessage) = chatLocation, replyThreadMessage.effectiveTopId == message.id {
-            replyCount = 0
-            isReplies = false
-        }
-        if disableComments {
-            replyCount = 0
-            isReplies = false
-        }
+        let isReplies = false
+        let _ = controllerInteraction
+        let _ = chatLocation
+        let _ = disableComments
         
         var hasMore = false
         if let adAttribute = message.adAttribute, adAttribute.canReport {
@@ -124,8 +109,6 @@ public class ChatMessageShareButton: ASDisplayNode {
             } else if case .pinnedMessages = subject {
                 updatedIconImage = PresentationResourcesChat.chatFreeNavigateButtonIcon(presentationData.theme.theme, wallpaper: presentationData.theme.wallpaper)
                 updatedIconOffset = CGPoint(x: UIScreenPixel, y: 1.0)
-            } else if isReplies {
-                updatedIconImage = PresentationResourcesChat.chatFreeCommentButtonIcon(presentationData.theme.theme, wallpaper: presentationData.theme.wallpaper)
             } else if message.id.peerId.isRepliesOrSavedMessages(accountPeerId: account.peerId) {
                 updatedIconImage = PresentationResourcesChat.chatFreeNavigateButtonIcon(presentationData.theme.theme, wallpaper: presentationData.theme.wallpaper)
                 updatedIconOffset = CGPoint(x: UIScreenPixel, y: 1.0)
@@ -188,35 +171,7 @@ public class ChatMessageShareButton: ASDisplayNode {
         if hasMore {
             size.height += 30.0
         }
-        var offsetIcon = false
-        if isReplies, replyCount > 0 {
-            offsetIcon = true
-            
-            let textNode: ImmediateTextNode
-            if let current = self.textNode {
-                textNode = current
-            } else {
-                textNode = ImmediateTextNode()
-                self.textNode = textNode
-                self.addSubnode(textNode)
-            }
-            
-            let textColor = bubbleVariableColor(variableColor: presentationData.theme.theme.chat.message.shareButtonForegroundColor, wallpaper: presentationData.theme.wallpaper)
-            
-            let countString: String
-            if replyCount >= 1000 * 1000 {
-                countString = "\(replyCount / 1000_000)M"
-            } else if replyCount >= 1000 {
-                countString = "\(replyCount / 1000)K"
-            } else {
-                countString = "\(replyCount)"
-            }
-            
-            textNode.attributedText = NSAttributedString(string: countString, font: Font.regular(11.0), textColor: textColor)
-            let textSize = textNode.updateLayout(CGSize(width: 100.0, height: 100.0))
-            size.height += textSize.height - 1.0
-            textNode.frame = CGRect(origin: CGPoint(x: floorToScreenPixels((size.width - textSize.width) / 2.0), y: size.height - textSize.height - 4.0), size: textSize)
-        } else if let textNode = self.textNode {
+        if let textNode = self.textNode {
             self.textNode = nil
             textNode.removeFromSupernode()
         }
@@ -235,7 +190,7 @@ public class ChatMessageShareButton: ASDisplayNode {
         }
                 
         if let image = self.topIconNode.image {
-            self.topIconNode.frame = CGRect(origin: CGPoint(x: floor((size.width - image.size.width) / 2.0) + self.topIconOffset.x, y: floor((size.width - image.size.width) / 2.0) - (offsetIcon ? 1.0 : 0.0) + self.topIconOffset.y), size: image.size)
+            self.topIconNode.frame = CGRect(origin: CGPoint(x: floor((size.width - image.size.width) / 2.0) + self.topIconOffset.x, y: floor((size.width - image.size.width) / 2.0) + self.topIconOffset.y), size: image.size)
         }
         self.topButton.frame = CGRect(origin: .zero, size: CGSize(width: size.width, height: size.width))
         

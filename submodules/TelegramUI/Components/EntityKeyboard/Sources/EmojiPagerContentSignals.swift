@@ -24,7 +24,6 @@ public extension EmojiPagerContentComponent {
         case reaction(onlyTop: Bool)
         case messageTag
         case emoji
-        case topicIcon
         case quickReaction
         case profilePhoto
         case groupPhoto
@@ -47,8 +46,6 @@ public extension EmojiPagerContentComponent {
         chatPeerId: EnginePeer.Id?,
         selectedItems: Set<AnyHashable> = Set(),
         topStatusTitle: String? = nil,
-        topicTitle: String? = nil,
-        topicColor: Int32? = nil,
         backgroundIconColor: UIColor? = nil,
         hasSearch: Bool = true,
         hasRecent: Bool = true,
@@ -91,17 +88,6 @@ public extension EmojiPagerContentComponent {
             orderedItemListCollectionIds.append(Namespaces.OrderedItemList.CloudRecentReactions)
         } else if case .messageTag = subject {
             orderedItemListCollectionIds.append(Namespaces.OrderedItemList.CloudDefaultTagReactions)
-        } else if case .topicIcon = subject {
-            iconStatusEmoji = context.engine.stickers.loadedStickerPack(reference: .iconTopicEmoji, forceActualized: false)
-            |> map { result -> [TelegramMediaFile] in
-                switch result {
-                case let .result(_, items, _):
-                    return items.map({ $0.file._parse() })
-                default:
-                    return []
-                }
-            }
-            |> take(1)
         } else if case .profilePhoto = subject {
             orderedItemListCollectionIds.append(Namespaces.OrderedItemList.CloudFeaturedProfilePhotoEmoji)
         } else if case .groupPhoto = subject {
@@ -315,65 +301,6 @@ public extension EmojiPagerContentComponent {
                     }
                 }
                 
-            } else if case .topicIcon = subject {
-                let resultItem = EmojiPagerContentComponent.Item(
-                    animationData: nil,
-                    content: .icon(.topic(String((topicTitle ?? "").prefix(1)), topicColor ?? 0)),
-                    itemFile: nil,
-                    subgroupId: nil,
-                    icon: .none,
-                    tintMode: .none
-                )
-                
-                let groupId = "recent"
-                if let groupIndex = itemGroupIndexById[groupId] {
-                    itemGroups[groupIndex].items.append(resultItem)
-                } else {
-                    itemGroupIndexById[groupId] = itemGroups.count
-                    itemGroups.append(ItemGroup(supergroupId: groupId, id: groupId, title: nil, subtitle: nil, badge: nil, isPremiumLocked: false, isFeatured: false, collapsedLineCount: 5, isClearable: false, headerItem: nil, items: [resultItem]))
-                }
-                
-                var existingIds = Set<MediaId>()
-                
-                for file in iconStatusEmoji {
-                    if existingIds.contains(file.fileId) {
-                        continue
-                    }
-                    existingIds.insert(file.fileId)
-                    
-                    var tintMode: Item.TintMode = .none
-                    if file.isCustomTemplateEmoji {
-                        tintMode = .accent
-                    }
-                    for attribute in file.attributes {
-                        if case let .CustomEmoji(_, _, _, packReference) = attribute {
-                            switch packReference {
-                            case let .id(id, _):
-                                if id == 773947703670341676 || id == 2964141614563343 {
-                                    tintMode = .accent
-                                }
-                            default:
-                                break
-                            }
-                        }
-                    }
-                    
-                    let resultItem: EmojiPagerContentComponent.Item
-                    
-                    let animationData = EntityKeyboardAnimationData(file: TelegramMediaFile.Accessor(file))
-                    resultItem = EmojiPagerContentComponent.Item(
-                        animationData: animationData,
-                        content: .animation(animationData),
-                        itemFile: TelegramMediaFile.Accessor(file),
-                        subgroupId: nil,
-                        icon: .none,
-                        tintMode: tintMode
-                    )
-                    
-                    if let groupIndex = itemGroupIndexById[groupId] {
-                        itemGroups[groupIndex].items.append(resultItem)
-                    }
-                }
             } else if case .status = subject {
                 let resultItem = EmojiPagerContentComponent.Item(
                     animationData: nil,
@@ -987,7 +914,7 @@ public extension EmojiPagerContentComponent {
                 }
             }
             
-            let hasRecentEmoji = ![.reaction(onlyTop: true), .reaction(onlyTop: false), .quickReaction, .status, .profilePhoto, .groupPhoto, .topicIcon, .backgroundIcon, .reactionList, .messageTag, .stickerAlt].contains(subject)
+            let hasRecentEmoji = ![.reaction(onlyTop: true), .reaction(onlyTop: false), .quickReaction, .status, .profilePhoto, .groupPhoto, .backgroundIcon, .reactionList, .messageTag, .stickerAlt].contains(subject)
             
             if let recentEmoji = recentEmoji, hasRecentEmoji {
                 for item in recentEmoji.items {

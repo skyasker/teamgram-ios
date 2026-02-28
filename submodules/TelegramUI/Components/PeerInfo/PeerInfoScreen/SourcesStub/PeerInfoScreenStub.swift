@@ -173,14 +173,6 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen {
         let _ = gesture
     }
 
-    public static func openSavedMessagesMoreMenu(context: AccountContext, sourceController: ViewController, isViewingAsTopics: Bool, sourceView: UIView, gesture: ContextGesture?) {
-        let _ = context
-        let _ = sourceController
-        let _ = isViewingAsTopics
-        let _ = sourceView
-        let _ = gesture
-    }
-
     public static func preloadBirthdayAnimations(context: AccountContext, birthday: TelegramBirthday) {
         let _ = context
         let _ = birthday

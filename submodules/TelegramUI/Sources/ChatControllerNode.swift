@@ -457,9 +457,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                             if attribute is ReplyMarkupMessageAttribute {
                                 return false
                             }
-                            if attribute is ReplyThreadMessageAttribute {
-                                return false
-                            }
                             if attribute is ViewCountMessageAttribute {
                                 return false
                             }
@@ -1016,8 +1013,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                     mappedType = .joined
                 case .clearedHistory:
                     mappedType = .clearedHistory
-                case .topic:
-                    mappedType = .topic
                 case .botInfo:
                     mappedType = .botInfo
                 }
@@ -1949,8 +1944,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 mappedType = .joined
             case .clearedHistory:
                 mappedType = .clearedHistory
-            case .topic:
-                mappedType = .topic
             case .botInfo:
                 mappedType = .botInfo
             }

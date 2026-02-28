@@ -46,7 +46,6 @@ public final class ChatMessageItemAssociatedData: Equatable {
     public let forceInlineReactions: Bool
     public let alwaysDisplayTranscribeButton: DisplayTranscribeButton
     public let accountPeer: EnginePeer?
-    public let topicAuthorId: EnginePeer.Id?
     public let hasBots: Bool
     public let translateToLanguage: String?
     public let maxReadStoryId: Int32?
@@ -78,7 +77,6 @@ public final class ChatMessageItemAssociatedData: Equatable {
         accountPeer: EnginePeer?,
         forceInlineReactions: Bool = false,
         alwaysDisplayTranscribeButton: DisplayTranscribeButton = DisplayTranscribeButton(canBeDisplayed: false, displayForNotConsumed: false, providedByGroupBoost: false),
-        topicAuthorId: EnginePeer.Id? = nil,
         hasBots: Bool = false,
         translateToLanguage: String? = nil,
         maxReadStoryId: Int32? = nil,
@@ -108,7 +106,6 @@ public final class ChatMessageItemAssociatedData: Equatable {
         self.isPremium = isPremium
         self.accountPeer = accountPeer
         self.forceInlineReactions = forceInlineReactions
-        self.topicAuthorId = topicAuthorId
         self.alwaysDisplayTranscribeButton = alwaysDisplayTranscribeButton
         self.hasBots = hasBots
         self.translateToLanguage = translateToLanguage
@@ -171,9 +168,6 @@ public final class ChatMessageItemAssociatedData: Equatable {
             return false
         }
         if lhs.forceInlineReactions != rhs.forceInlineReactions {
-            return false
-        }
-        if lhs.topicAuthorId != rhs.topicAuthorId {
             return false
         }
         if lhs.alwaysDisplayTranscribeButton != rhs.alwaysDisplayTranscribeButton {

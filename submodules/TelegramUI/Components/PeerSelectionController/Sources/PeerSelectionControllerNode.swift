@@ -125,7 +125,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         self.animationCache = context.animationCache
         self.animationRenderer = context.animationRenderer
         
-        self.presentationInterfaceState = ChatPresentationInterfaceState(chatWallpaper: .builtin(WallpaperSettings()), theme: self.presentationData.theme, strings: self.presentationData.strings, dateTimeFormat: self.presentationData.dateTimeFormat, nameDisplayOrder: self.presentationData.nameDisplayOrder, limitsConfiguration: self.context.currentLimitsConfiguration.with { $0 }, fontSize: self.presentationData.chatFontSize, bubbleCorners: self.presentationData.chatBubbleCorners, accountPeerId: self.context.account.peerId, mode: .standard(.default), chatLocation: .peer(id: PeerId(0)), subject: nil, peerNearbyData: nil, greetingData: nil, pendingUnpinnedAllMessages: false, importState: nil, threadData: nil, isGeneralThreadClosed: nil, replyMessage: nil, accountPeerColor: nil, businessIntro: nil, starGiftsAvailable: false)
+        self.presentationInterfaceState = ChatPresentationInterfaceState(chatWallpaper: .builtin(WallpaperSettings()), theme: self.presentationData.theme, strings: self.presentationData.strings, dateTimeFormat: self.presentationData.dateTimeFormat, nameDisplayOrder: self.presentationData.nameDisplayOrder, limitsConfiguration: self.context.currentLimitsConfiguration.with { $0 }, fontSize: self.presentationData.chatFontSize, bubbleCorners: self.presentationData.chatBubbleCorners, accountPeerId: self.context.account.peerId, mode: .standard(.default), chatLocation: .peer(id: PeerId(0)), subject: nil, peerNearbyData: nil, greetingData: nil, pendingUnpinnedAllMessages: false, importState: nil, threadData: nil, replyMessage: nil, accountPeerColor: nil, businessIntro: nil, starGiftsAvailable: false)
         
         self.presentationInterfaceState = self.presentationInterfaceState.updatedInterfaceState { $0.withUpdatedForwardMessageIds(forwardedMessageIds) }
         self.presentationInterfaceStatePromise.set(self.presentationInterfaceState)
@@ -1460,9 +1460,6 @@ public func stringForAdminRights(strings: PresentationStrings, adminRights: Tele
         if adminRights.rights.contains(.canPinMessages) {
             append(strings.RequestPeer_Requirement_Channel_Rights_Pin)
         }
-        if adminRights.rights.contains(.canManageTopics) {
-            append(strings.RequestPeer_Requirement_Channel_Rights_Topics)
-        }
         if adminRights.rights.contains(.canManageCalls) {
             append(strings.RequestPeer_Requirement_Channel_Rights_VideoChats)
         }
@@ -1493,9 +1490,6 @@ public func stringForAdminRights(strings: PresentationStrings, adminRights: Tele
         }
         if adminRights.rights.contains(.canPinMessages) {
             append(strings.RequestPeer_Requirement_Group_Rights_Pin)
-        }
-        if adminRights.rights.contains(.canManageTopics) {
-            append(strings.RequestPeer_Requirement_Group_Rights_Topics)
         }
         if adminRights.rights.contains(.canManageCalls) {
             append(strings.RequestPeer_Requirement_Group_Rights_VideoChats)
@@ -1571,9 +1565,6 @@ private func stringForRequestPeerType(strings: PresentationStrings, peerType: Re
             if adminRights.rights.contains(.canPinMessages) {
                 rights.append(strings.RequestPeer_Requirement_Group_Rights_Pin)
             }
-            if adminRights.rights.contains(.canManageTopics) {
-                rights.append(strings.RequestPeer_Requirement_Group_Rights_Topics)
-            }
             if adminRights.rights.contains(.canManageCalls) {
                 rights.append(strings.RequestPeer_Requirement_Group_Rights_VideoChats)
             }
@@ -1618,9 +1609,6 @@ private func stringForRequestPeerType(strings: PresentationStrings, peerType: Re
             }
             if adminRights.rights.contains(.canPinMessages) {
                 rights.append(strings.RequestPeer_Requirement_Channel_Rights_Pin)
-            }
-            if adminRights.rights.contains(.canManageTopics) {
-                rights.append(strings.RequestPeer_Requirement_Channel_Rights_Topics)
             }
             if adminRights.rights.contains(.canManageCalls) {
                 rights.append(strings.RequestPeer_Requirement_Channel_Rights_VideoChats)

@@ -1589,9 +1589,6 @@ func canEditPeerInfo(context: AccountContext, peer: Peer?, chatLocation: ChatLoc
             if chatLocation.threadId == 1 {
                 return false
             }
-            if channel.hasPermission(.manageTopics) {
-                return true
-            }
             if threadData.author == context.account.peerId {
                 return true
             }
@@ -1830,8 +1827,6 @@ func peerInfoCanEdit(peer: Peer?, chatLocation: ChatLocation, threadData: Messag
             if peer.flags.contains(.isCreator) {
                 return true
             } else if threadData.isOwnedByMe {
-                return true
-            } else if peer.hasPermission(.manageTopics) {
                 return true
             } else {
                 return false

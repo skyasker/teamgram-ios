@@ -24,7 +24,6 @@ import ChatMessageSwipeToReplyNode
 import ChatMessageSelectionNode
 import ChatMessageDeliveryFailedNode
 import ChatMessageShareButton
-import ChatMessageThreadInfoNode
 import ChatMessageActionButtonsNode
 import ChatMessageReactionsFooterContentNode
 import ChatSwipeToReplyRecognizer
@@ -53,7 +52,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
     
     private var viaBotNode: TextNode?
     private let dateAndStatusNode: ChatMessageDateAndStatusNode
-    private var threadInfoNode: ChatMessageThreadInfoNode?
     private var replyInfoNode: ChatMessageReplyInfoNode?
     private var replyBackgroundContent: WallpaperBubbleBackgroundNode?
     private var forwardInfoNode: ChatMessageForwardInfoNode?
@@ -93,7 +91,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
     private var visibilityStatus: Bool? {
         didSet {
             if self.visibilityStatus != oldValue {
-                self.threadInfoNode?.visibility = self.visibilityStatus == true
                 self.replyInfoNode?.visibility = self.visibilityStatus == true
                 
                 self.updateVisibility()
@@ -215,11 +212,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                 if let shareButtonNode = strongSelf.shareButtonNode, shareButtonNode.frame.contains(point) {
                     return .fail
                 }
-                if let threadInfoNode = strongSelf.threadInfoNode, threadInfoNode.frame.contains(point) {
-                    if let _ = threadInfoNode.hitTest(strongSelf.view.convert(point, to: threadInfoNode.view), with: nil) {
-                        return .fail
-                    }
-                }
                 if let reactionButtonsNode = strongSelf.reactionButtonsNode {
                     if let _ = reactionButtonsNode.hitTest(strongSelf.view.convert(point, to: reactionButtonsNode.view), with: nil) {
                         return .fail
@@ -326,14 +318,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                 backgroundNode.update(rect: CGRect(origin: CGPoint(x: rect.minX + self.placeholderNode.frame.minX, y: rect.minY + self.placeholderNode.frame.minY), size: self.placeholderNode.frame.size), within: containerSize, transition: .immediate)
             }
             
-            if let threadInfoNode = self.threadInfoNode {
-                var threadInfoNodeFrame = threadInfoNode.frame
-                threadInfoNodeFrame.origin.x += rect.minX
-                threadInfoNodeFrame.origin.y += rect.minY
-                
-                threadInfoNode.updateAbsoluteRect(threadInfoNodeFrame, within: containerSize)
-            }
-            
             if let shareButtonNode = self.shareButtonNode {
                 var shareButtonNodeFrame = shareButtonNode.frame
                 shareButtonNodeFrame.origin.x += rect.minX
@@ -430,7 +414,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
         let makeForwardInfoLayout = ChatMessageForwardInfoNode.asyncLayout(self.forwardInfoNode)
         
         let viaBotLayout = TextNode.asyncLayout(self.viaBotNode)
-        let makeThreadInfoLayout = ChatMessageThreadInfoNode.asyncLayout(self.threadInfoNode)
         let makeReplyInfoLayout = ChatMessageReplyInfoNode.asyncLayout(self.replyInfoNode)
         let currentShareButtonNode = self.shareButtonNode
         let currentForwardInfo = self.appliedForwardInfo
@@ -555,10 +538,7 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                 }
                 
                 if item.associatedData.isCopyProtectionEnabled || item.message.isCopyProtected() {
-                    if hasCommentButton(item: item) {
-                    } else {
-                        needsShareButton = false
-                    }
+                    needsShareButton = false
                 }
             }
             
@@ -601,7 +581,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
             
             var edited = false
             var viewCount: Int? = nil
-            var dateReplies = 0
             var dateReactionsAndPeers = mergedMessageReactionsAndPeers(accountPeerId: item.context.account.peerId, accountPeer: item.associatedData.accountPeer, message: item.message)
             if item.message.isRestricted(platform: "ios", contentSettings: item.context.currentContentSettings.with { $0 }) {
                 dateReactionsAndPeers = ([], [])
@@ -611,10 +590,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                     edited = !attribute.isHidden
                 } else if let attribute = attribute as? ViewCountMessageAttribute {
                     viewCount = attribute.count
-                } else if let attribute = attribute as? ReplyThreadMessageAttribute, case .peer = item.chatLocation {
-                    if let channel = item.message.peers[item.message.id.peerId] as? TelegramChannel, case .group = channel.info {
-                        dateReplies = Int(attribute.count)
-                    }
                 }
             }
             
@@ -647,7 +622,7 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                 displayAllReactionPeers: item.message.id.peerId.namespace == Namespaces.Peer.CloudUser,
                 areReactionsTags: item.message.areReactionsTags(accountPeerId: item.context.account.peerId),
                 messageEffect: item.message.messageEffect(availableMessageEffects: item.associatedData.availableMessageEffects),
-                replyCount: dateReplies,
+                replyCount: 0,
                 isPinned: item.message.tags.contains(.pinned) && !item.associatedData.isInPinnedListMode && !isReplyThread,
                 hasAutoremove: item.message.isSelfExpiring,
                 canViewReactionList: canViewMessageReactionList(message: item.message),
@@ -658,7 +633,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
             let (dateAndStatusSize, dateAndStatusApply) = statusSuggestedWidthAndContinue.1(statusSuggestedWidthAndContinue.0)
             
             var viaBotApply: (TextNodeLayout, () -> TextNode)?
-            var threadInfoApply: (CGSize, (Bool) -> ChatMessageThreadInfoNode)?
             var replyInfoApply: (CGSize, (CGSize, Bool, ListViewItemUpdateAnimation) -> ChatMessageReplyInfoNode)?
             var replyMarkup: ReplyMarkupMessageAttribute?
             
@@ -719,26 +693,7 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                 }
             }
             
-            var hasReply = replyMessage != nil || replyForward != nil
-            if case let .peer(peerId) = item.chatLocation, (peerId == replyMessage?.id.peerId || item.message.threadId == 1), item.message.associatedThreadInfo != nil {
-                if let threadId = item.message.threadId, let replyMessage = replyMessage, Int64(replyMessage.id.id) == threadId {
-                    hasReply = false
-                }
-                    
-                threadInfoApply = makeThreadInfoLayout(ChatMessageThreadInfoNode.Arguments(
-                    presentationData: item.presentationData,
-                    strings: item.presentationData.strings,
-                    context: item.context,
-                    controllerInteraction: item.controllerInteraction,
-                    type: .standalone,
-                    peer: nil,
-                    threadId: item.message.threadId ?? 1,
-                    parentMessage: item.message,
-                    constrainedSize: CGSize(width: availableWidth, height: CGFloat.greatestFiniteMagnitude),
-                    animationCache: item.controllerInteraction.presentationContext.animationCache,
-                    animationRenderer: item.controllerInteraction.presentationContext.animationRenderer
-                ))
-            }
+            let hasReply = replyMessage != nil || replyForward != nil
             
             if hasReply, (replyMessage != nil || replyForward != nil) {
                 replyInfoApply = makeReplyInfoLayout(ChatMessageReplyInfoNode.Arguments(
@@ -900,10 +855,7 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                 baseShareButtonFrame.origin.x = dateAndStatusFrame.maxX + 8.0
             }
             
-            var headersOffset: CGFloat = 0.0
-            if let (threadInfoSize, _) = threadInfoApply {
-                headersOffset += threadInfoSize.height + 10.0
-            }
+            let headersOffset: CGFloat = 0.0
             
             var viaBotFrame: CGRect?
             if let (viaBotLayout, _) = viaBotApply {
@@ -1039,21 +991,7 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                         }
                     }
                     
-                    var headersOffset: CGFloat = 0.0
-                    if let (threadInfoSize, threadInfoApply) = threadInfoApply {
-                        let threadInfoNode = threadInfoApply(synchronousLoads)
-                        if strongSelf.threadInfoNode == nil {
-                            strongSelf.threadInfoNode = threadInfoNode
-                            strongSelf.contextSourceNode.contentNode.addSubnode(threadInfoNode)
-                        }
-                        let threadInfoFrame = CGRect(origin: CGPoint(x: (!incoming ? (params.leftInset + layoutConstants.bubble.edgeInset + 6.0) : (params.width - params.rightInset - threadInfoSize.width - layoutConstants.bubble.edgeInset - 8.0)), y: 8.0), size: threadInfoSize)
-                        threadInfoNode.frame = threadInfoFrame
-                        
-                        headersOffset += threadInfoSize.height + 10.0
-                    } else if let replyInfoNode = strongSelf.replyInfoNode {
-                        replyInfoNode.removeFromSupernode()
-                        strongSelf.replyInfoNode = nil
-                    }
+                    let headersOffset: CGFloat = 0.0
                     
                     var messageInfoSize = CGSize()
                     if let (viaBotLayout, _) = viaBotApply, forwardInfoSizeApply == nil {
@@ -1132,10 +1070,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                     
                     var replyBackgroundFrame: CGRect?
                     if let (replyInfoSize, replyInfoApply) = replyInfoApply {
-                        if headersOffset != 0.0 {
-                            headersOffset += 6.0
-                        }
-                        
                         let replyInfoFrame = CGRect(origin: CGPoint(x: (!incoming ? (params.leftInset + layoutConstants.bubble.edgeInset + 11.0) : (params.width - params.rightInset - replyInfoSize.width - layoutConstants.bubble.edgeInset - 9.0)), y: headersOffset + 8.0 + messageInfoSize.height), size: replyInfoSize)
                         replyBackgroundFrame = replyInfoFrame
                         
@@ -1207,7 +1141,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                     }
                                         
                     let panelsAlpha: CGFloat = item.controllerInteraction.selectionState == nil ? 1.0 : 0.0
-                    strongSelf.threadInfoNode?.alpha = panelsAlpha
                     strongSelf.replyInfoNode?.alpha = panelsAlpha
                     strongSelf.viaBotNode?.alpha = panelsAlpha
                     strongSelf.forwardInfoNode?.alpha = panelsAlpha
@@ -1510,15 +1443,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                 return
             }
             
-            if let channel = item.message.peers[item.message.id.peerId] as? TelegramChannel, case .broadcast = channel.info {
-                for attribute in item.message.attributes {
-                    if let _ = attribute as? ReplyThreadMessageAttribute {
-                        item.controllerInteraction.openMessageReplies(item.message.id, true, false)
-                        return
-                    }
-                }
-            }
-            
             if item.content.firstMessage.id.peerId.isReplies {
                 item.controllerInteraction.openReplyThreadOriginalMessage(item.content.firstMessage)
             } else if item.content.firstMessage.id.peerId.isRepliesOrSavedMessages(accountPeerId: item.context.account.peerId) {
@@ -1660,9 +1584,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
     override public func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         if let shareButtonNode = self.shareButtonNode, shareButtonNode.frame.contains(point) {
             return shareButtonNode.view.hitTest(self.view.convert(point, to: shareButtonNode.view), with: event)
-        }
-        if let threadInfoNode = self.threadInfoNode, let result = threadInfoNode.hitTest(self.view.convert(point, to: threadInfoNode.view), with: event) {
-            return result
         }
         if let reactionButtonsNode = self.reactionButtonsNode {
             if let result = reactionButtonsNode.hitTest(self.view.convert(point, to: reactionButtonsNode.view), with: event) {

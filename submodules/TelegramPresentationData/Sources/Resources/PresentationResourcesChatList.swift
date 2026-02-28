@@ -433,10 +433,14 @@ public struct PresentationResourcesChatList {
         })
     }
     
-    public static func generalTopicIcon(_ theme: PresentationTheme) -> UIImage? {
+    public static func generalThreadIcon(_ theme: PresentationTheme) -> UIImage? {
         return theme.image(PresentationResourceKey.chatListGeneralTopicIcon.rawValue, { theme in
             return generateTintedImage(image: UIImage(bundleImageName: "Chat List/GeneralTopicIcon"), color: theme.chatList.unreadBadgeInactiveBackgroundColor)
         })
+    }
+    
+    public static func generalTopicIcon(_ theme: PresentationTheme) -> UIImage? {
+        return generalThreadIcon(theme)
     }
     
     public static func statusAutoremoveIcon(_ theme: PresentationTheme, isActive: Bool) -> UIImage? {

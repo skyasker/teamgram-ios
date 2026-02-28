@@ -121,7 +121,7 @@ func chatHistoryEntriesForView(
     //var groupBucket: [(Message, Bool, ChatHistoryMessageSelection, ChatMessageEntryAttributes, MessageHistoryEntryLocation?)] = []
     var count = 0
     loop: for entry in view.entries {
-        var message = entry.message
+        let message = entry.message
         var isRead = entry.isRead
         
         if pendingRemovedMessages.contains(message.id) {
@@ -132,21 +132,6 @@ func chatHistoryEntriesForView(
         
         if let customThreadOutgoingReadState = customThreadOutgoingReadState {
             isRead = customThreadOutgoingReadState >= message.id
-        }
-        
-        if let customChannelDiscussionReadState = customChannelDiscussionReadState {
-            attibuteLoop: for i in 0 ..< message.attributes.count {
-                if let attribute = message.attributes[i] as? ReplyThreadMessageAttribute {
-                    if let maxReadMessageId = attribute.maxReadMessageId {
-                        if maxReadMessageId < customChannelDiscussionReadState.id {
-                            var attributes = message.attributes
-                            attributes[i] = ReplyThreadMessageAttribute(count: attribute.count, latestUsers: attribute.latestUsers, commentsPeerId: attribute.commentsPeerId, maxMessageId: attribute.maxMessageId, maxReadMessageId: customChannelDiscussionReadState.id)
-                            message = message.withUpdatedAttributes(attributes)
-                        }
-                    }
-                    break attibuteLoop
-                }
-            }
         }
         
         if skipViewOnceMedia, let minAutoremoveOrClearTimeout = message.minAutoremoveOrClearTimeout {
@@ -355,19 +340,6 @@ func chatHistoryEntriesForView(
                     
                     let topMessage = messages[0]
                     
-                    var hasTopicCreated = false
-                    inner: for media in topMessage.media {
-                        if let action = media as? TelegramMediaAction {
-                            switch action.action {
-                                case .topicCreated:
-                                    hasTopicCreated = true
-                                    break inner
-                                default:
-                                    break
-                            }
-                        }
-                    }
-                    
                     var adminRank: CachedChannelAdminRank?
                     if let author = topMessage.author {
                         adminRank = adminRanks[author.id]
@@ -392,9 +364,7 @@ func chatHistoryEntriesForView(
                         }
                         entries.insert(.MessageGroupEntry(groupingKey, groupMessages, presentationData), at: 0)
                     } else {
-                        if !hasTopicCreated {
-                            entries.insert(.MessageEntry(messages[0], presentationData, false, nil, selection, ChatMessageEntryAttributes(rank: adminRank, isContact: false, contentTypeHint: contentTypeHint, updatingMedia: updatingMedia[messages[0].id], isPlaying: false, isCentered: false)), at: 0)
-                        }
+                        entries.insert(.MessageEntry(messages[0], presentationData, false, nil, selection, ChatMessageEntryAttributes(rank: adminRank, isContact: false, contentTypeHint: contentTypeHint, updatingMedia: updatingMedia[messages[0].id], isPlaying: false, isCentered: false)), at: 0)
                     }
                     
                     let replyCount = view.entries.isEmpty ? 0 : 1
