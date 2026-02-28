@@ -141,7 +141,7 @@ public class ComposeControllerImpl: ViewController, ComposeController {
                             } else {
                                 return nil
                             }
-                        }), initialTitle: nil, mode: .generic, completion: nil)
+                        }), initialTitle: nil, mode: .supergroup, completion: nil)
                         (controller.navigationController as? NavigationController)?.pushViewController(createGroup)
                     }
                 }))

@@ -614,6 +614,53 @@ public func createGroupControllerImpl(context: AccountContext, peerIds: [PeerId]
         })
     }
     
+    let mapCreateSupergroupError: (CreateChannelError) -> CreateGroupError = { error in
+        switch error {
+        case .generic:
+            return .generic
+        case .restricted:
+            return .restricted
+        case .tooMuchJoined:
+            return .tooMuchJoined
+        case .tooMuchLocationBasedGroups:
+            return .tooMuchLocationBasedGroups
+        case let .serverProvided(error):
+            return .serverProvided(error)
+        }
+    }
+    let mapAddChannelMembersError: (AddChannelMemberError) -> CreateGroupError = { error in
+        switch error {
+        case .restricted(_), .notMutualContact:
+            return .privacy
+        case .tooMuchJoined:
+            return .tooMuchJoined
+        case .generic, .limitExceeded, .bot(_), .botDoesntSupportGroups, .tooMuchBots, .kicked:
+            return .generic
+        }
+    }
+    
+    func createSupergroupSignal(title: String, peerIds: [PeerId]) -> Signal<CreateGroupResult?, CreateGroupError> {
+        let signal: Signal<PeerId, CreateGroupError> = context.engine.peers.createSupergroup(title: title, description: nil)
+        |> mapError(mapCreateSupergroupError)
+        
+        return signal
+        |> mapToSignal { (peerId: PeerId) -> Signal<CreateGroupResult?, CreateGroupError> in
+            if peerIds.isEmpty {
+                return .single(CreateGroupResult(peerId: peerId, result: TelegramInvitePeersResult(forbiddenPeers: [])))
+                |> map { result -> CreateGroupResult? in
+                    return result
+                }
+                |> castError(CreateGroupError.self)
+            } else {
+                return context.engine.peers.addChannelMembers(peerId: peerId, memberIds: peerIds)
+                |> mapError(mapAddChannelMembersError)
+                |> map { inviteResult -> CreateGroupResult? in
+                    return CreateGroupResult(peerId: peerId, result: inviteResult)
+                }
+            }
+        }
+    }
+    
     let arguments = CreateGroupArguments(context: context, updateEditingName: { editingName in
         updateState { current in
             var current = current
@@ -646,24 +693,7 @@ public func createGroupControllerImpl(context: AccountContext, peerIds: [PeerId]
                     case .generic:
                         createSignal = context.engine.peers.createGroup(title: title, peerIds: peerIds, ttlPeriod: ttlPeriod)
                     case .supergroup:
-                        createSignal = context.engine.peers.createSupergroup(title: title, description: nil)
-                        |> map { peerId -> CreateGroupResult? in
-                            return CreateGroupResult(peerId: peerId, result: TelegramInvitePeersResult(forbiddenPeers: []))
-                        }
-                        |> mapError { error -> CreateGroupError in
-                            switch error {
-                            case .generic:
-                                return .generic
-                            case .restricted:
-                                return .restricted
-                            case .tooMuchJoined:
-                                return .tooMuchJoined
-                            case .tooMuchLocationBasedGroups:
-                                return .tooMuchLocationBasedGroups
-                            case let .serverProvided(error):
-                                return .serverProvided(error)
-                            }
-                        }
+                        createSignal = createSupergroupSignal(title: title, peerIds: peerIds)
                     case .locatedGroup:
                         guard let location = location else {
                             return
