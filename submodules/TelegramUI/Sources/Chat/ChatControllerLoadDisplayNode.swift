@@ -549,23 +549,6 @@ extension ChatControllerImpl {
         if let peerId = self.chatLocation.peerId {
             let customEmojiAvailable: Signal<Bool, NoError> = .single(true)
             let context = self.context
-            let threadData: Signal<ChatPresentationInterfaceState.ThreadData?, NoError>
-            if let threadId = self.chatLocation.threadId {
-                let viewKey: PostboxViewKey = .messageHistoryThreadInfo(peerId: peerId, threadId: threadId)
-                threadData = context.account.postbox.combinedView(keys: [viewKey])
-                |> map { views -> ChatPresentationInterfaceState.ThreadData? in
-                    guard let view = views.views[viewKey] as? MessageHistoryThreadInfoView else {
-                        return nil
-                    }
-                    guard let data = view.info?.data.get(MessageHistoryThreadData.self) else {
-                        return nil
-                    }
-                    return ChatPresentationInterfaceState.ThreadData(title: data.info.title, icon: data.info.icon, iconColor: data.info.iconColor, isOwnedByMe: data.isOwnedByMe, isClosed: data.isClosed)
-                }
-                |> distinctUntilChanged
-            } else {
-                threadData = .single(nil)
-            }
 
             if case .standard(.previewing) = self.presentationInterfaceState.mode {
                 
@@ -615,9 +598,8 @@ extension ChatControllerImpl {
                 hasPendingMessages |> debug_measureTimeToFirstEvent(label: "cachedData_hasPendingMessages"),
                 isTopReplyThreadMessageShown |> debug_measureTimeToFirstEvent(label: "cachedData_isTopReplyThreadMessageShown"),
                 topPinnedMessage |> debug_measureTimeToFirstEvent(label: "cachedData_topPinnedMessage"),
-                customEmojiAvailable |> debug_measureTimeToFirstEvent(label: "cachedData_customEmojiAvailable"),
-                threadData |> debug_measureTimeToFirstEvent(label: "cachedData_threadData")
-            ).startStrict(next: { [weak self] cachedDataAndMessages, hasPendingMessages, isTopReplyThreadMessageShown, topPinnedMessage, customEmojiAvailable, threadData in
+                customEmojiAvailable |> debug_measureTimeToFirstEvent(label: "cachedData_customEmojiAvailable")
+            ).startStrict(next: { [weak self] cachedDataAndMessages, hasPendingMessages, isTopReplyThreadMessageShown, topPinnedMessage, customEmojiAvailable in
                 if let strongSelf = self {
                     let (cachedData, messages) = cachedDataAndMessages
                     
@@ -778,7 +760,7 @@ extension ChatControllerImpl {
                         }
                     }
                 
-                    if strongSelf.presentationInterfaceState.pinnedMessageId != pinnedMessageId || strongSelf.presentationInterfaceState.pinnedMessage != pinnedMessage || strongSelf.presentationInterfaceState.peerIsBlocked != peerIsBlocked || pinnedMessageUpdated || voiceMessagesAvailableUpdated || strongSelf.presentationInterfaceState.slowmodeState != slowmodeState || customEmojiAvailable != strongSelf.presentationInterfaceState.customEmojiAvailable || threadData != strongSelf.presentationInterfaceState.threadData {
+                    if strongSelf.presentationInterfaceState.pinnedMessageId != pinnedMessageId || strongSelf.presentationInterfaceState.pinnedMessage != pinnedMessage || strongSelf.presentationInterfaceState.peerIsBlocked != peerIsBlocked || pinnedMessageUpdated || voiceMessagesAvailableUpdated || strongSelf.presentationInterfaceState.slowmodeState != slowmodeState || customEmojiAvailable != strongSelf.presentationInterfaceState.customEmojiAvailable {
                         strongSelf.updateChatPresentationInterfaceState(animated: strongSelf.willAppear, interactive: strongSelf.willAppear, { state in
                             return state
                             .updatedPinnedMessageId(pinnedMessageId)
@@ -786,7 +768,6 @@ extension ChatControllerImpl {
                             .updatedPeerIsBlocked(peerIsBlocked)
                             .updatedVoiceMessagesAvailable(voiceMessagesAvailable)
                             .updatedCustomEmojiAvailable(customEmojiAvailable)
-                            .updatedThreadData(threadData)
                             .updatedTitlePanelContext({ context in
                                 if pinnedMessageId != nil {
                                     if !context.contains(where: {
@@ -3605,15 +3586,7 @@ extension ChatControllerImpl {
             }
             
             strongSelf.chatDisplayNode.historyNode.scrollToStartOfHistory()
-        }, viewReplies: { [weak self] sourceMessageId, replyThreadResult in
-            guard let strongSelf = self else {
-                return
-            }
-            
-            if let navigationController = strongSelf.effectiveNavigationController {
-                let subject: ChatControllerSubject? = sourceMessageId.flatMap { ChatControllerSubject.message(id: .id($0), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: nil, setupReply: false) }
-                strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: .replyThread(replyThreadResult), subject: subject, keepStack: .always))
-            }
+        }, viewReplies: { _, _ in
         }, activatePinnedListPreview: { [weak self] node, gesture in
             guard let strongSelf = self else {
                 return
