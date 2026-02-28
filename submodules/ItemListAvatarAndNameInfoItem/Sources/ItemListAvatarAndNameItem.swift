@@ -488,9 +488,6 @@ public class ItemListAvatarAndNameInfoItemNode: ListViewItemNode, ItemListItemNo
                             statusColor = item.presentationData.theme.list.itemSecondaryTextColor
                     }
                 }
-            } else if case let .legacyGroup(group) = item.peer {
-                statusText = item.presentationData.strings.GroupInfo_ParticipantCount(Int32(group.participantCount))
-                statusColor = item.presentationData.theme.list.itemSecondaryTextColor
             } else {
                 statusText = ""
                 statusColor = item.presentationData.theme.list.itemPrimaryTextColor

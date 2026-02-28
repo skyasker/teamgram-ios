@@ -133,8 +133,6 @@ private final class PrefetchManagerInnerImpl {
                         } else {
                             peerType = .channel
                         }
-                    } else if mediaItem.media.peer is TelegramGroup {
-                        peerType = .group
                     } else {
                         peerType = .otherPrivate
                     }

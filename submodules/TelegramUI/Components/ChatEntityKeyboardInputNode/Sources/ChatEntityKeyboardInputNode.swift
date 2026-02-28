@@ -1728,13 +1728,6 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
             if peer.hasBannedPermission(.banSendText) != nil {
                 emojiEnabled = false
             }
-        } else if let peer = interfaceState.renderedPeer?.peer as? TelegramGroup {
-            if peer.hasBannedPermission(.banSendStickers) {
-                stickersEnabled = false
-            }
-            if peer.hasBannedPermission(.banSendText) {
-                emojiEnabled = false
-            }
         }
         
         if !stickersEnabled || interfaceState.interfaceState.editMessage != nil {

@@ -175,10 +175,6 @@ public func peerAutoremoveSetupScreen(context: AccountContext, updatedPresentati
             if case let .known(value) = cachedData.autoremoveTimeout {
                 defaultValue = value?.peerValue ?? Int32.max
             }
-        } else if let cachedData = view.cachedData as? CachedGroupData {
-            if case let .known(value) = cachedData.autoremoveTimeout {
-                defaultValue = value?.peerValue ?? Int32.max
-            }
         } else if let cachedData = view.cachedData as? CachedUserData {
             if case let .known(value) = cachedData.autoremoveTimeout {
                 defaultValue = value?.peerValue ?? Int32.max

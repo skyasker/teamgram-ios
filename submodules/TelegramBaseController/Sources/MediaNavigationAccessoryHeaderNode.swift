@@ -62,8 +62,6 @@ private class MediaHeaderItemNode: ASDisplayNode {
                     if let peer = peer {
                         if case let .channel(peer) = peer, case .broadcast = peer.info {
                             subtitleText = strings.MusicPlayer_VoiceNote
-                        } else if case .legacyGroup = peer {
-                            subtitleText = peer.displayTitle(strings: strings, displayOrder: nameDisplayOrder)
                         } else if case .channel = peer {
                             subtitleText = peer.displayTitle(strings: strings, displayOrder: nameDisplayOrder)
                         } else {
@@ -81,10 +79,9 @@ private class MediaHeaderItemNode: ASDisplayNode {
                     var subtitleText: String
                     
                     if let peer = peer {
-                        switch peer {
-                        case .legacyGroup, .channel:
+                        if case .channel = peer {
                             subtitleText = peer.displayTitle(strings: strings, displayOrder: nameDisplayOrder)
-                        default:
+                        } else {
                             subtitleText = strings.Message_VideoMessage
                         }
                     } else {

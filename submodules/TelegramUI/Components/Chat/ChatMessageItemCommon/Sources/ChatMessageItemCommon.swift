@@ -180,8 +180,6 @@ public func canViewMessageReactionList(message: Message) -> Bool {
             } else {
                 return canViewList
             }
-        } else if let _ = peer as? TelegramGroup {
-            return canViewList
         } else if let _ = peer as? TelegramUser {
             return true
         } else {

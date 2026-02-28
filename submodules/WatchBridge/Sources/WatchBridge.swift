@@ -15,7 +15,7 @@ private func legacyImageLocationUri(resource: MediaResource) -> String? {
 
 func makePeerIdFromBridgeIdentifier(_ identifier: Int64) -> PeerId? {
     if identifier < 0 && identifier > Int32.min {
-        return PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(-identifier))
+        return nil
     } else if identifier < Int64(Int32.min) * 2 && identifier > Int64(Int32.min) * 3 {
         return PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(Int64(Int32.min) &* 2 &- identifier))
     } else if identifier > 0 && identifier < Int32.max {
@@ -27,8 +27,6 @@ func makePeerIdFromBridgeIdentifier(_ identifier: Int64) -> PeerId? {
 
 func makeBridgeIdentifier(_ peerId: PeerId) -> Int64 {
     switch peerId.namespace {
-        case Namespaces.Peer.CloudGroup:
-            return -Int64(peerId.id._internalGetInt64Value())
         case Namespaces.Peer.CloudChannel:
             return Int64(Int32.min) * 2 - Int64(peerId.id._internalGetInt64Value())
         default:
@@ -203,16 +201,16 @@ func makeBridgeMedia(message: Message, strings: PresentationStrings, chatPeer: P
             switch action.action {
                 case let .groupCreated(title):
                     bridgeAction = TGBridgeActionMediaAttachment()
-                    if chatPeer is TelegramGroup {
-                        bridgeAction?.actionType = .createChat
-                        bridgeAction?.actionData = ["title": title]
-                    } else if let channel = chatPeer as? TelegramChannel {
+                    if let channel = chatPeer as? TelegramChannel {
                         if case .group = channel.info {
                             bridgeAction?.actionType = .createChat
                             bridgeAction?.actionData = ["title": title]
                         } else {
                             bridgeAction?.actionType = .channelCreated
                         }
+                    } else {
+                        bridgeAction?.actionType = .createChat
+                        bridgeAction?.actionData = ["title": title]
                     }
                 default:
                     break
@@ -328,34 +326,12 @@ func makeBridgeChat(_ entry: ChatListEntry, strings: PresentationStrings) -> (TG
 
 func makeBridgeChat(_ peer: Peer?, view: PeerView? = nil) -> (TGBridgeChat, [Int64 : TGBridgeUser]) {
     let bridgeChat = TGBridgeChat()
-    var bridgeUsers: [Int64 : TGBridgeUser] = [:]
+    let bridgeUsers: [Int64 : TGBridgeUser] = [:]
     if let peer = peer {
         bridgeChat.identifier = makeBridgeIdentifier(peer.id)
         bridgeChat.userName = peer.addressName
     }
-    if let group = peer as? TelegramGroup {
-        bridgeChat.isGroup = true
-        bridgeChat.groupTitle = group.title
-        bridgeChat.participantsCount = Int32(clamping: group.participantCount)
-        
-        if let representation = smallestImageRepresentation(group.photo) {
-            bridgeChat.groupPhotoSmall = legacyImageLocationUri(resource: representation.resource)
-        }
-        if let representation = largestImageRepresentation(group.photo) {
-            bridgeChat.groupPhotoBig = legacyImageLocationUri(resource: representation.resource)
-        }
-        if let view = view, let cachedData = view.cachedData as? CachedGroupData, let participants = cachedData.participants {
-            bridgeChat.participantsCount = Int32(clamping: participants.participants.count)
-            var bridgeParticipants: [Int64] = []
-            for participant in participants.participants {
-                if let user = view.peers[participant.peerId], let bridgeUser = makeBridgeUser(user, presence: view.peerPresences[user.id]) {
-                    bridgeParticipants.append(bridgeUser.identifier)
-                    bridgeUsers[bridgeUser.identifier] = bridgeUser
-                }
-            }
-            bridgeChat.participants = bridgeParticipants
-        }
-    } else if let channel = peer as? TelegramChannel {
+    if let channel = peer as? TelegramChannel {
         bridgeChat.isChannel = true
         bridgeChat.groupTitle = channel.title
         if case .group = channel.info {
@@ -429,7 +405,7 @@ func makeBridgePeers(_ message: Message) -> [Int64 : Any] {
     for (_, peer) in message.peers {
         if peer is TelegramUser, let bridgeUser = makeBridgeUser(peer, presence: nil) {
             bridgeUsers[bridgeUser.identifier] = bridgeUser
-        } else if peer is TelegramGroup || peer is TelegramChannel {
+        } else if peer is TelegramChannel {
             let bridgeChat = makeBridgeChat(peer)
             bridgeUsers[bridgeChat.0.identifier] = bridgeChat.0
         }

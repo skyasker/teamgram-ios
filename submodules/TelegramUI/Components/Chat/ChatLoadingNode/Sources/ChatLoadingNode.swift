@@ -410,8 +410,6 @@ public final class ChatLoadingPlaceholderNode: ASDisplayNode {
         if let peer = chatPresentationInterfaceState.renderedPeer?.peer {
             if peer is TelegramUser {
                 chatType = .user
-            } else if peer is TelegramGroup {
-                chatType = .group
             } else if let channel = peer as? TelegramChannel {
                 if case .group = channel.info {
                     chatType = .group

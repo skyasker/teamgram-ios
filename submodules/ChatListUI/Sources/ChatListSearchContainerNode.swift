@@ -415,8 +415,6 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
                     let isGroup: Bool
                     if case let .channel(channel) = peer, case .group = channel.info {
                         isGroup = true
-                    } else if peer.id.namespace == Namespaces.Peer.CloudGroup {
-                        isGroup = true
                     } else {
                         isGroup = false
                     }

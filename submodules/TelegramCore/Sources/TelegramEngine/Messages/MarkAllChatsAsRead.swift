@@ -32,7 +32,7 @@ func _internal_markAllChatsAsRead(postbox: Postbox, network: Network, stateManag
                                     return .complete()
                                 })
                             }
-                        } else if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup {
+                        } else if peerId.namespace == Namespaces.Peer.CloudUser {
                             if let inputPeer = transaction.getPeer(peerId).flatMap(apiInputPeer) {
                                 signals.append(network.request(Api.functions.messages.readHistory(peer: inputPeer, maxId: Int32.max - 1))
                                 |> map(Optional.init)

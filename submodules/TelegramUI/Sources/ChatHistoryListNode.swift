@@ -424,14 +424,6 @@ private func extractAssociatedData(
                 }
             }
             automaticMediaDownloadPeerType = isContact ? .contact : .otherPrivate
-        } else if peerId.namespace == Namespaces.Peer.CloudGroup {
-            automaticMediaDownloadPeerType = .group
-            
-            for entry in view.entries {
-                if entry.attributes.authorIsContact, let peerId = entry.message.author?.id {
-                    contactsPeerIds.insert(peerId)
-                }
-            }
         } else if peerId.namespace == Namespaces.Peer.CloudChannel {
             for entry in view.additionalData {
                 if case let .peer(_, value) = entry {
@@ -2387,7 +2379,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                 switch entry {
                 case let .MessageEntry(message, _, _, _, _, _):
                     switch message.id.peerId.namespace {
-                    case Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudChannel:
+                    case Namespaces.Peer.CloudChannel:
                         messageIdsWithPossibleReactions.append(message.id)
                     default:
                         break
@@ -2395,7 +2387,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                 case let .MessageGroupEntry(_, messages, _):
                     for (message, _, _, _, _) in messages {
                         switch message.id.peerId.namespace {
-                        case Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudChannel:
+                        case Namespaces.Peer.CloudChannel:
                             messageIdsWithPossibleReactions.append(message.id)
                         default:
                             break

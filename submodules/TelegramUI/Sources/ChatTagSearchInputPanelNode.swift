@@ -189,9 +189,7 @@ final class ChatTagSearchInputPanelNode: ChatInputPanelNode {
         var canSearchMembers = false
         if let search = params.interfaceState.search {
             if case .everything = search.domain {
-                if let _ = params.interfaceState.renderedPeer?.peer as? TelegramGroup {
-                    canSearchMembers = true
-                } else if let peer = params.interfaceState.renderedPeer?.peer as? TelegramChannel, case .group = peer.info {
+                if let peer = params.interfaceState.renderedPeer?.peer as? TelegramChannel, case .group = peer.info {
                     canSearchMembers = true
                 }
             } else {

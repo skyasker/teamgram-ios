@@ -26,7 +26,7 @@ func _internal_inactiveChannelList(network: Network) -> Signal<[InactiveChannel]
         switch result {
         case let .inactiveChats(dates, chats, _):
             let channels = chats.compactMap {
-                parseTelegramGroupOrChannel(chat: $0)
+                parseTelegramChatPeer(chat: $0) as? TelegramChannel
             }
             var participantsCounts: [PeerId: Int32] = [:]
             for chat in chats {

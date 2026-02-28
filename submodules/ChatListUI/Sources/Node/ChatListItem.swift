@@ -1600,8 +1600,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             if case .group = channel.info {
                                 useInlineAuthorPrefix = true
                             }
-                        case .legacyGroup:
-                            useInlineAuthorPrefix = true
                         default:
                             break
                         }
@@ -2479,12 +2477,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         } else if case let .channel(channel) = renderedPeer.peer, case .chatList = item.index {
                             onlineIsVoiceChat = true
                             if channel.flags.contains(.hasActiveVoiceChat) && item.interaction.searchTextHighightState == nil {
-                                online = true
-                            }
-                            animateOnline = true
-                        } else if case let .legacyGroup(group) = renderedPeer.peer, case .chatList = item.index {
-                            onlineIsVoiceChat = true
-                            if group.flags.contains(.hasActiveVoiceChat) && item.interaction.searchTextHighightState == nil {
                                 online = true
                             }
                             animateOnline = true

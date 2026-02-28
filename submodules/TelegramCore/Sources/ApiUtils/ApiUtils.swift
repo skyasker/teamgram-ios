@@ -9,7 +9,7 @@ public extension PeerReference {
         case let .user(id, _):
             return PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(id))
         case let .group(id):
-            return PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(id))
+            return PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(id))
         case let .channel(id, _):
             return PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(id))
         }
@@ -21,8 +21,8 @@ extension PeerReference {
         switch self {
         case let .user(id, accessHash):
             return .inputPeerUser(userId: id, accessHash: accessHash)
-        case let .group(id):
-            return .inputPeerChat(chatId: id)
+        case .group:
+            return .inputPeerEmpty
         case let .channel(id, accessHash):
             return .inputPeerChannel(channelId: id, accessHash: accessHash)
         }
@@ -49,8 +49,6 @@ func forceApiInputPeer(_ peer: Peer) -> Api.InputPeer? {
     switch peer {
     case let user as TelegramUser:
         return Api.InputPeer.inputPeerUser(userId: user.id.id._internalGetInt64Value(), accessHash: user.accessHash?.value ?? 0)
-    case let group as TelegramGroup:
-        return Api.InputPeer.inputPeerChat(chatId: group.id.id._internalGetInt64Value())
     case let channel as TelegramChannel:
         if let accessHash = channel.accessHash {
             return Api.InputPeer.inputPeerChannel(channelId: channel.id.id._internalGetInt64Value(), accessHash: accessHash.value)
@@ -66,8 +64,6 @@ func apiInputPeer(_ peer: Peer) -> Api.InputPeer? {
     switch peer {
     case let user as TelegramUser where user.accessHash != nil:
         return Api.InputPeer.inputPeerUser(userId: user.id.id._internalGetInt64Value(), accessHash: user.accessHash!.value)
-    case let group as TelegramGroup:
-        return Api.InputPeer.inputPeerChat(chatId: group.id.id._internalGetInt64Value())
     case let channel as TelegramChannel:
         if let accessHash = channel.accessHash {
             return Api.InputPeer.inputPeerChannel(channelId: channel.id.id._internalGetInt64Value(), accessHash: accessHash.value)

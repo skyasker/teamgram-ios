@@ -208,10 +208,7 @@ extension ChatControllerImpl {
         } else {
             let title: String
             var infoString: String?
-            if let _ = peer as? TelegramGroup {
-                title = self.presentationData.strings.Conversation_ReportSpamAndLeave
-                infoString = self.presentationData.strings.Conversation_ReportSpamGroupConfirmation
-            } else if let channel = peer as? TelegramChannel {
+            if let channel = peer as? TelegramChannel {
                 title = self.presentationData.strings.Conversation_ReportSpamAndLeave
                 if case .group = channel.info {
                     infoString = self.presentationData.strings.Conversation_ReportSpamGroupConfirmation

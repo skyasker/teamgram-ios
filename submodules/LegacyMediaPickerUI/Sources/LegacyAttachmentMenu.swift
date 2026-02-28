@@ -484,7 +484,7 @@ public func legacyAttachmentMenu(
         
         var peerSupportsPolls = false
         if let peer {
-            if peer is TelegramGroup || peer is TelegramChannel {
+            if peer is TelegramChannel {
                 peerSupportsPolls = true
             } else if let user = peer as? TelegramUser, let _ = user.botInfo {
                 peerSupportsPolls = true

@@ -165,7 +165,7 @@ func postboxUpgrade_19to20(metadataTable: MetadataTable, valueBox: ValueBox, pro
             return true
         }, limit: 1)
         if let currentPeerId = currentPeerId {
-            if currentPeerId.namespace == 0 || currentPeerId.namespace == 1 { // CloudUser || CloudGroup
+            if currentPeerId.namespace == 0 || currentPeerId.namespace == 1 { // CloudUser || legacy namespace 1
                 matchingPeerIds.append(currentPeerId)
                 
                 let nextLowerBound = ValueBoxKey(length: 8)

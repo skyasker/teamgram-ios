@@ -33,7 +33,7 @@ public func requestUpdatesXml(account: Account, source: String) -> Signal<Data, 
                                 
                                 var peers: [PeerId: Peer] = [:]
                                 for chat in apiChats {
-                                    if let groupOrChannel = parseTelegramGroupOrChannel(chat: chat) {
+                                    if let groupOrChannel = parseTelegramChatPeer(chat: chat) {
                                         peers[groupOrChannel.id] = groupOrChannel
                                     }
                                 }
@@ -102,7 +102,7 @@ public func downloadAppUpdate(account: Account, source: String, messageId: Int32
                             
                             var peers: [PeerId: Peer] = [:]
                             for chat in apiChats {
-                                if let groupOrChannel = parseTelegramGroupOrChannel(chat: chat) {
+                                if let groupOrChannel = parseTelegramChatPeer(chat: chat) {
                                     peers[groupOrChannel.id] = groupOrChannel
                                 }
                             }
@@ -198,7 +198,7 @@ public func requestApplicationIcons(engine: TelegramEngine, source: String = "ma
                             if let storeMessage = StoreMessage(apiMessage: apiMessage, accountPeerId: engine.account.peerId, peerIsForum: apiMessagePeerIsForum(apiMessage, peer: peer)) {
                                 var peers: [PeerId: Peer] = [:]
                                 for chat in apiChats {
-                                    if let groupOrChannel = parseTelegramGroupOrChannel(chat: chat) {
+                                    if let groupOrChannel = parseTelegramChatPeer(chat: chat) {
                                         peers[groupOrChannel.id] = groupOrChannel
                                     }
                                 }

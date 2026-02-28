@@ -19,7 +19,6 @@ import ItemListPeerActionItem
 import Markdown
 import UndoUI
 import Postbox
-import OldChannelsController
 
 private final class ChannelPermissionsControllerArguments {
     let context: AccountContext
@@ -615,42 +614,6 @@ private func channelPermissionsControllerEntries(context: AccountContext, presen
             entries.append(.peerItem(presentationData.theme, presentationData.strings, presentationData.dateTimeFormat, presentationData.nameDisplayOrder, index, participant, ItemListPeerItemEditing(editable: true, editing: false, revealed: participant.peer.id == state.peerIdWithRevealedOptions), state.removingPeerId != participant.peer.id, true, effectiveRightsFlags))
             index += 1
         }
-    } else if let group = view.peers[view.peerId] as? TelegramGroup, let _ = view.cachedData as? CachedGroupData {
-        let defaultBannedRights = group.defaultBannedRights ?? TelegramChatBannedRights(flags: [], untilDate: 0)
-        
-        let effectiveRightsFlags: TelegramChatBannedRightsFlags
-        if let modifiedRightsFlags = state.modifiedRightsFlags {
-            effectiveRightsFlags = modifiedRightsFlags
-        } else {
-            effectiveRightsFlags = defaultBannedRights.flags
-        }
-        
-        entries.append(.permissionsHeader(presentationData.theme, presentationData.strings.GroupInfo_Permissions_SectionTitle))
-        var rightIndex: Int = 0
-        for (rights, _) in allGroupPermissionList(peer: .legacyGroup(group), expandMedia: false) {
-            var isSelected = !effectiveRightsFlags.contains(rights)
-            
-            var subItems: [SubPermission] = []
-            if rights == .banSendMedia {
-                isSelected = banSendMediaSubList().allSatisfy({ !effectiveRightsFlags.contains($0.0) })
-                
-                for (subRight, _) in banSendMediaSubList() {
-                    let subRightEnabled = true
-                    
-                    subItems.append(SubPermission(title: stringForGroupPermission(strings: presentationData.strings, right: subRight, isForum: false), flags: subRight, isSelected: !effectiveRightsFlags.contains(subRight), isEnabled: subRightEnabled))
-                }
-            }
-            
-            entries.append(.permission(presentationData.theme, rightIndex, stringForGroupPermission(strings: presentationData.strings, right: rights, isForum: false), isSelected, rights, true, subItems, state.expandedPermissions.contains(rights)))
-            rightIndex += 1
-        }
-        
-        entries.append(.slowmodeHeader(presentationData.theme, presentationData.strings.GroupInfo_Permissions_SlowmodeHeader))
-        entries.append(.slowmode(presentationData.theme, presentationData.strings, 0))
-        entries.append(.slowmodeInfo(presentationData.theme, presentationData.strings.GroupInfo_Permissions_SlowmodeInfo))
-        
-        entries.append(.exceptionsHeader(presentationData.theme, presentationData.strings.GroupInfo_Permissions_Exceptions))
-        entries.append(.add(presentationData.theme, presentationData.strings.GroupInfo_Permissions_AddException))
     }
     
     return entries
@@ -668,7 +631,6 @@ public func channelPermissionsController(context: AccountContext, updatedPresent
     var navigateToChatControllerImpl: ((EnginePeer.Id) -> Void)?
     var dismissInputImpl: (() -> Void)?
     var dismissToChatController: (() -> Void)?
-    var resetSlowmodeVisualValueImpl: (() -> Void)?
     
     let actionsDisposable = DisposableSet()
     
@@ -690,7 +652,7 @@ public func channelPermissionsController(context: AccountContext, updatedPresent
     
     actionsDisposable.add((sourcePeerId.get()
     |> deliverOnMainQueue).start(next: { peerId, updated in
-        if peerId.namespace == Namespaces.Peer.CloudGroup {
+        if peerId.namespace != Namespaces.Peer.CloudChannel {
             loadCompleted()
             peersDisposable.set(nil)
             let _ = loadMoreControl.swap(nil)
@@ -793,62 +755,6 @@ public func channelPermissionsController(context: AccountContext, updatedPresent
                 if let modifiedRightsFlags = state.modifiedRightsFlags {
                     updateDefaultRightsDisposable.set((context.engine.peers.updateDefaultChannelMemberBannedRights(peerId: view.peerId, rights: TelegramChatBannedRights(flags: completeRights(modifiedRightsFlags), untilDate: Int32.max))
                     |> deliverOnMainQueue).start())
-                }
-            } else if let group = view.peers[view.peerId] as? TelegramGroup, let _ = view.cachedData as? CachedGroupData {
-                updateState { state in
-                    var state = state
-                    var effectiveRightsFlags: TelegramChatBannedRightsFlags
-                    if let modifiedRightsFlags = state.modifiedRightsFlags {
-                        effectiveRightsFlags = modifiedRightsFlags
-                    } else if let defaultBannedRightsFlags = group.defaultBannedRights?.flags {
-                        effectiveRightsFlags = defaultBannedRightsFlags
-                    } else {
-                        effectiveRightsFlags = TelegramChatBannedRightsFlags()
-                    }
-                    
-                    if rights == .banSendMedia {
-                        if value {
-                            effectiveRightsFlags.remove(rights)
-                            for item in banSendMediaSubList() {
-                                effectiveRightsFlags.remove(item.0)
-                            }
-                        } else {
-                            effectiveRightsFlags.insert(rights)
-                            for (right, _) in allGroupPermissionList(peer: .legacyGroup(group), expandMedia: false) {
-                                if groupPermissionDependencies(right).contains(rights) {
-                                    effectiveRightsFlags.insert(right)
-                                }
-                            }
-                            
-                            for item in banSendMediaSubList() {
-                                effectiveRightsFlags.insert(item.0)
-                                for (right, _) in allGroupPermissionList(peer: .legacyGroup(group), expandMedia: false) {
-                                    if groupPermissionDependencies(right).contains(item.0) {
-                                        effectiveRightsFlags.insert(right)
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        if value {
-                            effectiveRightsFlags.remove(rights)
-                            effectiveRightsFlags = effectiveRightsFlags.subtracting(groupPermissionDependencies(rights))
-                        } else {
-                            effectiveRightsFlags.insert(rights)
-                            for (right, _) in allGroupPermissionList(peer: .legacyGroup(group), expandMedia: false) {
-                                if groupPermissionDependencies(right).contains(rights) {
-                                    effectiveRightsFlags.insert(right)
-                                }
-                            }
-                        }
-                    }
-                    state.modifiedRightsFlags = effectiveRightsFlags
-                    return state
-                }
-                let state = stateValue.with { $0 }
-                if let modifiedRightsFlags = state.modifiedRightsFlags {
-                    updateDefaultRightsDisposable.set((context.engine.peers.updateDefaultChannelMemberBannedRights(peerId: view.peerId, rights: TelegramChatBannedRights(flags: completeRights(modifiedRightsFlags), untilDate: Int32.max))
-                        |> deliverOnMainQueue).start())
                 }
             }
         })
@@ -1010,63 +916,6 @@ public func channelPermissionsController(context: AccountContext, updatedPresent
                 if let modifiedSlowmodeTimeout = state.modifiedSlowmodeTimeout {
                     updateDefaultRightsDisposable.set(context.engine.peers.updateChannelSlowModeInteractively(peerId: view.peerId, timeout: modifiedSlowmodeTimeout == 0 ? nil : value).start())
                 }
-            } else if let _ = view.peers[view.peerId] as? TelegramGroup, let _ = view.cachedData as? CachedGroupData {
-                updateState { state in
-                    var state = state
-                    state.modifiedSlowmodeTimeout = value
-                    return state
-                }
-                
-                let state = stateValue.with { $0 }
-                guard let modifiedSlowmodeTimeout = state.modifiedSlowmodeTimeout else {
-                    return
-                }
-                
-                let presentationData = updatedPresentationData?.initial ?? context.sharedContext.currentPresentationData.with { $0 }
-                let progress = OverlayStatusController(theme: presentationData.theme, type: .loading(cancelled: nil))
-                presentControllerImpl?(progress, nil)
-                
-                let signal = context.engine.peers.convertGroupToSupergroup(peerId: view.peerId)
-                |> mapError { error -> UpdateChannelSlowModeError in
-                    switch error {
-                    case .tooManyChannels:
-                        Queue.mainQueue().async {
-                            updateState { state in
-                                var state = state
-                                state.modifiedSlowmodeTimeout = nil
-                                return state
-                            }
-                            resetSlowmodeVisualValueImpl?()
-                        }
-                        return .tooManyChannels
-                    default:
-                        return .generic
-                    }
-                }
-                |> mapToSignal { upgradedPeerId -> Signal<EnginePeer.Id?, UpdateChannelSlowModeError> in
-                    return context.engine.peers.updateChannelSlowModeInteractively(peerId: upgradedPeerId, timeout: modifiedSlowmodeTimeout == 0 ? nil : value)
-                    |> mapToSignal { _ -> Signal<EnginePeer.Id?, UpdateChannelSlowModeError> in
-                        return .complete()
-                    }
-                    |> then(.single(upgradedPeerId))
-                }
-                |> deliverOnMainQueue
-                updateDefaultRightsDisposable.set((signal
-                |> deliverOnMainQueue).start(next: { [weak progress] peerId in
-                    if let peerId = peerId {
-                        upgradedToSupergroupImpl?(peerId, {})
-                    }
-                    progress?.dismiss()
-                }, error: { [weak progress] error in
-                    progress?.dismiss()
-                    
-                    switch error {
-                    case .tooManyChannels:
-                        pushControllerImpl?(oldChannelsController(context: context, intent: .upgrade))
-                    default:
-                        break
-                    }
-                }))
             }
         })
     }, toggleIsOptionExpanded: { flags in
@@ -1208,16 +1057,6 @@ public func channelPermissionsController(context: AccountContext, updatedPresent
                 return true
             }
             navigationController.setViewControllers(viewControllers, animated: true)
-        }
-    }
-    resetSlowmodeVisualValueImpl = { [weak controller] in
-        guard let controller = controller else {
-            return
-        }
-        controller.forEachItemNode { itemNode in
-            if let itemNode = itemNode as? ChatSlowmodeItemNode {
-                itemNode.forceSetValue(0)
-            }
         }
     }
     upgradedToSupergroupImpl = { [weak controller] upgradedPeerId, f in

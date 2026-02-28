@@ -107,7 +107,7 @@ private func generatePeerMediaMessage(network: Network, accountPeerId: EnginePee
 
     var timestamp = Int32(network.context.globalTime())
     switch peerId.namespace {
-        case Namespaces.Peer.CloudChannel, Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudUser:
+        case Namespaces.Peer.CloudChannel, Namespaces.Peer.CloudUser:
             if let topIndex = transaction.getTopPeerMessageIndex(peerId: peerId, namespace: Namespaces.Message.Cloud) {
                 timestamp = max(timestamp, topIndex.timestamp)
             }

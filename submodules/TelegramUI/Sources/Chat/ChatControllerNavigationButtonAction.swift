@@ -166,17 +166,6 @@ extension ChatControllerImpl {
                         canClearCache = false
                         canClearForMyself = .savedMessages
                         canClearForEveryone = nil
-                    } else if let group = chatPeer as? TelegramGroup {
-                        canClearCache = false
-                        
-                        switch group.role {
-                        case .creator:
-                            canClearForMyself = .group
-                            canClearForEveryone = nil
-                        case .admin, .member:
-                            canClearForMyself = .group
-                            canClearForEveryone = nil
-                        }
                     } else if let channel = chatPeer as? TelegramChannel {
                         if let username = channel.addressName, !username.isEmpty {
                             if isLargeGroupOrChannel {

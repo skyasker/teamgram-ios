@@ -202,9 +202,7 @@ private enum SelectivePrivacyPeersEntry: ItemListNodeEntry {
             })
         case let .peerItem(_, dateTimeFormat, nameDisplayOrder, peer, editing, enabled):
             var text: ItemListPeerItemText = .none
-            if let group = peer.peer as? TelegramGroup {
-                text = .text(presentationData.strings.Conversation_StatusMembers(Int32(group.participantCount)), .secondary)
-            } else if let channel = peer.peer as? TelegramChannel {
+            if let channel = peer.peer as? TelegramChannel {
                 if let participantCount = peer.participantCount {
                     text = .text(presentationData.strings.Conversation_StatusMembers(Int32(participantCount)), .secondary)
                 } else {

@@ -91,23 +91,6 @@ func _internal_addressNameAvailability(account: Account, domain: AddressNameDoma
                         return .single(.invalid)
                     }
                 }
-            } else if peerId.namespace == Namespaces.Peer.CloudGroup {
-                return account.network.request(Api.functions.channels.checkUsername(channel: .inputChannelEmpty, username: name))
-                |> map { result -> AddressNameAvailability in
-                    switch result {
-                        case .boolTrue:
-                            return .available
-                        case .boolFalse:
-                            return .taken
-                    }
-                }
-                |> `catch` { error -> Signal<AddressNameAvailability, NoError> in
-                    if error.errorDescription == "USERNAME_PURCHASE_AVAILABLE" {
-                        return .single(.purchaseAvailable)
-                    } else {
-                        return .single(.invalid)
-                    }
-                }
             } else {
                 return .single(.invalid)
             }

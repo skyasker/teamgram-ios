@@ -29,9 +29,7 @@ func updatePeerChatInclusionWithMinTimestamp(transaction: Transaction, id: PeerI
 }
 
 func minTimestampForPeerInclusion(_ peer: Peer) -> Int32? {
-    if let group = peer as? TelegramGroup {
-        return group.creationDate
-    } else if let channel = peer as? TelegramChannel {
+    if let channel = peer as? TelegramChannel {
         return channel.creationDate
     } else {
         return nil
@@ -102,21 +100,6 @@ public func updatePeersCustom(transaction: Transaction, peers: [Peer], update: (
         switch peerId.namespace {
             case Namespaces.Peer.CloudUser:
                 break
-            case Namespaces.Peer.CloudGroup:
-                if let group = updated as? TelegramGroup {
-                    if group.flags.contains(.deactivated) {
-                        transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
-                    } else {
-                        switch group.membership {
-                            case .Member:
-                                updatePeerChatInclusionWithMinTimestamp(transaction: transaction, id: peerId, minTimestamp: group.creationDate, forceRootGroupIfNotExists: false)
-                            default:
-                                transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
-                        }
-                    }
-                } else {
-                    assertionFailure()
-                }
             case Namespaces.Peer.CloudChannel:
                 if let channel = updated as? TelegramChannel {
                     if case .personal = channel.accessHash {
@@ -135,8 +118,7 @@ public func updatePeersCustom(transaction: Transaction, peers: [Peer], update: (
                     assertionFailure()
                 }
             default:
-                assertionFailure()
-                break
+                transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
         }
         
         return update(previous, updated)

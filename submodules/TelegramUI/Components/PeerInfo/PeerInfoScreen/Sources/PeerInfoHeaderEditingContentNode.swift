@@ -83,11 +83,6 @@ final class PeerInfoHeaderEditingContentNode: ASDisplayNode {
                     fieldKeys.append(.lastName)
                 }
             }
-        } else if let _ = peer as? TelegramGroup {
-            fieldKeys.append(.title)
-            if canEditPeerInfo(context: self.context, peer: peer, chatLocation: chatLocation, threadData: threadData) {
-                fieldKeys.append(.description)
-            }
         } else if let _ = peer as? TelegramChannel {
             fieldKeys.append(.title)
             if canEditPeerInfo(context: self.context, peer: peer, chatLocation: chatLocation, threadData: threadData) {
@@ -114,8 +109,6 @@ final class PeerInfoHeaderEditingContentNode: ASDisplayNode {
                 case .description:
                     isMultiline = true
                     if let cachedData = cachedData as? CachedChannelData {
-                        updateText = cachedData.about ?? ""
-                    } else if let cachedData = cachedData as? CachedGroupData {
                         updateText = cachedData.about ?? ""
                     } else if let cachedData = cachedData as? CachedUserData {
                         updateText = cachedData.about ?? ""

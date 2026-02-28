@@ -13,7 +13,6 @@ import AccountContext
 import AlertUI
 import PresentationDataUtils
 import ItemListAvatarAndNameInfoItem
-import OldChannelsController
 
 private final class ChannelBannedMemberControllerArguments {
     let context: AccountContext
@@ -355,72 +354,13 @@ private func channelBannedMemberControllerEntries(presentationData: Presentation
             entries.append(.exceptionInfo(presentationData.theme, presentationData.strings.GroupPermission_AddedInfo(initialBannedBy.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder), stringForRelativeSymbolicTimestamp(strings: presentationData.strings, relativeTimestamp: banInfo.timestamp, relativeTo: state.referenceTimestamp, dateTimeFormat: presentationData.dateTimeFormat)).string))
             entries.append(.delete(presentationData.theme, presentationData.strings.GroupPermission_Delete))
         }
-    } else if case let .legacyGroup(group) = channelPeer, let member = memberPeer {
-        let defaultBannedRightsFlags = group.defaultBannedRights?.flags ?? []
-        
-        entries.append(.info(presentationData.theme, presentationData.strings, presentationData.dateTimeFormat, member, memberPresence))
-        
-        let currentRightsFlags: TelegramChatBannedRightsFlags
-        if let updatedFlags = state.updatedFlags {
-            currentRightsFlags = updatedFlags
-        } else if let initialParticipant = initialParticipant, case let .member(_, _, _, maybeBanInfo, _, _) = initialParticipant, let banInfo = maybeBanInfo {
-            currentRightsFlags = banInfo.rights.flags
-        } else {
-            currentRightsFlags = defaultBannedRightsFlags
-        }
-        
-        let currentTimeout: Int32
-        if let updatedTimeout = state.updatedTimeout {
-            currentTimeout = updatedTimeout
-        } else if let initialParticipant = initialParticipant, case let .member(_, _, _, maybeBanInfo, _, _) = initialParticipant, let banInfo = maybeBanInfo {
-            currentTimeout = banInfo.rights.untilDate
-        } else {
-            currentTimeout = Int32.max
-        }
-        
-        let currentTimeoutString: String
-        if currentTimeout == 0 || currentTimeout == Int32.max {
-            currentTimeoutString = presentationData.strings.MessageTimer_Forever
-        } else {
-            let remainingTimeout = currentTimeout - state.referenceTimestamp
-            currentTimeoutString = timeIntervalString(strings: presentationData.strings, value: remainingTimeout)
-        }
-        
-        entries.append(.rightsHeader(presentationData.theme, presentationData.strings.GroupPermission_SectionTitle))
-        
-        var index = 0
-        for (right, _) in allGroupPermissionList(peer: .legacyGroup(group), expandMedia: false) {
-            let defaultEnabled = !defaultBannedRightsFlags.contains(right)
-            
-            var isSelected = defaultEnabled && !currentRightsFlags.contains(right)
-            
-            var subItems: [SubPermission] = []
-            if right == .banSendMedia {
-                isSelected = banSendMediaSubList().allSatisfy({ defaultEnabled && !currentRightsFlags.contains($0.0) })
-                
-                for (subRight, _) in banSendMediaSubList() {
-                    let subItemEnabled = defaultEnabled && !state.updating && !defaultBannedRightsFlags.contains(subRight)
-                    
-                    subItems.append(SubPermission(title: stringForGroupPermission(strings: presentationData.strings, right: subRight, isForum: false), flags: subRight, isSelected: defaultEnabled && !currentRightsFlags.contains(subRight), isEnabled: subItemEnabled))
-                }
-            }
-            
-            entries.append(.rightItem(presentationData.theme, index, stringForGroupPermission(strings: presentationData.strings, right: right, isForum: false), right, isSelected, defaultEnabled && !state.updating, subItems, state.expandedPermissions.contains(right)))
-            index += 1
-        }
-        
-        entries.append(.timeout(presentationData.theme, presentationData.strings.GroupPermission_Duration, currentTimeoutString))
-        
-        if let initialParticipant = initialParticipant, case let .member(_, _, _, banInfo?, _, _) = initialParticipant, let initialBannedBy = initialBannedBy {
-            entries.append(.exceptionInfo(presentationData.theme, presentationData.strings.GroupPermission_AddedInfo(initialBannedBy.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder), stringForRelativeSymbolicTimestamp(strings: presentationData.strings, relativeTimestamp: banInfo.timestamp, relativeTo: state.referenceTimestamp, dateTimeFormat: presentationData.dateTimeFormat)).string))
-            entries.append(.delete(presentationData.theme, presentationData.strings.GroupPermission_Delete))
-        }
     }
     
     return entries
 }
 
 public func channelBannedMemberController(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)? = nil, peerId: PeerId, memberId: PeerId, initialParticipant: ChannelParticipant?, updated: @escaping (TelegramChatBannedRights?) -> Void, upgradedToSupergroup: @escaping (PeerId, @escaping () -> Void) -> Void) -> ViewController {
+    let _ = upgradedToSupergroup
     let initialState = ChannelBannedMemberControllerState(referenceTimestamp: Int32(Date().timeIntervalSince1970), updatedFlags: nil, updatedTimeout: nil, updating: false)
     let statePromise = ValuePromise(initialState, ignoreRepeated: true)
     let stateValue = Atomic(value: initialState)
@@ -435,7 +375,6 @@ public func channelBannedMemberController(context: AccountContext, updatedPresen
     
     var dismissImpl: (() -> Void)?
     var presentControllerImpl: ((ViewController, Any?) -> Void)?
-    var pushControllerImpl: ((ViewController) -> Void)?
     
     let peerView = Promise<PeerView>()
     peerView.set(context.account.viewTracker.peerView(peerId))
@@ -449,8 +388,6 @@ public func channelBannedMemberController(context: AccountContext, updatedPresen
                 return
             }
             if let channel = peer as? TelegramChannel, let initialRightFlags = channel.defaultBannedRights?.flags {
-                defaultBannedRightsFlagsValue = initialRightFlags
-            } else if let group = peer as? TelegramGroup, let initialRightFlags = group.defaultBannedRights?.flags {
                 defaultBannedRightsFlagsValue = initialRightFlags
             }
             guard let defaultBannedRightsFlags = defaultBannedRightsFlagsValue else {
@@ -652,8 +589,6 @@ public func channelBannedMemberController(context: AccountContext, updatedPresen
                     }
                     if let channel = peer as? TelegramChannel, let initialRightFlags = channel.defaultBannedRights?.flags {
                         defaultBannedRightsFlagsValue = initialRightFlags
-                    } else if let group = peer as? TelegramGroup, let initialRightFlags = group.defaultBannedRights?.flags {
-                        defaultBannedRightsFlagsValue = initialRightFlags
                     }
                     guard let defaultBannedRightsFlags = defaultBannedRightsFlagsValue else {
                         return
@@ -742,64 +677,17 @@ public func channelBannedMemberController(context: AccountContext, updatedPresen
                                     return state
                                 }
                                 
-                                if peerId.namespace == Namespaces.Peer.CloudGroup {
-                                    let signal = context.engine.peers.convertGroupToSupergroup(peerId: peerId)
-                                    |> map(Optional.init)
-                                    |> `catch` { error -> Signal<PeerId?, NoError> in
-                                        switch error {
-                                        case .tooManyChannels:
-                                            Queue.mainQueue().async {
-                                                pushControllerImpl?(oldChannelsController(context: context, updatedPresentationData: updatedPresentationData, intent: .upgrade))
-                                            }
-                                        default:
-                                            break
+                                updateRightsDisposable.set((context.peerChannelMemberCategoriesContextsManager.updateMemberBannedRights(engine: context.engine, peerId: peerId, memberId: memberId, bannedRights: cleanResolvedRights)
+                                    |> deliverOnMainQueue).start(error: { _ in
+                                        
+                                    }, completed: {
+                                        if previousRights == nil {
+                                            let presentationData = updatedPresentationData?.initial ?? context.sharedContext.currentPresentationData.with { $0 }
+                                            presentControllerImpl?(OverlayStatusController(theme: presentationData.theme, type: .genericSuccess(presentationData.strings.GroupPermission_AddSuccess, false)), nil)
                                         }
-                                        return .single(nil)
-                                    }
-                                    |> mapToSignal { upgradedPeerId -> Signal<PeerId?, NoError> in
-                                        guard let upgradedPeerId = upgradedPeerId else {
-                                            return .single(nil)
-                                        }
-                                        return context.peerChannelMemberCategoriesContextsManager.updateMemberBannedRights(engine: context.engine, peerId: upgradedPeerId, memberId: memberId, bannedRights: cleanResolvedRights)
-                                        |> mapToSignal { _ -> Signal<PeerId?, NoError> in
-                                            return .complete()
-                                        }
-                                        |> then(.single(upgradedPeerId))
-                                    }
-                                    |> deliverOnMainQueue
-                                    
-                                    updateState { current in
-                                        var current = current
-                                        current.updating = true
-                                        return current
-                                    }
-                                    updateRightsDisposable.set(signal.start(next: { upgradedPeerId in
-                                        if let upgradedPeerId = upgradedPeerId {
-                                            upgradedToSupergroup(upgradedPeerId, {
-                                                dismissImpl?()
-                                            })
-                                        } else {
-                                            updateState { current in
-                                                var current = current
-                                                current.updating = false
-                                                return current
-                                            }
-                                        }
-                                    }, error: { _ in
+                                        updated(cleanResolvedRights.flags.isEmpty ? nil : cleanResolvedRights)
+                                        dismissImpl?()
                                     }))
-                                } else {
-                                    updateRightsDisposable.set((context.peerChannelMemberCategoriesContextsManager.updateMemberBannedRights(engine: context.engine, peerId: peerId, memberId: memberId, bannedRights: cleanResolvedRights)
-                                        |> deliverOnMainQueue).start(error: { _ in
-                                            
-                                        }, completed: {
-                                            if previousRights == nil {
-                                                let presentationData = updatedPresentationData?.initial ?? context.sharedContext.currentPresentationData.with { $0 }
-                                                presentControllerImpl?(OverlayStatusController(theme: presentationData.theme, type: .genericSuccess(presentationData.strings.GroupPermission_AddSuccess, false)), nil)
-                                            }
-                                            updated(cleanResolvedRights.flags.isEmpty ? nil : cleanResolvedRights)
-                                            dismissImpl?()
-                                        }))
-                                }
                             }
                             
                             let presentationData = updatedPresentationData?.initial ?? context.sharedContext.currentPresentationData.with { $0 }
@@ -848,9 +736,6 @@ public func channelBannedMemberController(context: AccountContext, updatedPresen
     }
     presentControllerImpl = { [weak controller] value, presentationArguments in
         controller?.present(value, in: .window(.root), with: presentationArguments)
-    }
-    pushControllerImpl = { [weak controller] c in
-        controller?.push(c)
     }
     return controller
 }

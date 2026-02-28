@@ -88,6 +88,9 @@ public enum SetChatMessageAutoremoveTimeoutError {
 
 func _internal_setChatMessageAutoremoveTimeoutInteractively(account: Account, peerId: PeerId, timeout: Int32?) -> Signal<Never, SetChatMessageAutoremoveTimeoutError> {
     return account.postbox.transaction { transaction -> Api.InputPeer? in
+        guard peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudChannel else {
+            return nil
+        }
         return transaction.getPeer(peerId).flatMap(apiInputPeer)
     }
     |> castError(SetChatMessageAutoremoveTimeoutError.self)
@@ -119,9 +122,6 @@ func _internal_setChatMessageAutoremoveTimeoutInteractively(account: Account, pe
                             return current.withUpdatedAutoremoveTimeout(updatedTimeout)
                         } else if peerId.namespace == Namespaces.Peer.CloudChannel {
                             let current = (current as? CachedChannelData) ?? CachedChannelData()
-                            return current.withUpdatedAutoremoveTimeout(updatedTimeout)
-                        } else if peerId.namespace == Namespaces.Peer.CloudGroup {
-                            let current = (current as? CachedGroupData) ?? CachedGroupData()
                             return current.withUpdatedAutoremoveTimeout(updatedTimeout)
                         } else {
                             return current

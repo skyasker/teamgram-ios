@@ -2089,10 +2089,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                     if let addressName = channel.addressName, !addressName.isEmpty {
                         canClear = false
                     }
-                } else if case let .legacyGroup(group) = chatPeer {
-                    if case .creator = group.role {
-                        canRemoveGlobally = true
-                    }
                 } else if case let .user(user) = chatPeer, user.botInfo != nil {
                     canStop = !user.flags.contains(.isSupport)
                     deleteTitle = strongSelf.presentationData.strings.ChatList_DeleteChat
@@ -2105,12 +2101,11 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                     }
                 }
                 
-                var isGroupOrChannel = false
-                switch mainPeer {
-                case .legacyGroup, .channel:
+                let isGroupOrChannel: Bool
+                if case .channel = mainPeer {
                     isGroupOrChannel = true
-                default:
-                    break
+                } else {
+                    isGroupOrChannel = false
                 }
                 
                 if canRemoveGlobally && isGroupOrChannel {
@@ -2256,12 +2251,11 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                                 return
                             }
                             
-                            var isGroupOrChannel = false
-                            switch mainPeer {
-                            case .legacyGroup, .channel:
+                            let isGroupOrChannel: Bool
+                            if case .channel = mainPeer {
                                 isGroupOrChannel = true
-                            default:
-                                break
+                            } else {
+                                isGroupOrChannel = false
                             }
                             
                             if canRemoveGlobally && isGroupOrChannel {
@@ -2452,12 +2446,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 } else {
                     statusText = self.presentationData.strings.Undo_LeftGroup
                 }
-            }
-        } else if case .legacyGroup = chatPeer {
-            if deleteGloballyIfPossible {
-                statusText = self.presentationData.strings.Undo_DeletedGroup
-            } else {
-                statusText = self.presentationData.strings.Undo_LeftGroup
             }
         } else {
             if case .forEveryone = type {

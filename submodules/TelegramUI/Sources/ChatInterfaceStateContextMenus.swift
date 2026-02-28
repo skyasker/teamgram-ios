@@ -228,10 +228,6 @@ private func canViewReadStats(message: Message, participantCount: Int?, isMessag
                 return false
             }
         }
-    case let group as TelegramGroup:
-        if group.participantCount > maxParticipantCount {
-            return false
-        }
     case let user as TelegramUser:
         if user.flags.contains(.isSupport) {
             return false
@@ -294,12 +290,10 @@ func canReplyInChat(_ chatPresentationInterfaceState: ChatPresentationInterfaceS
             if case .broadcast = channel.info {
                 canReply = true
             }
-        } else if let group = peer as? TelegramGroup {
-            if case .Member = group.membership {
-                canReply = true
-            }
-        } else {
+        } else if peer.id.namespace == Namespaces.Peer.CloudUser {
             canReply = true
+        } else {
+            canReply = false
         }
     case .replyThread:
         canReply = true
@@ -471,19 +465,6 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             if let channel = messages[0].peers[messages[0].id.peerId] as? TelegramChannel {
                 if !isAction {
                     canPin = channel.hasPermission(.pinMessages)
-                }
-            } else if let group = messages[0].peers[messages[0].id.peerId] as? TelegramGroup {
-                if !isAction {
-                    switch group.role {
-                    case .creator, .admin:
-                        canPin = true
-                    default:
-                        if let defaultBannedRights = group.defaultBannedRights {
-                            canPin = !defaultBannedRights.flags.contains(.banPinMessages)
-                        } else {
-                            canPin = true
-                        }
-                    }
                 }
             } else if let _ = messages[0].peers[messages[0].id.peerId] as? TelegramUser, chatPresentationInterfaceState.explicitelyCanPinMessages {
                 if !isAction {
@@ -1008,12 +989,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             })))
         }
 
-        let isMigrated: Bool
-        if chatPresentationInterfaceState.renderedPeer?.peer is TelegramChannel && message.id.peerId.namespace == Namespaces.Peer.CloudGroup {
-            isMigrated = true
-        } else {
-            isMigrated = false
-        }
+        let isMigrated = chatPresentationInterfaceState.renderedPeer?.peer is TelegramChannel && message.id.peerId.namespace != Namespaces.Peer.CloudChannel
 
         if data.canEdit && !isPinnedMessages && !isMigrated {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_MessageDialogEdit, icon: { theme in
@@ -1525,10 +1501,6 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 } else {
                     reactionCount = 0
                 }
-            } else if let _ = peer as? TelegramGroup {
-                if canViewStats {
-                    hasReadReports = true
-                }
             } else if let _ = peer as? TelegramUser {
                 reactionCount = 0
                 if canViewStats {
@@ -1893,26 +1865,6 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Peer
                             if channel.hasPermission(.deleteAllMessages) {
                                 optionsMap[id]!.insert(.deleteGlobally)
                             }
-                        }
-                    } else if let group = peer as? TelegramGroup {
-                        if !message.containsSecretMedia {
-                            if !isAction && !message.isCopyProtected() && !isShareProtected {
-                                if !(message.flags.isSending || message.flags.contains(.Failed)) {
-                                    optionsMap[id]!.insert(.forward)
-                                }
-                            }
-                        }
-                        optionsMap[id]!.insert(.deleteLocally)
-                        if !message.flags.contains(.Incoming) {
-                            optionsMap[id]!.insert(.deleteGlobally)
-                        } else {
-                            switch group.role {
-                                case .creator, .admin:
-                                    optionsMap[id]!.insert(.deleteGlobally)
-                                case .member:
-                                    break
-                            }
-                            optionsMap[id]!.insert(.report)
                         }
                     } else if peer is TelegramUser {
                         if !isScheduled && !message.containsSecretMedia && !isAction && !message.id.peerId.isReplies && !message.isCopyProtected() && !isShareProtected {

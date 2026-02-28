@@ -169,7 +169,7 @@ func postboxUpgrade_20to21(metadataTable: MetadataTable, valueBox: ValueBox, pro
             let nextLowerBound = ValueBoxKey(length: 8)
             nextLowerBound.setInt64(0, value: currentPeerId.toInt64() + 1)
             
-            if currentPeerId.namespace == 0 || currentPeerId.namespace == 1 || currentPeerId.namespace == 2 { // CloudUser || CloudGroup || CloudChannel
+            if currentPeerId.namespace == 0 || currentPeerId.namespace == 1 || currentPeerId.namespace == 2 { // CloudUser || legacy namespace 1 || CloudChannel
                 expectedTotalCount += valueBox.count(messageHistoryIndexTable, start: currentLowerBound, end: nextLowerBound)
                 matchingPeerIds.append(currentPeerId)
             }

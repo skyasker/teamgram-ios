@@ -157,8 +157,7 @@ private enum ChatListRecentEntry: Comparable, Identifiable {
                 }
                 if filter.contains(.onlyGroups) {
                     if let peer = chatPeer {
-                        if case .legacyGroup = peer {
-                        } else if case let .channel(peer) = peer, case .group = peer.info {
+                        if case let .channel(channel) = peer, case .group = channel.info {
                         } else {
                             enabled = false
                         }
@@ -184,8 +183,6 @@ private enum ChatListRecentEntry: Comparable, Identifiable {
                     } else {
                         status = .none
                     }
-                } else if case let .legacyGroup(group) = primaryPeer {
-                    status = .custom(string: NSAttributedString(string: strings.GroupInfo_ParticipantCount(Int32(group.participantCount))), multiline: false, isActive: false, icon: nil)
                 } else if case let .channel(channel) = primaryPeer {
                     if case .group = channel.info {
                         if let count = peer.subpeerSummary?.count, count > 0 {
@@ -211,8 +208,6 @@ private enum ChatListRecentEntry: Comparable, Identifiable {
                     } else if case .default = notificationSettings.muteState {
                         if case .user = primaryPeer {
                             isMuted = !globalNotificationSettings.privateChats.enabled
-                        } else if case .legacyGroup = primaryPeer {
-                            isMuted = !globalNotificationSettings.groupChats.enabled
                         } else if case let .channel(channel) = primaryPeer {
                             switch channel.info {
                             case .group:
@@ -623,8 +618,7 @@ public enum ChatListSearchEntry: Comparable, Identifiable {
                 }
                 if filter.contains(.onlyGroups) {
                     if let peer = chatPeer {
-                        if case .legacyGroup = peer {
-                        } else if case let .channel(peer) = peer, case .group = peer.info {
+                        if case let .channel(channel) = peer, case .group = channel.info {
                         } else {
                             enabled = false
                         }
@@ -714,8 +708,7 @@ public enum ChatListSearchEntry: Comparable, Identifiable {
                 }
                 if filter.contains(.onlyGroups) {
                     if let peer = chatPeer {
-                        if case .legacyGroup = peer {
-                        } else if case let .channel(peer) = peer, case .group = peer.info {
+                        if case let .channel(channel) = peer, case .group = channel.info {
                         } else {
                             enabled = false
                         }
@@ -803,8 +796,7 @@ public enum ChatListSearchEntry: Comparable, Identifiable {
                     }
                 }
                 if filter.contains(.onlyGroups) {
-                    if let _ = peer.peer as? TelegramGroup {
-                    } else if let peer = peer.peer as? TelegramChannel, case .group = peer.info {
+                    if let channel = peer.peer as? TelegramChannel, case .group = channel.info {
                     } else {
                         enabled = false
                     }
@@ -1119,8 +1111,7 @@ private func doesPeerMatchFilter(peer: EnginePeer, filter: ChatListNodePeersFilt
         }
     }
     if filter.contains(.onlyGroups) {
-        if case .legacyGroup = peer {
-        } else if case let .channel(peer) = peer, case .group = peer.info {
+        if case let .channel(channel) = peer, case .group = channel.info {
         } else {
             enabled = false
         }
@@ -1725,12 +1716,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                             }
                         }
                         
-                        var peer = EngineRenderedPeer(message: message)
-                        if let group = item.message.peers[message.id.peerId] as? TelegramGroup, let migrationReference = group.migrationReference {
-                            if let channelPeer = message.peers[migrationReference.peerId] {
-                                peer = EngineRenderedPeer(peer: EnginePeer(channelPeer))
-                            }
-                        }
+                        let peer = EngineRenderedPeer(message: message)
                         
                         var resource: (id: String, size: Int64, isFirstInList: Bool)?
                         if let resourceValue = findMediaResourceById(message: item.message, resourceId: item.resourceId), let size = resourceValue.size {
@@ -1758,12 +1744,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                             }
                         }
                         
-                        var peer = EngineRenderedPeer(message: message)
-                        if let group = item.message.peers[message.id.peerId] as? TelegramGroup, let migrationReference = group.migrationReference {
-                            if let channelPeer = message.peers[migrationReference.peerId] {
-                                peer = EngineRenderedPeer(peer: EnginePeer(channelPeer))
-                            }
-                        }
+                        let peer = EngineRenderedPeer(message: message)
                         
                         entries.append(.message(message, peer, nil, nil, presentationData, 1, selectionState?.contains(message.id), false, .downloaded(timestamp: item.timestamp, index: message.index), (item.resourceId, item.size, false), .recentlyDownloaded, false, false, .everywhere))
                     }
@@ -1884,8 +1865,6 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                                     if let peer = peer.peer {
                                         if case .user = peer {
                                             isMuted = !globalNotificationSettings.privateChats.enabled
-                                        } else if case .legacyGroup = peer {
-                                            isMuted = !globalNotificationSettings.groupChats.enabled
                                         } else if case let .channel(channel) = peer {
                                             switch channel.info {
                                             case .group:
@@ -1960,8 +1939,6 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                                 } else if case .default = peerNotificationSettings.muteState {
                                     if case .user = peer {
                                         isMuted = !globalNotificationSettings.privateChats.enabled
-                                    } else if case .legacyGroup = peer {
-                                        isMuted = !globalNotificationSettings.groupChats.enabled
                                     } else if case let .channel(channel) = peer {
                                         switch channel.info {
                                         case .group:
@@ -2282,39 +2259,17 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                                     match = false
                                 }
                             case let .group(groupType):
-                                    if case let .legacyGroup(group) = peer {
-                                        match = true
-                                        if groupType.isCreator {
-                                            if case .creator = group.role {
-                                            } else {
-                                                match = false
-                                            }
-                                        }
-                                        if let hasUsername = groupType.hasUsername, hasUsername {
-                                            match = false
-                                        }
-                                    if let userAdminRights = groupType.userAdminRights {
-                                        if case .creator = group.role, userAdminRights.rights.contains(.canBeAnonymous) {
-                                            match = false
-                                        } else if case let .admin(rights, _) = group.role {
-                                            if rights.rights.intersection(userAdminRights.rights) != userAdminRights.rights {
-                                                match = false
-                                            }
-                                        } else if case .member = group.role {
+                                if case let .channel(channel) = peer, case .group = channel.info {
+                                    match = true
+                                    if groupType.isCreator {
+                                        if !channel.flags.contains(.isCreator) {
                                             match = false
                                         }
                                     }
-                                    } else if case let .channel(channel) = peer, case .group = channel.info {
-                                        match = true
-                                        if groupType.isCreator {
-                                            if !channel.flags.contains(.isCreator) {
-                                                match = false
-                                            }
+                                    if let hasUsername = groupType.hasUsername {
+                                        if hasUsername != (!(channel.addressName ?? "").isEmpty) {
+                                            match = false
                                         }
-                                        if let hasUsername = groupType.hasUsername {
-                                            if hasUsername != (!(channel.addressName ?? "").isEmpty) {
-                                                match = false
-                                            }
                                     }
                                     if let userAdminRights = groupType.userAdminRights {
                                         if channel.flags.contains(.isCreator) {
@@ -2374,8 +2329,6 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                         if peersFilter.contains(.onlyGroups) {
                             var isGroup: Bool = false
                             if case let .channel(peer) = peer, case .group = peer.info {
-                                isGroup = true
-                            } else if peer.id.namespace == Namespaces.Peer.CloudGroup {
                                 isGroup = true
                             }
                             if !isGroup {
@@ -2551,12 +2504,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                 }
                 
                 if let message = resolvedMessage {
-                    var peer = EngineRenderedPeer(message: message)
-                    if let group = message.peers[message.id.peerId] as? TelegramGroup, let migrationReference = group.migrationReference {
-                        if let channelPeer = message.peers[migrationReference.peerId] {
-                            peer = EngineRenderedPeer(peer: EnginePeer(channelPeer))
-                        }
-                    }
+                    let peer = EngineRenderedPeer(message: message)
                     //TODO:requiresPremiumForMessaging
                     entries.append(.message(message, peer, nil, nil, presentationData, 1, nil, true, .index(message.index), nil, .generic, false, false, .everywhere))
                     index += 1
@@ -2608,12 +2556,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                                 if firstHeaderId == nil {
                                     firstHeaderId = headerId
                                 }
-                                var peer = EngineRenderedPeer(message: message)
-                                if let group = message.peers[message.id.peerId] as? TelegramGroup, let migrationReference = group.migrationReference {
-                                    if let channelPeer = message.peers[migrationReference.peerId] {
-                                        peer = EngineRenderedPeer(peer: EnginePeer(channelPeer))
-                                    }
-                                }
+                                let peer = EngineRenderedPeer(message: message)
                                 
                                 //TODO:requiresPremiumForMessaging
                                 hasAnyMessages = true

@@ -262,7 +262,7 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                     }
                 }
                 
-                if message.id.peerId != arguments.parentMessage.id.peerId, let peer = message.peers[message.id.peerId], (peer is TelegramChannel || peer is TelegramGroup) {
+                if message.id.peerId != arguments.parentMessage.id.peerId, let peer = message.peers[message.id.peerId], peer is TelegramChannel {
                     final class RunDelegateData {
                         let ascent: CGFloat
                         let descent: CGFloat

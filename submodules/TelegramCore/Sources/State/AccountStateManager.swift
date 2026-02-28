@@ -60,7 +60,7 @@ final class MessagesRemovedContext {
         self.messagesRemovedInteractivelyLock.lock()
         for id in ids {
             let mappedId: DeletedMessageId
-            if id.peerId.namespace == Namespaces.Peer.CloudUser || id.peerId.namespace == Namespaces.Peer.CloudGroup {
+            if id.peerId.namespace == Namespaces.Peer.CloudUser {
                 mappedId = .global(id.id)
             } else {
                 mappedId = .messageId(id)
@@ -80,7 +80,7 @@ final class MessagesRemovedContext {
         self.messagesRemovedInteractivelyLock.lock()
         for id in ids {
             let mappedId: DeletedMessageId
-            if id.peerId.namespace == Namespaces.Peer.CloudUser || id.peerId.namespace == Namespaces.Peer.CloudGroup {
+            if id.peerId.namespace == Namespaces.Peer.CloudUser {
                 mappedId = .global(id.id)
             } else {
                 mappedId = .messageId(id)

@@ -424,24 +424,11 @@ public final class ChannelMembersSearchContainerNode: SearchDisplayControllerCon
                         return state
                     }
                     
-                    if peerId.namespace == Namespaces.Peer.CloudChannel {
-                        if case .searchAdmins = mode {
-                            return context.peerChannelMemberCategoriesContextsManager.updateMemberAdminRights(engine: context.engine, peerId: peerId, memberId: memberId, adminRights: nil, rank: nil)
-                            |> `catch` { _ -> Signal<Void, NoError> in
-                                return .complete()
-                            }
-                            |> afterDisposed {
-                                Queue.mainQueue().async {
-                                    updateState { state in
-                                        var state = state
-                                        state.removingParticipantIds.remove(memberId)
-                                        return state
-                                    }
-                                }
-                            }
+                    if case .searchAdmins = mode {
+                        return context.peerChannelMemberCategoriesContextsManager.updateMemberAdminRights(engine: context.engine, peerId: peerId, memberId: memberId, adminRights: nil, rank: nil)
+                        |> `catch` { _ -> Signal<Void, NoError> in
+                            return .complete()
                         }
-                        
-                        return context.peerChannelMemberCategoriesContextsManager.updateMemberBannedRights(engine: context.engine, peerId: peerId, memberId: memberId, bannedRights: TelegramChatBannedRights(flags: [.banReadMessages], untilDate: Int32.max))
                         |> afterDisposed {
                             Queue.mainQueue().async {
                                 updateState { state in
@@ -453,17 +440,16 @@ public final class ChannelMembersSearchContainerNode: SearchDisplayControllerCon
                         }
                     }
                     
-                    if case .searchAdmins = mode {
-                        return context.engine.peers.removeGroupAdmin(peerId: peerId, adminId: memberId)
-                        |> `catch` { _ -> Signal<Void, NoError> in
-                            return .complete()
-                        }
-                        |> deliverOnMainQueue
+                    if peerId.namespace == Namespaces.Peer.CloudChannel {
+                        
+                        return context.peerChannelMemberCategoriesContextsManager.updateMemberBannedRights(engine: context.engine, peerId: peerId, memberId: memberId, bannedRights: TelegramChatBannedRights(flags: [.banReadMessages], untilDate: Int32.max))
                         |> afterDisposed {
-                            updateState { state in
-                                var state = state
-                                state.removingParticipantIds.remove(memberId)
-                                return state
+                            Queue.mainQueue().async {
+                                updateState { state in
+                                    var state = state
+                                    state.removingParticipantIds.remove(memberId)
+                                    return state
+                                }
                             }
                         }
                     }
@@ -920,259 +906,8 @@ public final class ChannelMembersSearchContainerNode: SearchDisplayControllerCon
                     
                     return entries
                 }
-            } else if let group = peerView.peers[peerId] as? TelegramGroup, let cachedData = peerView.cachedData as? CachedGroupData {
-                updateActivity(true)
-                let foundGroupMembers: Signal<[RenderedChannelParticipant], NoError>
-                let foundMembers: Signal<[RenderedChannelParticipant], NoError>
-                let foundRemotePeers: Signal<([FoundPeer], [FoundPeer]), NoError>
-                
-                switch mode {
-                    case .searchMembers, .banAndPromoteActions:
-                        var matchingMembers: [RenderedChannelParticipant] = []
-                        if let participants = cachedData.participants {
-                            for participant in participants.participants {
-                                guard let peer = peerView.peers[participant.peerId] else {
-                                    continue
-                                }
-                                if !peer.indexName.matchesByTokens(query.lowercased()) {
-                                    continue
-                                }
-                                var creatorPeer: EnginePeer?
-                                for participant in participants.participants {
-                                    if let peer = peerView.peers[participant.peerId] {
-                                        switch participant {
-                                            case .creator:
-                                                creatorPeer = EnginePeer(peer)
-                                            default:
-                                                break
-                                        }
-                                    }
-                                }
-                                
-                                let renderedParticipant: RenderedChannelParticipant
-                                switch participant {
-                                    case .creator:
-                                        renderedParticipant = RenderedChannelParticipant(participant: .creator(id: peer.id, adminInfo: nil, rank: nil), peer: peer)
-                                    case .admin:
-                                        var peers: [EnginePeer.Id: EnginePeer] = [:]
-                                        if let creator = creatorPeer {
-                                            peers[creator.id] = creator
-                                        }
-                                        peers[peer.id] = EnginePeer(peer)
-                                        renderedParticipant = RenderedChannelParticipant(participant: .member(id: peer.id, invitedAt: 0, adminInfo: ChannelParticipantAdminInfo(rights: TelegramChatAdminRights(rights: TelegramChatAdminRightsFlags.peerSpecific(peer: .legacyGroup(group))), promotedBy: creatorPeer?.id ?? context.account.peerId, canBeEditedByAccountPeer: creatorPeer?.id == context.account.peerId), banInfo: nil, rank: nil, subscriptionUntilDate: nil), peer: peer, peers: peers.mapValues({ $0._asPeer() }))
-                                    case .member:
-                                        var peers: [EnginePeer.Id: EnginePeer] = [:]
-                                        peers[peer.id] = EnginePeer(peer)
-                                        renderedParticipant = RenderedChannelParticipant(participant: .member(id: peer.id, invitedAt: 0, adminInfo: nil, banInfo: nil, rank: nil, subscriptionUntilDate: nil), peer: peer, peers: peers.mapValues({ $0._asPeer() }))
-                                }
-                                matchingMembers.append(renderedParticipant)
-                            }
-                        }
-                        foundGroupMembers = .single(matchingMembers)
-                        foundMembers = .single([])
-                    case .inviteActions:
-                        foundGroupMembers = .single([])
-                        foundMembers = .single([])
-                    case .searchAdmins:
-                        foundGroupMembers = .single([])
-                        foundMembers = .single([])
-                    case .searchBanned:
-                        foundGroupMembers = .single([])
-                        foundMembers = .single([])
-                    case .searchKicked:
-                        foundGroupMembers = .single([])
-                        foundMembers = .single([])
-                }
-                
-                if mode == .banAndPromoteActions || mode == .inviteActions {
-                    foundRemotePeers = .single(([], [])) |> then(context.engine.contacts.searchRemotePeers(query: query)
-                        |> delay(0.2, queue: Queue.concurrentDefaultQueue()))
-                } else {
-                    foundRemotePeers = .single(([], []))
-                }
-                
-                return combineLatest(foundGroupMembers, foundMembers, foundRemotePeers, presentationDataPromise.get(), statePromise.get())
-                |> map { foundGroupMembers, foundMembers, foundRemotePeers, presentationData, state -> [ChannelMembersSearchEntry]? in
-                    var entries: [ChannelMembersSearchEntry] = []
-                    
-                    var existingPeerIds = Set<EnginePeer.Id>()
-                    var excludeBots = false
-                    for filter in filters {
-                        switch filter {
-                        case let .exclude(ids):
-                            existingPeerIds = existingPeerIds.union(ids)
-                        case .disable, .excludeNonMembers:
-                            break
-                        case .excludeBots:
-                            excludeBots = true
-                        }
-                    }
-                    switch mode {
-                        case .inviteActions, .banAndPromoteActions:
-                            existingPeerIds.insert(context.account.peerId)
-                        case .searchMembers, .searchAdmins, .searchBanned, .searchKicked:
-                            break
-                    }
-                    
-                    var index = 0
-                    
-                    for participant in foundGroupMembers {
-                        if excludeBots, let user = participant.peer as? TelegramUser, user.botInfo != nil {
-                            continue
-                        }
-                        
-                        if !existingPeerIds.contains(participant.peer.id) {
-                            existingPeerIds.insert(participant.peer.id)
-                            let section: ChannelMembersSearchSection
-                            switch mode {
-                            case .inviteActions, .banAndPromoteActions:
-                                section = .members
-                            case .searchBanned:
-                                section = .banned
-                            case .searchMembers, .searchKicked, .searchAdmins:
-                                section = .none
-                            }
-                            
-                            var label: String?
-                            var enabled = true
-                            if case .banAndPromoteActions = mode {
-                                if case .creator = participant.participant {
-                                    label = presentationData.strings.Channel_Management_LabelOwner
-                                    enabled = false
-                                }
-                            } else if case .searchMembers = mode {
-                                switch participant.participant {
-                                    case .creator:
-                                        label = presentationData.strings.Channel_Management_LabelOwner
-                                    case let .member(_, _, adminInfo, _, _, _):
-                                        if adminInfo != nil {
-                                            label = presentationData.strings.Channel_Management_LabelEditor
-                                        }
-                                }
-                            }
-                            
-                            if state.removingParticipantIds.contains(participant.peer.id) {
-                                enabled = false
-                            }
-                            
-                            switch mode {
-                                case .searchAdmins:
-                                    switch participant.participant {
-                                    case .creator:
-                                        label = presentationData.strings.Channel_Management_LabelOwner
-                                    case let .member(_, _, adminInfo, _, _, _):
-                                        if let adminInfo = adminInfo {
-                                            if let peer = participant.peers[adminInfo.promotedBy] {
-                                                if peer.id == participant.peer.id {
-                                                    label = presentationData.strings.Channel_Management_LabelAdministrator
-                                                } else {
-                                                    label = presentationData.strings.Channel_Management_PromotedBy(EnginePeer(peer).displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string
-                                                }
-                                            }
-                                        }
-                                    }
-                                case .searchBanned:
-                                    switch participant.participant {
-                                        case let .member(_, _, _, banInfo, _, _):
-                                            if let banInfo = banInfo {
-                                                var exceptionsString = ""
-                                                let sendMediaRights = banSendMediaSubList().map { $0.0 }
-                                                for (rights, _) in allGroupPermissionList(peer: .legacyGroup(group), expandMedia: true) {
-                                                    if banInfo.rights.flags.contains(rights) {
-                                                        if banInfo.rights.flags.contains(.banSendMedia) && sendMediaRights.contains(rights) {
-                                                            continue
-                                                        }
-                                                        if !exceptionsString.isEmpty {
-                                                            exceptionsString.append(", ")
-                                                        }
-                                                        exceptionsString.append(compactStringForGroupPermission(strings: presentationData.strings, right: rights))
-                                                    }
-                                                }
-                                                label = exceptionsString
-                                            }
-                                        default:
-                                            break
-                                    }
-                                case .searchKicked:
-                                    switch participant.participant {
-                                    case let .member(_, _, _, banInfo, _, _):
-                                        if let banInfo = banInfo, let peer = participant.peers[banInfo.restrictedBy] {
-                                            label = presentationData.strings.Channel_Management_RemovedBy(EnginePeer(peer).displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string
-                                        }
-                                    default:
-                                        break
-                                    }
-                                default:
-                                    break
-                            }
-                            entries.append(ChannelMembersSearchEntry(index: index, content: .participant(participant: participant, label: label, revealActions: [], revealed: state.revealedPeerId == RevealedPeerId(peerId: participant.peer.id, section: section), enabled: enabled), section: section, dateTimeFormat: presentationData.dateTimeFormat))
-                            index += 1
-                        }
-                    }
-                    
-                    for participant in foundMembers {
-                        if excludeBots, let user = participant.peer as? TelegramUser, user.botInfo != nil {
-                            continue
-                        }
-                        
-                        if !existingPeerIds.contains(participant.peer.id) {
-                            existingPeerIds.insert(participant.peer.id)
-                            let section: ChannelMembersSearchSection
-                            var addIcon = false
-                            switch mode {
-                                case .inviteActions, .banAndPromoteActions:
-                                    section = .members
-                                case .searchBanned:
-                                    section = .members
-                                    addIcon = true
-                                case .searchMembers, .searchKicked, .searchAdmins:
-                                    section = .none
-                            }
-                            
-                            var label: String?
-                            var enabled = true
-                            if case .banAndPromoteActions = mode {
-                                if case .creator = participant.participant {
-                                    label = presentationData.strings.Channel_Management_LabelOwner
-                                    enabled = false
-                                }
-                            }
-                            
-                            entries.append(ChannelMembersSearchEntry(index: index, content: .participant(participant: participant, label: label, revealActions: [], revealed: false, enabled: enabled), section: section, dateTimeFormat: presentationData.dateTimeFormat, addIcon: addIcon))
-                            index += 1
-                        }
-                    }
-                    
-                    for foundPeer in foundRemotePeers.0 {
-                        let peer = foundPeer.peer
-                        
-                        if excludeBots, let user = peer as? TelegramUser, user.botInfo != nil {
-                            continue
-                        }
-                        
-                        if !existingPeerIds.contains(peer.id) && peer is TelegramUser {
-                            existingPeerIds.insert(peer.id)
-                            entries.append(ChannelMembersSearchEntry(index: index, content: .peer(EnginePeer(peer)), section: .global, dateTimeFormat: presentationData.dateTimeFormat))
-                            index += 1
-                        }
-                    }
-                    
-                    for foundPeer in foundRemotePeers.1 {
-                        let peer = foundPeer.peer
-                        
-                        if excludeBots, let user = peer as? TelegramUser, user.botInfo != nil {
-                            continue
-                        }
-                        
-                        if !existingPeerIds.contains(peer.id) && peer is TelegramUser {
-                            existingPeerIds.insert(peer.id)
-                            entries.append(ChannelMembersSearchEntry(index: index, content: .peer(EnginePeer(peer)), section: .global, dateTimeFormat: presentationData.dateTimeFormat))
-                            index += 1
-                        }
-                    }
-                    
-                    return entries
-                }
+            } else if peerId.namespace != Namespaces.Peer.CloudChannel {
+                return .single([] as [ChannelMembersSearchEntry]?)
             } else {
                 return .single(nil)
             }

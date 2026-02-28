@@ -462,7 +462,7 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
         var storeMessages: [StoreMessage] = []
         var timestamp = Int32(account.network.context.globalTime())
         switch peerId.namespace {
-            case Namespaces.Peer.CloudChannel, Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudUser:
+            case Namespaces.Peer.CloudChannel, Namespaces.Peer.CloudUser:
                 if let topIndex = transaction.getTopPeerMessageIndex(peerId: peerId, namespace: Namespaces.Message.Cloud) {
                     timestamp = max(timestamp, topIndex.timestamp)
                 }
@@ -578,7 +578,7 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
                     }
                     
                     if let file = mediaReference?.media as? TelegramMediaFile, file.isVoice || file.isInstantVideo {
-                        if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup {
+                        if peerId.namespace == Namespaces.Peer.CloudUser {
                             attributes.append(ConsumableContentMessageAttribute(consumed: false))
                         }
                     }

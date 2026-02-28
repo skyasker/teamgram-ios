@@ -43,7 +43,7 @@ func _internal_joinChannel(account: Account, peerId: PeerId, hash: String?) -> S
         |> mapToSignal { updates -> Signal<RenderedChannelParticipant?, JoinChannelError> in
             account.stateManager.addUpdates(updates)
             
-            let channels = updates.chats.compactMap { parseTelegramGroupOrChannel(chat: $0) }.compactMap(apiInputChannel)
+            let channels = updates.chats.compactMap { parseTelegramChatPeer(chat: $0) as? TelegramChannel }.compactMap(apiInputChannel)
             
             if let inputChannel = channels.first {
                 return account.network.request(Api.functions.channels.getParticipant(channel: inputChannel, participant: .inputPeerSelf))

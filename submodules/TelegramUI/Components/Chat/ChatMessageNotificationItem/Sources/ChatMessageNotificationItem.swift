@@ -258,8 +258,6 @@ final class ChatMessageNotificationItemNode: NotificationItemNode {
                     } else {
                         isGroup = true
                     }
-                } else if item.messages[0].id.peerId.namespace == Namespaces.Peer.CloudGroup {
-                    isGroup = true
                 }
                 title = EnginePeer(peer).displayTitle(strings: item.strings, displayOrder: item.nameDisplayOrder)
                 if isChannel {

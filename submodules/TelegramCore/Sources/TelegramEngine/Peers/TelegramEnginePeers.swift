@@ -249,10 +249,6 @@ public extension TelegramEngine {
             return _internal_chatOnlineMembers(postbox: self.account.postbox, network: self.account.network, peerId: peerId)
         }
 
-        public func convertGroupToSupergroup(peerId: PeerId, additionalProcessing: ((EnginePeer.Id) -> Signal<Never, NoError>)? = nil) -> Signal<PeerId, ConvertGroupToSupergroupError> {
-            return _internal_convertGroupToSupergroup(account: self.account, peerId: peerId, additionalProcessing: additionalProcessing)
-        }
-
         public func createGroup(title: String, peerIds: [PeerId], ttlPeriod: Int32?) -> Signal<CreateGroupResult?, CreateGroupError> {
             return _internal_createGroup(account: self.account, title: title, peerIds: peerIds, ttlPeriod: ttlPeriod)
         }
@@ -272,8 +268,6 @@ public extension TelegramEngine {
                         if user.botInfo == nil {
                             canManage = true
                         }
-                    } else if let group = peer as? TelegramGroup {
-                        canManage = !group.hasBannedPermission(.banChangeInfo)
                     } else if let channel = peer as? TelegramChannel {
                         canManage = channel.hasPermission(.changeInfo)
                     }
@@ -285,10 +279,6 @@ public extension TelegramEngine {
                     let cachedData = transaction.getPeerCachedData(peerId: peerId)
                     var currentValue: Int32?
                     if let cachedData = cachedData as? CachedUserData {
-                        if case let .known(value) = cachedData.autoremoveTimeout {
-                            currentValue = value?.effectiveValue
-                        }
-                    } else if let cachedData = cachedData as? CachedGroupData {
                         if case let .known(value) = cachedData.autoremoveTimeout {
                             currentValue = value?.effectiveValue
                         }
@@ -483,14 +473,6 @@ public extension TelegramEngine {
             return _internal_removePeerMember(account: self.account, peerId: peerId, memberId: memberId)
         }
 
-        public func addGroupAdmin(peerId: PeerId, adminId: PeerId) -> Signal<Void, AddGroupAdminError> {
-            return _internal_addGroupAdmin(account: self.account, peerId: peerId, adminId: adminId)
-        }
-
-        public func removeGroupAdmin(peerId: PeerId, adminId: PeerId) -> Signal<Void, RemoveGroupAdminError> {
-            return _internal_removeGroupAdmin(account: self.account, peerId: peerId, adminId: adminId)
-        }
-
         public func fetchChannelParticipant(peerId: PeerId, participantId: PeerId) -> Signal<ChannelParticipant?, NoError> {
             return _internal_fetchChannelParticipant(account: self.account, peerId: peerId, participantId: participantId)
         }
@@ -530,10 +512,6 @@ public extension TelegramEngine {
                 }
             }
             |> ignoreValues
-        }
-
-        public func addGroupMember(peerId: PeerId, memberId: PeerId) -> Signal<Void, AddGroupMemberError> {
-            return _internal_addGroupMember(account: self.account, peerId: peerId, memberId: memberId)
         }
 
         public func addChannelMember(peerId: PeerId, memberId: PeerId) -> Signal<(ChannelParticipant?, RenderedChannelParticipant), AddChannelMemberError> {
@@ -826,7 +804,7 @@ public extension TelegramEngine {
                     let updatedInputState = state.synchronizeableInputState
 
                     if currentInputState != updatedInputState {
-                        if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudChannel || peerId.namespace == Namespaces.Peer.CloudGroup {
+                        if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudChannel {
                             addSynchronizeChatInputStateOperation(transaction: transaction, peerId: peerId, threadId: threadId)
                         }
                     }
@@ -839,7 +817,7 @@ public extension TelegramEngine {
                     let updatedInputState = state.synchronizeableInputState
 
                     if currentInputState != updatedInputState {
-                        if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudChannel || peerId.namespace == Namespaces.Peer.CloudGroup {
+                        if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudChannel {
                             addSynchronizeChatInputStateOperation(transaction: transaction, peerId: peerId, threadId: nil)
                         }
                     }

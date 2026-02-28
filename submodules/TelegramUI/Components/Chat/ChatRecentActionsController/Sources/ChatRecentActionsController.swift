@@ -179,8 +179,6 @@ public final class ChatRecentActionsController: TelegramBaseController {
             let cachedData = view.cachedData
             if let cachedData = cachedData as? CachedUserData {
                 return cachedData.themeEmoticon
-            } else if let cachedData = cachedData as? CachedGroupData {
-                return cachedData.themeEmoticon
             } else if let cachedData = cachedData as? CachedChannelData {
                 return cachedData.themeEmoticon
             } else {

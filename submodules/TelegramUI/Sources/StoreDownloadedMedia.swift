@@ -65,8 +65,8 @@ private final class DownloadedMediaStoreContext {
             resource = file.resource
         }
         if let resource = resource {
-            self.disposable = (postbox.transaction { transaction -> (MediaAutoSaveSettings, EnginePeer?) in
-                let peer = transaction.getPeer(peerId).flatMap(EnginePeer.init)
+            self.disposable = (postbox.transaction { transaction -> (MediaAutoSaveSettings, Peer?) in
+                let peer = transaction.getPeer(peerId)
                 guard let entry = transaction.getPreferencesEntry(key: ApplicationSpecificPreferencesKeys.mediaAutoSaveSettings)?.get(MediaAutoSaveSettings.self) else {
                     return (.default, peer)
                 }
@@ -82,12 +82,9 @@ private final class DownloadedMediaStoreContext {
                     configuration = exception.configuration
                 } else {
                     let peerTypeValue: MediaAutoSaveSettings.PeerType
-                    switch peer {
-                    case .user:
+                    if peer is TelegramUser {
                         peerTypeValue = .users
-                    case .legacyGroup:
-                        peerTypeValue = .groups
-                    case let .channel(channel):
+                    } else if let channel = peer as? TelegramChannel {
                         if channel.flags.contains(.copyProtectionEnabled) {
                             return false
                         }
@@ -97,7 +94,7 @@ private final class DownloadedMediaStoreContext {
                         } else {
                             peerTypeValue = .groups
                         }
-                    @unknown default:
+                    } else {
                         return false
                     }
                     configuration = storeSettings.configurations[peerTypeValue] ?? .default

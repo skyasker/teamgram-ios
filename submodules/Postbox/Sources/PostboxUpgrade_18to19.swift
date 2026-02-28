@@ -60,7 +60,7 @@ func postboxUpgrade_18to19(metadataTable: MetadataTable, valueBox: ValueBox, pro
             /*assert(!checkPeerIds.contains(currentPeerId))
             checkPeerIds.insert(currentPeerId)*/
             
-            if currentPeerId.namespace == 0 || currentPeerId.namespace == 1 { // CloudUser || CloudGroup
+            if currentPeerId.namespace == 0 || currentPeerId.namespace == 1 { // CloudUser || legacy namespace 1
                 let peerCloudLowerBound = ValueBoxKey(length: 8 + 4)
                 peerCloudLowerBound.setInt64(0, value: currentPeerId.toInt64())
                 peerCloudLowerBound.setInt32(8, value: 0) // Cloud

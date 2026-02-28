@@ -936,13 +936,6 @@ private func attemptChatImport(
                         } else {
                             errorText = presentationData.strings.ChatImport_SelectionErrorNotAdmin
                         }
-                    } else if case let .legacyGroup(group) = peer {
-                        switch group.role {
-                        case .creator:
-                            break
-                        default:
-                            errorText = presentationData.strings.ChatImport_SelectionErrorNotAdmin
-                        }
                     } else {
                         errorText = presentationData.strings.ChatImport_SelectionErrorGroupGeneric
                     }
@@ -961,13 +954,6 @@ private func attemptChatImport(
                             if case let .channel(channel) = peer {
                                 if channel.hasPermission(.changeInfo), (channel.flags.contains(.isCreator) || channel.adminRights != nil) {
                                 } else {
-                                    errorText = presentationData.strings.ChatImport_SelectionErrorNotAdmin
-                                }
-                            } else if case let .legacyGroup(group) = peer {
-                                switch group.role {
-                                case .creator:
-                                    break
-                                default:
                                     errorText = presentationData.strings.ChatImport_SelectionErrorNotAdmin
                                 }
                             } else if case .user = peer {
@@ -1179,13 +1165,6 @@ private func attemptChatImport(
                         if case let .channel(channel) = peer {
                             if channel.hasPermission(.changeInfo), (channel.flags.contains(.isCreator) || channel.adminRights != nil) {
                             } else {
-                                errorText = presentationData.strings.ChatImport_SelectionErrorNotAdmin
-                            }
-                        } else if case let .legacyGroup(group) = peer {
-                            switch group.role {
-                            case .creator:
-                                break
-                            default:
                                 errorText = presentationData.strings.ChatImport_SelectionErrorNotAdmin
                             }
                         } else if case .user = peer {

@@ -59,10 +59,6 @@ final class ChatRestrictedInputPanelNode: ChatInputPanelNode {
             } else if !channel.hasPermission(.sendSomething) {
                 bannedPermission = (Int32.max, false)
             }
-        } else if let group = interfaceState.renderedPeer?.peer as? TelegramGroup {
-            if !group.hasPermission(.sendSomething) {
-                bannedPermission = (Int32.max, false)
-            }
         }
         
         let isUserInteractionEnabled = false

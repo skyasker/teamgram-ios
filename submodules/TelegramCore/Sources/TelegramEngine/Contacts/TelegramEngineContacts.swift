@@ -72,8 +72,6 @@ public extension TelegramEngine {
                     return peers.filter { item in
                         if let channel = item.peer as? TelegramChannel, case .group = channel.info {
                             return true
-                        } else if item.peer is TelegramGroup {
-                            return true
                         } else {
                             return false
                         }

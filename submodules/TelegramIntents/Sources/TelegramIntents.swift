@@ -103,11 +103,6 @@ public func donateSendMessageIntent(account: Account, sharedContext: SharedAccou
                                         }
                                         subject = .privateChat
                                     }
-                                } else if peerId.namespace == Namespaces.Peer.CloudGroup {
-                                    if !settings.groups {
-                                         continue
-                                    }
-                                    subject = .group
                                 } else if case let .channel(peer) = peer {
                                     if case .group = peer.info {
                                         if !settings.groups {

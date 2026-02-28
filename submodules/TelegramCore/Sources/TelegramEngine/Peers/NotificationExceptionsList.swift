@@ -49,16 +49,19 @@ func _internal_notificationExceptionsList(accountPeerId: PeerId, postbox: Postbo
                     case let .updateNotifySettings(apiPeer, notifySettings):
                         switch apiPeer {
                         case let .notifyPeer(notifyPeer):
-                            let peerId: PeerId
+                            let peerId: PeerId?
                             switch notifyPeer {
                             case let .peerUser(userId):
                                 peerId = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId))
                             case let .peerChat(chatId):
-                                peerId = PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(chatId))
+                                let _ = chatId
+                                peerId = nil
                             case let .peerChannel(channelId):
                                 peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
                             }
-                            settings[peerId] = TelegramPeerNotificationSettings(apiSettings: notifySettings)
+                            if let peerId = peerId {
+                                settings[peerId] = TelegramPeerNotificationSettings(apiSettings: notifySettings)
+                            }
                         default:
                             break
                         }

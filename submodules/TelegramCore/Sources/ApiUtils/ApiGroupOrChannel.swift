@@ -22,45 +22,10 @@ func imageRepresentationsForApiChatPhoto(_ photo: Api.ChatPhoto) -> [TelegramMed
     return representations
 }
 
-func parseTelegramGroupOrChannel(chat: Api.Chat) -> Peer? {
+func parseTelegramChatPeer(chat: Api.Chat) -> Peer? {
     switch chat {
-    case let .chat(flags, id, title, photo, participantsCount, date, version, migratedTo, adminRights, defaultBannedRights):
-        let left = (flags & ((1 << 1) | (1 << 2))) != 0
-        var migrationReference: TelegramGroupToChannelMigrationReference?
-        if let migratedTo = migratedTo {
-            switch migratedTo {
-            case let .inputChannel(channelId, accessHash):
-                migrationReference = TelegramGroupToChannelMigrationReference(peerId: PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId)), accessHash: accessHash)
-            case .inputChannelEmpty:
-                break
-            case .inputChannelFromMessage:
-                break
-            }
-        }
-        var groupFlags = TelegramGroupFlags()
-        var role: TelegramGroupRole = .member
-        if (flags & (1 << 0)) != 0 {
-            role = .creator(rank: nil)
-        } else if let adminRights = adminRights {
-            role = .admin(TelegramChatAdminRights(apiAdminRights: adminRights) ?? TelegramChatAdminRights(rights: []), rank: nil)
-        }
-        if (flags & (1 << 5)) != 0 {
-            groupFlags.insert(.deactivated)
-        }
-        if (flags & Int32(1 << 23)) != 0 {
-            groupFlags.insert(.hasVoiceChat)
-        }
-        if (flags & Int32(1 << 24)) != 0 {
-            groupFlags.insert(.hasActiveVoiceChat)
-        }
-        if (flags & Int32(1 << 25)) != 0 {
-            groupFlags.insert(.copyProtectionEnabled)
-        }
-        return TelegramGroup(id: PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(id)), title: title, photo: imageRepresentationsForApiChatPhoto(photo), participantCount: Int(participantsCount), role: role, membership: left ? .Left : .Member, flags: groupFlags, defaultBannedRights: defaultBannedRights.flatMap(TelegramChatBannedRights.init(apiBannedRights:)), migrationReference: migrationReference, creationDate: date, version: Int(version))
-    case let .chatEmpty(id):
-        return TelegramGroup(id: PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(id)), title: "", photo: [], participantCount: 0, role: .member, membership: .Removed, flags: [], defaultBannedRights: nil, migrationReference: nil, creationDate: 0, version: 0)
-    case let .chatForbidden(id, title):
-        return TelegramGroup(id: PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(id)), title: title, photo: [], participantCount: 0, role: .member, membership: .Removed, flags: [], defaultBannedRights: nil, migrationReference: nil, creationDate: 0, version: 0)
+    case .chat, .chatEmpty, .chatForbidden:
+        return nil
     case let .channel(flags, flags2, id, accessHash, title, username, photo, date, restrictionReason, adminRights, bannedRights, defaultBannedRights, _, usernames, _, color, profileColor, emojiStatus, boostLevel, subscriptionUntilDate, verificationIconFileId, _):
         let isMin = (flags & (1 << 12)) != 0
         
@@ -189,12 +154,14 @@ func parseTelegramGroupOrChannel(chat: Api.Chat) -> Peer? {
 
 func mergeGroupOrChannel(lhs: Peer?, rhs: Api.Chat) -> Peer? {
     switch rhs {
-        case .chat, .chatEmpty, .chatForbidden, .channelForbidden:
-            return parseTelegramGroupOrChannel(chat: rhs)
+        case .chat, .chatEmpty, .chatForbidden:
+            return nil
+        case .channelForbidden:
+            return parseTelegramChatPeer(chat: rhs)
         case let .channel(flags, flags2, _, accessHash, title, username, photo, _, _, _, _, defaultBannedRights, _, usernames, _, color, profileColor, emojiStatus, boostLevel, subscriptionUntilDate, verificationIconFileId, _):
             let isMin = (flags & (1 << 12)) != 0
             if accessHash != nil && !isMin {
-                return parseTelegramGroupOrChannel(chat: rhs)
+                return parseTelegramChatPeer(chat: rhs)
             } else if let lhs = lhs as? TelegramChannel {
                 var channelFlags = lhs.flags
                 if (flags & Int32(1 << 7)) != 0 {
@@ -257,7 +224,7 @@ func mergeGroupOrChannel(lhs: Peer?, rhs: Api.Chat) -> Peer? {
                 
                 return TelegramChannel(id: lhs.id, accessHash: lhs.accessHash, title: title, username: username, photo: imageRepresentationsForApiChatPhoto(photo), creationDate: lhs.creationDate, version: lhs.version, participationStatus: lhs.participationStatus, info: info, flags: channelFlags, restrictionInfo: lhs.restrictionInfo, adminRights: lhs.adminRights, bannedRights: lhs.bannedRights, defaultBannedRights: defaultBannedRights.flatMap(TelegramChatBannedRights.init), usernames: usernames?.map(TelegramPeerUsername.init(apiUsername:)) ?? [], storiesHidden: storiesHidden, nameColor: nameColorIndex.flatMap { PeerNameColor(rawValue: $0) }, backgroundEmojiId: backgroundEmojiId, profileColor: profileColorIndex.flatMap { PeerNameColor(rawValue: $0) }, profileBackgroundEmojiId: profileBackgroundEmojiId, emojiStatus: parsedEmojiStatus, approximateBoostLevel: boostLevel, subscriptionUntilDate: subscriptionUntilDate, verificationIconFileId: verificationIconFileId)
             } else {
-                return parseTelegramGroupOrChannel(chat: rhs)
+                return parseTelegramChatPeer(chat: rhs)
             }
     }
 }

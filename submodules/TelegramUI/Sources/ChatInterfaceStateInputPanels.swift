@@ -227,31 +227,6 @@ func inputPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState
                 }
             }
             
-        } else if let group = peer as? TelegramGroup {
-            switch group.membership {
-            case .Removed, .Left:
-                if let currentPanel = (currentPanel as? DeleteChatInputPanelNode) ?? (currentSecondaryPanel as? DeleteChatInputPanelNode) {
-                    return (currentPanel, nil)
-                } else {
-                    let panel = DeleteChatInputPanelNode()
-                    panel.context = context
-                    panel.interfaceInteraction = interfaceInteraction
-                    return (panel, nil)
-                }
-            case .Member:
-                break
-            }
-            
-            if !group.hasPermission(.sendSomething) {
-                if let currentPanel = (currentPanel as? ChatRestrictedInputPanelNode) ?? (currentSecondaryPanel as? ChatRestrictedInputPanelNode) {
-                    return (currentPanel, nil)
-                } else {
-                    let panel = ChatRestrictedInputPanelNode()
-                    panel.context = context
-                    panel.interfaceInteraction = interfaceInteraction
-                    return (panel, nil)
-                }
-            }
         }
         
         if let _ = chatPresentationInterfaceState.interfaceState.mediaDraftState {

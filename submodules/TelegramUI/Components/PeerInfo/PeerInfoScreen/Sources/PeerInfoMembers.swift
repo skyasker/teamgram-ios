@@ -13,15 +13,12 @@ enum PeerInfoMemberRole {
 
 enum PeerInfoMember: Equatable {
     case channelMember(participant: RenderedChannelParticipant)
-    case legacyGroupMember(peer: RenderedPeer, role: PeerInfoMemberRole, invitedBy: PeerId?, presence: TelegramUserPresence?)
     case account(peer: RenderedPeer)
     
     var id: PeerId {
         switch self {
         case let .channelMember(participant):
             return participant.peer.id
-        case let .legacyGroupMember(peer, _, _, _):
-            return peer.peerId
         case let .account(peer):
             return peer.peerId
         }
@@ -31,8 +28,6 @@ enum PeerInfoMember: Equatable {
         switch self {
         case let .channelMember(participant):
             return participant.peer
-        case let .legacyGroupMember(peer, _, _, _):
-            return peer.peers[peer.peerId]!
         case let .account(peer):
             return peer.peers[peer.peerId]!
         }
@@ -42,8 +37,6 @@ enum PeerInfoMember: Equatable {
         switch self {
         case let .channelMember(participant):
             return participant.presences[participant.peer.id] as? TelegramUserPresence
-        case let .legacyGroupMember(_, _, _, presence):
-            return presence
         case .account:
             return nil
         }
@@ -62,8 +55,6 @@ enum PeerInfoMember: Equatable {
                     return .member
                 }
             }
-        case let .legacyGroupMember(_, role, _, _):
-            return role
         case .account:
             return .member
         }
@@ -78,8 +69,6 @@ enum PeerInfoMember: Equatable {
                 case let .member(_, _, _, _, rank, _):
                     return rank
                 }
-            case .legacyGroupMember:
-                return nil
             case .account:
                 return nil
         }
@@ -209,50 +198,6 @@ private final class PeerInfoMembersContextImpl {
                         context.peerChannelMemberCategoriesContextsManager.reset(peerId: peerId, control: control)
                     }
                 }
-            }))
-        } else if peerId.namespace == Namespaces.Peer.CloudGroup {
-            self.disposable.set((context.account.postbox.peerView(id: peerId)
-            |> deliverOn(self.queue)).startStrict(next: { [weak self] view in
-                guard let strongSelf = self, let cachedData = view.cachedData as? CachedGroupData, let participantsData = cachedData.participants else {
-                    return
-                }
-                var unsortedMembers: [PeerInfoMember] = []
-                for participant in participantsData.participants {
-                    if let peer = view.peers[participant.peerId] {
-                        let role: PeerInfoMemberRole
-                        let invitedBy: PeerId?
-                        switch participant {
-                        case .creator:
-                            role = .creator
-                            invitedBy = nil
-                        case let .admin(_, invitedByValue, _):
-                            role = .admin
-                            invitedBy = invitedByValue
-                        case let .member(_, invitedByValue, _):
-                            role = .member
-                            invitedBy = invitedByValue
-                        }
-                        unsortedMembers.append(.legacyGroupMember(peer: RenderedPeer(peer: peer), role: role, invitedBy: invitedBy, presence: view.peerPresences[participant.peerId] as? TelegramUserPresence))
-                    }
-                }
-                
-                if let group = peerViewMainPeer(view) as? TelegramGroup {
-                    var canAddMembers = false
-                    switch group.role {
-                        case .admin, .creator:
-                            canAddMembers = true
-                        case .member:
-                            break
-                    }
-                    if !group.hasBannedPermission(.banAddMembers) {
-                        canAddMembers = true
-                    }
-                    strongSelf.canAddMembers = canAddMembers
-                }
-                
-                strongSelf.members = membersSortedByPresence(unsortedMembers, accountPeerId: strongSelf.context.account.peerId)
-                strongSelf.dataState = .ready(canLoadMore: false)
-                strongSelf.pushState()
             }))
         } else {
             self.dataState = .ready(canLoadMore: false)

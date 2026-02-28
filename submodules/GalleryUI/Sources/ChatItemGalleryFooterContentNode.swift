@@ -909,8 +909,6 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
         if let peer = message.peers[message.id.peerId] {
             if peer is TelegramUser {
                 canDelete = true
-            } else if let _ = peer as? TelegramGroup {
-                canDelete = true
             } else if let channel = peer as? TelegramChannel {
                 if message.flags.contains(.Incoming) {
                     canDelete = channel.hasPermission(.deleteAllMessages)

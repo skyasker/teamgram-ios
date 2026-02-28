@@ -218,7 +218,7 @@ private func removeMessages(postbox: Postbox, network: Network, stateManager: Ac
         } else {
             return .complete()
         }
-    } else {
+    } else if peer.id.namespace == Namespaces.Peer.CloudUser {
         var flags: Int32
         switch operation.type {
             case .forEveryone:
@@ -251,6 +251,8 @@ private func removeMessages(postbox: Postbox, network: Network, stateManager: Ac
             |> then(partSignal)
         }
         return signal
+    } else {
+        return .complete()
     }
 }
 
@@ -293,55 +295,6 @@ private func removeChat(transaction: Transaction, postbox: Postbox, network: Net
         } else {
             return .complete()
         }
-    } else if peer.id.namespace == Namespaces.Peer.CloudGroup {
-        let deleteUser: Signal<Void, NoError>
-        if operation.deleteGloballyIfPossible {
-            deleteUser = network.request(Api.functions.messages.deleteChat(chatId: peer.id.id._internalGetInt64Value()))
-            |> `catch` { _ in
-                return .single(.boolFalse)
-            }
-            |> mapToSignal { _ in
-                return .complete()
-            }
-        } else {
-            deleteUser = network.request(Api.functions.messages.deleteChatUser(flags: 0, chatId: peer.id.id._internalGetInt64Value(), userId: Api.InputUser.inputUserSelf))
-                |> map { result -> Api.Updates? in
-                    return result
-                }
-                |> `catch` { _ in
-                    return .single(nil)
-                }
-                |> mapToSignal { updates in
-                    if let updates = updates {
-                        stateManager.addUpdates(updates)
-                    }
-                    return .complete()
-                }
-        }
-        let reportSignal: Signal<Void, NoError>
-        if let inputPeer = apiInputPeer(peer), operation.reportChatSpam {
-            reportSignal = network.request(Api.functions.messages.reportSpam(peer: inputPeer))
-            |> mapToSignal { _ -> Signal<Void, MTRpcError> in
-                return .complete()
-            }
-            |> `catch` { _ -> Signal<Void, NoError> in
-                return .complete()
-            }
-        } else {
-            reportSignal = .complete()
-        }
-        let deleteMessages: Signal<Void, NoError>
-        if let inputPeer = apiInputPeer(peer), let topMessageId = operation.topMessageId ?? transaction.getTopPeerMessageId(peerId: peer.id, namespace: Namespaces.Message.Cloud) {
-            deleteMessages = requestClearHistory(postbox: postbox, network: network, stateManager: stateManager, inputPeer: inputPeer, maxId: topMessageId.id, justClear: false, minTimestamp: nil, maxTimestamp: nil, type: operation.deleteGloballyIfPossible ? .forEveryone : .forLocalPeer)
-        } else {
-            deleteMessages = .complete()
-        }
-        return deleteMessages
-        |> then(deleteUser)
-        |> then(reportSignal)
-        |> then(postbox.transaction { transaction -> Void in
-            _internal_clearHistory(transaction: transaction, mediaBox: postbox.mediaBox, peerId: peer.id, threadId: nil, namespaces: .all)
-        })
     } else if peer.id.namespace == Namespaces.Peer.CloudUser {
         if let inputPeer = apiInputPeer(peer) {
             let reportSignal: Signal<Void, NoError>
@@ -415,7 +368,7 @@ private func requestClearHistory(postbox: Postbox, network: Network, stateManage
 }
 
 private func _internal_clearHistory(transaction: Transaction, postbox: Postbox, network: Network, stateManager: AccountStateManager, peer: Peer, operation: CloudChatClearHistoryOperation) -> Signal<Void, NoError> {
-    if peer.id.namespace == Namespaces.Peer.CloudGroup || peer.id.namespace == Namespaces.Peer.CloudUser {
+    if peer.id.namespace == Namespaces.Peer.CloudUser {
         if case .quickReplyMessages = operation.type {
             guard let threadId = operation.threadId else {
                 return .complete()

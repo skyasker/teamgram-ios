@@ -217,9 +217,6 @@ private func synchronizePinnedChats(transaction: Transaction, postbox: Postbox, 
                         } else if peerId.namespace == Namespaces.Peer.CloudChannel {
                             let current = (current as? CachedChannelData) ?? CachedChannelData()
                             return current.withUpdatedAutoremoveTimeout(autoremoveValue)
-                        } else if peerId.namespace == Namespaces.Peer.CloudGroup {
-                            let current = (current as? CachedGroupData) ?? CachedGroupData()
-                            return current.withUpdatedAutoremoveTimeout(autoremoveValue)
                         } else {
                             return current
                         }

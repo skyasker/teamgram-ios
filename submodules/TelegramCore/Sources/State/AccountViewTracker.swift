@@ -808,7 +808,7 @@ public final class AccountViewTracker {
                             if let peer = transaction.getPeer(peerId), let inputPeer = apiInputPeer(peer) {
                                 let request: Signal<Bool, MTRpcError>
                                 switch inputPeer {
-                                case .inputPeerChat, .inputPeerSelf, .inputPeerUser:
+                                case .inputPeerSelf, .inputPeerUser:
                                     request = account.network.request(Api.functions.messages.readMessageContents(id: messageIds.map { $0.id }))
                                     |> map { _ in true }
                                 case let .inputPeerChannel(channelId, accessHash):
@@ -935,7 +935,7 @@ public final class AccountViewTracker {
                                 } else {
                                     fetchSignal = .never()
                                 }
-                            } else if peerIdAndThreadId.peerId.namespace == Namespaces.Peer.CloudUser || peerIdAndThreadId.peerId.namespace == Namespaces.Peer.CloudGroup {
+                            } else if peerIdAndThreadId.peerId.namespace == Namespaces.Peer.CloudUser {
                                 fetchSignal = account.network.request(Api.functions.messages.getMessages(id: messageIds.map { Api.InputMessage.inputMessageID(id: $0.id) }))
                             } else if peerIdAndThreadId.peerId.namespace == Namespaces.Peer.CloudChannel {
                                 if let inputChannel = apiInputChannel(peer) {

@@ -60,22 +60,6 @@ func _internal_revokePersistentPeerExportedInvitation(account: Account, peerId: 
 
                     }
                 }
-            } else if let _ = peer as? TelegramGroup {
-                return account.network.request(Api.functions.messages.exportChatInvite(flags: flags, peer: inputPeer, expireDate: nil, usageLimit: nil, title: nil, subscriptionPricing: nil))
-                |> retryRequest
-                |> mapToSignal { result -> Signal<ExportedInvitation?, NoError> in
-                    return account.postbox.transaction { transaction -> ExportedInvitation? in
-                        let invitation = ExportedInvitation(apiExportedInvite: result)
-                        transaction.updatePeerCachedData(peerIds: Set([peerId]), update: { _, current in
-                            if let current = current as? CachedGroupData {
-                                return current.withUpdatedExportedInvitation(invitation)
-                            } else {
-                                return current
-                            }
-                        })
-                        return invitation
-                    }
-                }
             } else {
                 return .complete()
             }
@@ -189,11 +173,7 @@ func _internal_revokePeerExportedInvitation(account: Account, peerId: PeerId, li
                         
                         if previous.isPermanent && new.isPermanent {
                             transaction.updatePeerCachedData(peerIds: [peerId]) { peerId, current -> CachedPeerData? in
-                                if peerId.namespace == Namespaces.Peer.CloudGroup {
-                                    var current = current as? CachedGroupData ?? CachedGroupData()
-                                    current = current.withUpdatedExportedInvitation(new)
-                                    return current
-                                } else if peerId.namespace == Namespaces.Peer.CloudChannel {
+                                if peerId.namespace == Namespaces.Peer.CloudChannel {
                                     var current = current as? CachedChannelData ?? CachedChannelData()
                                     current = current.withUpdatedExportedInvitation(new)
                                     return current
@@ -995,15 +975,7 @@ private final class PeerInvitationImportersContextImpl {
         if case .approve = action {
             self.updateDisposables.add(self.account.postbox.transaction({ transaction in
                 let peer = transaction.getPeer(self.peerId)
-                if let peer = peer as? TelegramGroup {
-                    updatePeersCustom(transaction: transaction, peers: [peer], update: { current, _ in
-                        var updated = current
-                        if let current = current as? TelegramGroup {
-                            updated = current.updateParticipantCount(current.participantCount + 1)
-                        }
-                        return updated
-                    })
-                } else if let _ = peer as? TelegramChannel {
+                if let _ = peer as? TelegramChannel {
                     transaction.updatePeerCachedData(peerIds: Set([self.peerId]), update: { _, current in
                         var updated = current
                         if let current = current as? CachedChannelData, let currentMemberCount = current.participantsSummary.memberCount {
@@ -1117,9 +1089,7 @@ func _internal_peerExportedInvitationsCreators(account: Account, peerId: PeerId)
     return account.postbox.transaction { transaction -> Signal<[ExportedInvitationCreator], NoError> in
         if let peer = transaction.getPeer(peerId), let inputPeer = apiInputPeer(peer) {
             var isCreator = false
-            if let peer = peer as? TelegramGroup, case .creator = peer.role {
-                isCreator = true
-            } else if let peer = peer as? TelegramChannel, peer.flags.contains(.isCreator) {
+            if let peer = peer as? TelegramChannel, peer.flags.contains(.isCreator) {
                 isCreator = true
             }
             if !isCreator {

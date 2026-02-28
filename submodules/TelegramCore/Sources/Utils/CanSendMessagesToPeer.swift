@@ -9,7 +9,7 @@ private final class LinkHelperClass: NSObject {
 public func canSendMessagesToPeer(_ peer: Peer, ignoreDefault: Bool = false) -> Bool {
     if let peer = peer as? TelegramUser, peer.addressName == "replies" {
         return false
-    } else if peer is TelegramUser || peer is TelegramGroup {
+    } else if peer.id.namespace == Namespaces.Peer.CloudUser {
         return !peer.isDeleted
     } else if let peer = peer as? TelegramChannel {
         return peer.hasPermission(.sendSomething, ignoreDefault: ignoreDefault)

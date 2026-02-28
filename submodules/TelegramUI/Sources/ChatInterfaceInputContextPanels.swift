@@ -56,8 +56,6 @@ func inputContextPanelForChatPresentationIntefaceState(_ chatPresentationInterfa
     var hasBannedInlineContent = false
     if let channel = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramChannel, channel.hasBannedPermission(.banSendInline) != nil {
         hasBannedInlineContent = true
-    } else if let group = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramGroup, group.hasBannedPermission(.banSendInline) {
-        hasBannedInlineContent = true
     }
     
     if hasBannedInlineContent {
@@ -212,4 +210,3 @@ func chatOverlayContextPanelForChatPresentationIntefaceState(_ chatPresentationI
     
     return nil
 }
-

@@ -839,14 +839,7 @@ public final class ChatImportActivityScreen: ViewController {
         self.beganCompletion = false
         
         let resolvedPeerId: Signal<EnginePeer.Id, ImportManager.ImportError>
-        if self.peerId.namespace == Namespaces.Peer.CloudGroup {
-            resolvedPeerId = self.context.engine.peers.convertGroupToSupergroup(peerId: self.peerId)
-            |> mapError { _ -> ImportManager.ImportError in
-                return .generic
-            }
-        } else {
-            resolvedPeerId = .single(self.peerId)
-        }
+        resolvedPeerId = .single(self.peerId)
         
         self.disposable.set((resolvedPeerId
         |> deliverOnMainQueue).startStrict(next: { [weak self] peerId in
@@ -931,4 +924,3 @@ public final class ChatImportTempController: ViewController {
         transition.updateFrame(node: self.activityIndicator, frame: CGRect(origin: CGPoint(x: floor((layout.size.width - indicatorSize.width) / 2.0), y: navigationHeight + floor((layout.size.height - navigationHeight - indicatorSize.height) / 2.0)), size: indicatorSize))
     }
 }
-

@@ -276,7 +276,7 @@ extension ChatControllerImpl {
             return SendAsPeer(peer: peer, subscribers: nil, isPremiumRequired: false)
         }
         
-        if let peerId = self.chatLocation.peerId, [Namespaces.Peer.CloudChannel, Namespaces.Peer.CloudGroup].contains(peerId.namespace) {
+        if let peerId = self.chatLocation.peerId, [Namespaces.Peer.CloudChannel].contains(peerId.namespace) {
             self.sendAsPeersDisposable = (combineLatest(
                 queue: Queue.mainQueue(),
                 currentAccountPeer,
@@ -364,8 +364,6 @@ extension ChatControllerImpl {
                 } else if let cachedData = combinedInitialData.cachedData as? CachedUserData {
                     peerIsBlocked = cachedData.isBlocked
                     pinnedMessageId = cachedData.pinnedMessageId
-                } else if let cachedData = combinedInitialData.cachedData as? CachedGroupData {
-                    pinnedMessageId = cachedData.pinnedMessageId
                 }
                 
                 if let channel = combinedInitialData.initialData?.peer as? TelegramChannel {
@@ -377,18 +375,6 @@ extension ChatControllerImpl {
                         }
                     } else if channel.hasBannedPermission(.banSendInstantVideos) != nil {
                         if channel.hasBannedPermission(.banSendVoice) == nil {
-                            interfaceState = interfaceState.withUpdatedMediaRecordingMode(.audio)
-                        }
-                    }
-                } else if let group = combinedInitialData.initialData?.peer as? TelegramGroup {
-                    if group.hasBannedPermission(.banSendVoice) && group.hasBannedPermission(.banSendInstantVideos) {
-                        interfaceState = interfaceState.withUpdatedMediaRecordingMode(.audio)
-                    } else if group.hasBannedPermission(.banSendVoice) {
-                        if !group.hasBannedPermission(.banSendInstantVideos) {
-                            interfaceState = interfaceState.withUpdatedMediaRecordingMode(.video)
-                        }
-                    } else if group.hasBannedPermission(.banSendInstantVideos) {
-                        if !group.hasBannedPermission(.banSendVoice) {
                             interfaceState = interfaceState.withUpdatedMediaRecordingMode(.audio)
                         }
                     }
@@ -609,8 +595,6 @@ extension ChatControllerImpl {
                         if let cachedData = cachedData as? CachedUserData {
                             themeEmoticon = cachedData.themeEmoticon
                             chatWallpaper = cachedData.wallpaper
-                        } else if let cachedData = cachedData as? CachedGroupData {
-                            themeEmoticon = cachedData.themeEmoticon
                         } else if let cachedData = cachedData as? CachedChannelData {
                             themeEmoticon = cachedData.themeEmoticon
                             chatWallpaper = cachedData.wallpaper
@@ -641,9 +625,6 @@ extension ChatControllerImpl {
                         peerIsBlocked = cachedData.isBlocked
                         pinnedMessageId = cachedData.pinnedMessageId
                         voiceMessagesAvailable = cachedData.voiceMessagesAvailable
-                    } else if let cachedData = cachedData as? CachedGroupData {
-                        pinnedMessageId = cachedData.pinnedMessageId
-                        inviteRequestsPending = cachedData.inviteRequestsPending
                     }
                     
                     var pinnedMessage: ChatPinnedMessage?
@@ -681,12 +662,6 @@ extension ChatControllerImpl {
                     var canManageInvitations = false
                     if let channel = strongSelf.presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, channel.flags.contains(.isCreator) || (channel.adminRights?.rights.contains(.canInviteUsers) == true) {
                         canManageInvitations = true
-                    } else if let group = strongSelf.presentationInterfaceState.renderedPeer?.peer as? TelegramGroup {
-                        if case .creator = group.role {
-                            canManageInvitations = true
-                        } else if case let .admin(rights, _) = group.role, rights.rights.contains(.canInviteUsers) {
-                            canManageInvitations = true
-                        }
                     }
                     
                     if canManageInvitations, let inviteRequestsPending = inviteRequestsPending, inviteRequestsPending >= 0 {
@@ -2518,20 +2493,6 @@ extension ChatControllerImpl {
                             return
                         }
                     }
-                } else if let group = peer as? TelegramGroup {
-                    if group.hasBannedPermission(.banSendVoice) && group.hasBannedPermission(.banSendInstantVideos) {
-                        bannedMediaInput = true
-                    } else if group.hasBannedPermission(.banSendVoice) {
-                        if !isVideo {
-                            strongSelf.controllerInteraction?.displayUndo(.info(title: nil, text: strongSelf.restrictedSendingContentsText(), timeout: nil, customUndoText: nil))
-                            return
-                        }
-                    } else if group.hasBannedPermission(.banSendInstantVideos) {
-                        if isVideo {
-                            strongSelf.controllerInteraction?.displayUndo(.info(title: nil, text: strongSelf.restrictedSendingContentsText(), timeout: nil, customUndoText: nil))
-                            return
-                        }
-                    }
                 }
             }
             
@@ -2628,13 +2589,6 @@ extension ChatControllerImpl {
                 for subjectFlag in subjectFlags {
                     if let value = channel.hasBannedPermission(subjectFlag, ignoreDefault: canBypassRestrictions) {
                         bannedPermission = value
-                        break
-                    }
-                }
-            } else if let group = strongSelf.presentationInterfaceState.renderedPeer?.peer as? TelegramGroup {
-                for subjectFlag in subjectFlags {
-                    if group.hasBannedPermission(subjectFlag) {
-                        bannedPermission = (Int32.max, false)
                         break
                     }
                 }
@@ -2797,20 +2751,6 @@ extension ChatControllerImpl {
                         }
                     } else if channel.hasBannedPermission(.banSendInstantVideos) != nil {
                         if channel.hasBannedPermission(.banSendVoice) == nil {
-                            strongSelf.displayMediaRecordingTooltip()
-                            return
-                        }
-                    }
-                } else if let group = peer as? TelegramGroup {
-                    if group.hasBannedPermission(.banSendVoice) && group.hasBannedPermission(.banSendInstantVideos) {
-                        bannedMediaInput = true
-                    } else if group.hasBannedPermission(.banSendVoice) {
-                        if !group.hasBannedPermission(.banSendInstantVideos) {
-                            strongSelf.displayMediaRecordingTooltip()
-                            return
-                        }
-                    } else if group.hasBannedPermission(.banSendInstantVideos) {
-                        if !group.hasBannedPermission(.banSendVoice) {
                             strongSelf.displayMediaRecordingTooltip()
                             return
                         }
@@ -3653,7 +3593,7 @@ extension ChatControllerImpl {
             guard let strongSelf = self, let peer = strongSelf.presentationInterfaceState.renderedPeer?.peer else {
                 return
             }
-            if !(peer is TelegramGroup || peer is TelegramChannel) {
+            if !(peer is TelegramChannel) {
                 return
             }
             presentAddMembersImpl(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, parentController: strongSelf, groupPeer: peer, selectAddMemberDisposable: strongSelf.selectAddMemberDisposable, addMemberDisposable: strongSelf.addMemberDisposable)
@@ -3894,9 +3834,7 @@ extension ChatControllerImpl {
 
             var text: String = ""
             if let peer = strongSelf.presentationInterfaceState.renderedPeer?.peer {
-                if peer is TelegramGroup {
-                    text = presentationData.strings.Conversation_Translation_TranslationBarHiddenGroupText
-                } else if let peer = peer as? TelegramChannel {
+                if let peer = peer as? TelegramChannel {
                     switch peer.info {
                     case .group:
                         text = presentationData.strings.Conversation_Translation_TranslationBarHiddenGroupText

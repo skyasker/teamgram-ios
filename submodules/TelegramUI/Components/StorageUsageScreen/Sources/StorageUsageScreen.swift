@@ -1054,12 +1054,9 @@ final class StorageUsageScreenComponent: Component {
                             guard let peer else {
                                 continue
                             }
-                            switch peer {
-                            case .user:
+                            if case .user = peer {
                                 result[.privateChats, default: 0] += 1
-                            case .legacyGroup:
-                                result[.groups, default: 0] += 1
-                            case let .channel(channel):
+                            } else if case let .channel(channel) = peer {
                                 if case .group = channel.info {
                                     result[.groups, default: 0] += 1
                                 } else {
@@ -3102,12 +3099,6 @@ final class StorageUsageScreenComponent: Component {
                         var subscriberCount: Int32?
                         if peer is TelegramUser {
                             peerCategory = .privateChats
-                        } else if peer is TelegramGroup {
-                            peerCategory = .groups
-                            
-                            if let cachedData = transaction.getPeerCachedData(peerId: peerId) as? CachedGroupData {
-                                subscriberCount = (cachedData.participants?.participants.count).flatMap(Int32.init)
-                            }
                         } else if let channel = peer as? TelegramChannel {
                             if case .group = channel.info {
                                 peerCategory = .groups

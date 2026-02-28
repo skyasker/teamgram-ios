@@ -29,10 +29,6 @@ func fetchAndUpdateSupplementalCachedPeerData(peerId rawPeerId: PeerId, accountP
                 if cachedData.peerStatusSettings != nil {
                     return .single(true)
                 }
-            } else if let cachedData = cachedData as? CachedGroupData {
-                if cachedData.peerStatusSettings != nil {
-                    return .single(true)
-                }
             } else if let cachedData = cachedData as? CachedChannelData {
                 if cachedData.peerStatusSettings != nil {
                     return .single(true)
@@ -63,14 +59,6 @@ func fetchAndUpdateSupplementalCachedPeerData(peerId rawPeerId: PeerId, accountP
                                         previous = current
                                     } else {
                                         previous = CachedUserData()
-                                    }
-                                    return previous.withUpdatedPeerStatusSettings(peerStatusSettings)
-                                case Namespaces.Peer.CloudGroup:
-                                    let previous: CachedGroupData
-                                    if let current = current as? CachedGroupData {
-                                        previous = current
-                                    } else {
-                                        previous = CachedGroupData()
                                     }
                                     return previous.withUpdatedPeerStatusSettings(peerStatusSettings)
                                 case Namespaces.Peer.CloudChannel:
@@ -290,100 +278,6 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                         return true
                     }
                 }
-            } else if peerId.namespace == Namespaces.Peer.CloudGroup {
-                return network.request(Api.functions.messages.getFullChat(chatId: peerId.id._internalGetInt64Value()))
-                |> retryRequest
-                |> mapToSignal { result -> Signal<Bool, NoError> in
-                    return postbox.transaction { transaction -> Bool in
-                        switch result {
-                        case let .chatFull(fullChat, chats, users):
-                            switch fullChat {
-                            case let .chatFull(_, _, _, _, _, notifySettings, _, _, _, _, _, _, _, _, _, _, _):
-                                transaction.updateCurrentPeerNotificationSettings([peerId: TelegramPeerNotificationSettings(apiSettings: notifySettings)])
-                            case .channelFull:
-                                break
-                            }
-                            
-                            switch fullChat {
-                            case let .chatFull(chatFullFlags, _, chatFullAbout, chatFullParticipants, chatFullChatPhoto, _, chatFullExportedInvite, _, chatFullPinnedMsgId, _, chatTtlPeriod, _, chatFullThemeEmoticon, chatFullRequestsPending, _, allowedReactions, reactionsLimit):
-                                let participants = CachedGroupParticipants(apiParticipants: chatFullParticipants)
-                                
-                                let autoremoveTimeout: CachedPeerAutoremoveTimeout = .known(CachedPeerAutoremoveTimeout.Value(chatTtlPeriod))
-                                
-                                var invitedBy: PeerId?
-                                if let participants = participants {
-                                    for participant in participants.participants {
-                                        if participant.peerId == accountPeerId {
-                                            if participant.invitedBy != accountPeerId {
-                                                invitedBy = participant.invitedBy
-                                            }
-                                            break
-                                        }
-                                    }
-                                }
-                                
-                                let photo: TelegramMediaImage? = chatFullChatPhoto.flatMap(telegramMediaImageFromApiPhoto)
-                                
-                                let exportedInvitation = chatFullExportedInvite.flatMap { ExportedInvitation(apiExportedInvite: $0) }
-                                let pinnedMessageId = chatFullPinnedMsgId.flatMap({ MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: $0) })
-                            
-                                let parsedPeers = AccumulatedPeers(transaction: transaction, chats: chats, users: users)
-                                updatePeers(transaction: transaction, accountPeerId: accountPeerId, peers: parsedPeers)
-                                
-                                var flags = CachedGroupFlags()
-                                if (chatFullFlags & 1 << 7) != 0 {
-                                    flags.insert(.canChangeUsername)
-                                }
-                                
-                                var hasScheduledMessages = false
-                                if (chatFullFlags & 1 << 8) != 0 {
-                                    hasScheduledMessages = true
-                                }
-                                                                
-                                transaction.updatePeerCachedData(peerIds: [peerId], update: { _, current in
-                                    let previous: CachedGroupData
-                                    if let current = current as? CachedGroupData {
-                                        previous = current
-                                    } else {
-                                        previous = CachedGroupData()
-                                    }
-                                    
-                                    let mappedAllowedReactions: PeerAllowedReactions
-                                    if let allowedReactions = allowedReactions {
-                                        switch allowedReactions {
-                                        case .chatReactionsAll:
-                                            mappedAllowedReactions = .all
-                                        case let .chatReactionsSome(reactions):
-                                            mappedAllowedReactions = .limited(reactions.compactMap(MessageReaction.Reaction.init(apiReaction:)))
-                                        case .chatReactionsNone:
-                                            mappedAllowedReactions = .empty
-                                        }
-                                    } else {
-                                        mappedAllowedReactions = .empty
-                                    }
-                                    
-                                    let mappedReactionSettings = PeerReactionSettings(allowedReactions: mappedAllowedReactions, maxReactionCount: reactionsLimit, starsAllowed: nil)
-                                    
-                                    return previous.withUpdatedParticipants(participants)
-                                        .withUpdatedExportedInvitation(exportedInvitation)
-                                        .withUpdatedPinnedMessageId(pinnedMessageId)
-                                        .withUpdatedAbout(chatFullAbout)
-                                        .withUpdatedFlags(flags)
-                                        .withUpdatedHasScheduledMessages(hasScheduledMessages)
-                                        .withUpdatedInvitedBy(invitedBy)
-                                        .withUpdatedPhoto(photo)
-                                        .withUpdatedThemeEmoticon(chatFullThemeEmoticon)
-                                        .withUpdatedInviteRequestsPending(chatFullRequestsPending)
-                                        .withUpdatedAutoremoveTimeout(autoremoveTimeout)
-                                        .withUpdatedReactionSettings(.known(mappedReactionSettings))
-                                })
-                            case .channelFull:
-                                break
-                            }
-                        }
-                        return true
-                    }
-                }
             } else if let inputChannel = maybePeer.flatMap(apiInputChannel) {
                 let fullChannelSignal = network.request(Api.functions.channels.getFullChannel(channel: inputChannel))
                 |> map(Optional.init)
@@ -413,7 +307,7 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                     }
                                     
                                     switch fullChat {
-                                        case let .channelFull(flags, flags2, _, about, participantsCount, adminsCount, kickedCount, bannedCount, _, _, _, _, chatPhoto, _, apiExportedInvite, _, migratedFromChatId, migratedFromMaxId, pinnedMsgId, stickerSet, minAvailableMsgId, _, linkedChatId, location, slowmodeSeconds, slowmodeNextSendDate, statsDc, _, ttl, pendingSuggestions, _, themeEmoticon, requestsPending, _, defaultSendAs, allowedReactions, reactionsLimit, _, wallpaper, appliedBoosts, boostsUnrestrict, emojiSet, verification, _):
+                                        case let .channelFull(flags, flags2, _, about, participantsCount, adminsCount, kickedCount, bannedCount, _, _, _, _, chatPhoto, _, apiExportedInvite, _, _, _, pinnedMsgId, stickerSet, minAvailableMsgId, _, linkedChatId, location, slowmodeSeconds, slowmodeNextSendDate, statsDc, _, ttl, pendingSuggestions, _, themeEmoticon, requestsPending, _, defaultSendAs, allowedReactions, reactionsLimit, _, wallpaper, appliedBoosts, boostsUnrestrict, emojiSet, verification, _):
                                             var channelFlags = CachedChannelFlags()
                                             if (flags & (1 << 3)) != 0 {
                                                 channelFlags.insert(.canDisplayParticipants)
@@ -487,11 +381,6 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                                 if let pinnedMsgId = pinnedMsgId, pinnedMsgId < minAvailableMsgId {
                                                     pinnedMessageId = nil
                                                 }
-                                            }
-                                            
-                                            var migrationReference: ChannelMigrationReference?
-                                            if let migratedFromChatId = migratedFromChatId, let migratedFromMaxId = migratedFromMaxId {
-                                                migrationReference = ChannelMigrationReference(maxMessageId: MessageId(peerId: PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(migratedFromChatId)), namespace: Namespaces.Message.Cloud, id: migratedFromMaxId))
                                             }
                                             
                                             var parsedPeers = AccumulatedPeers(transaction: transaction, chats: chats, users: users)
@@ -603,7 +492,7 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                                     .withUpdatedPinnedMessageId(pinnedMessageId)
                                                     .withUpdatedStickerPack(stickerPack)
                                                     .withUpdatedMinAvailableMessageId(minAvailableMessageId)
-                                                    .withUpdatedMigrationReference(migrationReference)
+                                                    .withUpdatedMigrationReference(nil)
                                                     .withUpdatedLinkedDiscussionPeerId(.known(linkedDiscussionPeerId))
                                                     .withUpdatedPeerGeoLocation(peerGeoLocation)
                                                     .withUpdatedSlowModeTimeout(slowmodeSeconds)

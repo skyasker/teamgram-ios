@@ -383,12 +383,6 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
                         } else {
                             attributedString = NSAttributedString(string: strings.Conversation_AutoremoveTimerSetUser(authorString, timeValue).string, font: titleFont, textColor: primaryTextColor)
                         }
-                    } else if let _ = messagePeer as? TelegramGroup {
-                        if message.author?.id == accountPeerId {
-                            attributedString = NSAttributedString(string: strings.Conversation_AutoremoveTimerSetUserYou(timeValue).string, font: titleFont, textColor: primaryTextColor)
-                        } else {
-                            attributedString = NSAttributedString(string: strings.Conversation_AutoremoveTimerSetGroup(timeValue).string, font: titleFont, textColor: primaryTextColor)
-                        }
                     } else if let channel = messagePeer as? TelegramChannel {
                         if message.author?.id == accountPeerId {
                             attributedString = NSAttributedString(string: strings.Conversation_AutoremoveTimerSetUserYou(timeValue).string, font: titleFont, textColor: primaryTextColor)
@@ -413,12 +407,6 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
                             string = strings.Conversation_AutoremoveTimerRemovedUserYou
                         } else {
                             string = strings.Conversation_AutoremoveTimerRemovedUser(authorString).string
-                        }
-                    } else if let _ = messagePeer as? TelegramGroup {
-                        if message.author?.id == accountPeerId {
-                            string = strings.Conversation_AutoremoveTimerRemovedUserYou
-                        } else {
-                            string = strings.Conversation_AutoremoveTimerRemovedGroup
                         }
                     } else if let channel = messagePeer as? TelegramChannel {
                         if case .group = channel.info {

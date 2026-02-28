@@ -167,7 +167,7 @@ func _internal_requestAccountPrivacySettings(account: Account) -> Signal<Account
             peers.append(SelectivePrivacyPeer(peer: TelegramUser(user: user), participantCount: nil))
         }
         for chat in apiChats {
-            if let peer = parseTelegramGroupOrChannel(chat: chat) {
+            if let peer = parseTelegramChatPeer(chat: chat) as? TelegramChannel {
                 var participantCount: Int32? = nil
                 switch chat {
                     case let .channel(_, _, _, _, _, _, _, _, _, _, _, _, participantsCountValue, _, _, _, _, _, _, _, _, _):
@@ -411,7 +411,7 @@ private func apiUserAndGroupIds(peerIds: [PeerId: SelectivePrivacyPeer]) -> (use
     for (peerId, _) in peerIds {
         if peerId.namespace == Namespaces.Peer.CloudUser {
             users.append(peerId)
-        } else if peerId.namespace == Namespaces.Peer.CloudGroup || peerId.namespace == Namespaces.Peer.CloudChannel {
+        } else if peerId.namespace == Namespaces.Peer.CloudChannel {
             groups.append(peerId)
         }
     }

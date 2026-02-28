@@ -30,7 +30,7 @@ public let telegramPostboxSeedConfiguration: SeedConfiguration = {
     }
     
     var globalMessageIdsPeerIdNamespaces = Set<GlobalMessageIdsNamespace>()
-    for peerIdNamespace in [Namespaces.Peer.CloudUser, Namespaces.Peer.CloudGroup] {
+    for peerIdNamespace in [Namespaces.Peer.CloudUser] {
         globalMessageIdsPeerIdNamespaces.insert(GlobalMessageIdsNamespace(peerIdNamespace: peerIdNamespace, messageIdNamespace: Namespaces.Message.Cloud))
     }
     
@@ -57,8 +57,6 @@ public let telegramPostboxSeedConfiguration: SeedConfiguration = {
                 } else {
                     return .nonContact
                 }
-            } else if let _ = peer as? TelegramGroup {
-                return .group
             } else if let channel = peer as? TelegramChannel {
                 switch channel.info {
                 case .broadcast:

@@ -23,7 +23,6 @@ import ContextUI
 import UndoUI
 import QrCodeUI
 import TextFormat
-import OldChannelsController
 
 private final class ChannelVisibilityControllerArguments {
     let context: AccountContext
@@ -1139,156 +1138,6 @@ private func channelVisibilityControllerEntries(presentationData: PresentationDa
             entries.append(.forwardingDisabled(presentationData.theme, presentationData.strings.Group_Setup_ForwardingDisabled, !forwardingEnabled))
             entries.append(.forwardingInfo(presentationData.theme, forwardingEnabled ? (isGroup ? presentationData.strings.Group_Setup_ForwardingGroupInfo : presentationData.strings.Group_Setup_ForwardingChannelInfo) : (isGroup ? presentationData.strings.Group_Setup_ForwardingGroupInfoDisabled : presentationData.strings.Group_Setup_ForwardingChannelInfoDisabled)))
         }
-    } else if let peer = view.peers[view.peerId] as? TelegramGroup {
-        if case .revokeNames = mode {
-            let count = Int32(publicChannelsToRevoke?.count ?? 0)
-            
-            let text: String
-            if count >= premiumLimits.maxPublicLinksCount {
-                text = presentationData.strings.Group_Username_RemoveExistingUsernamesFinalInfo
-            } else {
-                if isPremiumDisabled {
-                    text = presentationData.strings.Group_Username_RemoveExistingUsernamesNoPremiumInfo
-                } else {
-                    text = presentationData.strings.Group_Username_RemoveExistingUsernamesOrExtendInfo("\(premiumLimits.maxPublicLinksCount)").string
-                }
-            }
-            
-            entries.append(.linksLimitInfo(presentationData.theme, text, count, limits.maxPublicLinksCount, premiumLimits.maxPublicLinksCount, isPremiumDisabled))
-            
-            if let publicChannelsToRevoke = publicChannelsToRevoke {
-                var index: Int32 = 0
-                for peer in publicChannelsToRevoke.sorted(by: { lhs, rhs in
-                    var lhsDate: Int32 = 0
-                    var rhsDate: Int32 = 0
-                    if case let .channel(lhs) = lhs {
-                        lhsDate = lhs.creationDate
-                    }
-                    if case let .channel(rhs) = rhs {
-                        rhsDate = rhs.creationDate
-                    }
-                    return lhsDate > rhsDate
-                }) {
-                    entries.append(.existingLinkPeerItem(index, presentationData.theme, presentationData.strings, presentationData.dateTimeFormat, presentationData.nameDisplayOrder, peer, ItemListPeerItemEditing(editable: true, editing: true, revealed: state.revealedRevokePeerId == peer.id), state.revokingPeerId == nil))
-                    index += 1
-                }
-            }
-        } else {
-            switch mode {
-                case .revokeNames:
-                    break
-                case .privateLink:
-                    let invite = (view.cachedData as? CachedGroupData)?.exportedInvitation
-                    entries.append(.privateLinkHeader(presentationData.theme, presentationData.strings.InviteLink_InviteLink.uppercased()))
-                    entries.append(.privateLink(presentationData.theme, invite, importers?.importers.prefix(3).compactMap { $0.peer.peer.flatMap(EnginePeer.init) } ?? [], importers?.count ?? 0, !isInitialSetup))
-                    entries.append(.privateLinkInfo(presentationData.theme, presentationData.strings.GroupInfo_InviteLink_Help))
-                    switch mode {
-                        case .initialSetup, .revokeNames:
-                            break
-                        case .generic, .privateLink:
-                            entries.append(.privateLinkManage(presentationData.theme, presentationData.strings.InviteLink_Manage))
-                            entries.append(.privateLinkManageInfo(presentationData.theme, presentationData.strings.InviteLink_CreateInfo))
-                    }
-                case .generic, .initialSetup:
-                    let selectedType: CurrentChannelType
-                    if let current = state.selectedType {
-                        selectedType = current
-                    } else {
-                        selectedType = .privateChannel
-                    }
-                    
-                    let currentUsername: String
-                    if let current = state.editingPublicLinkText {
-                        currentUsername = current
-                    } else {
-                        currentUsername = ""
-                    }
-                    
-                    entries.append(.typeHeader(presentationData.theme, presentationData.strings.Group_Setup_TypeHeader.uppercased()))
-                    entries.append(.typePublic(presentationData.theme, presentationData.strings.Channel_Setup_TypePublic, selectedType == .publicChannel))
-                    entries.append(.typePrivate(presentationData.theme, presentationData.strings.Channel_Setup_TypePrivate, selectedType == .privateChannel))
-                    
-                    switch selectedType {
-                    case .publicChannel:
-                        entries.append(.typeInfo(presentationData.theme, presentationData.strings.Group_Setup_TypePublicHelp))
-                    case .privateChannel:
-                        entries.append(.typeInfo(presentationData.theme, presentationData.strings.Group_Setup_TypePrivateHelp))
-                    }
-                    
-                    switch selectedType {
-                        case .publicChannel:
-                            entries.append(.editablePublicLink(presentationData.theme, presentationData.strings, "", currentUsername))
-                            if let status = state.addressNameValidationStatus {
-                                let text: String
-                                switch status {
-                                case let .invalidFormat(error):
-                                    switch error {
-                                        case .startsWithDigit:
-                                            text = presentationData.strings.Group_Username_InvalidStartsWithNumber
-                                        case .startsWithUnderscore:
-                                            text = presentationData.strings.Channel_Username_InvalidStartsWithUnderscore
-                                        case .endsWithUnderscore:
-                                            text = presentationData.strings.Channel_Username_InvalidEndsWithUnderscore
-                                        case .tooShort:
-                                            text = presentationData.strings.Group_Username_InvalidTooShort
-                                        case .invalidCharacters:
-                                            text = presentationData.strings.Channel_Username_InvalidCharacters
-                                        }
-                                case let .availability(availability):
-                                    switch availability {
-                                    case .available:
-                                        text = presentationData.strings.Channel_Username_UsernameIsAvailable(currentUsername).string
-                                    case .invalid:
-                                        text = presentationData.strings.Channel_Username_InvalidCharacters
-                                    case .taken:
-                                        text = presentationData.strings.Channel_Username_InvalidTaken
-                                    case .purchaseAvailable:
-                                        var markdownString = presentationData.strings.Channel_Username_UsernamePurchaseAvailable
-                                        let entities = generateTextEntities(markdownString, enabledTypes: [.mention])
-                                        if let entity = entities.first {
-                                            markdownString.insert(contentsOf: "]()", at: markdownString.index(markdownString.startIndex, offsetBy: entity.range.upperBound))
-                                            markdownString.insert(contentsOf: "[", at: markdownString.index(markdownString.startIndex, offsetBy: entity.range.lowerBound))
-                                        }
-                                        text = markdownString
-                                    }
-                                case .checking:
-                                    text = presentationData.strings.Channel_Username_CheckingUsername
-                                }
-                                
-                                entries.append(.publicLinkStatus(presentationData.theme, text, status, currentUsername))
-                            }
-                            
-                            entries.append(.publicLinkInfo(presentationData.theme, presentationData.strings.Group_Username_CreatePublicLinkHelp))
-                        case .privateChannel:
-                            let invite = (view.cachedData as? CachedGroupData)?.exportedInvitation
-                            entries.append(.privateLinkHeader(presentationData.theme, presentationData.strings.InviteLink_InviteLink.uppercased()))
-                            entries.append(.privateLink(presentationData.theme, invite, importers?.importers.prefix(3).compactMap { $0.peer.peer.flatMap(EnginePeer.init) } ?? [], importers?.count ?? 0, !isInitialSetup))
-                            entries.append(.privateLinkInfo(presentationData.theme, presentationData.strings.Group_Username_CreatePrivateLinkHelp))
-                            switch mode {
-                                case .initialSetup, .revokeNames:
-                                    break
-                                case .generic, .privateLink:
-                                    entries.append(.privateLinkManage(presentationData.theme, presentationData.strings.InviteLink_Manage))
-                                    entries.append(.privateLinkManageInfo(presentationData.theme, presentationData.strings.InviteLink_CreateInfo))
-                            }
-                }
-            }
-            
-            let forwardingEnabled: Bool
-            if let enabled = state.forwardingEnabled {
-                forwardingEnabled = enabled
-            } else {
-                if peer.flags.contains(.copyProtectionEnabled) {
-                    forwardingEnabled = false
-                } else {
-                    forwardingEnabled = true
-                }
-            }
-            
-            entries.append(.forwardingHeader(presentationData.theme, presentationData.strings.Group_Setup_ForwardingGroupTitle.uppercased()))
-            entries.append(.forwardingDisabled(presentationData.theme, presentationData.strings.Group_Setup_ForwardingDisabled, !forwardingEnabled))
-            entries.append(.forwardingInfo(presentationData.theme, forwardingEnabled ? presentationData.strings.Group_Setup_ForwardingGroupInfo : presentationData.strings.Group_Setup_ForwardingGroupInfoDisabled))
-        }
     }
     
     return entries
@@ -1341,13 +1190,6 @@ private func updatedAddressName(mode: ChannelVisibilityControllerMode, state: Ch
             }
         } else if peer.editableUsername != nil {
             return ""
-        } else {
-            return nil
-        }
-    } else if case .legacyGroup = peer {
-        let currentUsername = state.editingPublicLinkText ?? ""
-        if !currentUsername.isEmpty {
-            return currentUsername
         } else {
             return nil
         }
@@ -1792,8 +1634,6 @@ public func channelVisibilityController(context: AccountContext, updatedPresenta
             if case .group = peer.info {
                 isGroup = true
             }
-        } else if let _ = peer as? TelegramGroup {
-            isGroup = true
         }
         
         var rightNavigationButton: ItemListNavigationButton?
@@ -1902,102 +1742,6 @@ public func channelVisibilityController(context: AccountContext, updatedPresenta
                         } else {
                             invokeAction()
                         }
-                    } else {
-                        switch mode {
-                            case .initialSetup:
-                                nextImpl?()
-                            case .generic, .privateLink, .revokeNames:
-                                dismissImpl?()
-                        }
-                    }
-                })
-            } else if let peer = peer as? TelegramGroup {
-                var doneEnabled = true
-                if let selectedType = state.selectedType {
-                    switch selectedType {
-                        case .privateChannel:
-                            break
-                        case .publicChannel:
-                            if let addressNameValidationStatus = state.addressNameValidationStatus {
-                                switch addressNameValidationStatus {
-                                    case .availability(.available):
-                                        break
-                                    default:
-                                        doneEnabled = false
-                                }
-                            } else {
-                                doneEnabled = !(peer.addressName?.isEmpty ?? true)
-                            }
-                    }
-                }
-                
-                rightNavigationButton = ItemListNavigationButton(content: .text(presentationData.strings.Common_Done), style: state.updatingAddressName ? .activity : .bold, enabled: doneEnabled, action: {
-                    var updatedAddressNameValue: String?
-                    updateState { state in
-                        updatedAddressNameValue = updatedAddressName(mode: mode, state: state, peer: .legacyGroup(peer), cachedData: nil)
-                        return state
-                    }
-                    
-                    if let updatedCopyProtection = state.forwardingEnabled {
-                        toggleCopyProtectionDisposable.set(context.engine.peers.toggleMessageCopyProtection(peerId: peerId, enabled: !updatedCopyProtection).start())
-                    }
-                    
-                    if let updatedAddressNameValue = updatedAddressNameValue {
-                        let invokeAction: () -> Void = {
-                            updateState { state in
-                                return state.withUpdatedUpdatingAddressName(true)
-                            }
-                            _ = ApplicationSpecificNotice.markAsSeenSetPublicChannelLink(accountManager: context.sharedContext.accountManager).start()
-                            
-                            let signal = context.engine.peers.convertGroupToSupergroup(peerId: peerId)
-                            |> mapToSignal { upgradedPeerId -> Signal<PeerId?, ConvertGroupToSupergroupError> in
-                                return context.engine.peers.updateAddressName(domain: .peer(upgradedPeerId), name: updatedAddressNameValue.isEmpty ? nil : updatedAddressNameValue)
-                                |> `catch` { _ -> Signal<Void, NoError> in
-                                    return .complete()
-                                }
-                                |> mapToSignal { _ -> Signal<PeerId?, NoError> in
-                                    return .complete()
-                                }
-                                |> then(.single(upgradedPeerId))
-                                |> castError(ConvertGroupToSupergroupError.self)
-                            }
-                            |> deliverOnMainQueue
-                            
-                            updateAddressNameDisposable.set((signal
-                            |> deliverOnMainQueue).start(next: { updatedPeerId in
-                                if let updatedPeerId = updatedPeerId {
-                                    upgradedToSupergroup(updatedPeerId, {
-                                        dismissImpl?()
-                                    })
-                                } else {
-                                    dismissImpl?()
-                                }
-                            }, error: { error in
-                                updateState { state in
-                                    return state.withUpdatedUpdatingAddressName(false)
-                                }
-                                switch error {
-                                case .tooManyChannels:
-                                    pushControllerImpl?(oldChannelsController(context: context, updatedPresentationData: updatedPresentationData, intent: .upgrade))
-                                default:
-                                    presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Login_UnknownError, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
-                                }
-                            }))
-                        }
-                        
-                        _ = (ApplicationSpecificNotice.getSetPublicChannelLink(accountManager: context.sharedContext.accountManager) |> deliverOnMainQueue).start(next: { showAlert in
-                            if showAlert {
-                                let text: String
-                                if isGroup {
-                                    text = presentationData.strings.Group_Edit_PrivatePublicLinkAlert
-                                } else {
-                                    text = presentationData.strings.Channel_Edit_PrivatePublicLinkAlert
-                                }
-                                presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .genericAction, title: presentationData.strings.Common_OK, action: invokeAction)]), nil)
-                            } else {
-                                invokeAction()
-                            }
-                        })
                     } else {
                         switch mode {
                             case .initialSetup:

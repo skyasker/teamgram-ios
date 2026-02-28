@@ -462,29 +462,8 @@ private func commitChannelOwnershipTransferController(context: AccountContext, u
                 return .complete()
             }
             |> then(.single(nil))
-        } else if case let .legacyGroup(peer) = peer {
-            signal = context.engine.peers.convertGroupToSupergroup(peerId: peer.id)
-            |> map(Optional.init)
-            |> mapError { error -> ChannelOwnershipTransferError in
-                switch error {
-                case .tooManyChannels:
-                    return .tooMuchJoined
-                default:
-                    return .generic
-                }
-            }
-            |> deliverOnMainQueue
-            |> mapToSignal { upgradedPeerId -> Signal<EnginePeer.Id?, ChannelOwnershipTransferError> in
-                guard let upgradedPeerId = upgradedPeerId else {
-                    return .fail(.generic)
-                }
-                return context.peerChannelMemberCategoriesContextsManager.transferOwnership(engine: context.engine, peerId: upgradedPeerId, memberId: member.id, password: contentNode.password) |> mapToSignal { _ in
-                    return .complete()
-                }
-                |> then(.single(upgradedPeerId))
-            }
         } else {
-            signal = .never()
+            signal = .fail(.generic)
         }
         
         disposable.set((signal |> deliverOnMainQueue).start(next: { upgradedPeerId in

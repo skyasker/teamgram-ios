@@ -920,15 +920,7 @@ public protocol PeerInfoScreen: ViewController {
 
 public extension Peer {
     func canSetupAutoremoveTimeout(accountPeerId: EnginePeer.Id) -> Bool {
-        if let group = self as? TelegramGroup {
-            if case .creator = group.role {
-                return true
-            } else if case let .admin(rights, _) = group.role {
-                if rights.rights.contains(.canDeleteMessages) {
-                    return true
-                }
-            }
-        } else if let user = self as? TelegramUser {
+        if let user = self as? TelegramUser {
             if user.id != accountPeerId && user.botInfo == nil {
                 return true
             }

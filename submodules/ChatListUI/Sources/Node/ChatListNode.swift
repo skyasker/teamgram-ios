@@ -426,8 +426,7 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                             }
                             if filter.contains(.onlyGroups) {
                                 if let peer = peer.peers[peer.peerId] {
-                                    if case .legacyGroup = peer {
-                                    } else if case let .channel(peer) = peer, case .group = peer.info {
+                                    if case let .channel(channel) = peer, case .group = channel.info {
                                     } else {
                                         enabled = false
                                     }
@@ -438,14 +437,7 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                             if filter.contains(.onlyManageable) {
                                 if let peer = peer.peers[peer.peerId] {
                                     var canManage = false
-                                    if case let .legacyGroup(peer) = peer {
-                                        switch peer.role {
-                                        case .creator, .admin:
-                                            canManage = true
-                                        default:
-                                            break
-                                        }
-                                    } else if case let .channel(peer) = peer, case .group = peer.info, peer.hasPermission(.inviteMembers) {
+                                    if case let .channel(peer) = peer, case .group = peer.info, peer.hasPermission(.inviteMembers) {
                                         canManage = true
                                     } else if case let .channel(peer) = peer, case .broadcast = peer.info, peer.hasPermission(.addAdmins) {
                                         canManage = true
@@ -1803,8 +1795,7 @@ public final class ChatListNode: ListView {
                                 return false
                             }
                             
-                            switch peer {
-                            case let .user(user):
+                            if case let .user(user) = peer {
                                 if user.botInfo != nil {
                                     if filter.contains(.excludeBots) {
                                         return false
@@ -1814,11 +1805,7 @@ public final class ChatListNode: ListView {
                                         return false
                                     }
                                 }
-                            case .legacyGroup:
-                                if filter.contains(.excludeGroups) {
-                                    return false
-                                }
-                            case let .channel(channel):
+                            } else if case let .channel(channel) = peer {
                                 switch channel.info {
                                 case .broadcast:
                                     if filter.contains(.excludeChannels) {
@@ -1834,7 +1821,6 @@ public final class ChatListNode: ListView {
                         
                         if filter.contains(.onlyGroupsAndChannels) {
                             if case .channel = peer.chatMainPeer {
-                            } else if case .legacyGroup = peer.chatMainPeer {
                             } else {
                                 return false
                             }
@@ -1845,8 +1831,6 @@ public final class ChatListNode: ListView {
                             if filter.contains(.onlyGroups) {
                                 var isGroup: Bool = false
                                 if case let .channel(peer) = peer.chatMainPeer, case .group = peer.info {
-                                    isGroup = true
-                                } else if peer.peerId.namespace == Namespaces.Peer.CloudGroup {
                                     isGroup = true
                                 }
                                 if !isGroup {
@@ -1880,14 +1864,7 @@ public final class ChatListNode: ListView {
                         if filter.contains(.onlyManageable) && filter.contains(.excludeDisabled) {
                             if let peer = peer.peers[peer.peerId] {
                                 var canManage = false
-                                if case let .legacyGroup(peer) = peer {
-                                    switch peer.role {
-                                    case .creator, .admin:
-                                        canManage = true
-                                    default:
-                                        break
-                                    }
-                                } else if case let .channel(peer) = peer, case .group = peer.info, peer.hasPermission(.inviteMembers) {
+                                if case let .channel(peer) = peer, case .group = peer.info, peer.hasPermission(.inviteMembers) {
                                     canManage = true
                                 } else if case let .channel(peer) = peer, case .broadcast = peer.info, peer.hasPermission(.addAdmins) {
                                     canManage = true
@@ -1933,30 +1910,7 @@ public final class ChatListNode: ListView {
                                         match = false
                                     }
                                 case let .group(groupType):
-                                    if case let .legacyGroup(group) = peer {
-                                        match = true
-                                        if groupType.isCreator {
-                                            if case .creator = group.role {
-                                            } else {
-                                                match = false
-                                            }
-                                        }
-                                        if let hasUsername = groupType.hasUsername, hasUsername {
-                                            match = false
-                                        }
-                                        if let userAdminRights = groupType.userAdminRights {
-                                            if case .creator = group.role, userAdminRights.rights.contains(.canBeAnonymous) {
-                                                match = false
-                                            } else if case let .admin(rights, _) = group.role {
-                                                if rights.rights.intersection(userAdminRights.rights) != userAdminRights.rights {
-                                                    match = false
-                                                }
-                                            } else if case .member = group.role {
-                                                match = false
-                                            }
-                                        }
-                                        isEmpty = false
-                                    } else if case let .channel(channel) = peer, case .group = channel.info {
+                                    if case let .channel(channel) = peer, case .group = channel.info {
                                         match = true
                                         if groupType.isCreator {
                                             if !channel.flags.contains(.isCreator) {
@@ -3262,8 +3216,6 @@ private func statusStringForPeerType(accountPeerId: EnginePeer.Id, strings: Pres
         } else {
             return (NSAttributedString(string: strings.ChatList_PeerTypeNonContactUser), false, false, nil)
         }
-    } else if case .legacyGroup = peer {
-        return (NSAttributedString(string: strings.ChatList_PeerTypeGroup), false, false, nil)
     } else if case let .channel(channel) = peer {
         if case .group = channel.info {
             return (NSAttributedString(string: strings.ChatList_PeerTypeGroup), false, false, nil)

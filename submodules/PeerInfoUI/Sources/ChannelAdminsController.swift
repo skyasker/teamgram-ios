@@ -502,82 +502,6 @@ private func channelAdminsControllerEntries(presentationData: PresentationData, 
                 }
             }
         }
-    } else if case let .legacyGroup(peer) = peer {
-        let isGroup = true
-        //entries.append(.recentActions(presentationData.theme, presentationData.strings.Group_Info_AdminLog))
-        
-        if let participants = participants {
-            entries.append(.adminsHeader(presentationData.theme, presentationData.strings.ChannelMembers_GroupAdminsTitle))
-            
-            if case .creator = peer.role {
-                entries.append(.addAdmin(presentationData.theme, presentationData.strings.Channel_Management_AddModerator, state.editing))
-            }
-            
-            var combinedParticipants: [RenderedChannelParticipant] = participants
-            var existingParticipantIds = Set<EnginePeer.Id>()
-            for participant in participants {
-                existingParticipantIds.insert(participant.peer.id)
-            }
-            
-            for participant in state.temporaryAdmins {
-                if !existingParticipantIds.contains(participant.peer.id) {
-                    combinedParticipants.append(participant)
-                }
-            }
-            
-            var index: Int32 = 0
-            for participant in combinedParticipants.sorted(by: { lhs, rhs in
-                let lhsInvitedAt: Int32
-                switch lhs.participant {
-                    case .creator:
-                        lhsInvitedAt = Int32.min
-                    case let .member(_, invitedAt, _, _, _, _):
-                        lhsInvitedAt = invitedAt
-                }
-                let rhsInvitedAt: Int32
-                switch rhs.participant {
-                    case .creator:
-                        rhsInvitedAt = Int32.min
-                    case let .member(_, invitedAt, _, _, _, _):
-                        rhsInvitedAt = invitedAt
-                }
-                return lhsInvitedAt < rhsInvitedAt
-            }) {
-                if !state.removedPeerIds.contains(participant.peer.id) {
-                    var editable = true
-                    var canEdit = true
-                    switch participant.participant {
-                        case .creator:
-                            editable = false
-                            if case .creator = peer.role {
-                            } else {
-                                canEdit = false
-                            }
-                        case let .member(id, _, adminInfo, _, _, _):
-                            if id == accountPeerId {
-                                editable = false
-                            } else if let adminInfo = adminInfo {
-                                if case .creator = peer.role {
-                                    editable = true
-                                } else if adminInfo.promotedBy == accountPeerId {
-                                    editable = true
-                                } else {
-                                    editable = false
-                                }
-                            } else {
-                                editable = false
-                            }
-                    }
-                    entries.append(.adminPeerItem(presentationData.theme, presentationData.strings, presentationData.dateTimeFormat, presentationData.nameDisplayOrder, isGroup, index, participant, ItemListPeerItemEditing(editable: editable, editing: state.editing, revealed: participant.peer.id == state.peerIdWithRevealedOptions), state.removingPeerId != participant.peer.id && existingParticipantIds.contains(participant.peer.id), canEdit))
-                    index += 1
-                }
-            }
-            
-            if case .creator = peer.role {
-                let info = presentationData.strings.Group_Management_AddModeratorHelp
-                entries.append(.adminsInfo(presentationData.theme, info))
-            }
-        }
     }
     
     return entries
@@ -708,8 +632,7 @@ public func channelAdminsController(context: AccountContext, updatedPresentation
                 guard let peer else {
                     return
                 }
-                if case .legacyGroup = peer {
-                } else {
+                if case .channel = peer {
                     pushControllerImpl?(context.sharedContext.makeChatRecentActionsController(context: context, peer: peer._asPeer(), adminPeerId: nil))
                 }
             })
@@ -729,21 +652,15 @@ public func channelAdminsController(context: AccountContext, updatedPresentation
             updateState {
                 return $0.withUpdatedRemovingPeerId(adminId)
             }
-            if peerId.namespace == Namespaces.Peer.CloudGroup {
-                removeAdminDisposable.set((context.engine.peers.removeGroupAdmin(peerId: peerId, adminId: adminId)
-                |> deliverOnMainQueue).start(completed: {
-                    updateState {
-                        return $0.withUpdatedRemovingPeerId(nil)
-                    }
-                }))
-            } else {
-                removeAdminDisposable.set((context.peerChannelMemberCategoriesContextsManager.updateMemberAdminRights(engine: context.engine, peerId: peerId, memberId: adminId, adminRights: nil, rank: nil)
-                |> deliverOnMainQueue).start(completed: {
-                    updateState {
-                        return $0.withUpdatedRemovingPeerId(nil)
-                    }
-                }))
+            removeAdminDisposable.set((context.peerChannelMemberCategoriesContextsManager.updateMemberAdminRights(engine: context.engine, peerId: peerId, memberId: adminId, adminRights: nil, rank: nil)
+            |> `catch` { _ -> Signal<Void, NoError> in
+                return .complete()
             }
+            |> deliverOnMainQueue).start(completed: {
+                updateState {
+                    return $0.withUpdatedRemovingPeerId(nil)
+                }
+            }))
         })
     }, addAdmin: {
         let _ = (currentPeerId.get()
@@ -839,72 +756,8 @@ public func channelAdminsController(context: AccountContext, updatedPresentation
             membersDisposableValue.set(membersAndLoadMoreControl.0)
         } else {
             loadCompleted()
-            let membersDisposable = (currentPeerId.get()
-            |> mapToSignal { peerId -> Signal<[RenderedChannelParticipant]?, NoError> in
-                return context.engine.data.subscribe(
-                    TelegramEngine.EngineData.Item.Peer.LegacyGroupParticipants(id: peerId)
-                )
-                |> mapToSignal { participants -> Signal<[(EngineLegacyGroupParticipant, EnginePeer?)]?, NoError> in
-                    guard case let .known(participants) = participants else {
-                        return .single(nil)
-                    }
-                    
-                    return context.engine.data.subscribe(
-                        EngineDataMap(participants.map { TelegramEngine.EngineData.Item.Peer.Peer(id: $0.peerId) })
-                    )
-                    |> map { peers -> [(EngineLegacyGroupParticipant, EnginePeer?)]? in
-                        var result: [(EngineLegacyGroupParticipant, EnginePeer?)] = []
-                        for participant in participants {
-                            var peer: EnginePeer?
-                            if let peerValue = peers[participant.peerId] {
-                                peer = peerValue
-                            }
-                            result.append((participant, peer))
-                        }
-                        return result
-                    }
-                }
-                |> map { participants -> [RenderedChannelParticipant]? in
-                    guard let participants else {
-                        return nil
-                    }
-                    
-                    var result: [RenderedChannelParticipant] = []
-                    var creatorPeer: EnginePeer?
-                    for (participant, peer) in participants {
-                        if let peer {
-                            switch participant {
-                            case .creator:
-                                creatorPeer = peer
-                            default:
-                                break
-                            }
-                        }
-                    }
-                    guard let creator = creatorPeer else {
-                        return nil
-                    }
-                    for (participant, peer) in participants {
-                        if let peer {
-                            switch participant {
-                            case .creator:
-                                result.append(RenderedChannelParticipant(participant: .creator(id: peer.id, adminInfo: nil, rank: nil), peer: peer._asPeer()))
-                            case .admin:
-                                var peers: [EnginePeer.Id: EnginePeer] = [:]
-                                peers[creator.id] = creator
-                                peers[peer.id] = peer
-                                result.append(RenderedChannelParticipant(participant: .member(id: peer.id, invitedAt: 0, adminInfo: ChannelParticipantAdminInfo(rights: TelegramChatAdminRights(rights: .internal_groupSpecific), promotedBy: creator.id, canBeEditedByAccountPeer: creator.id == context.account.peerId), banInfo: nil, rank: nil, subscriptionUntilDate: nil), peer: peer._asPeer(), peers: peers.mapValues({ $0._asPeer() })))
-                            case .member:
-                                break
-                            }
-                        }
-                    }
-                    return result
-                }
-            }).start(next: { members in
-                adminsPromise.set(.single(members))
-            })
-            let membersAndLoadMoreControl: (Disposable, PeerChannelMemberCategoryControl?) = (membersDisposable, nil)
+            adminsPromise.set(.single(nil))
+            let membersAndLoadMoreControl: (Disposable, PeerChannelMemberCategoryControl?) = (Signal<Void, NoError>.complete().start(), nil)
             let _ = membersAndLoadMoreControlValue.swap(membersAndLoadMoreControl)
             membersDisposableValue.set(membersAndLoadMoreControl.0)
         }
@@ -980,8 +833,6 @@ public func channelAdminsController(context: AccountContext, updatedPresentation
         var isGroup = true
         if case let .channel(peer) = view.peer, case .broadcast = peer.info {
             isGroup = false
-        } else if case .legacyGroup = view.peer {
-            isGroup = true
         }
         
         var searchItem: ItemListControllerSearch?

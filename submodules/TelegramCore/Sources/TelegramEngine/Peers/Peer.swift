@@ -171,19 +171,12 @@ public enum EnginePeer: Equatable {
     }
 
     case user(TelegramUser)
-    case legacyGroup(TelegramGroup)
     case channel(TelegramChannel)
 
     public static func ==(lhs: EnginePeer, rhs: EnginePeer) -> Bool {
         switch lhs {
         case let .user(user):
             if case .user(user) = rhs {
-                return true
-            } else {
-                return false
-            }
-        case let .legacyGroup(legacyGroup):
-            if case .legacyGroup(legacyGroup) = rhs {
                 return true
             } else {
                 return false
@@ -544,8 +537,6 @@ public extension EnginePeer {
         switch peer {
         case let user as TelegramUser:
             self = .user(user)
-        case let group as TelegramGroup:
-            self = .legacyGroup(group)
         case let channel as TelegramChannel:
             self = .channel(channel)
         default:
@@ -557,8 +548,6 @@ public extension EnginePeer {
         switch self {
         case let .user(user):
             return user
-        case let .legacyGroup(legacyGroup):
-            return legacyGroup
         case let .channel(channel):
             return channel
         }

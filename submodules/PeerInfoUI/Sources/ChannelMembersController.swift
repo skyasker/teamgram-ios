@@ -734,11 +734,7 @@ public func channelMembersController(context: AccountContext, updatedPresentatio
         }
         
         var title: String = isGroup ? presentationData.strings.Group_Members_Title : presentationData.strings.Channel_Subscribers_Title
-        if let cachedData = view.cachedData as? CachedGroupData {
-            if let count = cachedData.participants?.participants.count {
-                title = presentationData.strings.GroupInfo_TitleMembers(Int32(count))
-            }
-        } else if let cachedData = view.cachedData as? CachedChannelData {
+        if let cachedData = view.cachedData as? CachedChannelData {
             if let count = cachedData.participantsSummary.memberCount {
                 title = presentationData.strings.GroupInfo_TitleMembers(count)
             }

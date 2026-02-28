@@ -308,13 +308,14 @@ public class ContactsPeerItem: ItemListItem, ListViewItemWithHeader {
                                     letter = String(firstName.prefix(1)).uppercased()
                                 }
                         }
-                    } else if case let .legacyGroup(group) = peer {
-                        if !group.title.isEmpty {
-                            letter = String(group.title.prefix(1)).uppercased()
-                        }
                     } else if case let .channel(channel) = peer {
                         if !channel.title.isEmpty {
                             letter = String(channel.title.prefix(1)).uppercased()
+                        }
+                    } else if let peer {
+                        let displayTitle = peer.displayTitle(strings: presentationData.strings, displayOrder: index == .firstNameFirst ? .firstLast : .lastFirst)
+                        if !displayTitle.isEmpty {
+                            letter = String(displayTitle.prefix(1)).uppercased()
                         }
                     }
                 case let .deviceContact(_, contact):
@@ -889,10 +890,10 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                         } else {
                             titleAttributedString = NSAttributedString(string: item.presentationData.strings.User_DeletedAccount, font: titleBoldFont, textColor: textColor)
                         }
-                    } else if case let .legacyGroup(group) = peer {
-                        titleAttributedString = NSAttributedString(string: group.title, font: titleBoldFont, textColor: item.presentationData.theme.list.itemPrimaryTextColor)
                     } else if case let .channel(channel) = peer {
                         titleAttributedString = NSAttributedString(string: channel.title, font: titleBoldFont, textColor: item.presentationData.theme.list.itemPrimaryTextColor)
+                    } else {
+                        titleAttributedString = NSAttributedString(string: peer.displayTitle(strings: item.presentationData.strings, displayOrder: item.displayOrder), font: titleBoldFont, textColor: item.presentationData.theme.list.itemPrimaryTextColor)
                     }
                     
                     switch item.status {

@@ -1518,8 +1518,6 @@ public final class ChatEmptyNode: ASDisplayNode {
             } else if let peer = interfaceState.renderedPeer?.peer, !isScheduledMessages {
                  if peer.id == self.context.account.peerId {
                     contentType = .cloud
-                } else if let group = peer as? TelegramGroup, case .creator = group.role {
-                    contentType = .group
                 } else if let channel = peer as? TelegramChannel, case .group = channel.info, channel.flags.contains(.isCreator) && !channel.flags.contains(.isGigagroup) {
                     contentType = .group
                 } else if let _ = interfaceState.peerNearbyData {

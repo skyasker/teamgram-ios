@@ -97,12 +97,7 @@ func inputTextPanelStateForChatPresentationInterfaceState(_ chatPresentationInte
     
     var accessoryItems: [ChatTextInputAccessoryItem] = []
     
-    if let group = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramGroup {
-        if !group.hasBannedPermission(.banChangeInfo) {
-            canSetupAutoremoveTimeout = true
-        }
-        canSendTextMessages = !group.hasBannedPermission(.banSendText)
-    } else if let user = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramUser {
+    if let user = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramUser {
         let _ = user
         canSetupAutoremoveTimeout = true
     } else if let channel = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramChannel {
@@ -155,10 +150,6 @@ func inputTextPanelStateForChatPresentationInterfaceState(_ chatPresentationInte
                         accessoryItems.append(.silentPost(chatPresentationInterfaceState.interfaceState.silentPosting))
                     }
                     if peer.hasBannedPermission(.banSendStickers) != nil {
-                        stickersEnabled = false
-                    }
-                } else if let peer = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramGroup {
-                    if peer.hasBannedPermission(.banSendStickers) {
                         stickersEnabled = false
                     }
                 }

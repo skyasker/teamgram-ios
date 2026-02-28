@@ -89,7 +89,6 @@ private var declaredEncodables: Void = {
     declareEncodable(UnauthorizedAccountState.self, f: { UnauthorizedAccountState(decoder: $0) })
     declareEncodable(AuthorizedAccountState.self, f: { AuthorizedAccountState(decoder: $0) })
     declareEncodable(TelegramUser.self, f: { TelegramUser(decoder: $0) })
-    declareEncodable(TelegramGroup.self, f: { TelegramGroup(decoder: $0) })
     declareEncodable(TelegramChannel.self, f: { TelegramChannel(decoder: $0) })
     declareEncodable(TelegramMediaImage.self, f: { TelegramMediaImage(decoder: $0) })
     declareEncodable(TelegramMediaImageRepresentation.self, f: { TelegramMediaImageRepresentation(decoder: $0) })

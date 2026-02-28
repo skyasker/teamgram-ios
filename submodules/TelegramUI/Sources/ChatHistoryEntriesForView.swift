@@ -498,9 +498,7 @@ func chatHistoryEntriesForView(
                             }
                         }
                         var isCreator = false
-                        if let peer = entry.message.peers[entry.message.id.peerId] as? TelegramGroup, case .creator = peer.role {
-                            isCreator = true
-                        } else if let peer = entry.message.peers[entry.message.id.peerId] as? TelegramChannel, case .group = peer.info, peer.flags.contains(.isCreator) {
+                        if let peer = entry.message.peers[entry.message.id.peerId] as? TelegramChannel, case .group = peer.info, peer.flags.contains(.isCreator) {
                             isCreator = true
                         }
                         if isPeerJoined || (isEmptyMedia && isCreator) {

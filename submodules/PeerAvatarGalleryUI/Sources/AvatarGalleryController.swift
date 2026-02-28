@@ -212,10 +212,7 @@ public func initialAvatarGalleryEntries(account: Account, engine: TelegramEngine
     guard let peerReference = PeerReference(peer._asPeer()) else {
         return .single(initialEntries)
     }
-    switch peer {
-    case .channel, .legacyGroup:
-        break
-    default:
+    if peer.id.namespace != Namespaces.Peer.CloudChannel {
         return .single(initialEntries)
     }
     
@@ -257,7 +254,7 @@ public func fetchedAvatarGalleryEntries(engine: TelegramEngine, account: Account
                     result = initialEntries
                 } else if let peerReference = PeerReference(peer._asPeer()) {
                     var index: Int32 = 0
-                    if [Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudChannel].contains(peer.id.namespace) {
+                    if peer.id.namespace == Namespaces.Peer.CloudChannel {
                         var initialMediaIds = Set<EngineMedia.Id>()
                         for entry in initialEntries {
                             if case let .image(mediaId, _, _, _, _, _, _, _, _, _, _, _) = entry {
@@ -314,7 +311,7 @@ public func fetchedAvatarGalleryEntries(engine: TelegramEngine, account: Account
             } else if let peerReference = PeerReference(peer._asPeer()) {
                 var index: Int32 = 0
                 
-                if [Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudChannel].contains(peer.id.namespace) {
+                if peer.id.namespace == Namespaces.Peer.CloudChannel {
                     var initialMediaIds = Set<EngineMedia.Id>()
                     for entry in initialEntries {
                         if case let .image(mediaId, _, _, _, _, _, _, _, _, _, _, _) = entry {
@@ -764,13 +761,6 @@ public class AvatarGalleryController: ViewController, StandalonePresentableContr
         let canDelete: Bool
         if self.peer.id == self.context.account.peerId {
             canDelete = true
-        } else if case let .legacyGroup(group) = self.peer {
-            switch group.role {
-                case .creator, .admin:
-                    canDelete = true
-                case .member:
-                    canDelete = false
-            }
         } else if case let .channel(channel) = self.peer {
             canDelete = channel.hasPermission(.changeInfo)
         } else {

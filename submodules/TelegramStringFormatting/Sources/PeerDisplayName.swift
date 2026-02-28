@@ -5,7 +5,7 @@ import TelegramCore
 
 public func stringForFullAuthorName(message: EngineMessage, strings: PresentationStrings, nameDisplayOrder: PresentationPersonNameOrder, accountPeerId: EnginePeer.Id) -> [String] {
     var authorString: [String] = []
-    if let author = message.author, [Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudChannel].contains(message.id.peerId.namespace) {
+    if let author = message.author, [Namespaces.Peer.CloudChannel].contains(message.id.peerId.namespace) {
         var authorName = ""
         if author.id == accountPeerId {
             authorName = strings.DialogList_You

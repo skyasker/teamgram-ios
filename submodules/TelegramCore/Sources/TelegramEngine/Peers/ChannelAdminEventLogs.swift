@@ -146,7 +146,7 @@ func channelAdminLogEvents(accountPeerId: PeerId, postbox: Postbox, network: Net
                     return postbox.transaction { transaction -> AdminLogEventsResult in
                         var peers: [PeerId: Peer] = [:]
                         for apiChat in apiChats {
-                            if let peer = parseTelegramGroupOrChannel(chat: apiChat) {
+                            if let peer = parseTelegramChatPeer(chat: apiChat) as? TelegramChannel {
                                 peers[peer.id] = peer
                             }
                         }

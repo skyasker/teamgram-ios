@@ -120,7 +120,7 @@ private func convertToSupergroupEntries(presentationData: PresentationData) -> [
 }
 
 public func convertToSupergroupController(context: AccountContext, peerId: EnginePeer.Id) -> ViewController {
-    var replaceControllerImpl: ((ViewController) -> Void)?
+    let _ = peerId
     var presentControllerImpl: ((ViewController, Any?) -> Void)?
     
     let statePromise = ValuePromise(ConvertToSupergroupState(), ignoreRepeated: true)
@@ -147,9 +147,12 @@ public func convertToSupergroupController(context: AccountContext, peerId: Engin
             }
             
             if !alreadyConverting {
-                convertDisposable.set((context.engine.peers.convertGroupToSupergroup(peerId: peerId)
-                |> deliverOnMainQueue).start(next: { createdPeerId in
-                    replaceControllerImpl?(context.sharedContext.makeChatController(context: context, chatLocation: .peer(id: createdPeerId), subject: nil, botStart: nil, mode: .standard(.default), params: nil))
+                convertDisposable.set((Signal<Void, NoError>.single(())
+                |> deliverOnMainQueue).start(next: { _ in
+                    updateState { _ in
+                        return ConvertToSupergroupState(isConverting: false)
+                    }
+                    presentControllerImpl?(textAlertController(context: context, title: nil, text: presentationData.strings.Common_ActionNotAllowedError, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
                 }))
             }
         })]), nil)
@@ -174,11 +177,6 @@ public func convertToSupergroupController(context: AccountContext, peerId: Engin
         }
     
     let controller = ItemListController(context: context, state: signal)
-    replaceControllerImpl = { [weak controller] c in
-        if let controller = controller {
-            (controller.navigationController as? NavigationController)?.replaceAllButRootController(c, animated: true)
-        }
-    }
     presentControllerImpl = { [weak controller] value, presentationArguments in
         controller?.present(value, in: .window(.root), with: presentationArguments)
     }

@@ -38,7 +38,6 @@ public struct Namespaces {
     
     public struct Peer {
         public static let CloudUser = PeerId.Namespace._internalFromInt32Value(0)
-        public static let CloudGroup = PeerId.Namespace._internalFromInt32Value(1)
         public static let CloudChannel = PeerId.Namespace._internalFromInt32Value(2)
         public static let Empty = PeerId.Namespace.max
     }
@@ -173,7 +172,7 @@ public extension PendingMessageActionType {
     static let readReaction = PendingMessageActionType(rawValue: 3)
 }
 
-public let peerIdNamespacesWithInitialCloudMessageHoles = [Namespaces.Peer.CloudUser, Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudChannel]
+public let peerIdNamespacesWithInitialCloudMessageHoles = [Namespaces.Peer.CloudUser, Namespaces.Peer.CloudChannel]
 
 public struct OperationLogTags {
     public static let CloudChatRemoveMessages = PeerOperationLogTag(value: 3)

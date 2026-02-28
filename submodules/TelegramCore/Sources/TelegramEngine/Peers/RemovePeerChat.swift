@@ -13,11 +13,10 @@ func _internal_removePeerChat(account: Account, transaction: Transaction, mediaB
     if let _ = transaction.getPeerChatInterfaceState(peerId) {
         transaction.setPeerChatInterfaceState(peerId, state: nil)
     }
-    cloudChatAddRemoveChatOperation(transaction: transaction, peerId: peerId, reportChatSpam: reportChatSpam, deleteGloballyIfPossible: deleteGloballyIfPossible)
+    if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudChannel {
+        cloudChatAddRemoveChatOperation(transaction: transaction, peerId: peerId, reportChatSpam: reportChatSpam, deleteGloballyIfPossible: deleteGloballyIfPossible)
+    }
     if peerId.namespace == Namespaces.Peer.CloudUser  {
-        transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
-        _internal_clearHistory(transaction: transaction, mediaBox: mediaBox, peerId: peerId, threadId: nil, namespaces: .all)
-    } else if peerId.namespace == Namespaces.Peer.CloudGroup {
         transaction.updatePeerChatListInclusion(peerId, inclusion: .notIncluded)
         _internal_clearHistory(transaction: transaction, mediaBox: mediaBox, peerId: peerId, threadId: nil, namespaces: .all)
     } else {

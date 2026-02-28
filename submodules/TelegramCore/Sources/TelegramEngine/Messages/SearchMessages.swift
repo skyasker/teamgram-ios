@@ -124,8 +124,8 @@ private func mergedState(transaction: Transaction, seedConfiguration: SeedConfig
     }
     
     for chat in chats {
-        if let groupOrChannel = parseTelegramGroupOrChannel(chat: chat) {
-            peers[groupOrChannel.id] = groupOrChannel
+        if let channel = parseTelegramChatPeer(chat: chat) as? TelegramChannel {
+            peers[channel.id] = channel
         }
     }
     
@@ -682,7 +682,7 @@ func fetchRemoteMessage(accountPeerId: PeerId, postbox: Postbox, source: FetchMe
         } else {
             signal = .fail(MTRpcError(errorCode: 400, errorDescription: "Peer Not Found"))
         }
-    } else if id.peerId.namespace == Namespaces.Peer.CloudUser || id.peerId.namespace == Namespaces.Peer.CloudGroup {
+    } else if id.peerId.namespace == Namespaces.Peer.CloudUser {
         signal = source.request(Api.functions.messages.getMessages(id: [Api.InputMessage.inputMessageID(id: id.id)]))
     } else {
         signal = .fail(MTRpcError(errorCode: 400, errorDescription: "Invalid Peer"))

@@ -338,9 +338,7 @@ func _internal_updatePeerPhotoInternal(postbox: Postbox, network: Network, state
                                     }
                                                                         
                                     let request: Signal<Api.Updates, MTRpcError>
-                                    if let peer = peer as? TelegramGroup {
-                                        request = network.request(Api.functions.messages.editChatPhoto(chatId: peer.id.id._internalGetInt64Value(), photo: .inputChatUploadedPhoto(flags: flags, file: file, video: videoFile, videoStartTs: videoStartTimestamp, videoEmojiMarkup: videoEmojiMarkup)))
-                                    } else if let peer = peer as? TelegramChannel, let inputChannel = apiInputChannel(peer) {
+                                    if let peer = peer as? TelegramChannel, let inputChannel = apiInputChannel(peer) {
                                         request = network.request(Api.functions.channels.editPhoto(channel: inputChannel, photo: .inputChatUploadedPhoto(flags: flags, file: file, video: videoFile, videoStartTs: videoStartTimestamp, videoEmojiMarkup: videoEmojiMarkup)))
                                     } else {
                                         assertionFailure()
@@ -350,29 +348,29 @@ func _internal_updatePeerPhotoInternal(postbox: Postbox, network: Network, state
                                     return request
                                     |> mapError {_ in return UploadPeerPhotoError.generic}
                                     |> mapToSignal { updates -> Signal<(UpdatePeerPhotoStatus, MediaResource?, MediaResource?), UploadPeerPhotoError> in
-                                        guard let chat = updates.chats.first, chat.peerId == peer.id, let groupOrChannel = parseTelegramGroupOrChannel(chat: chat) else {
+                                        guard let chat = updates.chats.first, chat.peerId == peer.id, let channel = parseTelegramChatPeer(chat: chat) as? TelegramChannel else {
                                             stateManager?.addUpdates(updates)
                                             return .fail(.generic)
                                         }
                                         
-                                        return mapResourceToAvatarSizes(photoResult.resource, groupOrChannel.profileImageRepresentations)
+                                        return mapResourceToAvatarSizes(photoResult.resource, channel.profileImageRepresentations)
                                         |> castError(UploadPeerPhotoError.self)
                                         |> mapToSignal { generatedData -> Signal<(UpdatePeerPhotoStatus, MediaResource?, MediaResource?), UploadPeerPhotoError> in
                                             stateManager?.addUpdates(updates)
                                             
                                             for (index, data) in generatedData {
-                                                if index >= 0 && index < groupOrChannel.profileImageRepresentations.count {
-                                                    postbox.mediaBox.storeResourceData(groupOrChannel.profileImageRepresentations[index].resource.id, data: data)
+                                                if index >= 0 && index < channel.profileImageRepresentations.count {
+                                                    postbox.mediaBox.storeResourceData(channel.profileImageRepresentations[index].resource.id, data: data)
                                                 } else {
                                                     assertionFailure()
                                                 }
                                             }
 
                                             return postbox.transaction { transaction -> (UpdatePeerPhotoStatus, MediaResource?, MediaResource?) in
-                                                updatePeersCustom(transaction: transaction, peers: [groupOrChannel], update: { _, updated in
+                                                updatePeersCustom(transaction: transaction, peers: [channel], update: { _, updated in
                                                     return updated
                                                 })
-                                                return (.complete(groupOrChannel.profileImageRepresentations), photoResult.resource, videoResult?.resource)
+                                                return (.complete(channel.profileImageRepresentations), photoResult.resource, videoResult?.resource)
                                             }
                                             |> mapError { _ -> UploadPeerPhotoError in }
                                         }
@@ -395,12 +393,6 @@ func _internal_updatePeerPhotoInternal(postbox: Postbox, network: Network, state
                             if let videoResource = videoResource {
                                 let cachedData = transaction.getPeerCachedData(peerId: peer.id)
                                 if let cachedData = cachedData as? CachedChannelData {
-                                    if let photo = cachedData.photo {
-                                        for representation in photo.videoRepresentations {
-                                            postbox.mediaBox.copyResourceData(from: videoResource.id, to: representation.resource.id, synchronous: true)
-                                        }
-                                    }
-                                } else if let cachedData = cachedData as? CachedGroupData {
                                     if let photo = cachedData.photo {
                                         for representation in photo.videoRepresentations {
                                             postbox.mediaBox.copyResourceData(from: videoResource.id, to: representation.resource.id, synchronous: true)
@@ -525,9 +517,7 @@ func _internal_updatePeerPhotoInternal(postbox: Postbox, network: Network, state
                 }
             } else {
                 let request: Signal<Api.Updates, MTRpcError>
-                if let peer = peer as? TelegramGroup {
-                    request = network.request(Api.functions.messages.editChatPhoto(chatId: peer.id.id._internalGetInt64Value(), photo: .inputChatPhotoEmpty))
-                } else if let peer = peer as? TelegramChannel, let inputChannel = apiInputChannel(peer) {
+                if let peer = peer as? TelegramChannel, let inputChannel = apiInputChannel(peer) {
                     request = network.request(Api.functions.channels.editPhoto(channel: inputChannel, photo: .inputChatPhotoEmpty))
                 } else {
                     assertionFailure()
@@ -540,23 +530,21 @@ func _internal_updatePeerPhotoInternal(postbox: Postbox, network: Network, state
                     stateManager?.addUpdates(updates)
                     for chat in updates.chats {
                         if chat.peerId == peer.id {
-                            if let groupOrChannel = parseTelegramGroupOrChannel(chat: chat) {
+                            if let channel = parseTelegramChatPeer(chat: chat) as? TelegramChannel {
                                 return postbox.transaction { transaction -> UpdatePeerPhotoStatus in
-                                    updatePeersCustom(transaction: transaction, peers: [groupOrChannel], update: { _, updated in
+                                    updatePeersCustom(transaction: transaction, peers: [channel], update: { _, updated in
                                         return updated
                                     })
                                     
                                     transaction.updatePeerCachedData(peerIds: Set([peer.id]), update: { _, current in
                                         if let current = current as? CachedChannelData {
                                             return current.withUpdatedPhoto(nil)
-                                        } else if let current = current as? CachedGroupData {
-                                            return current.withUpdatedPhoto(nil)
                                         } else {
                                             return current
                                         }
                                     })
                                     
-                                    return .complete(groupOrChannel.profileImageRepresentations)
+                                    return .complete(channel.profileImageRepresentations)
                                 }
                                 |> mapError { _ -> UploadPeerPhotoError in }
                             }

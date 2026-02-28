@@ -67,19 +67,6 @@ extension ChatControllerImpl {
                 if let value = channel.hasBannedPermission(.banSendText, ignoreDefault: canByPassRestrictions) {
                     banSendText = value
                 }
-            } else if let group = peer as? TelegramGroup {
-                if group.hasBannedPermission(.banSendPhotos) {
-                    bannedSendPhotos = (Int32.max, false)
-                }
-                if group.hasBannedPermission(.banSendVideos) {
-                    bannedSendVideos = (Int32.max, false)
-                }
-                if group.hasBannedPermission(.banSendFiles) {
-                    bannedSendFiles = (Int32.max, false)
-                }
-                if group.hasBannedPermission(.banSendText) {
-                    banSendText = (Int32.max, false)
-                }
             }
         }
         
@@ -490,10 +477,6 @@ extension ChatControllerImpl {
                     if let value = channel.hasBannedPermission(.banSendMedia) {
                         bannedSendMedia = value
                     }
-                } else if let group = peer as? TelegramGroup {
-                    if group.hasBannedPermission(.banSendMedia) {
-                        bannedSendMedia = (Int32.max, false)
-                    }
                 }
             }
         
@@ -597,13 +580,6 @@ extension ChatControllerImpl {
                                 }
                                 if let value = channel.hasBannedPermission(.banSendVideos) {
                                     bannedSendVideos = value
-                                }
-                            } else if let group = peer as? TelegramGroup {
-                                if group.hasBannedPermission(.banSendPhotos) {
-                                    bannedSendPhotos = (Int32.max, false)
-                                }
-                                if group.hasBannedPermission(.banSendVideos) {
-                                    bannedSendVideos = (Int32.max, false)
                                 }
                             }
                         }
@@ -1303,13 +1279,6 @@ extension ChatControllerImpl {
                     }
                     if let value = channel.hasBannedPermission(.banSendVideos) {
                         bannedSendVideos = value
-                    }
-                } else if let group = peer as? TelegramGroup {
-                    if group.hasBannedPermission(.banSendPhotos) {
-                        bannedSendPhotos = (Int32.max, false)
-                    }
-                    if group.hasBannedPermission(.banSendVideos) {
-                        bannedSendVideos = (Int32.max, false)
                     }
                 }
             }

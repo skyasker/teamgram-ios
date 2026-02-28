@@ -210,12 +210,7 @@ class ChatSearchResultsControllerNode: ViewControllerTracingNode, ASScrollViewDe
             var entries: [ChatListSearchEntry] = []
             
             for message in searchResult.messages {
-                var peer = RenderedPeer(message: message)
-                if let group = message.peers[message.id.peerId] as? TelegramGroup, let migrationReference = group.migrationReference {
-                    if let channelPeer = message.peers[migrationReference.peerId] {
-                        peer = RenderedPeer(peer: channelPeer)
-                    }
-                }
+                let peer = RenderedPeer(message: message)
                 entries.append(.message(message, peer, searchResult.readStates[peer.peerId], presentationData))
             }
             
@@ -335,12 +330,7 @@ class ChatSearchResultsControllerNode: ViewControllerTracingNode, ASScrollViewDe
                 var entries: [ChatListSearchEntry] = []
                 
                 for message in updatedResult.messages {
-                    var peer = RenderedPeer(message: message)
-                    if let group = message.peers[message.id.peerId] as? TelegramGroup, let migrationReference = group.migrationReference {
-                        if let channelPeer = message.peers[migrationReference.peerId] {
-                            peer = RenderedPeer(peer: channelPeer)
-                        }
-                    }
+                    let peer = RenderedPeer(message: message)
                     entries.append(.message(message, peer, nil, presentationData))
                 }
                 

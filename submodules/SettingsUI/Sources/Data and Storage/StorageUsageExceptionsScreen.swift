@@ -260,12 +260,6 @@ public func storageUsageExceptionsScreen(
                 var subscriberCount: Int32?
                 if peer is TelegramUser {
                     peerCategory = .privateChats
-                } else if peer is TelegramGroup {
-                    peerCategory = .groups
-                    
-                    if let cachedData = transaction.getPeerCachedData(peerId: peerId) as? CachedGroupData {
-                        subscriberCount = (cachedData.participants?.participants.count).flatMap(Int32.init)
-                    }
                 } else if let channel = peer as? TelegramChannel {
                     if case .group = channel.info {
                         peerCategory = .groups

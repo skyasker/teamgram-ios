@@ -694,14 +694,7 @@ public class GalleryController: ViewController, StandalonePresentableController,
             
                 message = context.account.postbox.messageAtId(messageId)
                 |> mapToSignal { message -> Signal<(Message, Bool)?, NoError> in
-                    if let message, let peer = message.peers[message.id.peerId] as? TelegramGroup, let migrationPeerId = peer.migrationReference?.peerId {
-                        return context.account.postbox.loadedPeerWithId(migrationPeerId)
-                        |> map { peer -> (Message, Bool)? in
-                            return (message, peer.isCopyProtectionEnabled)
-                        }
-                    } else {
-                        return .single(message.flatMap { ($0, false) })
-                    }
+                    return .single(message.flatMap { ($0, false) })
                 }
                 translateToLanguage = chatTranslationState(context: context, peerId: messageId.peerId)
                 |> map { translationState in

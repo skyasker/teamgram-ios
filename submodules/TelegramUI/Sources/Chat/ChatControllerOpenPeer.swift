@@ -153,9 +153,7 @@ extension ChatControllerImpl {
                 if let peer = peer {
                     do {
                         var chatPeerId: PeerId?
-                        if let peer = self.presentationInterfaceState.renderedPeer?.chatMainPeer as? TelegramGroup {
-                            chatPeerId = peer.id
-                        } else if let peer = self.presentationInterfaceState.renderedPeer?.chatMainPeer as? TelegramChannel, case .group = peer.info, case .member = peer.participationStatus {
+                        if let peer = self.presentationInterfaceState.renderedPeer?.chatMainPeer as? TelegramChannel, case .group = peer.info, case .member = peer.participationStatus {
                             chatPeerId = peer.id
                         }
                         

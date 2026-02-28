@@ -280,7 +280,32 @@ private func CreateChannelEntries(presentationData: PresentationData, state: Cre
     
     let groupInfoState = ItemListAvatarAndNameInfoItemState(editingName: state.editingName, updatingName: nil)
     
-    let peer = TelegramGroup(id: PeerId(namespace: .max, id: PeerId.Id._internalFromInt64Value(0)), title: state.editingName.composedTitle, photo: [], participantCount: 0, role: .creator(rank: nil), membership: .Member, flags: [], defaultBannedRights: nil, migrationReference: nil, creationDate: 0, version: 0)
+    let peer = TelegramChannel(
+        id: PeerId(namespace: .max, id: PeerId.Id._internalFromInt64Value(0)),
+        accessHash: nil,
+        title: state.editingName.composedTitle,
+        username: nil,
+        photo: [],
+        creationDate: 0,
+        version: 0,
+        participationStatus: .member,
+        info: .group(TelegramChannelGroupInfo(flags: [])),
+        flags: [],
+        restrictionInfo: nil,
+        adminRights: nil,
+        bannedRights: nil,
+        defaultBannedRights: nil,
+        usernames: [],
+        storiesHidden: nil,
+        nameColor: nil,
+        backgroundEmojiId: nil,
+        profileColor: nil,
+        profileBackgroundEmojiId: nil,
+        emojiStatus: nil,
+        approximateBoostLevel: nil,
+        subscriptionUntilDate: nil,
+        verificationIconFileId: nil
+    )
     
     entries.append(.channelInfo(presentationData.theme, presentationData.strings, presentationData.dateTimeFormat, peer, groupInfoState, state.avatar))
     
@@ -688,7 +713,7 @@ public func createChannelController(context: AccountContext, mode: CreateChannel
                 return updated
             }
             
-            checkAddressNameDisposable.set((context.engine.peers.validateAddressNameInteractive(domain: .peer(PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(0))), name: text)
+            checkAddressNameDisposable.set((context.engine.peers.validateAddressNameInteractive(domain: .peer(PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(0))), name: text)
             |> deliverOnMainQueue).start(next: { result in
                 updateState { state in
                     var updated = state

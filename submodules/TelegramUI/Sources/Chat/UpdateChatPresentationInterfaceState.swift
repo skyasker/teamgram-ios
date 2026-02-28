@@ -38,7 +38,7 @@ func updateChatPresentationInterfaceStateImpl(
                 })
             }
             
-            if case let .peer(peerId) = selfController.chatLocation, peerId.namespace == Namespaces.Peer.CloudChannel || peerId.namespace == Namespaces.Peer.CloudGroup {
+            if case let .peer(peerId) = selfController.chatLocation, peerId.namespace == Namespaces.Peer.CloudChannel {
                 if temporaryChatPresentationInterfaceState.interfaceState.replyMessageSubject == nil && temporaryChatPresentationInterfaceState.interfaceState.messageActionsState.processedSetupReplyMessageId != keyboardButtonsMessage.id  {
                     temporaryChatPresentationInterfaceState = temporaryChatPresentationInterfaceState.updatedInterfaceState({
                         $0.withUpdatedReplyMessageSubject(ChatInterfaceState.ReplyMessageSubject(
@@ -211,8 +211,6 @@ func updateChatPresentationInterfaceStateImpl(
         let linkPreviews: Signal<Bool, NoError>
         var bannedEmbedLinks = false
         if let channel = selfController.presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, channel.hasBannedPermission(.banEmbedLinks) != nil {
-            bannedEmbedLinks = true
-        } else if let group = selfController.presentationInterfaceState.renderedPeer?.peer as? TelegramGroup, group.hasBannedPermission(.banEmbedLinks) {
             bannedEmbedLinks = true
         }
         if bannedEmbedLinks {

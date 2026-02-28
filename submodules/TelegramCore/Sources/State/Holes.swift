@@ -39,7 +39,7 @@ struct AccumulatedPeers {
     
     init(chats: [Api.Chat], users: [Api.User]) {
         for chat in chats {
-            if let groupOrChannel = parseTelegramGroupOrChannel(chat: chat) {
+            if let groupOrChannel = parseTelegramChatPeer(chat: chat) {
                 self.peers[groupOrChannel.id] = groupOrChannel
             }
         }
@@ -226,7 +226,7 @@ func withResolvedAssociatedMessages<T>(postbox: Postbox, source: FetchMessageHis
             for (peerId, messageIds) in messagesIdsGroupedByPeerId(referencedReplyIds) {
                 if let peer = transaction.getPeer(peerId) ?? parsedPeers.get(peerId) {
                     var signal: Signal<Api.messages.Messages, MTRpcError>?
-                    if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup {
+                    if peerId.namespace == Namespaces.Peer.CloudUser {
                         signal = source.request(Api.functions.messages.getMessages(id: messageIds.targetIdsBySourceId.values.map({ Api.InputMessage.inputMessageReplyTo(id: $0.id) })))
                     } else if peerId.namespace == Namespaces.Peer.CloudChannel {
                         if let inputChannel = apiInputChannel(peer) {
@@ -257,7 +257,7 @@ func withResolvedAssociatedMessages<T>(postbox: Postbox, source: FetchMessageHis
             for (peerId, messageIds) in messagesIdsGroupedByPeerId(referencedGeneralIds) {
                 if let peer = transaction.getPeer(peerId) ?? parsedPeers.get(peerId) {
                     var signal: Signal<Api.messages.Messages, MTRpcError>?
-                    if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup {
+                    if peerId.namespace == Namespaces.Peer.CloudUser {
                         signal = source.request(Api.functions.messages.getMessages(id: messageIds.map({ Api.InputMessage.inputMessageID(id: $0.id) })))
                     } else if peerId.namespace == Namespaces.Peer.CloudChannel {
                         if let inputChannel = apiInputChannel(peer) {
@@ -1033,8 +1033,6 @@ func groupBoundaryPeer(_ peerId: PeerId, accountPeerId: PeerId) -> Api.Peer {
     switch peerId.namespace {
         case Namespaces.Peer.CloudUser:
             return Api.Peer.peerUser(userId: peerId.id._internalGetInt64Value())
-        case Namespaces.Peer.CloudGroup:
-            return Api.Peer.peerChat(chatId: peerId.id._internalGetInt64Value())
         case Namespaces.Peer.CloudChannel:
             return Api.Peer.peerChannel(channelId: peerId.id._internalGetInt64Value())
         default:
@@ -1081,9 +1079,6 @@ func fetchChatListHole(postbox: Postbox, network: Network, accountPeerId: PeerId
                         return current.withUpdatedAutoremoveTimeout(autoremoveValue)
                     } else if peerId.namespace == Namespaces.Peer.CloudChannel {
                         let current = (current as? CachedChannelData) ?? CachedChannelData()
-                        return current.withUpdatedAutoremoveTimeout(autoremoveValue)
-                    } else if peerId.namespace == Namespaces.Peer.CloudGroup {
-                        let current = (current as? CachedGroupData) ?? CachedGroupData()
                         return current.withUpdatedAutoremoveTimeout(autoremoveValue)
                     } else {
                         return current

@@ -165,7 +165,38 @@ final class JoinLinkPreviewPeerContentNode: ASDisplayNode, ShareContentContainer
         
         super.init()
         
-        let peer = TelegramGroup(id: EnginePeer.Id(0), title: content.title, photo: content.image.flatMap { [$0] } ?? [], participantCount: Int(content.memberCount), role: .member, membership: .Left, flags: [], defaultBannedRights: nil, migrationReference: nil, creationDate: 0, version: 0)
+        let info: TelegramChannelInfo
+        if content.isGroup {
+            info = .group(TelegramChannelGroupInfo(flags: []))
+        } else {
+            info = .broadcast(TelegramChannelBroadcastInfo(flags: []))
+        }
+        let peer = TelegramChannel(
+            id: EnginePeer.Id(0),
+            accessHash: nil,
+            title: content.title,
+            username: nil,
+            photo: content.image.flatMap { [$0] } ?? [],
+            creationDate: 0,
+            version: 0,
+            participationStatus: .left,
+            info: info,
+            flags: [],
+            restrictionInfo: nil,
+            adminRights: nil,
+            bannedRights: nil,
+            defaultBannedRights: nil,
+            usernames: [],
+            storiesHidden: nil,
+            nameColor: nil,
+            backgroundEmojiId: nil,
+            profileColor: nil,
+            profileBackgroundEmojiId: nil,
+            emojiStatus: nil,
+            approximateBoostLevel: nil,
+            subscriptionUntilDate: nil,
+            verificationIconFileId: nil
+        )
         
         self.addSubnode(self.avatarNode)
         self.avatarNode.setPeer(context: context, theme: theme, peer: EnginePeer(peer), emptyColor: theme.list.mediaPlaceholderColor)

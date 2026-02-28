@@ -99,9 +99,7 @@ public final class ChatMessageAccessibilityData {
         let isIncoming = item.message.effectivelyIncoming(item.context.account.peerId)
         var announceIncomingAuthors = false
         if let peer = item.message.peers[item.message.id.peerId] {
-            if peer is TelegramGroup {
-                announceIncomingAuthors = true
-            } else if let channel = peer as? TelegramChannel, case .group = channel.info {
+            if let channel = peer as? TelegramChannel, case .group = channel.info {
                 announceIncomingAuthors = true
             }
         }

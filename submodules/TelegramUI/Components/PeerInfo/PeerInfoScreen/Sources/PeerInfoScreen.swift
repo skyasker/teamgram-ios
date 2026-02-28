@@ -1561,42 +1561,11 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
                 }
             }
         }
-    } else if let group = data.peer as? TelegramGroup {
-        if let cachedData = data.cachedData as? CachedGroupData {
-            let aboutText: String?
-            if group.isFake {
-                aboutText = presentationData.strings.GroupInfo_FakeGroupWarning
-            } else if group.isScam {
-                aboutText = presentationData.strings.GroupInfo_ScamGroupWarning
-            } else if let about = cachedData.about, !about.isEmpty {
-                aboutText = about
-            } else {
-                aboutText = nil
-            }
-            
-            if let aboutText = aboutText {
-                items[currentPeerInfoSection]!.append(PeerInfoScreenLabeledValueItem(id: 0, label: presentationData.strings.Channel_Info_Description, text: aboutText, textColor: .primary, textBehavior: .multiLine(maxLines: 100, enabledEntities: enabledPrivateBioEntities), action: isMyProfile ? { node, _ in
-                    bioContextAction(node, nil, nil)
-                } : nil, linkItemAction: bioLinkAction, contextAction: bioContextAction, requestLayout: { animated in
-                    interaction.requestLayout(animated)
-                }))
-            }
-        }
     }
     
     if let peer = data.peer, let members = data.members, case let .shortList(_, memberList) = members {
         var canAddMembers = false
-        if let group = data.peer as? TelegramGroup {
-            switch group.role {
-                case .admin, .creator:
-                    canAddMembers = true
-                case .member:
-                    break
-            }
-            if !group.hasBannedPermission(.banAddMembers) {
-                canAddMembers = true
-            }
-        } else if let channel = data.peer as? TelegramChannel {
+        if let channel = data.peer as? TelegramChannel {
             switch channel.info {
             case .broadcast:
                 break
@@ -2092,130 +2061,6 @@ private func editingItems(data: PeerInfoScreenData?, state: PeerInfoState, chatL
                             interaction.openDeletePeer()
                         }))
                     }
-                }
-            }
-        } else if let group = data.peer as? TelegramGroup {
-            let ItemUsername = 101
-            let ItemInviteLinks = 102
-            let ItemPreHistory = 103
-            let ItemPermissions = 104
-            let ItemAdmins = 105
-            let ItemMemberRequests = 106
-            let ItemReactions = 107
-            
-            var canViewAdminsAndBanned = false
-            
-            if case .creator = group.role {
-                if let cachedData = data.cachedData as? CachedGroupData {
-                    if cachedData.flags.contains(.canChangeUsername) {
-                        items[.peerPublicSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemUsername, label: .text(presentationData.strings.Group_Setup_TypePrivate), text: presentationData.strings.GroupInfo_GroupType, icon: UIImage(bundleImageName: "Chat/Info/GroupTypeIcon"), action: {
-                            interaction.editingOpenPublicLinkSetup()
-                        }))
-                    }
-                }
-                
-                if (group.addressName?.isEmpty ?? true) {
-                    let invitesText: String
-                    if let count = data.invitations?.count, count > 0 {
-                        invitesText = "\(count)"
-                    } else {
-                        invitesText = ""
-                    }
-                    
-                    items[.peerPublicSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemInviteLinks, label: .text(invitesText), text: presentationData.strings.GroupInfo_InviteLinks, icon: UIImage(bundleImageName: "Chat/Info/GroupLinksIcon"), action: {
-                        interaction.editingOpenInviteLinksSetup()
-                    }))
-                }
-                                
-                items[.peerPublicSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemPreHistory, label: .text(presentationData.strings.GroupInfo_GroupHistoryHidden), text: presentationData.strings.GroupInfo_GroupHistoryShort, icon: UIImage(bundleImageName: "Chat/Info/GroupDiscussionIcon"), action: {
-                    interaction.editingOpenPreHistorySetup()
-                }))
-                
-                let _ = group.role
-                let _ = data.appConfiguration
-                
-                let label: String
-                if let cachedData = data.cachedData as? CachedGroupData, case let .known(reactionSettings) = cachedData.reactionSettings {
-                    switch reactionSettings.allowedReactions {
-                    case .all:
-                        label = presentationData.strings.PeerInfo_LabelAllReactions
-                    case .empty:
-                        label = presentationData.strings.PeerInfo_ReactionsDisabled
-                    case let .limited(reactions):
-                        label = "\(reactions.count)"
-                    }
-                } else {
-                    label = ""
-                }
-                items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemReactions, label: .text(label), text: presentationData.strings.PeerInfo_Reactions, icon: UIImage(bundleImageName: "Settings/Menu/Reactions"), action: {
-                    interaction.editingOpenReactionsSetup()
-                }))
-                
-                canViewAdminsAndBanned = true
-            } else if case let .admin(rights, _) = group.role {
-                let label: String
-                if let cachedData = data.cachedData as? CachedGroupData, case let .known(reactionSettings) = cachedData.reactionSettings {
-                    switch reactionSettings.allowedReactions {
-                    case .all:
-                        label = presentationData.strings.PeerInfo_LabelAllReactions
-                    case .empty:
-                        label = presentationData.strings.PeerInfo_ReactionsDisabled
-                    case let .limited(reactions):
-                        label = "\(reactions.count)"
-                    }
-                } else {
-                    label = ""
-                }
-                items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemReactions, label: .text(label), text: presentationData.strings.PeerInfo_Reactions, icon: UIImage(bundleImageName: "Settings/Menu/Reactions"), action: {
-                    interaction.editingOpenReactionsSetup()
-                }))
-                
-                if rights.rights.contains(.canInviteUsers) {
-                    let invitesText: String
-                    if let count = data.invitations?.count, count > 0 {
-                        invitesText = "\(count)"
-                    } else {
-                        invitesText = ""
-                    }
-                    
-                    items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemInviteLinks, label: .text(invitesText), text: presentationData.strings.GroupInfo_InviteLinks, icon: UIImage(bundleImageName: "Chat/Info/GroupLinksIcon"), action: {
-                        interaction.editingOpenInviteLinksSetup()
-                    }))
-                }
-                
-                canViewAdminsAndBanned = true
-            }
-            
-            if canViewAdminsAndBanned {
-                var activePermissionCount: Int?
-                if let defaultBannedRights = group.defaultBannedRights {
-                    var count = 0
-                    for (right, _) in allGroupPermissionList(peer: .legacyGroup(group), expandMedia: true) {
-                        if right == .banSendMedia {
-                            if banSendMediaSubList().allSatisfy({ !defaultBannedRights.flags.contains($0.0) }) {
-                                count += 1
-                            }
-                        } else {
-                            if !defaultBannedRights.flags.contains(right) {
-                                count += 1
-                            }
-                        }
-                    }
-                    activePermissionCount = count
-                }
-                
-                items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemPermissions, label: .text(activePermissionCount.flatMap({ "\($0)/\(allGroupPermissionList(peer: .legacyGroup(group), expandMedia: true).count)" }) ?? ""), text: presentationData.strings.GroupInfo_Permissions, icon: UIImage(bundleImageName: "Settings/Menu/SetPasscode"), action: {
-                    interaction.openPermissions()
-                }))
-                
-                items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemAdmins, text: presentationData.strings.GroupInfo_Administrators, icon: UIImage(bundleImageName: "Chat/Info/GroupAdminsIcon"), action: {
-                    interaction.openParticipantsSection(.admins)
-                }))
-                
-                if let count = data.requests?.count, count > 0 {
-                    items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemMemberRequests, label: .badge(presentationStringsFormattedNumber(count, presentationData.dateTimeFormat.groupingSeparator), presentationData.theme.list.itemAccentColor), text: presentationData.strings.GroupInfo_MemberRequests, icon: UIImage(bundleImageName: "Chat/Info/GroupRequestsIcon"), action: {
-                        interaction.openParticipantsSection(.memberRequests)
-                    }))
                 }
             }
         }
@@ -3623,62 +3468,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                         } else {
                             strongSelf.headerNode.navigationButtonContainer.performAction?(.cancel, nil, nil)
                         }
-                    } else if let group = data.peer as? TelegramGroup, canEditPeerInfo(context: strongSelf.context, peer: group, chatLocation: chatLocation, threadData: data.threadData) {
-                        let title = strongSelf.headerNode.editingContentNode.editingTextForKey(.title) ?? ""
-                        let description = strongSelf.headerNode.editingContentNode.editingTextForKey(.description) ?? ""
-                        
-                        if title.isEmpty {
-                            strongSelf.hapticFeedback.error()
-                            
-                            strongSelf.headerNode.editingContentNode.shakeTextForKey(.title)
-                        } else {
-                            var updateDataSignals: [Signal<Never, Void>] = []
-                            
-                            var hasProgress = false
-                            if title != group.title {
-                                updateDataSignals.append(
-                                    strongSelf.context.engine.peers.updatePeerTitle(peerId: group.id, title: title)
-                                    |> ignoreValues
-                                    |> mapError { _ in return Void() }
-                                )
-                                hasProgress = true
-                            }
-                            if description != (data.cachedData as? CachedGroupData)?.about {
-                                updateDataSignals.append(
-                                    strongSelf.context.engine.peers.updatePeerDescription(peerId: group.id, description: description.isEmpty ? nil : description)
-                                    |> ignoreValues
-                                    |> mapError { _ in return Void() }
-                                )
-                                hasProgress = true
-                            }
-                            var dismissStatus: (() -> Void)?
-                            let statusController = OverlayStatusController(theme: strongSelf.presentationData.theme, type: .loading(cancelled: {
-                                dismissStatus?()
-                            }))
-                            dismissStatus = { [weak statusController] in
-                                self?.activeActionDisposable.set(nil)
-                                statusController?.dismiss()
-                            }
-                            if hasProgress {
-                                strongSelf.controller?.present(statusController, in: .window(.root))
-                            }
-                            strongSelf.activeActionDisposable.set((combineLatest(updateDataSignals)
-                            |> deliverOnMainQueue).startStrict(error: { _ in
-                                dismissStatus?()
-                                
-                                guard let strongSelf = self else {
-                                    return
-                                }
-                                strongSelf.headerNode.navigationButtonContainer.performAction?(.cancel, nil, nil)
-                            }, completed: {
-                                dismissStatus?()
-                                
-                                guard let strongSelf = self else {
-                                    return
-                                }
-                                strongSelf.headerNode.navigationButtonContainer.performAction?(.cancel, nil, nil)
-                            }))
-                        }
                     } else if let channel = data.peer as? TelegramChannel, canEditPeerInfo(context: strongSelf.context, peer: channel, chatLocation: strongSelf.chatLocation, threadData: data.threadData) {
                         let title = strongSelf.headerNode.editingContentNode.editingTextForKey(.title) ?? ""
                         let description = strongSelf.headerNode.editingContentNode.editingTextForKey(.description) ?? ""
@@ -3953,7 +3742,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: self.context, chatLocation: .peer(EnginePeer(peer))))
             }
             
-            if [Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudChannel].contains(peerId.namespace) {
+            if peerId.namespace == Namespaces.Peer.CloudChannel {
                 self.displayAsPeersPromise.set(.single([]))
             }
         }
@@ -4103,9 +3892,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             }
             
             if let previousCachedData = previousData?.cachedData as? CachedChannelData, let cachedData = data.cachedData as? CachedChannelData {
-                previousAbout = previousCachedData.about
-                currentAbout = cachedData.about
-            } else if let previousCachedData = previousData?.cachedData as? CachedGroupData, let cachedData = data.cachedData as? CachedGroupData {
                 previousAbout = previousCachedData.about
                 currentAbout = cachedData.about
             } else if let previousCachedData = previousData?.cachedData as? CachedUserData, let cachedData = data.cachedData as? CachedUserData {
@@ -4827,13 +4613,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                     case .unknown:
                         break
                     }
-                } else if let cachedData = data.cachedData as? CachedGroupData {
-                    switch cachedData.autoremoveTimeout {
-                    case let .known(value):
-                        currentAutoremoveTimeout = value?.peerValue
-                    case .unknown:
-                        break
-                    }
                 } else if let cachedData = data.cachedData as? CachedChannelData {
                     switch cachedData.autoremoveTimeout {
                     case let .known(value):
@@ -4845,11 +4624,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 
                 var canSetupAutoremoveTimeout = false
                 
-                if let group = chatPeer as? TelegramGroup {
-                    if !group.hasBannedPermission(.banChangeInfo) {
-                        canSetupAutoremoveTimeout = true
-                    }
-                } else if let user = chatPeer as? TelegramUser {
+                if let user = chatPeer as? TelegramUser {
                     if user.id != strongSelf.context.account.peerId {
                         canSetupAutoremoveTimeout = true
                     }
@@ -5273,158 +5048,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                             }
                         }
                     }
-                } else if let group = peer as? TelegramGroup {
-                    if canSetupAutoremoveTimeout {
-                        let strings = strongSelf.presentationData.strings
-                        items.append(.action(ContextMenuActionItem(text: currentAutoremoveTimeout == nil ? strongSelf.presentationData.strings.PeerInfo_EnableAutoDelete : strongSelf.presentationData.strings.PeerInfo_AdjustAutoDelete, icon: { theme in
-                            if let currentAutoremoveTimeout = currentAutoremoveTimeout {
-                                let text = NSAttributedString(string: shortTimeIntervalString(strings: strings, value: currentAutoremoveTimeout), font: Font.regular(14.0), textColor: theme.contextMenu.primaryColor)
-                                let bounds = text.boundingRect(with: CGSize(width: 100.0, height: 100.0), options: .usesLineFragmentOrigin, context: nil)
-                                return generateImage(bounds.size.integralFloor, rotatedContext: { size, context in
-                                    context.clear(CGRect(origin: CGPoint(), size: size))
-                                    UIGraphicsPushContext(context)
-                                    text.draw(in: bounds)
-                                    UIGraphicsPopContext()
-                                })
-                            } else {
-                                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Timer"), color: theme.contextMenu.primaryColor)
-                            }
-                        }, action: { [weak self] c, _ in
-                            var subItems: [ContextMenuItem] = []
-                            
-                            subItems.append(.action(ContextMenuActionItem(text: strings.Common_Back, icon: { theme in
-                                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Back"), color: theme.contextMenu.primaryColor)
-                            }, iconPosition: .left, action: { c, _ in
-                                c?.popItems()
-                            })))
-                            subItems.append(.separator)
-                            
-                            let presetValues: [Int32] = [
-                                1 * 24 * 60 * 60,
-                                7 * 24 * 60 * 60,
-                                31 * 24 * 60 * 60
-                            ]
-                            
-                            for value in presetValues {
-                                subItems.append(.action(ContextMenuActionItem(text: timeIntervalString(strings: strings, value: value), icon: { _ in
-                                    return nil
-                                }, action: { _, f in
-                                    f(.default)
-                                    
-                                    self?.setAutoremove(timeInterval: value)
-                                })))
-                            }
-                            
-                            subItems.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.PeerInfo_AutoDeleteSettingOther, icon: { _ in
-                                return nil
-                            }, action: { _, f in
-                                f(.default)
-                                
-                                self?.openAutoremove(currentValue: currentAutoremoveTimeout)
-                            })))
-                            
-                            if let _ = currentAutoremoveTimeout {
-                                subItems.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.PeerInfo_AutoDeleteDisable, textColor: .destructive, icon: { _ in
-                                    return nil
-                                }, action: { _, f in
-                                    f(.default)
-                                    
-                                    self?.setAutoremove(timeInterval: nil)
-                                })))
-                            }
-                            
-                            subItems.append(.separator)
-                            
-                            subItems.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.PeerInfo_AutoDeleteInfo + "\n\n" + strongSelf.presentationData.strings.AutoremoveSetup_AdditionalGlobalSettingsInfo, textLayout: .multiline, textFont: .small, parseMarkdown: true, icon: { _ in
-                                return nil
-                            }, textLinkAction: { [weak c] in
-                                c?.dismiss(completion: nil)
-                                
-                                guard let self else {
-                                    return
-                                }
-                                self.context.sharedContext.openResolvedUrl(.settings(.autoremoveMessages), context: self.context, urlContext: .generic, navigationController: self.controller?.navigationController as? NavigationController, forceExternal: false, forceUpdate: false, openPeer: { _, _ in }, sendFile: nil, sendSticker: nil, sendEmoji: nil, requestMessageActionUrlAuth: nil, present: { _, _ in }, dismissInput: { [weak self] in
-                                    guard let self else {
-                                        return
-                                    }
-                                    self.controller?.view.endEditing(true)
-                                }, contentContext: nil, progress: nil, completion: nil)
-                            }, action: nil as ((ContextControllerProtocol?, @escaping (ContextMenuActionResult) -> Void) -> Void)?)))
-                            
-                            c?.pushItems(items: .single(ContextController.Items(content: .list(subItems))))
-                        })))
-                    }
-
-                    if let cachedData = data.cachedData as? CachedGroupData, cachedData.flags.contains(.translationHidden) {
-                        items.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_ContextMenuTranslate, icon: { theme in
-                            generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Translate"), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] _, f in
-                            f(.dismissWithoutContent)
-                            
-                            if let strongSelf = self {
-                                let _ = updateChatTranslationStateInteractively(engine: strongSelf.context.engine, peerId: strongSelf.peerId, { current in
-                                    return current?.withIsEnabled(true)
-                                }).startStandalone()
-                                
-                                Queue.mainQueue().after(0.2, {
-                                    let _ = (strongSelf.context.engine.messages.togglePeerMessagesTranslationHidden(peerId: strongSelf.peerId, hidden: false)
-                                    |> deliverOnMainQueue).startStandalone(completed: { [weak self] in
-                                        self?.openChatForTranslation()
-                                    })
-                                })
-                            }
-                        })))
-                    }
-                    
-                    var canReport = true
-                    if case .creator = group.role {
-                        canReport = false
-                    }
-                    if canReport {
-                        items.append(.action(ContextMenuActionItem(text: presentationData.strings.ReportPeer_Report, icon: { theme in
-                            generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Report"), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] c, f in
-                            self?.openReport(type: .default, contextController: c, backAction: { c in
-                                if let mainItemsImpl = mainItemsImpl {
-                                    c.setItems(mainItemsImpl() |> map { ContextController.Items(content: .list($0)) }, minHeight: nil, animated: true)
-                                }
-                            })
-                        })))
-                    }
-                    
-                    let clearPeerHistory = ClearPeerHistory(context: strongSelf.context, peer: group, chatPeer: group, cachedData: strongSelf.data?.cachedData)
-                    if clearPeerHistory.canClearForMyself != nil || clearPeerHistory.canClearForEveryone != nil {
-                        items.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.PeerInfo_ClearMessages, icon: { theme in
-                            generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/ClearMessages"), color: theme.contextMenu.primaryColor)
-                        }, action: { c, _ in
-                            if let c {
-                                self?.openClearHistory(contextController: c, clearPeerHistory: clearPeerHistory, peer: group, chatPeer: group)
-                            }
-                        })))
-                    }
-                    
-                    if case .Member = group.membership, !headerButtons.contains(.leave) {
-                        if !items.isEmpty {
-                            items.append(.separator)
-                        }
-                        items.append(.action(ContextMenuActionItem(text: presentationData.strings.Group_LeaveGroup, textColor: .destructive, icon: { theme in
-                            generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Logout"), color: theme.contextMenu.destructiveColor)
-                        }, action: { [weak self] _, f in
-                            f(.dismissWithoutContent)
-                            
-                            self?.openLeavePeer(delete: false)
-                        })))
-                        
-                        if case .creator = group.role {
-                            items.append(.action(ContextMenuActionItem(text: presentationData.strings.Group_DeleteGroup, textColor: .destructive, icon: { theme in
-                                generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Clear"), color: theme.contextMenu.destructiveColor)
-                            }, action: { [weak self] _, f in
-                                f(.dismissWithoutContent)
-                                
-                                self?.openLeavePeer(delete: true)
-                            })))
-                        }
-                    }
                 }
                 
                 return .single(items)
@@ -5837,8 +5460,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             if let cachedData = cachedData as? CachedUserData {
                 bioText = cachedData.about
             } else if let cachedData = cachedData as? CachedChannelData {
-                bioText = cachedData.about
-            } else if let cachedData = cachedData as? CachedGroupData {
                 bioText = cachedData.about
             }
             
@@ -6856,9 +6477,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         case .members:
             self.controller?.push(channelMembersController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: self.peerId))
         case .admins:
-            if peer is TelegramGroup {
-                self.controller?.push(channelAdminsController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: self.peerId))
-            } else if peer is TelegramChannel {
+            if peer is TelegramChannel {
                 self.controller?.push(channelAdminsController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: self.peerId))
             }
         case .banned:
@@ -7064,8 +6683,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             var text: String?
             if let cachedData = data.cachedData as? CachedUserData {
                 text = cachedData.about
-            } else if let cachedData = data.cachedData as? CachedGroupData {
-                text = cachedData.about
             } else if let cachedData = data.cachedData as? CachedChannelData {
                 text = cachedData.about
             }
@@ -7217,8 +6834,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 if case .group = channel.info {
                     isGroup = true
                 }
-            } else if case .legacyGroup = peer {
-                isGroup = true
             }
             let presentationData = strongSelf.presentationData
             let actionSheet = ActionSheetController(presentationData: presentationData)
@@ -7263,8 +6878,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 if case .group = channel.info {
                     isGroup = true
                 }
-            } else if case .legacyGroup = peer {
-                isGroup = true
             }
             
             let title: String
@@ -7429,7 +7042,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
 //                let peerType: AvatarEditorScreen.PeerType
 //                if mode == .suggest {
 //                    peerType = .suggest
-//                } else if case .legacyGroup = peer {
+//                } else if peer.id.namespace == Namespaces.Peer.CloudChannel {
 //                    peerType = .group
 //                } else if case let .channel(channel) = peer {
 //                    if case .group = channel.info {
@@ -9872,8 +9485,6 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
             |> map { cachedData -> String? in
                 if let cachedData = cachedData as? CachedUserData {
                     return cachedData.themeEmoticon
-                } else if let cachedData = cachedData as? CachedGroupData {
-                    return cachedData.themeEmoticon
                 } else if let cachedData = cachedData as? CachedChannelData {
                     return cachedData.themeEmoticon
                 } else {
@@ -10796,16 +10407,7 @@ public func presentAddMembersImpl(context: AccountContext, updatedPresentationDa
         let presentationData = updatedPresentationData?.initial ?? context.sharedContext.currentPresentationData.with { $0 }
         
         var canCreateInviteLink = false
-        if let group = groupPeer as? TelegramGroup {
-            switch group.role {
-            case .creator:
-                canCreateInviteLink = true
-            case let .admin(rights, _):
-                canCreateInviteLink = rights.rights.contains(.canInviteUsers)
-            default:
-                break
-            }
-        } else if let channel = groupPeer as? TelegramChannel, (channel.addressName?.isEmpty ?? true) {
+        if let channel = groupPeer as? TelegramChannel, (channel.addressName?.isEmpty ?? true) {
             if channel.flags.contains(.isCreator) || (channel.adminRights?.rights.contains(.canInviteUsers) == true) {
                 canCreateInviteLink = true
             }
@@ -10868,36 +10470,7 @@ public func presentAddMembersImpl(context: AccountContext, updatedPresentationDa
                         return context.peerChannelMemberCategoriesContextsManager.addMembersAllowPartial(engine: context.engine, peerId: groupPeer.id, memberIds: memberIds)
                     }
                 } else {
-                    var signals: [Signal<(PeerId, AddChannelMemberError)?, NoError>] = []
-                    for memberId in memberIds {
-                        let signal: Signal<(PeerId, AddChannelMemberError)?, NoError> = context.engine.peers.addGroupMember(peerId: groupPeer.id, memberId: memberId)
-                        |> mapError { error -> AddChannelMemberError in
-                            switch error {
-                            case .generic:
-                                return .generic
-                            case .groupFull:
-                                return .limitExceeded
-                            case let .privacy(privacy):
-                                return .restricted(privacy?.forbiddenPeers.first)
-                            case .notMutualContact:
-                                return .notMutualContact
-                            case .tooManyChannels:
-                                return .generic
-                            }
-                        }
-                        |> ignoreValues
-                        |> map { _ -> (PeerId, AddChannelMemberError)? in
-                        }
-                        |> then(Signal<(PeerId, AddChannelMemberError)?, AddChannelMemberError>.single(nil))
-                        |> `catch` { error -> Signal<(PeerId, AddChannelMemberError)?, NoError> in
-                            return .single((memberId, error))
-                        }
-                        signals.append(signal)
-                    }
-                    return combineLatest(signals)
-                    |> map { values -> [(PeerId, AddChannelMemberError)] in
-                        return values.compactMap { $0 }
-                    }
+                    return .single(memberIds.map { ($0, AddChannelMemberError.generic) })
                 }
             }
         }
@@ -11001,17 +10574,6 @@ struct ClearPeerHistory {
             canClearCache = false
             canClearForMyself = .savedMessages
             canClearForEveryone = nil
-        } else if let group = chatPeer as? TelegramGroup {
-            canClearCache = false
-            
-            switch group.role {
-            case .creator:
-                canClearForMyself = .group
-                canClearForEveryone = .group
-            case .admin, .member:
-                canClearForMyself = .group
-                canClearForEveryone = nil
-            }
         } else if let channel = chatPeer as? TelegramChannel {
             var canDeleteHistory = false
             if let cachedData = cachedData as? CachedChannelData {

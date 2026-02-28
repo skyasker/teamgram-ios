@@ -46,11 +46,7 @@ public extension WidgetDataPeer.Message {
         }
         
         var author: Author?
-        if let _ = message.peers[message.id.peerId] as? TelegramGroup {
-            if let authorPeer = message.author {
-                author = Author(isMe: authorPeer.id == accountPeerId, title: authorPeer.debugDisplayTitle)
-            }
-        } else if let channel = message.peers[message.id.peerId] as? TelegramChannel, case .group = channel.info {
+        if let channel = message.peers[message.id.peerId] as? TelegramChannel, case .group = channel.info {
             if let authorPeer = message.author {
                 author = Author(isMe: authorPeer.id == accountPeerId, title: authorPeer.debugDisplayTitle)
             }

@@ -63,8 +63,6 @@ public enum PeerReference: PostboxCoding, Hashable, Equatable {
                 } else {
                     return nil
                 }
-            case let group as TelegramGroup:
-                self = .group(id: group.id.id._internalGetInt64Value())
             case let channel as TelegramChannel:
                 if let accessHash = channel.accessHash {
                     self = .channel(id: channel.id.id._internalGetInt64Value(), accessHash: accessHash.value)

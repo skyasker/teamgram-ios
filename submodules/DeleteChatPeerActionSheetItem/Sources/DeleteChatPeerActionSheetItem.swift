@@ -111,8 +111,6 @@ private final class DeleteChatPeerActionSheetItemNode: ActionSheetItemNode {
             case .delete:
                 if chatPeer.id == context.account.peerId {
                     text = PresentationStrings.FormattedString(string: strings.ChatList_DeleteSavedMessagesConfirmation, ranges: [])
-                } else if case let .legacyGroup(chatPeer) = chatPeer {
-                    text = strings.ChatList_LeaveGroupConfirmation(chatPeer.title)
                 } else if case let .channel(chatPeer) = chatPeer {
                     text = strings.ChatList_LeaveGroupConfirmation(chatPeer.title)
                 } else {
@@ -121,8 +119,6 @@ private final class DeleteChatPeerActionSheetItemNode: ActionSheetItemNode {
             case .deleteAndLeave:
                 if chatPeer.id == context.account.peerId {
                     text = PresentationStrings.FormattedString(string: strings.ChatList_DeleteSavedMessagesConfirmation, ranges: [])
-                } else if case let .legacyGroup(chatPeer) = chatPeer {
-                    text = strings.ChatList_DeleteAndLeaveGroupConfirmation(chatPeer.title)
                 } else if case let .channel(chatPeer) = chatPeer {
                     text = strings.ChatList_DeleteAndLeaveGroupConfirmation(chatPeer.title)
                 } else {

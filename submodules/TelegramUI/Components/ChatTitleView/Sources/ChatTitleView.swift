@@ -568,32 +568,6 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                                         let string = NSAttributedString(string: "", font: subtitleFont, textColor: titleTheme.rootController.navigationBar.secondaryTextColor)
                                         state = .info(string, .generic)
                                     }
-                                } else if let group = peer as? TelegramGroup {
-                                    var onlineCount = 0
-                                    if let cachedGroupData = peerView.cachedData as? CachedGroupData, let participants = cachedGroupData.participants {
-                                        let timestamp = CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970
-                                        for participant in participants.participants {
-                                            if let presence = peerView.peerPresences[participant.peerId] as? TelegramUserPresence {
-                                                let relativeStatus = relativeUserPresenceStatus(EnginePeer.Presence(presence), relativeTo: Int32(timestamp))
-                                                switch relativeStatus {
-                                                case .online:
-                                                    onlineCount += 1
-                                                default:
-                                                    break
-                                                }
-                                            }
-                                        }
-                                    }
-                                    if onlineCount > 1 {
-                                        let string = NSMutableAttributedString()
-                                        
-                                        string.append(NSAttributedString(string: "\(strings.Conversation_StatusMembers(Int32(group.participantCount))), ", font: subtitleFont, textColor: titleTheme.rootController.navigationBar.secondaryTextColor))
-                                        string.append(NSAttributedString(string: strings.Conversation_StatusOnline(Int32(onlineCount)), font: subtitleFont, textColor: titleTheme.rootController.navigationBar.secondaryTextColor))
-                                        state = .info(string, .generic)
-                                    } else {
-                                        let string = NSAttributedString(string: strings.Conversation_StatusMembers(Int32(group.participantCount)), font: subtitleFont, textColor: titleTheme.rootController.navigationBar.secondaryTextColor)
-                                        state = .info(string, .generic)
-                                    }
                                 } else if let channel = peer as? TelegramChannel {
                                     if customTitle != nil {
                                         let string = NSAttributedString(string: EnginePeer(peer).displayTitle(strings: self.strings, displayOrder: self.nameDisplayOrder), font: subtitleFont, textColor: titleTheme.rootController.navigationBar.secondaryTextColor)

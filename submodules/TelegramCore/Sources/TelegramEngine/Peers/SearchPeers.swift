@@ -42,11 +42,11 @@ public func _internal_searchPeers(accountPeerId: PeerId, postbox: Postbox, netwo
                     let parsedPeers = AccumulatedPeers(transaction: transaction, chats: chats, users: users)
                     
                     for chat in chats {
-                        if let groupOrChannel = parseTelegramGroupOrChannel(chat: chat) {
+                        if let channel = parseTelegramChatPeer(chat: chat) as? TelegramChannel {
                             switch chat {
                             case let .channel(_, _, _, _, _, _, _, _, _, _, _, _, participantsCount, _, _, _, _, _, _, _, _, _):
                                 if let participantsCount = participantsCount {
-                                    subscribers[groupOrChannel.id] = participantsCount
+                                    subscribers[channel.id] = participantsCount
                                 }
                             default:
                                 break
@@ -60,7 +60,7 @@ public func _internal_searchPeers(accountPeerId: PeerId, postbox: Postbox, netwo
                     for result in myResults {
                         let peerId: PeerId = result.peerId
                         if let peer = parsedPeers.get(peerId) {
-                            if let group = peer as? TelegramGroup, group.migrationReference != nil {
+                            if peer.id.namespace != Namespaces.Peer.CloudUser && peer.id.namespace != Namespaces.Peer.CloudChannel {
                                 continue
                             }
                             if let user = peer as? TelegramUser {
@@ -75,7 +75,7 @@ public func _internal_searchPeers(accountPeerId: PeerId, postbox: Postbox, netwo
                     for result in results {
                         let peerId: PeerId = result.peerId
                         if let peer = parsedPeers.get(peerId) {
-                            if let group = peer as? TelegramGroup, group.migrationReference != nil {
+                            if peer.id.namespace != Namespaces.Peer.CloudUser && peer.id.namespace != Namespaces.Peer.CloudChannel {
                                 continue
                             }
                             if let user = peer as? TelegramUser {
@@ -108,16 +108,12 @@ public func _internal_searchPeers(accountPeerId: PeerId, postbox: Postbox, netwo
                         renderedMyPeers = renderedMyPeers.filter { item in
                             if let channel = item.peer as? TelegramChannel, case .group = channel.info {
                                 return true
-                            } else if item.peer is TelegramGroup {
-                                return true
                             } else {
                                 return false
                             }
                         }
                         renderedPeers = renderedPeers.filter { item in
                             if let channel = item.peer as? TelegramChannel, case .group = channel.info {
-                                return true
-                            } else if item.peer is TelegramGroup {
                                 return true
                             } else {
                                 return false

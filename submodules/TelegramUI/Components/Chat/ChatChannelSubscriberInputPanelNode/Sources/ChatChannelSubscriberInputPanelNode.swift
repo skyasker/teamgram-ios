@@ -58,17 +58,6 @@ private func actionForPeer(context: AccountContext, peer: Peer, interfaceState: 
         var canManagePin = false
         if let channel = peer as? TelegramChannel {
             canManagePin = channel.hasPermission(.pinMessages)
-        } else if let group = peer as? TelegramGroup {
-            switch group.role {
-                case .creator, .admin:
-                    canManagePin = true
-                default:
-                    if let defaultBannedRights = group.defaultBannedRights {
-                        canManagePin = !defaultBannedRights.flags.contains(.banPinMessages)
-                    } else {
-                        canManagePin = true
-                    }
-            }
         } else if let _ = peer as? TelegramUser, interfaceState.explicitelyCanPinMessages {
             canManagePin = true
         }

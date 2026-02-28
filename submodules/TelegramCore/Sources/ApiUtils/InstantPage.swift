@@ -140,7 +140,7 @@ extension InstantPageBlock {
             case let .pageBlockSlideshow(items, caption):
                 self = .slideshow(items: items.map({ InstantPageBlock(apiBlock: $0) }), caption: InstantPageCaption(apiCaption: caption))
             case let .pageBlockChannel(channel: apiChat):
-                self = .channelBanner(parseTelegramGroupOrChannel(chat: apiChat) as? TelegramChannel)
+                self = .channelBanner(parseTelegramChatPeer(chat: apiChat) as? TelegramChannel)
             case let .pageBlockAudio(audioId, caption):
                 self = .audio(id: MediaId(namespace: Namespaces.Media.CloudFile, id: audioId), caption: InstantPageCaption(apiCaption: caption))
             case let .pageBlockKicker(text):

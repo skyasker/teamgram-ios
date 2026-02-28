@@ -123,8 +123,6 @@ private enum ContactListNodeEntry: Comparable, Identifiable {
                         } else {
                             if let _ = peer as? TelegramUser {
                                 status = .presence(presence ?? EnginePeer.Presence(status: .longTimeAgo, lastActivity: 0), dateTimeFormat)
-                            } else if let group = peer as? TelegramGroup {
-                                status = .custom(string: NSAttributedString(string: strings.Conversation_StatusMembers(Int32(group.participantCount))), multiline: false, isActive: false, icon: nil)
                             } else if let channel = peer as? TelegramChannel {
                                 if case .group = channel.info {
                                     if let participantCount = participantCount, participantCount != 0 {
@@ -1207,7 +1205,6 @@ public final class ContactListNode: ASDisplayNode {
                                 if searchGroups || searchChannels {
                                     let mainPeer = peer.chatMainPeer
                                     if let _ = mainPeer as? TelegramUser {
-                                    } else if let _ = mainPeer as? TelegramGroup {
                                     } else if let channel = mainPeer as? TelegramChannel {
                                         if case .broadcast = channel.info {
                                             if !searchChannels {
@@ -1407,9 +1404,7 @@ public final class ContactListNode: ASDisplayNode {
                                         matches = true
                                     }
                                 } else if searchGroups || searchChannels {
-                                    if peer.peer is TelegramGroup && searchGroups {
-                                        matches = true
-                                    } else if let channel = peer.peer as? TelegramChannel {
+                                    if let channel = peer.peer as? TelegramChannel {
                                         if case .group = channel.info {
                                             matches = searchGroups
                                         } else {
@@ -1443,9 +1438,7 @@ public final class ContactListNode: ASDisplayNode {
                                         matches = true
                                     }
                                 } else if searchGroups || searchChannels {
-                                    if peer.peer is TelegramGroup {
-                                        matches = searchGroups
-                                    } else if let channel = peer.peer as? TelegramChannel {
+                                    if let channel = peer.peer as? TelegramChannel {
                                         if case .group = channel.info {
                                             matches = searchGroups
                                         } else {
@@ -1524,9 +1517,7 @@ public final class ContactListNode: ASDisplayNode {
                                 switch entry {
                                 case let .MessageEntry(entryData):
                                     if let peer = entryData.renderedPeer.peer {
-                                        if peer is TelegramGroup {
-                                            peers.append((EnginePeer(peer), 0))
-                                        } else if let channel = peer as? TelegramChannel, case .group = channel.info {
+                                        if let channel = peer as? TelegramChannel, case .group = channel.info {
                                             var memberCount: Int32 = 0
                                             if let maybeParticipantCount = participantCountMap[peer.id], let participantCount = maybeParticipantCount {
                                                 memberCount = Int32(participantCount)

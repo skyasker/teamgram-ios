@@ -1447,15 +1447,6 @@ public final class CalendarMessageScreen: ViewController {
                 if peerId == self.context.account.peerId {
                     canClearForMyself = .savedMessages
                     canClearForEveryone = nil
-                } else if case let .legacyGroup(group) = chatPeer {
-                    switch group.role {
-                    case .creator:
-                        canClearForMyself = .group
-                        canClearForEveryone = nil
-                    case .admin, .member:
-                        canClearForMyself = .group
-                        canClearForEveryone = nil
-                    }
                 } else if case let .channel(channel) = chatPeer {
                     if channel.hasPermission(.deleteAllMessages) {
                         if case .group = channel.info {

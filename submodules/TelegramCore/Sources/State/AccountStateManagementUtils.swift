@@ -74,7 +74,7 @@ private func activeChannelsFromUpdateGroups(_ groups: [UpdateGroup]) -> Set<Peer
         for chat in group.chats {
             switch chat {
                 case .channel:
-                    if let channel = parseTelegramGroupOrChannel(chat: chat) as? TelegramChannel {
+                    if let channel = parseTelegramChatPeer(chat: chat) as? TelegramChannel {
                         if channel.participationStatus == .member, case .personal = channel.accessHash {
                             peerIds.insert(channel.id)
                         }
@@ -155,7 +155,7 @@ private func peerIdsRequiringLocalChatStateFromUpdateGroups(_ groups: [UpdateGro
             }
         }
         for chat in group.chats {
-            if let channel = parseTelegramGroupOrChannel(chat: chat) as? TelegramChannel, channelUpdates.contains(channel.id) {
+            if let channel = parseTelegramChatPeer(chat: chat) as? TelegramChannel, channelUpdates.contains(channel.id) {
                 if let accessHash = channel.accessHash, case .personal = accessHash {
                     if case .member = channel.participationStatus {
                         peerIds.insert(channel.id)
@@ -264,7 +264,7 @@ private func activeChannelsFromDifference(_ difference: Api.updates.Difference) 
     for chat in chats {
         switch chat {
             case .channel:
-                if let channel = parseTelegramGroupOrChannel(chat: chat) as? TelegramChannel {
+                if let channel = parseTelegramChatPeer(chat: chat) as? TelegramChannel {
                     if channel.participationStatus == .member {
                         peerIds.insert(channel.id)
                     }
@@ -421,7 +421,7 @@ func initialStateWithPeerIds(_ transaction: Transaction, peerIds: Set<PeerId>, a
             if let channelState = transaction.getPeerChatState(peerId) as? ChannelState {
                 channelStates[peerId] = AccountStateChannelState(pts: channelState.pts)
             }
-        } else if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup {
+        } else if peerId.namespace == Namespaces.Peer.CloudUser {
             if let _ = transaction.getPeerChatState(peerId) as? RegularChatState {
                 //chatStates[peerId] = chatState
             }
@@ -1115,7 +1115,7 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
             case let .updateChannel(channelId):
                 updatedState.addExternallyUpdatedPeerId(PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId)))
             case let .updateChat(chatId):
-                updatedState.addExternallyUpdatedPeerId(PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(chatId)))
+                let _ = chatId
             case let .updateReadHistoryInbox(_, folderId, peer, maxId, stillUnreadCount, pts, _):
                 updatedState.resetIncomingReadState(groupId: normalizedChatListGroupId(folderId), peerId: peer.peerId, namespace: Namespaces.Message.Cloud, maxIncomingReadId: maxId, count: stillUnreadCount, pts: pts)
             case let .updateReadHistoryOutbox(peer, maxId, _, _):
@@ -1166,80 +1166,25 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                         updatedState.updateGlobalNotificationSettings(.channels, notificationSettings: MessageNotificationSettings(apiSettings: apiNotificationSettings))
                 }
             case let .updateChatParticipants(participants):
-                let groupPeerId: PeerId
-                switch participants {
-                    case let .chatParticipants(chatId, _, _):
-                        groupPeerId = PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(chatId))
-                    case let .chatParticipantsForbidden(_, chatId, _):
-                        groupPeerId = PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(chatId))
-                }
-                updatedState.updateCachedPeerData(groupPeerId, { current in
-                    let previous: CachedGroupData
-                    if let current = current as? CachedGroupData {
-                        previous = current
-                    } else {
-                        previous = CachedGroupData()
-                    }
-                    return previous.withUpdatedParticipants(CachedGroupParticipants(apiParticipants: participants))
-                })
+                let _ = participants
             case let .updateChatParticipantAdd(chatId, userId, inviterId, date, _):
-                let groupPeerId = PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(chatId))
-                let userPeerId = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId))
-                let inviterPeerId = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(inviterId))
-                updatedState.updateCachedPeerData(groupPeerId, { current in
-                    if let current = current as? CachedGroupData, let participants = current.participants {
-                        var updatedParticipants = participants.participants
-                        if updatedParticipants.firstIndex(where: { $0.peerId == userPeerId }) == nil {
-                            updatedParticipants.append(.member(id: userPeerId, invitedBy: inviterPeerId, invitedAt: date))
-                        }
-                        return current.withUpdatedParticipants(CachedGroupParticipants(participants: updatedParticipants, version: participants.version))
-                    } else {
-                        return current
-                    }
-                })
+                let _ = chatId
+                let _ = userId
+                let _ = inviterId
+                let _ = date
             case let .updateChatParticipantDelete(chatId, userId, _):
-                let groupPeerId = PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(chatId))
-                let userPeerId = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId))
-                updatedState.updateCachedPeerData(groupPeerId, { current in
-                    if let current = current as? CachedGroupData, let participants = current.participants {
-                        var updatedParticipants = participants.participants
-                        if let index = updatedParticipants.firstIndex(where: { $0.peerId == userPeerId }) {
-                            updatedParticipants.remove(at: index)
-                        }
-                        return current.withUpdatedParticipants(CachedGroupParticipants(participants: updatedParticipants, version: participants.version))
-                    } else {
-                        return current
-                    }
-                })
+                let _ = chatId
+                let _ = userId
             case let .updateChatParticipantAdmin(chatId, userId, isAdmin, _):
-                let groupPeerId = PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(chatId))
-                let userPeerId = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId))
-                updatedState.updateCachedPeerData(groupPeerId, { current in
-                    if let current = current as? CachedGroupData, let participants = current.participants {
-                        var updatedParticipants = participants.participants
-                        if let index = updatedParticipants.firstIndex(where: { $0.peerId == userPeerId }) {
-                            if isAdmin == .boolTrue {
-                                if case let .member(id, invitedBy, invitedAt) = updatedParticipants[index] {
-                                    updatedParticipants[index] = .admin(id: id, invitedBy: invitedBy, invitedAt: invitedAt)
-                                }
-                            } else {
-                                if case let .admin(id, invitedBy, invitedAt) = updatedParticipants[index] {
-                                    updatedParticipants[index] = .member(id: id, invitedBy: invitedBy, invitedAt: invitedAt)
-                                }
-                            }
-                        }
-                        return current.withUpdatedParticipants(CachedGroupParticipants(participants: updatedParticipants, version: participants.version))
-                    } else {
-                        return current
-                    }
-                })
+                let _ = chatId
+                let _ = userId
+                let _ = isAdmin
             case let .updateChatDefaultBannedRights(peer, defaultBannedRights, version):
                 updatedState.updatePeer(peer.peerId, { peer in
-                    if let group = peer as? TelegramGroup {//, group.version == version - 1 {
-                        return group.updateDefaultBannedRights(TelegramChatBannedRights(apiBannedRights: defaultBannedRights), version: max(group.version, Int(version)))
-                    } else if let channel = peer as? TelegramChannel {//, group.version == version - 1 {
+                    if let channel = peer as? TelegramChannel {
                         return channel.withUpdatedDefaultBannedRights(TelegramChatBannedRights(apiBannedRights: defaultBannedRights))
                     } else {
+                        let _ = version
                         return peer
                     }
                 })
@@ -1321,14 +1266,6 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                             previous = CachedUserData()
                         }
                         return previous.withUpdatedPeerStatusSettings(peerStatusSettings)
-                    } else if peer.peerId.namespace == Namespaces.Peer.CloudGroup {
-                        let previous: CachedGroupData
-                        if let current = current as? CachedGroupData {
-                            previous = current
-                        } else {
-                            previous = CachedGroupData()
-                        }
-                        return previous.withUpdatedPeerStatusSettings(peerStatusSettings)
                     } else if peer.peerId.namespace == Namespaces.Peer.CloudChannel {
                         let previous: CachedChannelData
                         if let current = current as? CachedChannelData {
@@ -1349,12 +1286,9 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                     updatedState.addPeerInputActivity(chatPeerId: PeerActivitySpace(peerId: PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId)), category: category), peerId: PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId)), activity: activity)
                 }
             case let .updateChatUserTyping(chatId, userId, type):
-                if let date = updatesDate, date + 60 > serverTime {
-                    let activity = PeerInputActivity(apiType: type, peerId: nil, timestamp: date)
-                    let category: PeerActivitySpace.Category = .global
-                    
-                    updatedState.addPeerInputActivity(chatPeerId: PeerActivitySpace(peerId: PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(chatId)), category: category), peerId: userId.peerId, activity: activity)
-                }
+                let _ = chatId
+                let _ = userId
+                let _ = type
             case let .updateChannelUserTyping(_, channelId, topMsgId, userId, type):
                 if let date = updatesDate, date + 60 > serverTime {
                     let channelPeerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
@@ -1478,23 +1412,23 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                                 }
                                 
                                 var parsedReplyToPeerId: PeerId?
-                                switch replyToPeerId {
-                                case let .inputPeerChannel(channelId, _):
-                                    parsedReplyToPeerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
-                                case let .inputPeerChannelFromMessage(_, _, channelId):
-                                    parsedReplyToPeerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
-                                case let .inputPeerChat(chatId):
-                                    parsedReplyToPeerId = PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(chatId))
-                                case .inputPeerEmpty:
-                                    break
-                                case .inputPeerSelf:
-                                    parsedReplyToPeerId = accountPeerId
-                                case let .inputPeerUser(userId, _):
-                                    parsedReplyToPeerId = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId))
-                                case let .inputPeerUserFromMessage(_, _, userId):
-                                    parsedReplyToPeerId = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId))
-                                case .none:
-                                    break
+                                if let replyToPeerId = replyToPeerId {
+                                    switch replyToPeerId {
+                                    case let .inputPeerChannel(channelId, _):
+                                        parsedReplyToPeerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
+                                    case let .inputPeerChannelFromMessage(_, _, channelId):
+                                        parsedReplyToPeerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
+                                    case .inputPeerEmpty:
+                                        break
+                                    case .inputPeerSelf:
+                                        parsedReplyToPeerId = accountPeerId
+                                    case let .inputPeerUser(userId, _):
+                                        parsedReplyToPeerId = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId))
+                                    case let .inputPeerUserFromMessage(_, _, userId):
+                                        parsedReplyToPeerId = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId))
+                                    default:
+                                        break
+                                    }
                                 }
                                 
                                 replySubject = EngineMessageReplySubject(
@@ -1580,15 +1514,7 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                 _ = filter
             case let .updatePendingJoinRequests(peer, requestsPending, _):
                 updatedState.updateCachedPeerData(peer.peerId, { current in
-                    if peer.peerId.namespace == Namespaces.Peer.CloudGroup {
-                        let previous: CachedGroupData
-                        if let current = current as? CachedGroupData {
-                            previous = current
-                        } else {
-                            previous = CachedGroupData()
-                        }
-                        return previous.withUpdatedInviteRequestsPending(requestsPending)
-                    } else if peer.peerId.namespace == Namespaces.Peer.CloudChannel {
+                    if peer.peerId.namespace == Namespaces.Peer.CloudChannel {
                         let previous: CachedChannelData
                         if let current = current as? CachedChannelData {
                             previous = current
@@ -1774,7 +1700,7 @@ private func resolveAssociatedMessages(accountPeerId: PeerId, postbox: Postbox, 
         for (peerId, messageIds) in messagesIdsGroupedByPeerId(missingReplyMessageIds) {
             if let peer = state.peers[peerId] {
                 var signal: Signal<Api.messages.Messages, MTRpcError>?
-                if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup {
+                if peerId.namespace == Namespaces.Peer.CloudUser {
                     signal = network.request(Api.functions.messages.getMessages(id: messageIds.targetIdsBySourceId.values.map({ Api.InputMessage.inputMessageReplyTo(id: $0.id) })))
                 } else if peerId.namespace == Namespaces.Peer.CloudChannel {
                     if let inputChannel = apiInputChannel(peer) {
@@ -1805,7 +1731,7 @@ private func resolveAssociatedMessages(accountPeerId: PeerId, postbox: Postbox, 
         for (peerId, messageIds) in messagesIdsGroupedByPeerId(missingGeneralMessageIds) {
             if let peer = state.peers[peerId] {
                 var signal: Signal<Api.messages.Messages, MTRpcError>?
-                if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup {
+                if peerId.namespace == Namespaces.Peer.CloudUser {
                     signal = network.request(Api.functions.messages.getMessages(id: messageIds.map({ Api.InputMessage.inputMessageID(id: $0.id) })))
                 } else if peerId.namespace == Namespaces.Peer.CloudChannel {
                     if let inputChannel = apiInputChannel(peer) {
@@ -1924,26 +1850,15 @@ private func resolveMissingPeerChatInfos(accountPeerId: PeerId, network: Network
                                 var isExcludedFromChatList = false
                                 for chat in chats {
                                     if chat.peerId == peerId {
-                                        if let groupOrChannel = parseTelegramGroupOrChannel(chat: chat) {
-                                            if let group = groupOrChannel as? TelegramGroup {
-                                                if group.flags.contains(.deactivated) {
+                                        if let channel = parseTelegramChatPeer(chat: chat) as? TelegramChannel {
+                                            switch channel.participationStatus {
+                                                case .member:
+                                                    break
+                                                default:
                                                     isExcludedFromChatList = true
-                                                } else {
-                                                    switch group.membership {
-                                                        case .Member:
-                                                            break
-                                                        default:
-                                                            isExcludedFromChatList = true
-                                                    }
-                                                }
-                                            } else if let channel = groupOrChannel as? TelegramChannel {
-                                                switch channel.participationStatus {
-                                                    case .member:
-                                                        break
-                                                    default:
-                                                        isExcludedFromChatList = true
-                                                }
                                             }
+                                        } else {
+                                            isExcludedFromChatList = true
                                         }
                                         break
                                     }
@@ -2941,15 +2856,6 @@ func replayFinalState(
                             
                             for media in message.media {
                                 if let action = media as? TelegramMediaAction {
-                                    if message.id.peerId.namespace == Namespaces.Peer.CloudGroup, case let .groupMigratedToChannel(channelId) = action.action {
-                                        transaction.updatePeerCachedData(peerIds: [channelId], update: { peerId, current in
-                                            var current = current as? CachedChannelData ?? CachedChannelData()
-                                            if current.associatedHistoryMessageId == nil {
-                                                current = current.withUpdatedMigrationReference(ChannelMigrationReference(maxMessageId: id))
-                                            }
-                                            return current
-                                        })
-                                    }
                                     switch action.action {
                                     case let .setChatTheme(emoticon):
                                         transaction.updatePeerCachedData(peerIds: [message.id.peerId], update: { peerId, current in
@@ -2957,15 +2863,11 @@ func replayFinalState(
                                             if current == nil {
                                                 if peerId.namespace == Namespaces.Peer.CloudUser {
                                                     current = CachedUserData()
-                                                } else if peerId.namespace == Namespaces.Peer.CloudGroup {
-                                                    current = CachedGroupData()
                                                 } else if peerId.namespace == Namespaces.Peer.CloudChannel {
                                                     current = CachedChannelData()
                                                 }
                                             }
                                             if let cachedData = current as? CachedUserData {
-                                                return cachedData.withUpdatedThemeEmoticon(!emoticon.isEmpty ? emoticon : nil)
-                                            } else if let cachedData = current as? CachedGroupData {
                                                 return cachedData.withUpdatedThemeEmoticon(!emoticon.isEmpty ? emoticon : nil)
                                             } else if let cachedData = current as? CachedChannelData {
                                                 return cachedData.withUpdatedThemeEmoticon(!emoticon.isEmpty ? emoticon : nil)
@@ -3007,7 +2909,7 @@ func replayFinalState(
                         }
                         
                         if !message.flags.contains(.Incoming), message.forwardInfo == nil {
-                            if [Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudChannel].contains(message.id.peerId.namespace), let peer = transaction.getPeer(message.id.peerId), peer.isCopyProtectionEnabled {
+                            if message.id.peerId.namespace == Namespaces.Peer.CloudChannel, let peer = transaction.getPeer(message.id.peerId), peer.isCopyProtectionEnabled {
                                 
                             } else {
                                 inner: for media in message.media {
@@ -3321,7 +3223,7 @@ func replayFinalState(
                 }
             case let .ResetIncomingReadState(groupId, peerId, namespace, maxIncomingReadId, count, pts):
                 var ptsMatchesState = false
-                if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup {
+                if peerId.namespace == Namespaces.Peer.CloudUser {
                     if let state = transaction.getState() as? AuthorizedAccountState {
                         if state.state?.pts == pts {
                             ptsMatchesState = true
@@ -3668,9 +3570,6 @@ func replayFinalState(
                         return current.withUpdatedAutoremoveTimeout(.known(autoremoveValue))
                     } else if peerId.namespace == Namespaces.Peer.CloudChannel {
                         let current = (current as? CachedChannelData) ?? CachedChannelData()
-                        return current.withUpdatedAutoremoveTimeout(.known(autoremoveValue))
-                    } else if peerId.namespace == Namespaces.Peer.CloudGroup {
-                        let current = (current as? CachedGroupData) ?? CachedGroupData()
                         return current.withUpdatedAutoremoveTimeout(.known(autoremoveValue))
                     } else {
                         return current

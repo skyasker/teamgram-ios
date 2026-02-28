@@ -30,17 +30,6 @@ func _internal_requestUpdatePinnedMessage(account: Account, peerId: PeerId, upda
             if !canManagePin {
                 return .fail(.generic)
             }
-        } else if let group = peer as? TelegramGroup {
-            switch group.role {
-            case .creator, .admin:
-                break
-            default:
-                if let defaultBannedRights = group.defaultBannedRights {
-                    if defaultBannedRights.flags.contains(.banPinMessages) {
-                        return .fail(.generic)
-                    }
-                }
-            }
         } else if let _ = peer as? TelegramUser, let cachedPeerData = cachedPeerData as? CachedUserData {
             if !cachedPeerData.canPinMessages {
                 return .fail(.generic)
@@ -125,17 +114,6 @@ func _internal_requestUnpinAllMessages(account: Account, peerId: PeerId, threadI
             if !canManagePin {
                 return .fail(.generic)
             }
-        } else if let group = peer as? TelegramGroup {
-            switch group.role {
-            case .creator, .admin:
-                break
-            default:
-                if let defaultBannedRights = group.defaultBannedRights {
-                    if defaultBannedRights.flags.contains(.banPinMessages) {
-                        return .fail(.generic)
-                    }
-                }
-            }
         } else if let _ = peer as? TelegramUser, let cachedPeerData = cachedPeerData as? CachedUserData {
             if !cachedPeerData.canPinMessages {
                 return .fail(.generic)
@@ -204,4 +182,3 @@ func _internal_requestUnpinAllMessages(account: Account, peerId: PeerId, threadI
         }
     }
 }
-

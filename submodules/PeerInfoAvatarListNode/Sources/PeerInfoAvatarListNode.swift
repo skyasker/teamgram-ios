@@ -1368,8 +1368,7 @@ public final class PeerInfoAvatarListContainerNode: ASDisplayNode {
             index += 1
         }
         
-        switch self.peer {
-        case .legacyGroup, .channel:
+        if let peer = self.peer, peer.id.namespace == Namespaces.Peer.CloudChannel {
             if deletedIndex == 0 {
                 self.galleryEntries = []
                 self.items = []
@@ -1380,8 +1379,6 @@ public final class PeerInfoAvatarListContainerNode: ASDisplayNode {
                 }
                 return true
             }
-        default:
-            break
         }
         
         self.galleryEntries = normalizeEntries(entries)

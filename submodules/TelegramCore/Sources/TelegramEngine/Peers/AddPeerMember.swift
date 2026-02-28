@@ -4,14 +4,6 @@ import SwiftSignalKit
 import TelegramApi
 import MtProtoKit
 
-public enum AddGroupMemberError {
-    case generic
-    case groupFull
-    case privacy(TelegramInvitePeersResult?)
-    case notMutualContact
-    case tooManyChannels
-}
-
 public final class TelegramForbiddenInvitePeer: Equatable {
     public let peer: EnginePeer
     public let canInviteWithPremium: Bool
@@ -46,92 +38,6 @@ public final class TelegramInvitePeersResult {
     public init(forbiddenPeers: [TelegramForbiddenInvitePeer]) {
         self.forbiddenPeers = forbiddenPeers
     }
-}
-
-func _internal_addGroupMember(account: Account, peerId: PeerId, memberId: PeerId) -> Signal<Void, AddGroupMemberError> {
-    return account.postbox.transaction { transaction -> Signal<Void, AddGroupMemberError> in
-        if let peer = transaction.getPeer(peerId), let memberPeer = transaction.getPeer(memberId), let inputUser = apiInputUser(memberPeer) {
-            if let group = peer as? TelegramGroup {
-                return account.network.request(Api.functions.messages.addChatUser(chatId: group.id.id._internalGetInt64Value(), userId: inputUser, fwdLimit: 100))
-                |> `catch` { error -> Signal<Api.messages.InvitedUsers, AddGroupMemberError> in
-                    switch error.errorDescription {
-                    case "USERS_TOO_MUCH":
-                        return .fail(.groupFull)
-                    case "USER_PRIVACY_RESTRICTED":
-                        return .fail(.privacy(nil))
-                    case "USER_CHANNELS_TOO_MUCH":
-                        return .fail(.tooManyChannels)
-                    case "USER_NOT_MUTUAL_CONTACT":
-                        return .fail(.privacy(nil))
-                    default:
-                        return .fail(.generic)
-                    }
-                }
-                |> mapToSignal { result -> Signal<Void, AddGroupMemberError> in
-                    let updatesValue: Api.Updates
-                    let missingInviteesValue: [Api.MissingInvitee]
-                    switch result {
-                    case let .invitedUsers(updates, missingInvitees):
-                        updatesValue = updates
-                        missingInviteesValue = missingInvitees
-                    }
-                    
-                    account.stateManager.addUpdates(updatesValue)
-                    
-                    return account.postbox.transaction { transaction -> TelegramInvitePeersResult in
-                        if let message = updatesValue.messages.first, let timestamp = message.timestamp {
-                            transaction.updatePeerCachedData(peerIds: Set([peerId]), update: { _, cachedData -> CachedPeerData? in
-                                if let cachedData = cachedData as? CachedGroupData, let participants = cachedData.participants {
-                                    var updatedParticipants = participants.participants
-                                    var found = false
-                                    for participant in participants.participants {
-                                        if participant.peerId == memberId {
-                                            found = true
-                                            break
-                                        }
-                                    }
-                                    if !found {
-                                        updatedParticipants.append(.member(id: memberId, invitedBy: account.peerId, invitedAt: timestamp))
-                                    }
-                                    return cachedData.withUpdatedParticipants(CachedGroupParticipants(participants: updatedParticipants, version: participants.version))
-                                } else {
-                                    return cachedData
-                                }
-                            })
-                        }
-                                                
-                        let result = TelegramInvitePeersResult(forbiddenPeers: missingInviteesValue.compactMap { invitee -> TelegramForbiddenInvitePeer? in
-                            switch invitee {
-                            case let .missingInvitee(flags, userId):
-                                guard let peer = transaction.getPeer(PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId))) else {
-                                    return nil
-                                }
-                                return TelegramForbiddenInvitePeer(
-                                    peer: EnginePeer(peer),
-                                    canInviteWithPremium: (flags & (1 << 0)) != 0,
-                                    premiumRequiredToContact: (flags & (1 << 1)) != 0
-                                )
-                            }
-                        })
-
-                        return result
-                    }
-                    |> mapError { _ -> AddGroupMemberError in }
-                    |> mapToSignal { result -> Signal<Void, AddGroupMemberError> in
-                        if result.forbiddenPeers.isEmpty {
-                            return .single(Void())
-                        } else {
-                            return .fail(.privacy(result))
-                        }
-                    }
-                }
-            } else {
-                return .fail(.generic)
-            }
-        } else {
-            return .fail(.generic)
-        }
-    } |> mapError { _ -> AddGroupMemberError in } |> switchToLatest
 }
 
 public enum AddChannelMemberError {

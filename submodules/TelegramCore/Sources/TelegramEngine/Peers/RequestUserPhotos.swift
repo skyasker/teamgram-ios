@@ -107,8 +107,8 @@ func _internal_requestPeerPhotos(accountPeerId: PeerId, postbox: Postbox, networ
                         }
                         
                         for chat in chats {
-                            if let groupOrChannel = parseTelegramGroupOrChannel(chat: chat) {
-                                peers[groupOrChannel.id] = groupOrChannel
+                            if let channel = parseTelegramChatPeer(chat: chat) as? TelegramChannel {
+                                peers[channel.id] = channel
                             }
                         }
                         

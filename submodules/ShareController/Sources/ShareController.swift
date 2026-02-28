@@ -726,8 +726,6 @@ public final class ShareController: ViewController {
                     var banSendText = false
                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendText) != nil {
                         banSendText = true
-                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendText) {
-                        banSendText = true
                     }
                     
                     if banSendText {
@@ -740,8 +738,6 @@ public final class ShareController: ViewController {
                 for peer in peers {
                     var banSendText = false
                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendText) != nil {
-                        banSendText = true
-                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendText) {
                         banSendText = true
                     }
                     
@@ -756,8 +752,6 @@ public final class ShareController: ViewController {
                     var banSendText = false
                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendText) != nil {
                         banSendText = true
-                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendText) {
-                        banSendText = true
                     }
                     
                     if banSendText {
@@ -770,8 +764,6 @@ public final class ShareController: ViewController {
                 for peer in peers {
                     var banSendPhotos = false
                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendPhotos) != nil {
-                        banSendPhotos = true
-                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendPhotos) {
                         banSendPhotos = true
                     }
                     
@@ -792,44 +784,30 @@ public final class ShareController: ViewController {
                     if mediaReference.media is TelegramMediaImage {
                         if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendPhotos) != nil {
                             banSendType = true
-                        } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendPhotos) {
-                            banSendType = true
                         }
                     } else if let file = mediaReference.media as? TelegramMediaFile {
                         if file.isSticker || file.isAnimated {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendStickers) != nil {
                                 banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendStickers) {
-                                banSendType = true
                             }
                         } else if file.isInstantVideo {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendInstantVideos) != nil {
-                                banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendInstantVideos) {
                                 banSendType = true
                             }
                         } else if file.isVoice {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendVoice) != nil {
                                 banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendVoice) {
-                                banSendType = true
                             }
                         } else if file.isMusic {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendMusic) != nil {
-                                banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendMusic) {
                                 banSendType = true
                             }
                         } else if file.isVideo {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendVideos) != nil {
                                 banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendVideos) {
-                                banSendType = true
                             }
                         } else {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendFiles) != nil {
-                                banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendFiles) {
                                 banSendType = true
                             }
                         }
@@ -845,8 +823,6 @@ public final class ShareController: ViewController {
                         var banSendText = false
                         if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendText) != nil {
                             banSendText = true
-                        } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendText) {
-                            banSendText = true
                         }
                         
                         if banSendText {
@@ -860,8 +836,6 @@ public final class ShareController: ViewController {
                 for peer in peers {
                     var banSendText = false
                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendText) != nil {
-                        banSendText = true
-                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendText) {
                         banSendText = true
                     }
                     
@@ -877,8 +851,6 @@ public final class ShareController: ViewController {
                         var banSendText = false
                         if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendText) != nil {
                             banSendText = true
-                        } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendText) {
-                            banSendText = true
                         }
                         
                         if banSendText {
@@ -893,51 +865,35 @@ public final class ShareController: ViewController {
                             if media is TelegramMediaImage {
                                 if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendPhotos) != nil {
                                     banSendType = true
-                                } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendPhotos) {
-                                    banSendType = true
                                 }
                             } else if let file = media as? TelegramMediaFile {
                                 if file.isSticker || file.isAnimated {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendStickers) != nil {
                                         banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendStickers) {
-                                        banSendType = true
                                     }
                                 } else if file.isInstantVideo {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendInstantVideos) != nil {
-                                        banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendInstantVideos) {
                                         banSendType = true
                                     }
                                 } else if file.isVoice {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendVoice) != nil {
                                         banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendVoice) {
-                                        banSendType = true
                                     }
                                 } else if file.isMusic {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendMusic) != nil {
-                                        banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendMusic) {
                                         banSendType = true
                                     }
                                 } else if file.isVideo {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendVideos) != nil {
                                         banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendVideos) {
-                                        banSendType = true
                                     }
                                 } else {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendFiles) != nil {
-                                        banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendFiles) {
                                         banSendType = true
                                     }
                                 }
                             } else if media is TelegramMediaContact || media is TelegramMediaMap {
                                 if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendText) != nil {
-                                    banSendType = true
-                                } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendText) {
                                     banSendType = true
                                 }
                             }
@@ -1303,8 +1259,6 @@ public final class ShareController: ViewController {
                     var banSendText = false
                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendText) != nil {
                         banSendText = true
-                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendText) {
-                        banSendText = true
                     }
                     
                     if banSendText {
@@ -1360,8 +1314,6 @@ public final class ShareController: ViewController {
                     var banSendText = false
                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendText) != nil {
                         banSendText = true
-                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendText) {
-                        banSendText = true
                     }
                     
                     if banSendText {
@@ -1415,8 +1367,6 @@ public final class ShareController: ViewController {
                     
                     var banSendText = false
                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendText) != nil {
-                        banSendText = true
-                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendText) {
                         banSendText = true
                     }
                     
@@ -1475,8 +1425,6 @@ public final class ShareController: ViewController {
                     
                     var banSendPhotos = false
                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendPhotos) != nil {
-                        banSendPhotos = true
-                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendPhotos) {
                         banSendPhotos = true
                     }
                     
@@ -1537,44 +1485,30 @@ public final class ShareController: ViewController {
                     if mediaReference.media is TelegramMediaImage {
                         if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendPhotos) != nil {
                             banSendType = true
-                        } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendPhotos) {
-                            banSendType = true
                         }
                     } else if let file = mediaReference.media as? TelegramMediaFile {
                         if file.isSticker || file.isAnimated {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendStickers) != nil {
                                 banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendStickers) {
-                                banSendType = true
                             }
                         } else if file.isInstantVideo {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendInstantVideos) != nil {
-                                banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendInstantVideos) {
                                 banSendType = true
                             }
                         } else if file.isVoice {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendVoice) != nil {
                                 banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendVoice) {
-                                banSendType = true
                             }
                         } else if file.isMusic {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendMusic) != nil {
-                                banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendMusic) {
                                 banSendType = true
                             }
                         } else if file.isVideo {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendVideos) != nil {
                                 banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendVideos) {
-                                banSendType = true
                             }
                         } else {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendFiles) != nil {
-                                banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendFiles) {
                                 banSendType = true
                             }
                         }
@@ -1636,8 +1570,6 @@ public final class ShareController: ViewController {
                     var banSendText = false
                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendText) != nil {
                         banSendText = true
-                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendText) {
-                        banSendText = true
                     }
                     
                     if banSendText {
@@ -1692,8 +1624,6 @@ public final class ShareController: ViewController {
                         var banSendText = false
                         if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendText) != nil {
                             banSendText = true
-                        } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendText) {
-                            banSendText = true
                         }
                         
                         if banSendText {
@@ -1716,44 +1646,30 @@ public final class ShareController: ViewController {
                             if media is TelegramMediaImage {
                                 if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendPhotos) != nil {
                                     banSendType = true
-                                } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendPhotos) {
-                                    banSendType = true
                                 }
                             } else if let file = media as? TelegramMediaFile {
                                 if file.isSticker || file.isAnimated {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendStickers) != nil {
                                         banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendStickers) {
-                                        banSendType = true
                                     }
                                 } else if file.isInstantVideo {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendInstantVideos) != nil {
-                                        banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendInstantVideos) {
                                         banSendType = true
                                     }
                                 } else if file.isVoice {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendVoice) != nil {
                                         banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendVoice) {
-                                        banSendType = true
                                     }
                                 } else if file.isMusic {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendMusic) != nil {
-                                        banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendMusic) {
                                         banSendType = true
                                     }
                                 } else if file.isVideo {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendVideos) != nil {
                                         banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendVideos) {
-                                        banSendType = true
                                     }
                                 } else {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendFiles) != nil {
-                                        banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendFiles) {
                                         banSendType = true
                                     }
                                 }
@@ -1912,8 +1828,6 @@ public final class ShareController: ViewController {
                     var banSendText = false
                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendText) != nil {
                         banSendText = true
-                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendText) {
-                        banSendText = true
                     }
                     
                     if banSendText {
@@ -1940,8 +1854,6 @@ public final class ShareController: ViewController {
                     var banSendText = false
                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendText) != nil {
                         banSendText = true
-                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendText) {
-                        banSendText = true
                     }
                     
                     if banSendText {
@@ -1966,8 +1878,6 @@ public final class ShareController: ViewController {
                     
                     var banSendText = false
                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendText) != nil {
-                        banSendText = true
-                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendText) {
                         banSendText = true
                     }
                     
@@ -1997,8 +1907,6 @@ public final class ShareController: ViewController {
                     var banSendPhotos = false
                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendPhotos) != nil {
                         banSendPhotos = true
-                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendPhotos) {
-                        banSendPhotos = true
                     }
                     
                     if banSendPhotos {
@@ -2014,7 +1922,7 @@ public final class ShareController: ViewController {
                 }
             case let .media(mediaReference, mediaParameters):
                 var forwardSourceMessageId: EngineMessage.Id?
-                if case let .message(message, _) = mediaReference, let sourceMessageId = message.id, (sourceMessageId.peerId.namespace == Namespaces.Peer.CloudUser || sourceMessageId.peerId.namespace == Namespaces.Peer.CloudGroup || sourceMessageId.peerId.namespace == Namespaces.Peer.CloudChannel) {
+                if case let .message(message, _) = mediaReference, let sourceMessageId = message.id, (sourceMessageId.peerId.namespace == Namespaces.Peer.CloudUser || sourceMessageId.peerId.namespace == Namespaces.Peer.CloudChannel) {
                     forwardSourceMessageId = sourceMessageId
                 }
                 
@@ -2034,44 +1942,30 @@ public final class ShareController: ViewController {
                     if mediaReference.media is TelegramMediaImage {
                         if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendPhotos) != nil {
                             banSendType = true
-                        } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendPhotos) {
-                            banSendType = true
                         }
                     } else if let file = mediaReference.media as? TelegramMediaFile {
                         if file.isSticker || file.isAnimated {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendStickers) != nil {
                                 banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendStickers) {
-                                banSendType = true
                             }
                         } else if file.isInstantVideo {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendInstantVideos) != nil {
-                                banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendInstantVideos) {
                                 banSendType = true
                             }
                         } else if file.isVoice {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendVoice) != nil {
                                 banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendVoice) {
-                                banSendType = true
                             }
                         } else if file.isMusic {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendMusic) != nil {
-                                banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendMusic) {
                                 banSendType = true
                             }
                         } else if file.isVideo {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendVideos) != nil {
                                 banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendVideos) {
-                                banSendType = true
                             }
                         } else {
                             if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendFiles) != nil {
-                                banSendType = true
-                            } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendFiles) {
                                 banSendType = true
                             }
                         }
@@ -2108,8 +2002,6 @@ public final class ShareController: ViewController {
                     var banSendText = false
                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendText) != nil {
                         banSendText = true
-                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendText) {
-                        banSendText = true
                     }
                     
                     if banSendText {
@@ -2137,8 +2029,6 @@ public final class ShareController: ViewController {
                         var banSendText = false
                         if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendText) != nil {
                             banSendText = true
-                        } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendText) {
-                            banSendText = true
                         }
                         
                         if banSendText {
@@ -2157,44 +2047,30 @@ public final class ShareController: ViewController {
                             if media is TelegramMediaImage {
                                 if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendPhotos) != nil {
                                     banSendType = true
-                                } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendPhotos) {
-                                    banSendType = true
                                 }
                             } else if let file = media as? TelegramMediaFile {
                                 if file.isSticker || file.isAnimated {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendStickers) != nil {
                                         banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendStickers) {
-                                        banSendType = true
                                     }
                                 } else if file.isInstantVideo {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendInstantVideos) != nil {
-                                        banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendInstantVideos) {
                                         banSendType = true
                                     }
                                 } else if file.isVoice {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendVoice) != nil {
                                         banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendVoice) {
-                                        banSendType = true
                                     }
                                 } else if file.isMusic {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendMusic) != nil {
-                                        banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendMusic) {
                                         banSendType = true
                                     }
                                 } else if file.isVideo {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendVideos) != nil {
                                         banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendVideos) {
-                                        banSendType = true
                                     }
                                 } else {
                                     if case let .channel(channel) = peer, channel.hasBannedPermission(.banSendFiles) != nil {
-                                        banSendType = true
-                                    } else if case let .legacyGroup(group) = peer, group.hasBannedPermission(.banSendFiles) {
                                         banSendType = true
                                     }
                                 }
@@ -2553,10 +2429,6 @@ private func restrictedSendingContentsText(peer: EnginePeer, presentationData: P
     for right in order {
         if case let .channel(channel) = peer {
             if channel.hasBannedPermission(right) != nil {
-                continue
-            }
-        } else if case let .legacyGroup(group) = peer {
-            if group.hasBannedPermission(right) {
                 continue
             }
         }

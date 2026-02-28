@@ -218,12 +218,6 @@ func locallyRenderedMessage(message: StoreMessage, peers: [PeerId: Peer], associ
     
     if let peer = peers[id.peerId] {
         messagePeers[peer.id] = peer
-        
-        if let group = peer as? TelegramGroup, let migrationReference = group.migrationReference {
-            if let channelPeer = peers[migrationReference.peerId] {
-                messagePeers[channelPeer.id] = channelPeer
-            }
-        }
     }
     
     for media in message.media {
@@ -274,12 +268,6 @@ func locallyRenderedMessage(message: StoreMessage, peers: AccumulatedPeers, asso
     
     if let peer = peers.get(id.peerId) {
         messagePeers[peer.id] = peer
-        
-        if let group = peer as? TelegramGroup, let migrationReference = group.migrationReference {
-            if let channelPeer = peers.get(migrationReference.peerId) {
-                messagePeers[channelPeer.id] = channelPeer
-            }
-        }
     }
     
     for media in message.media {
@@ -359,8 +347,6 @@ public extension Message {
     
     func isCopyProtected() -> Bool {
         if self.flags.contains(.CopyProtected) {
-            return true
-        } else if let group = self.peers[self.id.peerId] as? TelegramGroup, group.flags.contains(.copyProtectionEnabled) {
             return true
         } else if let channel = self.peers[self.id.peerId] as? TelegramChannel, channel.flags.contains(.copyProtectionEnabled) {
             return true

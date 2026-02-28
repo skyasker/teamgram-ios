@@ -28,7 +28,7 @@ func leftNavigationButtonForChatInterfaceState(_ presentationInterfaceState: Cha
                 canClear = true
                 title = strings.ScheduledMessages_ClearAll
             } else {
-                if peer is TelegramUser || peer is TelegramGroup {
+                if peer is TelegramUser {
                     canClear = true
                 } else if let peer = peer as? TelegramChannel, case .group = peer.info, peer.addressName == nil && presentationInterfaceState.peerGeoLocation == nil {
                     canClear = true

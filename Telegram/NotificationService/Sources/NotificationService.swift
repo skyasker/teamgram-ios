@@ -859,7 +859,7 @@ private final class NotificationServiceHandler {
                         }
                     } else if let chatIdString = payloadJson["chat_id"] as? String {
                         if let chatIdValue = Int64(chatIdString) {
-                            peerId = PeerId(namespace: Namespaces.Peer.CloudGroup, id: PeerId.Id._internalFromInt64Value(chatIdValue))
+                            peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(chatIdValue))
                         }
                     } else if let channelIdString = payloadJson["channel_id"] as? String {
                         if let channelIdValue = Int64(channelIdString) {
@@ -987,8 +987,6 @@ private final class NotificationServiceHandler {
 
                             if peerId.namespace == Namespaces.Peer.CloudUser {
                                 content.userInfo["from_id"] = "\(peerId.id._internalGetInt64Value())"
-                            } else if peerId.namespace == Namespaces.Peer.CloudGroup {
-                                content.userInfo["chat_id"] = "\(peerId.id._internalGetInt64Value())"
                             } else if peerId.namespace == Namespaces.Peer.CloudChannel {
                                 content.userInfo["channel_id"] = "\(peerId.id._internalGetInt64Value())"
                             }

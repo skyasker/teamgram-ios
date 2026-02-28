@@ -15,7 +15,6 @@ import LocalizedPeerData
 import Markdown
 import SendInviteLinkScreen
 import OwnershipTransferController
-import OldChannelsController
 
 private let rankMaxLength: Int32 = 16
 
@@ -590,12 +589,6 @@ private func canEditAdminRights(accountPeerId: EnginePeer.Id, channelPeer: Engin
         } else {
             return channel.hasPermission(.addAdmins)
         }
-    } else if case let .legacyGroup(group) = channelPeer {
-        if case .creator = group.role {
-            return true
-        } else {
-            return false
-        }
     } else {
         return false
     }
@@ -925,94 +918,6 @@ private func channelAdminControllerEntries(presentationData: PresentationData, s
         if canDismiss {
             entries.append(.dismiss(presentationData.theme, presentationData.strings.Channel_Moderator_AccessLevelRevoke))
         }
-    } else if case let .legacyGroup(group) = channelPeer, let admin = adminPeer {
-        entries.append(.info(presentationData.theme, presentationData.strings, presentationData.dateTimeFormat, admin, adminPresence))
-        
-        var isCreator = false
-        if let initialParticipant = initialParticipant, case .creator = initialParticipant {
-            isCreator = true
-        }
-        
-        let currentRank: String?
-        if let updatedRank = state.updatedRank {
-            currentRank = updatedRank
-        } else {
-            currentRank = nil
-        }
-        
-        let rankEnabled = !state.updating && canEdit
-        
-        if isCreator {
-            entries.append(.rankTitle(presentationData.theme, presentationData.strings.Group_EditAdmin_RankTitle.uppercased(), rankEnabled && state.focusedOnRank ? Int32(currentRank?.count ?? 0) : nil, rankMaxLength))
-            entries.append(.rank(presentationData.theme, presentationData.strings, isCreator ? presentationData.strings.Group_EditAdmin_RankOwnerPlaceholder : presentationData.strings.Group_EditAdmin_RankAdminPlaceholder, currentRank ?? "", rankEnabled))
-        } else {
-            var accountIsCreator = false
-            if case .creator = group.role {
-                accountIsCreator = true
-            }
-            
-            if !invite || state.adminRights {
-                entries.append(.rightsTitle(presentationData.theme, presentationData.strings.Channel_EditAdmin_PermissionsHeader))
-                
-                let isGroup = true
-                let isChannel = false
-                let maskRightsFlags: TelegramChatAdminRightsFlags = TelegramChatAdminRightsFlags.peerSpecific(peer: .legacyGroup(group))
-                let rightsOrder: [TelegramChatAdminRightsFlags] = [
-                    .canChangeInfo,
-                    .canDeleteMessages,
-                    .canBanUsers,
-                    .canInviteUsers,
-                    .canPinMessages,
-                    .canManageCalls,
-                    .canBeAnonymous,
-                    .canAddAdmins
-                ]
-                                
-                let accountUserRightsFlags: TelegramChatAdminRightsFlags = maskRightsFlags
-            
-                let currentRightsFlags: TelegramChatAdminRightsFlags
-                if let updatedFlags = state.updatedFlags {
-                    currentRightsFlags = updatedFlags
-                } else if let initialParticipant = initialParticipant, case let .member(_, _, maybeAdminRights, _, _, _) = initialParticipant, let adminRights = maybeAdminRights {
-                    currentRightsFlags = adminRights.rights.rights.subtracting(.canAddAdmins).subtracting(.canBeAnonymous)
-                } else {
-                    currentRightsFlags = accountUserRightsFlags.subtracting(.canAddAdmins).subtracting(.canBeAnonymous)
-                }
-                            
-                var index = 0
-                for right in rightsOrder {
-                    if accountUserRightsFlags.contains(right) {
-                        entries.append(.rightItem(presentationData.theme, index, stringForRight(strings: presentationData.strings, right: right, isGroup: isGroup, isChannel: isChannel, isForum: false, defaultBannedRights: group.defaultBannedRights), .direct(right), currentRightsFlags, currentRightsFlags.contains(right), !state.updating && accountIsCreator, [], false))
-                        index += 1
-                    }
-                }
-            
-                if accountUserRightsFlags.contains(.canAddAdmins) {
-                    entries.append(.addAdminsInfo(presentationData.theme, currentRightsFlags.contains(.canAddAdmins) ? presentationData.strings.Channel_EditAdmin_PermissinAddAdminOn : presentationData.strings.Channel_EditAdmin_PermissinAddAdminOff))
-                }
-            
-                if case let .user(admin) = admin, case .creator = group.role, admin.botInfo == nil && !admin.isDeleted && areAllAdminRightsEnabled(currentRightsFlags, peer: .legacyGroup(group), except: .canBeAnonymous) {
-                    entries.append(.transfer(presentationData.theme, presentationData.strings.Group_EditAdmin_TransferOwnership))
-                }
-                
-                let placeholder = isCreator ? presentationData.strings.Group_EditAdmin_RankOwnerPlaceholder : presentationData.strings.Group_EditAdmin_RankAdminPlaceholder
-                entries.append(.rankTitle(presentationData.theme, presentationData.strings.Group_EditAdmin_RankTitle.uppercased(), rankEnabled && state.focusedOnRank ? Int32(currentRank?.count ?? 0) : nil, rankMaxLength))
-                entries.append(.rank(presentationData.theme, presentationData.strings, placeholder, currentRank ?? "", rankEnabled))
-                entries.append(.rankInfo(presentationData.theme, presentationData.strings.Group_EditAdmin_RankInfo(placeholder).string, invite))
-            }
-            
-            if let initialParticipant = initialParticipant, case let .member(_, _, adminInfo, _, _, _) = initialParticipant, admin.id != accountPeerId, let adminInfo {
-                var canDismiss = false
-                if accountIsCreator {
-                    canDismiss = true
-                } else if adminInfo.promotedBy == accountPeerId || adminInfo.canBeEditedByAccountPeer {
-                    canDismiss = true
-                }
-                if canDismiss {
-                    entries.append(.dismiss(presentationData.theme, presentationData.strings.Channel_Moderator_AccessLevelRevoke))
-                }
-            }
-        }
     }
     
     return entries
@@ -1147,21 +1052,16 @@ public func channelAdminController(context: AccountContext, updatedPresentationD
             updateState { current in
                 return current.withUpdatedUpdating(true)
             }
-            if peerId.namespace == Namespaces.Peer.CloudGroup {
-                updateRightsDisposable.set((context.engine.peers.removeGroupAdmin(peerId: peerId, adminId: adminId)
-                |> deliverOnMainQueue).start(error: { _ in
-                }, completed: {
-                    updated(nil)
-                    dismissImpl?()
-                }))
-            } else {
-                updateRightsDisposable.set((context.peerChannelMemberCategoriesContextsManager.updateMemberAdminRights(engine: context.engine, peerId: peerId, memberId: adminId, adminRights: nil, rank: nil) |> deliverOnMainQueue).start(error: { _ in
-                    
-                }, completed: {
-                    updated(nil)
-                    dismissImpl?()
-                }))
+            updateRightsDisposable.set((context.peerChannelMemberCategoriesContextsManager.updateMemberAdminRights(engine: context.engine, peerId: peerId, memberId: adminId, adminRights: nil, rank: nil)
+            |> `catch` { _ -> Signal<Void, NoError> in
+                return .complete()
             }
+            |> deliverOnMainQueue).start(error: { _ in
+                
+            }, completed: {
+                updated(nil)
+                dismissImpl?()
+            }))
         }))
         actionSheet.setItemGroups([ActionSheetItemGroup(items: items), ActionSheetItemGroup(items: [
             ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
@@ -1268,18 +1168,11 @@ public func channelAdminController(context: AccountContext, updatedPresentationD
                         updated(nil)
                         dismissImpl?()
                     }))
-                } else if case .legacyGroup = channelPeer {
-                    updateRightsDisposable.set((context.engine.peers.addGroupMember(peerId: peerId, memberId: adminId) |> deliverOnMainQueue).start(error: { error in
-                        updateState { current in
-                            return current.withUpdatedUpdating(false)
-                        }
-                        if case .privacy = error, let admin = adminPeer {
-                            presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Privacy_GroupsAndChannels_InviteToGroupError(admin.compactDisplayTitle, admin.compactDisplayTitle).string, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
-                        }
-                    }, completed: {
-                        updated(nil)
-                        dismissImpl?()
-                    }))
+                } else {
+                    updateState { current in
+                        return current.withUpdatedUpdating(false)
+                    }
+                    presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Common_ActionNotAllowedError, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
                 }
             } else if case let .channel(channel) = channelPeer {
                 if let initialParticipant = initialParticipant {
@@ -1467,130 +1360,9 @@ public func channelAdminController(context: AccountContext, updatedPresentationD
                         }))
                     }
                 }
-            } else if case let .legacyGroup(group) = channelPeer {
-                var updateFlags: TelegramChatAdminRightsFlags?
-                var updateRank: String?
-                updateState { current in
-                    updateFlags = current.updatedFlags
-                    if let updatedRank = current.updatedRank, !updatedRank.isEmpty {
-                        updateRank = updatedRank.trimmingCharacters(in: .whitespacesAndNewlines)
-                    }
-                    return current
-                }
-                
-                if let updateRank = updateRank, updateRank.count > rankMaxLength || updateRank.containsEmoji {
-                    errorImpl?()
-                    return
-                }
-                
-                let maskRightsFlags: TelegramChatAdminRightsFlags = TelegramChatAdminRightsFlags.peerSpecific(peer: .legacyGroup(group))
-                let defaultFlags = maskRightsFlags.subtracting([.canBeAnonymous, .canAddAdmins])
-                
-                if updateFlags == nil {
-                    updateFlags = defaultFlags
-                }
-                
-                if let updateFlags = updateFlags {
-                    if initialParticipant?.adminInfo == nil && updateFlags == defaultFlags && updateRank == nil {
-                        updateState { current in
-                            return current.withUpdatedUpdating(true)
-                        }
-                        updateRightsDisposable.set((context.engine.peers.addGroupAdmin(peerId: peerId, adminId: adminId)
-                        |> deliverOnMainQueue).start(error: { error in
-                            if case let .addMemberError(error) = error, case let .privacy(privacy) = error, let admin = adminPeer {
-                                if let failedPeer = privacy?.forbiddenPeers.first {
-                                    let _ = (context.engine.data.get(
-                                        TelegramEngine.EngineData.Item.Peer.ExportedInvitation(id: group.id)
-                                    )
-                                    |> deliverOnMainQueue).startStandalone(next: { exportedInvitation in
-                                        let _ = exportedInvitation
-                                        let inviteScreen = SendInviteLinkScreen(context: context, peer: .legacyGroup(group), link: exportedInvitation?.link, peers: [failedPeer])
-                                        pushControllerImpl?(inviteScreen)
-                                    })
-                                } else {
-                                    presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Privacy_GroupsAndChannels_InviteToGroupError(admin.compactDisplayTitle, admin.compactDisplayTitle).string, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
-                                }
-                            } else if case .adminsTooMuch = error {
-                                presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Group_ErrorAdminsTooMuch, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
-                            }
-                            
-                            dismissImpl?()
-                        }, completed: {
-                            dismissImpl?()
-                        }))
-                    } else if updateFlags != defaultFlags || updateRank != nil {
-                        enum WrappedUpdateChannelAdminRightsError {
-                            case direct(UpdateChannelAdminRightsError)
-                            case conversionTooManyChannels
-                            case conversionFailed
-                        }
-                        
-                        let signal = context.engine.peers.convertGroupToSupergroup(peerId: peerId)
-                        |> map(Optional.init)
-                        |> `catch` { error -> Signal<EnginePeer.Id?, WrappedUpdateChannelAdminRightsError> in
-                            switch error {
-                            case .tooManyChannels:
-                                return .fail(.conversionTooManyChannels)
-                            default:
-                                return .fail(.conversionFailed)
-                            }
-                        }
-                        |> mapToSignal { upgradedPeerId -> Signal<EnginePeer.Id?, WrappedUpdateChannelAdminRightsError> in
-                            guard let upgradedPeerId = upgradedPeerId else {
-                                return .fail(.conversionFailed)
-                            }
-                            return context.peerChannelMemberCategoriesContextsManager.updateMemberAdminRights(engine: context.engine, peerId: upgradedPeerId, memberId: adminId, adminRights: TelegramChatAdminRights(rights: updateFlags), rank: updateRank)
-                            |> mapError { error -> WrappedUpdateChannelAdminRightsError in
-                                return .direct(error)
-                            }
-                            |> mapToSignal { _ -> Signal<EnginePeer.Id?, WrappedUpdateChannelAdminRightsError> in
-                                return .complete()
-                            }
-                            |> then(.single(upgradedPeerId))
-                        }
-                        |> deliverOnMainQueue
-                        
-                        updateState { current in
-                            return current.withUpdatedUpdating(true)
-                        }
-                        updateRightsDisposable.set(signal.start(next: { upgradedPeerId in
-                            if let upgradedPeerId = upgradedPeerId {
-                                upgradedToSupergroup(upgradedPeerId, {
-                                    dismissImpl?()
-                                })
-                            }
-                        }, error: { error in
-                            updateState { current in
-                                return current.withUpdatedUpdating(false)
-                            }
-                            
-                            switch error {
-                            case let .direct(error):
-                                if case let .addMemberError(error) = error {
-                                    var text = presentationData.strings.Login_UnknownError
-                                    if case .restricted = error, let admin = adminPeer {
-                                        text = presentationData.strings.Privacy_GroupsAndChannels_InviteToGroupError(admin.compactDisplayTitle, admin.compactDisplayTitle).string
-                                    } else if case .tooMuchJoined = error {
-                                        text = presentationData.strings.Invite_ChannelsTooMuch
-                                    } else if case .kicked = error {
-                                        text = presentationData.strings.Channel_AddAdminKickedError
-                                    }
-                                    presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
-                                } else if case .adminsTooMuch = error {
-                                    presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Group_ErrorAdminsTooMuch, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
-                                }
-                            case .conversionFailed, .conversionTooManyChannels:
-                                pushControllerImpl?(oldChannelsController(context: context, intent: .upgrade))
-                            }
-                            
-                            dismissImpl?()
-                        }))
-                    } else {
-                        dismissImpl?()
-                    }
-                } else {
-                    dismissImpl?()
-                }
+            } else {
+                presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Common_ActionNotAllowedError, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
+                dismissImpl?()
             }
         }
         

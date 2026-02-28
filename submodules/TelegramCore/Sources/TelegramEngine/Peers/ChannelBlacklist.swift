@@ -135,7 +135,7 @@ func _internal_updateChannelMemberBannedRights(account: Account, peerId: PeerId,
 
 func _internal_updateDefaultChannelMemberBannedRights(account: Account, peerId: PeerId, rights: TelegramChatBannedRights) -> Signal<Never, NoError> {
     return account.postbox.transaction { transaction -> Signal<Never, NoError> in
-        guard let peer = transaction.getPeer(peerId), let inputPeer = apiInputPeer(peer), let _ = transaction.getPeer(account.peerId) else {
+        guard peerId.namespace == Namespaces.Peer.CloudChannel, let peer = transaction.getPeer(peerId), let inputPeer = apiInputPeer(peer), let _ = transaction.getPeer(account.peerId) else {
             return .complete()
         }
         return account.network.request(Api.functions.messages.editChatDefaultBannedRights(peer: inputPeer, bannedRights: rights.apiBannedRights))
@@ -152,11 +152,7 @@ func _internal_updateDefaultChannelMemberBannedRights(account: Account, peerId: 
                 guard let peer = transaction.getPeer(peerId) else {
                     return
                 }
-                if let peer = peer as? TelegramGroup {
-                    updatePeersCustom(transaction: transaction, peers: [peer.updateDefaultBannedRights(rights, version: peer.version)], update: { _, updated in
-                        return updated
-                    })
-                } else if let peer = peer as? TelegramChannel {
+                if let peer = peer as? TelegramChannel {
                     updatePeersCustom(transaction: transaction, peers: [peer.withUpdatedDefaultBannedRights(rights)], update: { _, updated in
                         return updated
                     })

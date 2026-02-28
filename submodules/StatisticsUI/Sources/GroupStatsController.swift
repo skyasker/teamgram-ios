@@ -696,12 +696,6 @@ private func canEditAdminRights(accountPeerId: EnginePeer.Id, channelPeer: Engin
         } else {
             return channel.hasPermission(.addAdmins)
         }
-    } else if case let .legacyGroup(group) = channelPeer {
-        if case .creator = group.role {
-            return true
-        } else {
-            return false
-        }
     } else {
         return false
     }

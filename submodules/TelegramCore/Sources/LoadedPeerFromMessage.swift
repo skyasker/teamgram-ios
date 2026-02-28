@@ -13,7 +13,7 @@ public func loadedPeerFromMessage(account: Account, peerId: PeerId, messageId: M
                     return .single(user)
                 } else {
                     let messageSignal: Signal<Api.messages.Messages?, NoError>?
-                    if messageId.peerId.namespace == Namespaces.Peer.CloudUser || messageId.peerId.namespace == Namespaces.Peer.CloudGroup {
+                    if messageId.peerId.namespace == Namespaces.Peer.CloudUser {
                         messageSignal = account.network.request(Api.functions.messages.getMessages(id: [Api.InputMessage.inputMessageID(id: messageId.id)]))
                             |> map(Optional.init)
                             |> `catch` { _ -> Signal<Api.messages.Messages?, NoError> in

@@ -159,8 +159,6 @@ func chatContextMenuItems(context: AccountContext, peerId: PeerId, promoInfo: Ch
                                 } else if case .default = notificationSettings.muteState {
                                     if case .user = peer {
                                         isMuted = !globalNotificationSettings.privateChats.enabled
-                                    } else if case .legacyGroup = peer {
-                                        isMuted = !globalNotificationSettings.groupChats.enabled
                                     } else if case let .channel(channel) = peer {
                                         switch channel.info {
                                         case .group:

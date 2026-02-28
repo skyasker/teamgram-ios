@@ -519,17 +519,16 @@ private func autosaveLabelAndValue(presentationData: PresentationData, settings:
     for exception in settings.exceptions {
         if let maybePeer = exceptionPeers[exception.id], let peer = maybePeer {
             let peerTypeValue: AutomaticSaveIncomingPeerType
-            switch peer {
-            case .user:
+            if case .user = peer {
                 peerTypeValue = .privateChats
-            case .legacyGroup:
-                peerTypeValue = .groups
-            case let .channel(channel):
+            } else if case let .channel(channel) = peer {
                 if case .broadcast = channel.info {
                     peerTypeValue = .channels
                 } else {
                     peerTypeValue = .groups
                 }
+            } else {
+                continue
             }
             
             if peerTypeValue == peerType {

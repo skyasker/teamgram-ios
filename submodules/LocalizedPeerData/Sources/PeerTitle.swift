@@ -6,8 +6,7 @@ import TelegramUIPreferences
 
 public extension EnginePeer {
     var compactDisplayTitle: String {
-        switch self {
-        case let .user(user):
+        if case let .user(user) = self {
             if let firstName = user.firstName, !firstName.isEmpty {
                 return firstName
             } else if let lastName = user.lastName, !lastName.isEmpty {
@@ -17,16 +16,15 @@ public extension EnginePeer {
             } else {
                 return "Deleted Account"
             }
-        case let .legacyGroup(group):
-            return group.title
-        case let .channel(channel):
+        } else if case let .channel(channel) = self {
             return channel.title
+        } else {
+            return self._asPeer().debugDisplayTitle
         }
     }
 
     func displayTitle(strings: PresentationStrings, displayOrder: PresentationPersonNameOrder) -> String {
-        switch self {
-        case let .user(user):
+        if case let .user(user) = self {
             if user.id.isReplies {
                 return strings.DialogList_Replies
             }
@@ -48,10 +46,10 @@ public extension EnginePeer {
             } else {
                 return strings.User_DeletedAccount
             }
-        case let .legacyGroup(group):
-            return group.title
-        case let .channel(channel):
+        } else if case let .channel(channel) = self {
             return channel.title
+        } else {
+            return self._asPeer().debugDisplayTitle
         }
     }
 }

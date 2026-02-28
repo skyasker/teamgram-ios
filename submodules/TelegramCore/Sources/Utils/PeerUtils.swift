@@ -8,8 +8,6 @@ public extension Peer {
         switch self {
         case let user as TelegramUser:
             return user.nameOrPhone
-        case let group as TelegramGroup:
-            return group.title
         case let channel as TelegramChannel:
             return channel.title
         default:
@@ -49,8 +47,6 @@ public extension Peer {
         switch self {
         case let user as TelegramUser:
             return user.usernames.first(where: { $0.isActive }).map { $0.username } ?? user.username
-        case _ as TelegramGroup:
-            return nil
         case let channel as TelegramChannel:
             return channel.usernames.first(where: { $0.isActive }).map { $0.username } ?? channel.username
         default:
@@ -62,8 +58,6 @@ public extension Peer {
         switch self {
         case let user as TelegramUser:
             return user.usernames
-        case _ as TelegramGroup:
-            return []
         case let channel as TelegramChannel:
             return channel.usernames
         default:
@@ -75,8 +69,6 @@ public extension Peer {
         switch self {
         case let user as TelegramUser:
             return user.usernames.first(where: { $0.flags.contains(.isEditable) }).map { $0.username } ?? user.username
-        case _ as TelegramGroup:
-            return nil
         case let channel as TelegramChannel:
             return channel.usernames.first(where: { $0.flags.contains(.isEditable) }).map { $0.username } ?? channel.username
         default:
@@ -103,14 +95,6 @@ public extension Peer {
             }
             
             return []
-        case let group as TelegramGroup:
-            if group.title.startIndex != group.title.endIndex {
-                return [
-                    String(group.title[..<group.title.index(after: group.title.startIndex)].uppercased()),
-                ]
-            } else {
-                return []
-            }
         case let channel as TelegramChannel:
             if channel.title.startIndex != channel.title.endIndex {
                 return [
@@ -127,8 +111,6 @@ public extension Peer {
     var profileImageRepresentations: [TelegramMediaImageRepresentation] {
         if let user = self as? TelegramUser {
             return user.photo
-        } else if let group = self as? TelegramGroup {
-            return group.photo
         } else if let channel = self as? TelegramChannel {
             return channel.photo
         }
@@ -214,8 +196,6 @@ public extension Peer {
     
     var isCopyProtectionEnabled: Bool {
         switch self {
-        case let group as TelegramGroup:
-            return group.flags.contains(.copyProtectionEnabled)
         case let channel as TelegramChannel:
             return channel.flags.contains(.copyProtectionEnabled)
         default:
@@ -338,7 +318,7 @@ public extension TelegramPeerUsername {
 public extension PeerId {
     var isGroupOrChannel: Bool {
         switch self.namespace {
-        case Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudChannel:
+        case Namespaces.Peer.CloudChannel:
             return true
         default:
             return false

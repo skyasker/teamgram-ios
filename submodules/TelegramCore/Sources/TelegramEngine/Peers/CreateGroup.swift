@@ -1,8 +1,6 @@
 import Foundation
 import Postbox
 import SwiftSignalKit
-import TelegramApi
-import MtProtoKit
 
 public enum CreateGroupError {
     case generic
@@ -27,71 +25,58 @@ public struct CreateGroupResult {
 }
 
 func _internal_createGroup(account: Account, title: String, peerIds: [PeerId], ttlPeriod: Int32?) -> Signal<CreateGroupResult?, CreateGroupError> {
-    return account.postbox.transaction { transaction -> Signal<CreateGroupResult?, CreateGroupError> in
-        var inputUsers: [Api.InputUser] = []
-        for peerId in peerIds {
-            if let peer = transaction.getPeer(peerId), let inputUser = apiInputUser(peer) {
-                inputUsers.append(inputUser)
-            } else {
-                return .single(nil)
-            }
+    let _ = ttlPeriod
+    
+    let mapCreateChannelError: (CreateChannelError) -> CreateGroupError = { error in
+        switch error {
+        case .generic:
+            return .generic
+        case .restricted:
+            return .restricted
+        case .tooMuchJoined:
+            return .tooMuchJoined
+        case .tooMuchLocationBasedGroups:
+            return .tooMuchLocationBasedGroups
+        case let .serverProvided(text):
+            return .serverProvided(text)
         }
-        
-        var flags: Int32 = 0
-        if let _ = ttlPeriod {
-            flags |= 1 << 0
-        }
-        
-        return account.network.request(Api.functions.messages.createChat(flags: flags, users: inputUsers, title: title, ttlPeriod: ttlPeriod))
-        |> mapError { error -> CreateGroupError in
-            if error.errorDescription == "USERS_TOO_FEW" {
-                return .privacy
-            }
+    }
+    let mapAddChannelMembersError: (AddChannelMemberError) -> CreateGroupError = { error in
+        switch error {
+        case .restricted(_), .notMutualContact:
+            return .privacy
+        case .tooMuchJoined:
+            return .tooMuchJoined
+        case .generic, .limitExceeded, .bot(_), .botDoesntSupportGroups, .tooMuchBots, .kicked:
             return .generic
         }
-        |> mapToSignal { result -> Signal<CreateGroupResult?, CreateGroupError> in
-            let updatesValue: Api.Updates
-            let missingInviteesValue: [Api.MissingInvitee]
-            switch result {
-            case let .invitedUsers(updates, missingInvitees):
-                updatesValue = updates
-                missingInviteesValue = missingInvitees
-            }
-            
-            account.stateManager.addUpdates(updatesValue)
-            if let message = updatesValue.messages.first, let peerId = apiMessagePeerId(message) {
-                return account.postbox.multiplePeersView([peerId])
-                |> filter { view in
-                    return view.peers[peerId] != nil
-                }
-                |> take(1)
-                |> castError(CreateGroupError.self)
-                |> mapToSignal { _ -> Signal<CreateGroupResult?, CreateGroupError> in
-                    return account.postbox.transaction { transaction -> CreateGroupResult in
-                        return CreateGroupResult(
-                            peerId: peerId,
-                            result: TelegramInvitePeersResult(forbiddenPeers: missingInviteesValue.compactMap { invitee -> TelegramForbiddenInvitePeer? in
-                                switch invitee {
-                                case let .missingInvitee(flags, userId):
-                                    guard let peer = transaction.getPeer(PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId))) else {
-                                        return nil
-                                    }
-                                    return TelegramForbiddenInvitePeer(
-                                        peer: EnginePeer(peer),
-                                        canInviteWithPremium: (flags & (1 << 0)) != 0,
-                                        premiumRequiredToContact: (flags & (1 << 1)) != 0
-                                    )
-                                }
-                            })
-                        )
-                    }
-                    |> castError(CreateGroupError.self)
-                }
-            } else {
-                return .single(nil)
+    }
+    
+    return _internal_createSupergroup(
+        postbox: account.postbox,
+        network: account.network,
+        stateManager: account.stateManager,
+        title: title,
+        description: nil,
+        username: nil
+    )
+    |> mapError(mapCreateChannelError)
+    |> mapToSignal { peerId -> Signal<CreateGroupResult?, CreateGroupError> in
+        if peerIds.isEmpty {
+            return .single(
+                CreateGroupResult(
+                    peerId: peerId,
+                    result: TelegramInvitePeersResult(forbiddenPeers: [])
+                )
+            )
+            |> map(Optional.init)
+            |> castError(CreateGroupError.self)
+        } else {
+            return _internal_addChannelMembers(account: account, peerId: peerId, memberIds: peerIds)
+            |> mapError(mapAddChannelMembersError)
+            |> map { inviteResult -> CreateGroupResult? in
+                return CreateGroupResult(peerId: peerId, result: inviteResult)
             }
         }
     }
-    |> castError(CreateGroupError.self)
-    |> switchToLatest
 }

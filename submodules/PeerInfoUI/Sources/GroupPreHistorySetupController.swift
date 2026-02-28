@@ -8,7 +8,6 @@ import TelegramPresentationData
 import ItemListUI
 import PresentationDataUtils
 import AccountContext
-import OldChannelsController
 
 private final class GroupPreHistorySetupArguments {
     let toggle: (Bool) -> Void
@@ -124,8 +123,8 @@ public func groupPreHistorySetupController(context: AccountContext, updatedPrese
         statePromise.set(stateValue.modify { f($0) })
     }
     
-    var pushControllerImpl: ((ViewController) -> Void)?
     var dismissImpl: (() -> Void)?
+    var presentControllerImpl: ((ViewController, Any?) -> Void)?
     
     let actionsDisposable = DisposableSet()
     
@@ -161,35 +160,13 @@ public func groupPreHistorySetupController(context: AccountContext, updatedPrese
                     return state
                 }
                 if let value = value, value != defaultValue {
-                    if peerId.namespace == Namespaces.Peer.CloudGroup {
-                        let signal = context.engine.peers.convertGroupToSupergroup(peerId: peerId)
-                        |> mapToSignal { upgradedPeerId -> Signal<PeerId?, ConvertGroupToSupergroupError> in
-                            return context.engine.peers.updateChannelHistoryAvailabilitySettingsInteractively(peerId: upgradedPeerId, historyAvailableForNewMembers: value)
-                            |> `catch` { _ -> Signal<Void, NoError> in
-                                return .complete()
-                            }
-                            |> mapToSignal { _ -> Signal<PeerId?, NoError> in
-                                return .complete()
-                            }
-                            |> then(.single(upgradedPeerId))
-                            |> castError(ConvertGroupToSupergroupError.self)
+                    if peerId.namespace != Namespaces.Peer.CloudChannel {
+                        updateState { state in
+                            var state = state
+                            state.applyingSetting = false
+                            return state
                         }
-                        |> deliverOnMainQueue
-                        applyDisposable.set((signal
-                        |> deliverOnMainQueue).start(next: { upgradedPeerId in
-                            if let upgradedPeerId = upgradedPeerId {
-                                upgradedToSupergroup(upgradedPeerId, {
-                                    dismissImpl?()
-                                })
-                            }
-                        }, error: { error in
-                            switch error {
-                            case .tooManyChannels:
-                                pushControllerImpl?(oldChannelsController(context: context, intent: .upgrade))
-                            default:
-                                break
-                            }
-                        }))
+                        presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: presentationData.strings.Common_ActionNotAllowedError, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
                     } else {
                         applyDisposable.set((context.engine.peers.updateChannelHistoryAvailabilitySettingsInteractively(peerId: peerId, historyAvailableForNewMembers: value)
                         |> deliverOnMainQueue).start(completed: {
@@ -216,8 +193,8 @@ public func groupPreHistorySetupController(context: AccountContext, updatedPrese
         controller?.view.endEditing(true)
         controller?.dismiss()
     }
-    pushControllerImpl = { [weak controller] c in
-        controller?.push(c)
+    presentControllerImpl = { [weak controller] c, a in
+        controller?.present(c, in: .window(.root), with: a)
     }
     return controller
 }

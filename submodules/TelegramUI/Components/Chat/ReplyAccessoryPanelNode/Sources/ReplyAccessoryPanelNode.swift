@@ -276,7 +276,7 @@ public final class ReplyAccessoryPanelNode: AccessoryPanelNode {
                     }
                     
                     if strongSelf.messageId.peerId != strongSelf.chatPeerId {
-                        if let peer = message?.peers[strongSelf.messageId.peerId], (peer is TelegramChannel || peer is TelegramGroup) {
+                        if let peer = message?.peers[strongSelf.messageId.peerId], peer is TelegramChannel {
                             let icon: UIImage?
                             if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
                                 icon = UIImage(bundleImageName: "Chat/Input/Accessory Panels/PanelTextChannelIcon")

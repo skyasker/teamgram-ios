@@ -541,8 +541,6 @@ private func peerInfoScreenInputData(context: AccountContext, peerId: EnginePeer
                 } else {
                     return .single(.channel)
                 }
-            } else if case let .legacyGroup(group) = peer {
-                return .single(.group(groupId: group.id))
             } else {
                 return .single(.none)
             }
@@ -796,8 +794,6 @@ func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePeer.Id, 
 func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: PresentationStrings, dateTimeFormat: PresentationDateTimeFormat, isSettings: Bool, isMyProfile: Bool, hintGroupInCommon: PeerId?, existingRequestsContext: PeerInvitationImportersContext?, chatLocation: ChatLocation, chatLocationContextHolder: Atomic<ChatLocationContextHolder?>, privacySettings: Signal<AccountPrivacySettings?, NoError>) -> Signal<PeerInfoScreenData, NoError> {
     return peerInfoScreenInputData(context: context, peerId: peerId, isSettings: isSettings)
     |> mapToSignal { inputData -> Signal<PeerInfoScreenData, NoError> in
-        let wasUpgradedGroup = Atomic<Bool?>(value: nil)
-        
         switch inputData {
         case .none, .settings:
             return .single(PeerInfoScreenData(
@@ -1351,31 +1347,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     } else if memberCount > 0 {
                         return PeerInfoStatusData(text: strings.Conversation_StatusMembers(Int32(memberCount)), isActivity: false, key: nil)
                     }
-                } else if let group = peerView.peers[groupId] as? TelegramGroup, let cachedGroupData = peerView.cachedData as? CachedGroupData {
-                    var onlineCount = 0
-                    if let participants = cachedGroupData.participants {
-                        let timestamp = CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970
-                        for participant in participants.participants {
-                            if let presence = peerView.peerPresences[participant.peerId] as? TelegramUserPresence {
-                                let relativeStatus = relativeUserPresenceStatus(EnginePeer.Presence(presence), relativeTo: Int32(timestamp))
-                                switch relativeStatus {
-                                case .online:
-                                    onlineCount += 1
-                                default:
-                                    break
-                                }
-                            }
-                        }
-                    }
-                    if onlineCount > 1 {
-                        var string = ""
-                        
-                        string.append("\(strings.Conversation_StatusMembers(Int32(group.participantCount))), ")
-                        string.append(strings.Conversation_StatusOnline(Int32(onlineCount)))
-                        return PeerInfoStatusData(text: string, isActivity: false, key: nil)
-                    } else {
-                        return PeerInfoStatusData(text: strings.Conversation_StatusMembers(Int32(group.participantCount)), isActivity: false, key: nil)
-                    }
                 }
                 
                 return PeerInfoStatusData(text: strings.Group_Status, isActivity: false, key: nil)
@@ -1512,18 +1483,7 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 }
                                 
                 var canManageInvitations = false
-                if let group = peerViewMainPeer(peerView) as? TelegramGroup {
-                    let previousValue = wasUpgradedGroup.swap(group.migrationReference != nil)
-                    if group.migrationReference != nil, let previousValue, !previousValue {
-                        return .never()
-                    }
-                    
-                    if case .creator = group.role {
-                        canManageInvitations = true
-                    } else if case let .admin(rights, _) = group.role, rights.rights.contains(.canInviteUsers) {
-                        canManageInvitations = true
-                    }
-                } else if let channel = peerViewMainPeer(peerView) as? TelegramChannel, channel.flags.contains(.isCreator) || (channel.adminRights?.rights.contains(.canInviteUsers) == true) {
+                if let channel = peerViewMainPeer(peerView) as? TelegramChannel, channel.flags.contains(.isCreator) || (channel.adminRights?.rights.contains(.canInviteUsers) == true) {
                     canManageInvitations = true
                 }
                 if currentInvitationsContext == nil {
@@ -1597,16 +1557,6 @@ func canEditPeerInfo(context: AccountContext, peer: Peer?, chatLocation: ChatLoc
                 return true
             }
         }
-    } else if let group = peer as? TelegramGroup {
-        switch group.role {
-        case .admin, .creator:
-            return true
-        case .member:
-            break
-        }
-        if !group.hasBannedPermission(.banChangeInfo) {
-            return true
-        }
     }
     return false
 }
@@ -1660,37 +1610,6 @@ func availableActionsForMemberOfPeer(accountPeerId: PeerId, peer: Peer?, member:
                             }
                         }
                     }
-                case .legacyGroupMember:
-                    break
-                case .account:
-                    break
-                }
-            }
-        } else if let group = peer as? TelegramGroup {
-            switch group.role {
-            case .creator:
-                result.insert(.restrict)
-                result.insert(.promote)
-            case .admin:
-                switch member {
-                case let .legacyGroupMember(_, _, invitedBy, _):
-                    result.insert(.restrict)
-                    if invitedBy == accountPeerId {
-                        result.insert(.promote)
-                    }
-                case .channelMember:
-                    break
-                case .account:
-                    break
-                }
-            case .member:
-                switch member {
-                case let .legacyGroupMember(_, _, invitedBy, _):
-                    if invitedBy == accountPeerId {
-                        result.insert(.restrict)
-                    }
-                case .channelMember:
-                    break
                 case .account:
                     break
                 }
@@ -1801,10 +1720,6 @@ func peerInfoHeaderButtons(peer: Peer?, cachedData: CachedPeerData?, isOpenedFro
                 }
             }
         }
-    } else if peer is TelegramGroup {
-        result.append(.mute)
-        result.append(.search)
-        result.append(.more)
     }
     
     return result
@@ -1841,17 +1756,6 @@ func peerInfoCanEdit(peer: Peer?, chatLocation: ChatLocation, threadData: Messag
             }
             return false
         }
-    } else if let peer = peer as? TelegramGroup {
-        if case .creator = peer.role {
-            return true
-        } else if case let .admin(rights, _) = peer.role {
-            if rights.rights.contains(.canAddAdmins) || rights.rights.contains(.canBanUsers) || rights.rights.contains(.canChangeInfo) || rights.rights.contains(.canInviteUsers) {
-                return true
-            }
-            return false
-        } else if !peer.hasBannedPermission(.banChangeInfo) {
-            return true
-        }
     }
     return false
 }
@@ -1866,8 +1770,6 @@ func peerInfoIsChatMuted(peer: Peer?, peerNotificationSettings: TelegramPeerNoti
                 if let peer {
                     if peer is TelegramUser {
                         peerIsMuted = !globalNotificationSettings.privateChats.enabled
-                    } else if peer is TelegramGroup {
-                        peerIsMuted = !globalNotificationSettings.groupChats.enabled
                     } else if let channel = peer as? TelegramChannel {
                         switch channel.info {
                         case .group:

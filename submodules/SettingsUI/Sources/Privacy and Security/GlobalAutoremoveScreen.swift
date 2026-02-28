@@ -324,8 +324,6 @@ public func globalAutoremoveScreen(context: AccountContext, initialValue: Int32,
                         if user.id.isRepliesOrSavedMessages(accountPeerId: context.account.peerId) {
                             return false
                         }
-                    } else if case let .legacyGroup(group) = peer {
-                        canManage = !group.hasBannedPermission(.banChangeInfo)
                     } else if case let .channel(channel) = peer {
                         canManage = channel.hasPermission(.changeInfo)
                     }
@@ -341,8 +339,6 @@ public func globalAutoremoveScreen(context: AccountContext, initialValue: Int32,
                         } else {
                             text = presentationData.strings.GlobalAutodeleteSettings_AttemptDisabledChannelSelection
                         }
-                    } else if case .legacyGroup = peer {
-                        text = presentationData.strings.GlobalAutodeleteSettings_AttemptDisabledGroupSelection
                     } else {
                         text = presentationData.strings.GlobalAutodeleteSettings_AttemptDisabledGenericSelection
                     }
