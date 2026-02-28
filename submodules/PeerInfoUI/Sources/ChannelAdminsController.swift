@@ -786,12 +786,8 @@ public func channelAdminsController(context: AccountContext, updatedPresentation
             antiSpamAvailable = true
         }
         
-        var signMessagesEnabled = false
-        var showAuthorProfilesEnabled = false
-        if case let .channel(channel) = view.peer, case let .broadcast(info) = channel.info {
-            signMessagesEnabled = info.flags.contains(.messagesShouldHaveSignatures)
-            showAuthorProfilesEnabled = info.flags.contains(.messagesShouldHaveProfiles)
-        }
+        let signMessagesEnabled = false
+        let showAuthorProfilesEnabled = false
         
         var rightNavigationButton: ItemListNavigationButton?
         var secondaryRightNavigationButton: ItemListNavigationButton?
@@ -830,11 +826,6 @@ public func channelAdminsController(context: AccountContext, updatedPresentation
         let previous = previousPeers
         previousPeers = admins
         
-        var isGroup = true
-        if case let .channel(peer) = view.peer, case .broadcast = peer.info {
-            isGroup = false
-        }
-        
         var searchItem: ItemListControllerSearch?
         if state.searchingMembers {
             searchItem = ChannelMembersSearchItem(context: context, peerId: peerId, searchContext: nil, searchMode: .searchAdmins, cancel: {
@@ -861,7 +852,7 @@ public func channelAdminsController(context: AccountContext, updatedPresentation
             emptyStateItem = ItemListLoadingIndicatorEmptyStateItem(theme: presentationData.theme)
         }
         
-        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(isGroup ? presentationData.strings.ChatAdmins_Title : presentationData.strings.Channel_Management_Title), leftNavigationButton: nil, rightNavigationButton: rightNavigationButton, secondaryRightNavigationButton: secondaryRightNavigationButton, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back), animateChanges: true)
+        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(presentationData.strings.ChatAdmins_Title), leftNavigationButton: nil, rightNavigationButton: rightNavigationButton, secondaryRightNavigationButton: secondaryRightNavigationButton, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back), animateChanges: true)
         let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: channelAdminsControllerEntries(presentationData: presentationData, accountPeerId: context.account.peerId, peer: view.peer, state: state, participants: admins, antiSpamAvailable: antiSpamAvailable, antiSpamEnabled: antiSpamEnabled, signMessagesEnabled: signMessagesEnabled, showAuthorProfilesEnabled: showAuthorProfilesEnabled), style: .blocks, emptyStateItem: emptyStateItem, searchItem: searchItem, animateChanges: previous != nil && admins != nil && previous!.count >= admins!.count)
         
         return (controllerState, (listState, arguments))

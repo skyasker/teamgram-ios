@@ -33,9 +33,6 @@ func leftNavigationButtonForChatInterfaceState(_ presentationInterfaceState: Cha
                 } else if let peer = peer as? TelegramChannel, case .group = peer.info, peer.addressName == nil && presentationInterfaceState.peerGeoLocation == nil {
                     canClear = true
                 } else if let peer = peer as? TelegramChannel {
-                    if case .broadcast = peer.info {
-                        title = strings.Conversation_ClearChannel
-                    }
                     if peer.hasPermission(.changeInfo) {
                         canClear = true
                     } else {

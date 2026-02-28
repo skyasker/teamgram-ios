@@ -915,12 +915,12 @@ public extension Api {
     }
 }
 public extension Api {
-    enum BroadcastRevenueBalances: TypeConstructorDescription {
-        case broadcastRevenueBalances(flags: Int32, currentBalance: Int64, availableBalance: Int64, overallRevenue: Int64)
+    enum ChannelRevenueBalances: TypeConstructorDescription {
+        case channelRevenueBalances(flags: Int32, currentBalance: Int64, availableBalance: Int64, overallRevenue: Int64)
     
     public func serialize(_ buffer: Buffer, _ boxed: Swift.Bool) {
     switch self {
-                case .broadcastRevenueBalances(let flags, let currentBalance, let availableBalance, let overallRevenue):
+                case .channelRevenueBalances(let flags, let currentBalance, let availableBalance, let overallRevenue):
                     if boxed {
                         buffer.appendInt32(-1006669337)
                     }
@@ -934,12 +934,12 @@ public extension Api {
     
     public func descriptionFields() -> (String, [(String, Any)]) {
         switch self {
-                case .broadcastRevenueBalances(let flags, let currentBalance, let availableBalance, let overallRevenue):
-                return ("broadcastRevenueBalances", [("flags", flags as Any), ("currentBalance", currentBalance as Any), ("availableBalance", availableBalance as Any), ("overallRevenue", overallRevenue as Any)])
+                case .channelRevenueBalances(let flags, let currentBalance, let availableBalance, let overallRevenue):
+                return ("channelRevenueBalances", [("flags", flags as Any), ("currentBalance", currentBalance as Any), ("availableBalance", availableBalance as Any), ("overallRevenue", overallRevenue as Any)])
     }
     }
     
-        public static func parse_broadcastRevenueBalances(_ reader: BufferReader) -> BroadcastRevenueBalances? {
+        public static func parse_channelRevenueBalances(_ reader: BufferReader) -> ChannelRevenueBalances? {
             var _1: Int32?
             _1 = reader.readInt32()
             var _2: Int64?
@@ -953,7 +953,7 @@ public extension Api {
             let _c3 = _3 != nil
             let _c4 = _4 != nil
             if _c1 && _c2 && _c3 && _c4 {
-                return Api.BroadcastRevenueBalances.broadcastRevenueBalances(flags: _1!, currentBalance: _2!, availableBalance: _3!, overallRevenue: _4!)
+                return Api.ChannelRevenueBalances.channelRevenueBalances(flags: _1!, currentBalance: _2!, availableBalance: _3!, overallRevenue: _4!)
             }
             else {
                 return nil
@@ -963,14 +963,14 @@ public extension Api {
     }
 }
 public extension Api {
-    enum BroadcastRevenueTransaction: TypeConstructorDescription {
-        case broadcastRevenueTransactionProceeds(amount: Int64, fromDate: Int32, toDate: Int32)
-        case broadcastRevenueTransactionRefund(amount: Int64, date: Int32, provider: String)
-        case broadcastRevenueTransactionWithdrawal(flags: Int32, amount: Int64, date: Int32, provider: String, transactionDate: Int32?, transactionUrl: String?)
+    enum ChannelRevenueTransaction: TypeConstructorDescription {
+        case channelRevenueTransactionProceeds(amount: Int64, fromDate: Int32, toDate: Int32)
+        case channelRevenueTransactionRefund(amount: Int64, date: Int32, provider: String)
+        case channelRevenueTransactionWithdrawal(flags: Int32, amount: Int64, date: Int32, provider: String, transactionDate: Int32?, transactionUrl: String?)
     
     public func serialize(_ buffer: Buffer, _ boxed: Swift.Bool) {
     switch self {
-                case .broadcastRevenueTransactionProceeds(let amount, let fromDate, let toDate):
+                case .channelRevenueTransactionProceeds(let amount, let fromDate, let toDate):
                     if boxed {
                         buffer.appendInt32(1434332356)
                     }
@@ -978,7 +978,7 @@ public extension Api {
                     serializeInt32(fromDate, buffer: buffer, boxed: false)
                     serializeInt32(toDate, buffer: buffer, boxed: false)
                     break
-                case .broadcastRevenueTransactionRefund(let amount, let date, let provider):
+                case .channelRevenueTransactionRefund(let amount, let date, let provider):
                     if boxed {
                         buffer.appendInt32(1121127726)
                     }
@@ -986,7 +986,7 @@ public extension Api {
                     serializeInt32(date, buffer: buffer, boxed: false)
                     serializeString(provider, buffer: buffer, boxed: false)
                     break
-                case .broadcastRevenueTransactionWithdrawal(let flags, let amount, let date, let provider, let transactionDate, let transactionUrl):
+                case .channelRevenueTransactionWithdrawal(let flags, let amount, let date, let provider, let transactionDate, let transactionUrl):
                     if boxed {
                         buffer.appendInt32(1515784568)
                     }
@@ -1002,16 +1002,16 @@ public extension Api {
     
     public func descriptionFields() -> (String, [(String, Any)]) {
         switch self {
-                case .broadcastRevenueTransactionProceeds(let amount, let fromDate, let toDate):
-                return ("broadcastRevenueTransactionProceeds", [("amount", amount as Any), ("fromDate", fromDate as Any), ("toDate", toDate as Any)])
-                case .broadcastRevenueTransactionRefund(let amount, let date, let provider):
-                return ("broadcastRevenueTransactionRefund", [("amount", amount as Any), ("date", date as Any), ("provider", provider as Any)])
-                case .broadcastRevenueTransactionWithdrawal(let flags, let amount, let date, let provider, let transactionDate, let transactionUrl):
-                return ("broadcastRevenueTransactionWithdrawal", [("flags", flags as Any), ("amount", amount as Any), ("date", date as Any), ("provider", provider as Any), ("transactionDate", transactionDate as Any), ("transactionUrl", transactionUrl as Any)])
+                case .channelRevenueTransactionProceeds(let amount, let fromDate, let toDate):
+                return ("channelRevenueTransactionProceeds", [("amount", amount as Any), ("fromDate", fromDate as Any), ("toDate", toDate as Any)])
+                case .channelRevenueTransactionRefund(let amount, let date, let provider):
+                return ("channelRevenueTransactionRefund", [("amount", amount as Any), ("date", date as Any), ("provider", provider as Any)])
+                case .channelRevenueTransactionWithdrawal(let flags, let amount, let date, let provider, let transactionDate, let transactionUrl):
+                return ("channelRevenueTransactionWithdrawal", [("flags", flags as Any), ("amount", amount as Any), ("date", date as Any), ("provider", provider as Any), ("transactionDate", transactionDate as Any), ("transactionUrl", transactionUrl as Any)])
     }
     }
     
-        public static func parse_broadcastRevenueTransactionProceeds(_ reader: BufferReader) -> BroadcastRevenueTransaction? {
+        public static func parse_channelRevenueTransactionProceeds(_ reader: BufferReader) -> ChannelRevenueTransaction? {
             var _1: Int64?
             _1 = reader.readInt64()
             var _2: Int32?
@@ -1022,13 +1022,13 @@ public extension Api {
             let _c2 = _2 != nil
             let _c3 = _3 != nil
             if _c1 && _c2 && _c3 {
-                return Api.BroadcastRevenueTransaction.broadcastRevenueTransactionProceeds(amount: _1!, fromDate: _2!, toDate: _3!)
+                return Api.ChannelRevenueTransaction.channelRevenueTransactionProceeds(amount: _1!, fromDate: _2!, toDate: _3!)
             }
             else {
                 return nil
             }
         }
-        public static func parse_broadcastRevenueTransactionRefund(_ reader: BufferReader) -> BroadcastRevenueTransaction? {
+        public static func parse_channelRevenueTransactionRefund(_ reader: BufferReader) -> ChannelRevenueTransaction? {
             var _1: Int64?
             _1 = reader.readInt64()
             var _2: Int32?
@@ -1039,13 +1039,13 @@ public extension Api {
             let _c2 = _2 != nil
             let _c3 = _3 != nil
             if _c1 && _c2 && _c3 {
-                return Api.BroadcastRevenueTransaction.broadcastRevenueTransactionRefund(amount: _1!, date: _2!, provider: _3!)
+                return Api.ChannelRevenueTransaction.channelRevenueTransactionRefund(amount: _1!, date: _2!, provider: _3!)
             }
             else {
                 return nil
             }
         }
-        public static func parse_broadcastRevenueTransactionWithdrawal(_ reader: BufferReader) -> BroadcastRevenueTransaction? {
+        public static func parse_channelRevenueTransactionWithdrawal(_ reader: BufferReader) -> ChannelRevenueTransaction? {
             var _1: Int32?
             _1 = reader.readInt32()
             var _2: Int64?
@@ -1065,7 +1065,7 @@ public extension Api {
             let _c5 = (Int(_1!) & Int(1 << 1) == 0) || _5 != nil
             let _c6 = (Int(_1!) & Int(1 << 1) == 0) || _6 != nil
             if _c1 && _c2 && _c3 && _c4 && _c5 && _c6 {
-                return Api.BroadcastRevenueTransaction.broadcastRevenueTransactionWithdrawal(flags: _1!, amount: _2!, date: _3!, provider: _4!, transactionDate: _5, transactionUrl: _6)
+                return Api.ChannelRevenueTransaction.channelRevenueTransactionWithdrawal(flags: _1!, amount: _2!, date: _3!, provider: _4!, transactionDate: _5, transactionUrl: _6)
             }
             else {
                 return nil

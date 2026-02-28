@@ -195,7 +195,7 @@ private func makeTextInputTheme(context: AccountContext, interfaceState: ChatPre
     let lineStyle: ChatInputTextView.Theme.Quote.LineStyle
     let authorNameColor: UIColor
     
-    if let peer = interfaceState.renderedPeer?.peer as? TelegramChannel, case .broadcast = peer.info, let nameColor = peer.nameColor {
+    if let peer = interfaceState.renderedPeer?.peer as? TelegramChannel, let nameColor = peer.nameColor {
         let colors = context.peerNameColors.get(nameColor)
         authorNameColor = colors.main
         

@@ -1299,9 +1299,8 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 onlineMemberCount = context.account.viewTracker.peerView(groupId, updateData: false)
                 |> map { view -> Bool? in
                     if let cachedData = view.cachedData as? CachedChannelData, let peer = peerViewMainPeer(view) as? TelegramChannel {
-                        if case .broadcast = peer.info {
-                            return nil
-                        } else if let memberCount = cachedData.participantsSummary.memberCount, memberCount > 50 {
+                        let _ = peer
+                        if let memberCount = cachedData.participantsSummary.memberCount, memberCount > 50 {
                             return true
                         } else {
                             return false
@@ -1581,9 +1580,7 @@ func availableActionsForMemberOfPeer(accountPeerId: PeerId, peer: Peer?, member:
     } else if member.id != accountPeerId {
         if let channel = peer as? TelegramChannel {
             if channel.flags.contains(.isCreator) {
-                if !channel.flags.contains(.isGigagroup) {
-                    result.insert(.restrict)
-                }
+                result.insert(.restrict)
                 result.insert(.promote)
             } else {
                 switch member {
@@ -1594,15 +1591,13 @@ func availableActionsForMemberOfPeer(accountPeerId: PeerId, peer: Peer?, member:
                     case let .member(_, _, adminInfo, _, _, _):
                         if let adminInfo = adminInfo {
                             if adminInfo.promotedBy == accountPeerId {
-                                if !channel.flags.contains(.isGigagroup) {
-                                    result.insert(.restrict)
-                                }
+                                result.insert(.restrict)
                                 if channel.hasPermission(.addAdmins) {
                                     result.insert(.promote)
                                 }
                             }
                         } else {
-                            if channel.hasPermission(.banMembers) && !channel.flags.contains(.isGigagroup) {
+                            if channel.hasPermission(.banMembers) {
                                 result.insert(.restrict)
                             }
                             if channel.hasPermission(.addAdmins) {
@@ -1771,12 +1766,8 @@ func peerInfoIsChatMuted(peer: Peer?, peerNotificationSettings: TelegramPeerNoti
                     if peer is TelegramUser {
                         peerIsMuted = !globalNotificationSettings.privateChats.enabled
                     } else if let channel = peer as? TelegramChannel {
-                        switch channel.info {
-                        case .group:
-                            peerIsMuted = !globalNotificationSettings.groupChats.enabled
-                        case .broadcast:
-                            peerIsMuted = !globalNotificationSettings.channels.enabled
-                        }
+                        let _ = channel
+                        peerIsMuted = !globalNotificationSettings.groupChats.enabled
                     }
                 }
             }

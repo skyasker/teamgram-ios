@@ -270,39 +270,11 @@ public struct ChannelStatsContextState: Equatable {
 }
 
 private func requestChannelStats(postbox: Postbox, network: Network, peerId: PeerId, dark: Bool = false) -> Signal<ChannelStats?, NoError> {
-    return postbox.transaction { transaction -> (Int32, Peer)? in
-        if let peer = transaction.getPeer(peerId), let cachedData = transaction.getPeerCachedData(peerId: peerId) as? CachedChannelData {
-            return (cachedData.statsDatacenterId, peer)
-        }
-        return nil
-    } |> mapToSignal { data -> Signal<ChannelStats?, NoError> in
-        guard let (statsDatacenterId, peer) = data, let channel = peer as? TelegramChannel, case .broadcast = channel.info, let inputChannel = apiInputChannel(peer) else {
-            return .never()
-        }
-        
-        var flags: Int32 = 0
-        if dark {
-            flags |= (1 << 1)
-        }
-        
-        let request = Api.functions.stats.getBroadcastStats(flags: flags, channel: inputChannel)
-        let signal: Signal<Api.stats.BroadcastStats, MTRpcError>
-        if network.datacenterId != statsDatacenterId {
-            signal = network.download(datacenterId: Int(statsDatacenterId), isMedia: false, tag: nil)
-            |> castError(MTRpcError.self)
-            |> mapToSignal { worker in
-                return worker.request(request)
-            }
-        } else {
-            signal = network.request(request)
-        }
-        
-        return signal
-        |> map { result -> ChannelStats? in
-            return ChannelStats(apiBroadcastStats: result, peerId: peerId)
-        }
-        |> retryRequest
-    }
+    let _ = postbox
+    let _ = network
+    let _ = peerId
+    let _ = dark
+    return .single(nil)
 }
 
 func requestGraph(postbox: Postbox, network: Network, peerId: EnginePeer.Id, token: String, x: Int64? = nil) -> Signal<StatsGraph?, NoError> {
@@ -1120,9 +1092,9 @@ extension ChannelStatsPostInteractions {
 }
 
 extension ChannelStats {
-    init(apiBroadcastStats: Api.stats.BroadcastStats, peerId: PeerId) {
-        switch apiBroadcastStats {
-        case let .broadcastStats(period, followers, viewsPerPost, sharesPerPost, reactionsPerPost, _, _, _, enabledNotifications, apiGrowthGraph, apiFollowersGraph, apiMuteGraph, apiTopHoursGraph, apiInteractionsGraph, apiInstantViewInteractionsGraph, apiViewsBySourceGraph, apiNewFollowersBySourceGraph, apiLanguagesGraph, apiReactionsByEmotionGraph, _, _, recentPostInteractions):
+    init(apiChannelStats: Api.stats.ChannelStats, peerId: PeerId) {
+        switch apiChannelStats {
+        case let .channelStats(period, followers, viewsPerPost, sharesPerPost, reactionsPerPost, _, _, _, enabledNotifications, apiGrowthGraph, apiFollowersGraph, apiMuteGraph, apiTopHoursGraph, apiInteractionsGraph, apiInstantViewInteractionsGraph, apiViewsBySourceGraph, apiNewFollowersBySourceGraph, apiLanguagesGraph, apiReactionsByEmotionGraph, _, _, recentPostInteractions):
             let growthGraph = StatsGraph(apiStatsGraph: apiGrowthGraph)
             let isEmpty = growthGraph.isEmpty
         

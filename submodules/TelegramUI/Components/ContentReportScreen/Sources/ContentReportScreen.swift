@@ -470,8 +470,6 @@ private final class SheetContent: CombinedComponent {
                 if let peer = state.peer {
                     if case .user = peer {
                         mainTitle = environment.strings.Report_Title_User
-                    } else if case let .channel(channel) = peer, case .broadcast = channel.info {
-                        mainTitle = environment.strings.Report_Title_Channel
                     } else {
                         mainTitle = environment.strings.Report_Title_Group
                     }

@@ -17,8 +17,6 @@
 
 @property (nonatomic) int32_t unreadCount;
 
-@property (nonatomic) bool isBroadcast;
-
 @property (nonatomic, strong) NSString *groupTitle;
 @property (nonatomic, strong) NSString *groupPhotoSmall;
 @property (nonatomic, strong) NSString *groupPhotoBig;

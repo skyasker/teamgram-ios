@@ -1388,7 +1388,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         }
         
         var effectiveAuthor: Peer?
-        var overrideEffectiveAuthor = false
         var ignoreForward = false
         var displayAuthorInfo: Bool
         var ignoreNameHiding = false
@@ -1458,45 +1457,11 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 }
             }
             
-            if let channel = firstMessage.peers[firstMessage.id.peerId] as? TelegramChannel, case let .broadcast(info) = channel.info {
-                if info.flags.contains(.messagesShouldHaveProfiles) && !item.presentationData.isPreview {
-                    var allowAuthor = incoming
-                    overrideEffectiveAuthor = true
-                    
-                    if let author = firstMessage.author, author is TelegramChannel, !incoming {
-                        allowAuthor = true
-                        ignoreNameHiding = true
-                    }
-                    
-                    if let subject = item.associatedData.subject, case let .customChatContents(contents) = subject, case .hashTagSearch = contents.kind {
-                        ignoreNameHiding = true
-                    }
-                    
-                    displayAuthorInfo = !mergedTop.merged && allowAuthor && peerId.isGroupOrChannel && effectiveAuthor != nil
-                    if let forwardInfo = firstMessage.forwardInfo, forwardInfo.psaType != nil {
-                        displayAuthorInfo = false
-                    }
-                }
-            }
-        
             if !peerId.isRepliesOrSavedMessages(accountPeerId: item.context.account.peerId) {
                 if peerId.isGroupOrChannel && effectiveAuthor != nil {
-                    var isBroadcastChannel = false
-                    if let peer = firstMessage.peers[firstMessage.id.peerId] as? TelegramChannel, case .broadcast = peer.info {
-                        isBroadcastChannel = true
-                        allowFullWidth = true
-                    }
-                    
-                    if case let .replyThread(replyThreadMessage) = item.chatLocation, replyThreadMessage.isChannelPost, replyThreadMessage.effectiveTopId == firstMessage.id {
-                        isBroadcastChannel = true
-                    }
-                    
-                    if !isBroadcastChannel {
-                        hasAvatar = incoming
-                    } else if case .customChatContents = item.chatLocation {
+                    hasAvatar = incoming
+                    if case .customChatContents = item.chatLocation {
                         hasAvatar = false
-                    } else if overrideEffectiveAuthor {
-                        hasAvatar = true
                     }
                 }
             } else if incoming {
@@ -1560,16 +1525,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             
             if let peer = item.message.peers[item.message.id.peerId] {
                 if let channel = peer as? TelegramChannel {
-                    if case .broadcast = channel.info {
-                        needsShareButton = true
-                    }
+                    let _ = channel
                 }
             }
             
             if let info = item.message.forwardInfo {
                 if let author = info.author as? TelegramUser, let _ = author.botInfo, !item.message.media.isEmpty && !(item.message.media.first is TelegramMediaAction) {
-                    needsShareButton = true
-                } else if let author = info.author as? TelegramChannel, case .broadcast = author.info {
                     needsShareButton = true
                 }
             }
@@ -1698,16 +1659,13 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         switch content {
             case let .message(message, _, _, attributes, _):
                 if let peer = message.peers[message.id.peerId] as? TelegramChannel {
-                    if case .broadcast = peer.info {
+                    if isCrosspostFromChannel, let sourceReference = sourceReference, let _ = firstMessage.peers[sourceReference.messageId.peerId] as? TelegramChannel {
+                        authorIsChannel = true
+                        authorRank = attributes.rank
                     } else {
-                        if isCrosspostFromChannel, let sourceReference = sourceReference, let _ = firstMessage.peers[sourceReference.messageId.peerId] as? TelegramChannel {
-                            authorIsChannel = true
-                            authorRank = attributes.rank
-                        } else {
-                            authorRank = attributes.rank
-                            if authorRank == nil && message.author?.id == peer.id {
-                                authorRank = .admin
-                            }
+                        authorRank = attributes.rank
+                        if authorRank == nil && message.author?.id == peer.id {
+                            authorRank = .admin
                         }
                     }
                 } else {
@@ -1976,11 +1934,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             }
         }
         
-        if let peer = firstMessage.peers[firstMessage.id.peerId] as? TelegramChannel, case .broadcast = peer.info, item.content.firstMessage.adAttribute == nil {
-            let peer = (peer as Peer)
-            let nameColors = peer.nameColor.flatMap { item.context.peerNameColors.get($0, dark: item.presentationData.theme.theme.overallDarkAppearance) }
-            authorNameColor = nameColors?.main
-        } else if let effectiveAuthor = effectiveAuthor {
+        if let effectiveAuthor = effectiveAuthor {
             let nameColor = effectiveAuthor.nameColor ?? .blue
             let nameColors = item.context.peerNameColors.get(nameColor, dark: item.presentationData.theme.theme.overallDarkAppearance)
             let color: UIColor
@@ -1993,13 +1947,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         }
                 
         if initialDisplayHeader && displayAuthorInfo {
-            if let peer = firstMessage.peers[firstMessage.id.peerId] as? TelegramChannel, case .broadcast = peer.info, item.content.firstMessage.adAttribute == nil, !overrideEffectiveAuthor {
-                authorNameString = EnginePeer(peer).displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder)
-                
-                let peer = (peer as Peer)
-                let nameColors = peer.nameColor.flatMap { item.context.peerNameColors.get($0, dark: item.presentationData.theme.theme.overallDarkAppearance) }
-                authorNameColor = nameColors?.main
-            } else if let effectiveAuthor = effectiveAuthor {
+            if let effectiveAuthor = effectiveAuthor {
                 authorNameString = EnginePeer(effectiveAuthor).displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder)
                 
                 let nameColor = effectiveAuthor.nameColor ?? .blue
@@ -2056,11 +2004,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 displayHeader = true
             }
             if case let .customChatContents(contents) = item.associatedData.subject, case .hashTagSearch = contents.kind, let peer = item.message.peers[item.message.id.peerId] {
-                if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                    
-                } else {
-                    displayHeader = true
-                }
+                let _ = peer
+                displayHeader = true
             }
         }
         
@@ -4399,8 +4344,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                         let performAction: () -> Void = { [weak forwardInfoNode] in
                             if let sourceMessageId = forwardInfo.sourceMessageId {
                                 if let channel = forwardInfo.author as? TelegramChannel, channel.addressName == nil {
-                                    if case let .broadcast(info) = channel.info, info.flags.contains(.hasDiscussionGroup) {
-                                    } else if case .member = channel.participationStatus {
+                                    if case .member = channel.participationStatus {
                                     } else if !item.message.id.peerId.isReplies {
                                         if let forwardInfoNode {
                                             item.controllerInteraction.displayMessageTooltip(item.message.id, item.presentationData.strings.Conversation_PrivateChannelTooltip, false, forwardInfoNode, nil)
@@ -5256,13 +5200,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         if let item = self.item, let peer = item.message.author {
             let messageReference = MessageReference(item.message)
             if peer.id.isVerificationCodes, let forwardAuthor = item.content.firstMessage.forwardInfo?.author {
-                if let channel = forwardAuthor as? TelegramChannel, case .broadcast = channel.info {
-                    item.controllerInteraction.openPeer(EnginePeer(channel), .chat(textInputState: nil, subject: nil, peekData: nil), messageReference, .default)
-                } else {
-                    item.controllerInteraction.openPeer(EnginePeer(forwardAuthor), .info(nil), messageReference, .default)
-                }
-            } else if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                item.controllerInteraction.openPeer(EnginePeer(peer), .chat(textInputState: nil, subject: nil, peekData: nil), messageReference, .default)
+                item.controllerInteraction.openPeer(EnginePeer(forwardAuthor), .info(nil), messageReference, .default)
             } else {
                 item.controllerInteraction.openPeer(EnginePeer(peer), .info(nil), messageReference, .groupParticipant(avatarHeaderNode: nil))
             }

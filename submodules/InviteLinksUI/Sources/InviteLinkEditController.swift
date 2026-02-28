@@ -526,13 +526,7 @@ public func inviteLinkEditController(context: AccountContext, updatedPresentatio
             return
         }
         let _ = (context.account.postbox.loadedPeerWithId(peerId)
-        |> deliverOnMainQueue).start(next: { peer in
-            let isGroup: Bool
-            if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                isGroup = false
-            } else {
-                isGroup = true
-            }
+        |> deliverOnMainQueue).start(next: { _ in
             let presentationData = updatedPresentationData?.initial ?? context.sharedContext.currentPresentationData.with { $0 }
             let controller = ActionSheetController(presentationData: presentationData)
             let dismissAction: () -> Void = { [weak controller] in
@@ -540,7 +534,7 @@ public func inviteLinkEditController(context: AccountContext, updatedPresentatio
             }
             controller.setItemGroups([
                 ActionSheetItemGroup(items: [
-                    ActionSheetTextItem(title: isGroup ? presentationData.strings.GroupInfo_InviteLink_RevokeAlert_Text : presentationData.strings.ChannelInfo_InviteLink_RevokeAlert_Text),
+                    ActionSheetTextItem(title: presentationData.strings.GroupInfo_InviteLink_RevokeAlert_Text),
                     ActionSheetButtonItem(title: presentationData.strings.GroupInfo_InviteLink_RevokeLink, color: .destructive, action: {
                         dismissAction()
                         dismissImpl?()
@@ -667,12 +661,7 @@ public func inviteLinkEditController(context: AccountContext, updatedPresentatio
             animateChanges = true
         }
         
-        let isGroup: Bool
-        if let peer = peer, case let .channel(channel) = peer, case .broadcast = channel.info {
-            isGroup = false
-        } else {
-            isGroup = true
-        }
+        let isGroup = true
         
         let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(invite == nil ? presentationData.strings.InviteLink_Create_Title : presentationData.strings.InviteLink_Create_EditTitle), leftNavigationButton: leftNavigationButton, rightNavigationButton: rightNavigationButton, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back), animateChanges: true)
         let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: inviteLinkEditControllerEntries(invite: invite, state: state, isGroup: isGroup, isPublic: isPublic, presentationData: presentationData), style: .blocks, emptyStateItem: nil, crossfadeState: false, animateChanges: animateChanges)

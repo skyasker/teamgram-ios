@@ -87,7 +87,7 @@ func _internal_dismissServerProvidedSuggestion(account: Account, suggestion: Ser
 
 
 public enum PeerSpecificServerProvidedSuggestion: String {
-    case convertToGigagroup = "CONVERT_GIGAGROUP"
+    case placeholder = "__UNUSED__"
 }
 
 func _internal_getPeerSpecificServerProvidedSuggestions(postbox: Postbox, peerId: PeerId) -> Signal<[PeerSpecificServerProvidedSuggestion], NoError> {

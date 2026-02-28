@@ -863,22 +863,12 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
                             
                             let hasFilter: Bool = strongSelf.filter.events != .all || strongSelf.filter.query != nil
                             
-                            var isSupergroup: Bool = false
-                            if let peer = strongSelf.peer as? TelegramChannel {
-                                switch peer.info {
-                                case .group:
-                                    isSupergroup = true
-                                default:
-                                    break
-                                }
-                            }
-                            
                             if displayEmptyNode {
                                 var text: String = ""
                                 if let query = strongSelf.filter.query, hasFilter {
                                     text = strongSelf.presentationData.strings.Channel_AdminLog_EmptyFilterQueryText(query).string
                                 } else {
-                                    text = isSupergroup ? strongSelf.presentationData.strings.Group_AdminLog_EmptyText : strongSelf.presentationData.strings.Broadcast_AdminLog_EmptyText
+                                    text = strongSelf.presentationData.strings.Group_AdminLog_EmptyText
                                 }
                                 strongSelf.emptyNode.setup(title: hasFilter ? strongSelf.presentationData.strings.Channel_AdminLog_EmptyFilterTitle : strongSelf.presentationData.strings.Channel_AdminLog_EmptyTitle, text: text)
                             }
@@ -912,12 +902,7 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
         guard let controller = self.controller else {
             return
         }
-        let text: String
-        if let channel = self.peer as? TelegramChannel, case .broadcast = channel.info {
-            text = self.presentationData.strings.Channel_AdminLog_InfoPanelChannelAlertText
-        } else {
-            text = self.presentationData.strings.Channel_AdminLog_InfoPanelAlertText
-        }
+        let text = self.presentationData.strings.Channel_AdminLog_InfoPanelAlertText
         controller.present(textAlertController(context: self.context, updatedPresentationData: controller.updatedPresentationData, title: self.presentationData.strings.Channel_AdminLog_InfoPanelAlertTitle, text: text, actions: [TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})]), in: .window(.root))
         
     }
@@ -1055,9 +1040,6 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
             var canBan = author.id != self.context.account.peerId
             if let channel = self.peer as? TelegramChannel {
                 if !channel.hasPermission(.banMembers) {
-                    canBan = false
-                }
-                if case .broadcast = channel.info {
                     canBan = false
                 }
             }

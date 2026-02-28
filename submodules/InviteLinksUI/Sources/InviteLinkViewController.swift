@@ -619,18 +619,12 @@ public final class InviteLinkViewController: ViewController {
                                 f(.dismissWithoutContent)
                                 
                                 let _ = (context.account.postbox.loadedPeerWithId(peerId)
-                                |> deliverOnMainQueue).start(next: { [weak self] peer in
+                                |> deliverOnMainQueue).start(next: { [weak self] _ in
                                     guard let strongSelf = self, let parentController = strongSelf.controller else {
                                         return
                                     }
-                                    let isGroup: Bool
-                                    if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                                        isGroup = false
-                                    } else {
-                                        isGroup = true
-                                    }
                                     let updatedPresentationData = (strongSelf.presentationData, parentController.presentationDataPromise.get())
-                                    strongSelf.controller?.present(QrCodeScreen(context: context, updatedPresentationData: updatedPresentationData, subject: .invite(invite: invite, isGroup: isGroup)), in: .window(.root))
+                                    strongSelf.controller?.present(QrCodeScreen(context: context, updatedPresentationData: updatedPresentationData, subject: .invite(invite: invite, isGroup: true)), in: .window(.root))
                                 })
                             })))
                         }
@@ -641,20 +635,14 @@ public final class InviteLinkViewController: ViewController {
                                 f(.dismissWithoutContent)
                                 
                                 let _ = (context.account.postbox.loadedPeerWithId(peerId)
-                                |> deliverOnMainQueue).start(next: { peer in
-                                    let isGroup: Bool
-                                    if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                                        isGroup = false
-                                    } else {
-                                        isGroup = true
-                                    }
+                                |> deliverOnMainQueue).start(next: { _ in
                                     let controller = ActionSheetController(presentationData: presentationData)
                                     let dismissAction: () -> Void = { [weak controller] in
                                         controller?.dismissAnimated()
                                     }
                                     controller.setItemGroups([
                                         ActionSheetItemGroup(items: [
-                                            ActionSheetTextItem(title: isGroup ? presentationData.strings.GroupInfo_InviteLink_RevokeAlert_Text : presentationData.strings.ChannelInfo_InviteLink_RevokeAlert_Text),
+                                            ActionSheetTextItem(title: presentationData.strings.GroupInfo_InviteLink_RevokeAlert_Text),
                                             ActionSheetButtonItem(title: presentationData.strings.GroupInfo_InviteLink_RevokeLink, color: .destructive, action: {
                                                 dismissAction()
                                                 self?.controller?.dismiss()

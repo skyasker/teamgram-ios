@@ -175,11 +175,8 @@ public func canViewMessageReactionList(message: Message) -> Bool {
     
     if let peer = message.peers[message.id.peerId] {
         if let channel = peer as? TelegramChannel {
-            if case .broadcast = channel.info {
-                return false
-            } else {
-                return canViewList
-            }
+            let _ = channel
+            return canViewList
         } else if let _ = peer as? TelegramUser {
             return true
         } else {

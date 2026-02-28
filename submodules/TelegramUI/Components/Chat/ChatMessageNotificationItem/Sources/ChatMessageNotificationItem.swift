@@ -122,9 +122,7 @@ final class ChatMessageNotificationItemNode: NotificationItemNode {
         var isScheduled = false
         var title: String?
         if let firstMessage = item.messages.first, let peer = messageMainPeer(EngineMessage(firstMessage)) {
-            if case let .channel(channel) = peer, case .broadcast = channel.info {
-                title = peer.displayTitle(strings: item.strings, displayOrder: item.nameDisplayOrder)
-            } else if let author = firstMessage.author {
+            if let author = firstMessage.author {
                 if firstMessage.id.peerId.isReplies, let _ = firstMessage.sourceReference, let effectiveAuthor = firstMessage.forwardInfo?.author {
                     title = EnginePeer(effectiveAuthor).displayTitle(strings: item.strings, displayOrder: item.nameDisplayOrder) + "@" + peer.displayTitle(strings: item.strings, displayOrder: item.nameDisplayOrder)
                 } else if author.id != peer.id {
@@ -221,12 +219,8 @@ final class ChatMessageNotificationItemNode: NotificationItemNode {
         } else if item.messages.count > 1, let peer = item.messages[0].peers[item.messages[0].id.peerId] {
             var displayAuthor = true
             if let channel = peer as? TelegramChannel {
-                switch channel.info {
-                    case .group:
-                        displayAuthor = true
-                    case .broadcast:
-                        displayAuthor = false
-                }
+                let _ = channel
+                displayAuthor = true
             } else if let _ = peer as? TelegramUser {
                 displayAuthor = false
             }
@@ -250,28 +244,13 @@ final class ChatMessageNotificationItemNode: NotificationItemNode {
                         break
                     }
                 }
-                var isChannel = false
                 var isGroup = false
                 if let peer = peer as? TelegramChannel {
-                    if case .broadcast = peer.info {
-                        isChannel = true
-                    } else {
-                        isGroup = true
-                    }
+                    let _ = peer
+                    isGroup = true
                 }
                 title = EnginePeer(peer).displayTitle(strings: item.strings, displayOrder: item.nameDisplayOrder)
-                if isChannel {
-                    switch kind {
-                        case .image:
-                            messageText = presentationData.strings.PUSH_CHANNEL_MESSAGE_PHOTOS_TEXT(Int32(item.messages.count))
-                        case .video:
-                            messageText = presentationData.strings.PUSH_CHANNEL_MESSAGE_VIDEOS_TEXT(Int32(item.messages.count))
-                        case .file:
-                            messageText = presentationData.strings.PUSH_CHANNEL_MESSAGE_DOCS_TEXT(Int32(item.messages.count))
-                        default:
-                            messageText = presentationData.strings.PUSH_CHANNEL_MESSAGES_TEXT(Int32(item.messages.count))
-                    }
-                } else if isGroup, var author = item.messages[0].author {
+                if isGroup, var author = item.messages[0].author {
                     if let sourceReference = item.messages[0].sourceReference, let sourcePeer = item.messages[0].peers[sourceReference.messageId.peerId] {
                         author = sourcePeer
                     }

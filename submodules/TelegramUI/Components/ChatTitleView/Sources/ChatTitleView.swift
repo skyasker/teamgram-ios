@@ -600,14 +600,14 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                                             }
                                         }
                                     } else {
-                                        switch channel.info {
-                                            case .group:
-                                                let string = NSAttributedString(string: strings.Group_Status, font: subtitleFont, textColor: titleTheme.rootController.navigationBar.secondaryTextColor)
-                                                state = .info(string, .generic)
-                                            case .broadcast:
-                                                let string = NSAttributedString(string: strings.Channel_Status, font: subtitleFont, textColor: titleTheme.rootController.navigationBar.secondaryTextColor)
-                                                state = .info(string, .generic)
+                                        let statusString: String
+                                        if case .group = channel.info {
+                                            statusString = strings.Group_Status
+                                        } else {
+                                            statusString = strings.Group_Status
                                         }
+                                        let string = NSAttributedString(string: statusString, font: subtitleFont, textColor: titleTheme.rootController.navigationBar.secondaryTextColor)
+                                        state = .info(string, .generic)
                                     }
                                 }
                             }

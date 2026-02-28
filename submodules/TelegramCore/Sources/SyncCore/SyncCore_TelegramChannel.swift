@@ -79,42 +79,37 @@ public enum TelegramChannelInfo: Equatable {
     case group(TelegramChannelGroupInfo)
     
     public static func ==(lhs: TelegramChannelInfo, rhs: TelegramChannelInfo) -> Bool {
-        switch lhs {
-            case let .broadcast(lhsInfo):
-                switch rhs {
-                    case .broadcast(lhsInfo):
-                        return true
-                    default:
-                        return false
-                }
-            case let .group(lhsInfo):
-                switch rhs {
-                    case .group(lhsInfo):
-                        return true
-                    default:
-                        return false
-                }
+        if case let .group(lhsInfo) = lhs, case let .group(rhsInfo) = rhs {
+            return lhsInfo == rhsInfo
         }
+        let lhsIsGroup: Bool
+        if case .group = lhs {
+            lhsIsGroup = true
+        } else {
+            lhsIsGroup = false
+        }
+        let rhsIsGroup: Bool
+        if case .group = rhs {
+            rhsIsGroup = true
+        } else {
+            rhsIsGroup = false
+        }
+        return lhsIsGroup == rhsIsGroup
     }
     
     fileprivate func encode(encoder: PostboxEncoder) {
-        switch self {
-            case let .broadcast(info):
-                encoder.encodeInt32(0, forKey: "i.t")
-                encoder.encodeInt32(info.flags.rawValue, forKey: "i.f")
-            case let .group(info):
-                encoder.encodeInt32(1, forKey: "i.t")
-                encoder.encodeInt32(info.flags.rawValue, forKey: "i.f")
+        if case let .group(info) = self {
+            encoder.encodeInt32(1, forKey: "i.t")
+            encoder.encodeInt32(info.flags.rawValue, forKey: "i.f")
+        } else {
+            encoder.encodeInt32(1, forKey: "i.t")
+            encoder.encodeInt32(0, forKey: "i.f")
         }
     }
     
     fileprivate static func decode(decoder: PostboxDecoder) -> TelegramChannelInfo {
-        let type: Int32 = decoder.decodeInt32ForKey("i.t", orElse: 0)
-        if type == 0 {
-            return .broadcast(TelegramChannelBroadcastInfo(flags: TelegramChannelBroadcastFlags(rawValue: decoder.decodeInt32ForKey("i.f", orElse: 0))))
-        } else {
-            return .group(TelegramChannelGroupInfo(flags: TelegramChannelGroupFlags(rawValue: decoder.decodeInt32ForKey("i.f", orElse: 0))))
-        }
+        let _ = decoder.decodeInt32ForKey("i.t", orElse: 0)
+        return .group(TelegramChannelGroupInfo(flags: TelegramChannelGroupFlags(rawValue: decoder.decodeInt32ForKey("i.f", orElse: 0))))
     }
     
     public init(flatBuffersObject: TelegramCore_TelegramChannelInfo) throws {
@@ -123,7 +118,7 @@ public enum TelegramChannelInfo: Equatable {
             guard let value = flatBuffersObject.value(type: TelegramCore_TelegramChannelInfo_Broadcast.self) else {
                 throw FlatBuffersError.missingRequiredField(file: #file, line: #line)
             }
-            self = .broadcast(TelegramChannelBroadcastInfo(flags: TelegramChannelBroadcastFlags(rawValue: value.flags)))
+            self = .group(TelegramChannelGroupInfo(flags: TelegramChannelGroupFlags(rawValue: value.flags)))
         case .telegramchannelinfoGroup:
             guard let value = flatBuffersObject.value(type: TelegramCore_TelegramChannelInfo_Group.self) else {
                 throw FlatBuffersError.missingRequiredField(file: #file, line: #line)
@@ -135,26 +130,22 @@ public enum TelegramChannelInfo: Equatable {
     }
     
     public func encodeToFlatBuffers(builder: inout FlatBufferBuilder) -> Offset {
-        let valueType: TelegramCore_TelegramChannelInfo_Value
-        let valueOffset: Offset
-        
-        switch self {
-        case let .broadcast(info):
-            valueType = .telegramchannelinfoBroadcast
-            let start = TelegramCore_TelegramChannelInfo_Broadcast.startTelegramChannelInfo_Broadcast(&builder)
-            TelegramCore_TelegramChannelInfo_Broadcast.add(flags: info.flags.rawValue, &builder)
-            valueOffset = TelegramCore_TelegramChannelInfo_Broadcast.endTelegramChannelInfo_Broadcast(&builder, start: start)
-        case let .group(info):
-            valueType = .telegramchannelinfoGroup
-            let start = TelegramCore_TelegramChannelInfo_Group.startTelegramChannelInfo_Group(&builder)
-            TelegramCore_TelegramChannelInfo_Group.add(flags: info.flags.rawValue, &builder)
-            valueOffset = TelegramCore_TelegramChannelInfo_Group.endTelegramChannelInfo_Group(&builder, start: start)
+        let flagsValue: Int32
+        if case let .group(info) = self {
+            flagsValue = info.flags.rawValue
+        } else {
+            flagsValue = 0
         }
         
-        let start = TelegramCore_TelegramChannelInfo.startTelegramChannelInfo(&builder)
+        let valueType: TelegramCore_TelegramChannelInfo_Value = .telegramchannelinfoGroup
+        let groupStart = TelegramCore_TelegramChannelInfo_Group.startTelegramChannelInfo_Group(&builder)
+        TelegramCore_TelegramChannelInfo_Group.add(flags: flagsValue, &builder)
+        let valueOffset = TelegramCore_TelegramChannelInfo_Group.endTelegramChannelInfo_Group(&builder, start: groupStart)
+        
+        let infoStart = TelegramCore_TelegramChannelInfo.startTelegramChannelInfo(&builder)
         TelegramCore_TelegramChannelInfo.add(valueType: valueType, &builder)
         TelegramCore_TelegramChannelInfo.add(value: valueOffset, &builder)
-        return TelegramCore_TelegramChannelInfo.endTelegramChannelInfo(&builder, start: start)
+        return TelegramCore_TelegramChannelInfo.endTelegramChannelInfo(&builder, start: infoStart)
     }
 }
 

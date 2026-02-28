@@ -456,7 +456,7 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
         updatedMessages.append((transformedMedia, updatedMessage))
     }
     
-    if let peer = transaction.getPeer(peerId), let accountPeer = transaction.getPeer(account.peerId) {
+    if let peer = transaction.getPeer(peerId), transaction.getPeer(account.peerId) != nil {
         let peerPresence = transaction.getPeerPresence(peerId: peerId)
         
         var storeMessages: [StoreMessage] = []
@@ -652,19 +652,9 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
                 
                     var authorId: PeerId?
                     if let sendAsPeer = sendAsPeer {
-                        if let peer = peer as? TelegramChannel, case let .broadcast(info) = peer.info {
-                            if info.flags.contains(.messagesShouldHaveProfiles) {
-                                authorId = sendAsPeer.id
-                            } else {
-                                authorId = peer.id
-                            }
-                        } else {
-                            authorId = sendAsPeer.id
-                        }
+                        authorId = sendAsPeer.id
                     } else if let peer = peer as? TelegramChannel {
-                        if case .broadcast = peer.info {
-                            authorId = peer.id
-                        } else if case .group = peer.info, peer.hasPermission(.canBeAnonymous) {
+                        if case .group = peer.info, peer.hasPermission(.canBeAnonymous) {
                             authorId = peer.id
                         } else {
                             authorId = account.peerId
@@ -680,30 +670,7 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
                         attributes.removeAll(where: { $0 is OutgoingQuickReplyMessageAttribute })
                     }
                                         
-                    if let peer = peer as? TelegramChannel {
-                        switch peer.info {
-                            case let .broadcast(info):
-                                if messageNamespace != Namespaces.Message.ScheduledLocal && messageNamespace != Namespaces.Message.QuickReplyLocal {
-                                    attributes.append(ViewCountMessageAttribute(count: 1))
-                                }
-                                if info.flags.contains(.messagesShouldHaveProfiles) {
-                                    if sendAsPeer == nil {
-                                        authorId = account.peerId
-                                    }
-                                }
-                                if info.flags.contains(.messagesShouldHaveSignatures) {
-                                    if let sendAsPeer {
-                                        if sendAsPeer.id == peerId {
-                                        } else {
-                                            attributes.append(AuthorSignatureMessageAttribute(signature: sendAsPeer.debugDisplayTitle))
-                                        }
-                                    } else {
-                                        attributes.append(AuthorSignatureMessageAttribute(signature: accountPeer.debugDisplayTitle))
-                                    }
-                                }
-                            case .group:
-                                break
-                        }
+                    if let _ = peer as? TelegramChannel {
                     }
                     
                     var threadId: Int64? = threadId
@@ -841,7 +808,7 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
                                     if !hasHiddenForwardMedia {
                                         var sourceId: PeerId? = nil
                                         var sourceMessageId: MessageId? = nil
-                                        if case let .channel(peer) = messageMainPeer(EngineMessage(sourceMessage)), case .broadcast = peer.info {
+                                        if case let .channel(peer) = messageMainPeer(EngineMessage(sourceMessage)) {
                                             sourceId = peer.id
                                             sourceMessageId = sourceMessage.id
                                         }
@@ -904,9 +871,7 @@ func enqueueMessages(transaction: Transaction, account: Account, peerId: PeerId,
                         if let sendAsPeer = sendAsPeer {
                             authorId = sendAsPeer.id
                         } else if let peer = peer as? TelegramChannel {
-                            if case .broadcast = peer.info {
-                                authorId = peer.id
-                            } else if case .group = peer.info, peer.hasPermission(.canBeAnonymous) {
+                            if case .group = peer.info, peer.hasPermission(.canBeAnonymous) {
                                 authorId = peer.id
                             } else {
                                 authorId = account.peerId

@@ -30,7 +30,6 @@ public enum UndoOverlayContent {
     case audioRate(rate: CGFloat, text: String)
     case forward(savedMessages: Bool, text: String)
     case autoDelete(isOn: Bool, title: String?, text: String, customUndoText: String?)
-    case gigagroupConversion(text: String)
     case linkRevoked(text: String)
     case voiceChatRecording(text: String)
     case voiceChatFlag(text: String)

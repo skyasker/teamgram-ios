@@ -470,11 +470,6 @@ private func commitChannelOwnershipTransferController(context: AccountContext, u
             dismissImpl?()
             completion(upgradedPeerId)
         }, error: { [weak contentNode] error in
-            var isGroup = true
-            if case let .channel(channel) = peer, case .broadcast = channel.info {
-                isGroup = false
-            }
-            
             var errorTextAndActions: (String, [TextAlertAction])?
             switch error {
                 case .tooMuchJoined:
@@ -485,13 +480,13 @@ private func commitChannelOwnershipTransferController(context: AccountContext, u
                 case .limitExceeded:
                     errorTextAndActions = (presentationData.strings.TwoStepAuth_FloodError, [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})])
                 case .adminsTooMuch:
-                    errorTextAndActions = (isGroup ? presentationData.strings.Group_OwnershipTransfer_ErrorAdminsTooMuch :  presentationData.strings.Channel_OwnershipTransfer_ErrorAdminsTooMuch, [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})])
+                    errorTextAndActions = (presentationData.strings.Group_OwnershipTransfer_ErrorAdminsTooMuch, [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})])
                 case .userPublicChannelsTooMuch:
                     errorTextAndActions = (presentationData.strings.Channel_OwnershipTransfer_ErrorPublicChannelsTooMuch, [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})])
                 case .userLocatedGroupsTooMuch:
                     errorTextAndActions = (presentationData.strings.Group_OwnershipTransfer_ErrorLocatedGroupsTooMuch, [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})])
                 case .userBlocked, .restricted:
-                    errorTextAndActions = (isGroup ? presentationData.strings.Group_OwnershipTransfer_ErrorPrivacyRestricted :  presentationData.strings.Channel_OwnershipTransfer_ErrorPrivacyRestricted, [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})])
+                    errorTextAndActions = (presentationData.strings.Group_OwnershipTransfer_ErrorPrivacyRestricted, [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})])
                 default:
                     errorTextAndActions = (presentationData.strings.Login_UnknownError, [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})])
             }
@@ -515,20 +510,8 @@ private func confirmChannelOwnershipTransferController(context: AccountContext, 
     let presentationData = updatedPresentationData?.initial ?? context.sharedContext.currentPresentationData.with { $0 }
     let theme = AlertControllerTheme(presentationData: presentationData)
     
-    var isGroup = true
-    if case let .channel(channel) = peer, case .broadcast = channel.info {
-        isGroup = false
-    }
-    
-    var title: String
-    var text: String
-    if isGroup {
-        title = presentationData.strings.Group_OwnershipTransfer_Title
-        text = presentationData.strings.Group_OwnershipTransfer_DescriptionInfo(peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder), EnginePeer.user(member).displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string
-    } else {
-        title = presentationData.strings.Channel_OwnershipTransfer_Title
-        text = presentationData.strings.Channel_OwnershipTransfer_DescriptionInfo(peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder), EnginePeer.user(member).displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string
-    }
+    let title = presentationData.strings.Group_OwnershipTransfer_Title
+    let text = presentationData.strings.Group_OwnershipTransfer_DescriptionInfo(peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder), EnginePeer.user(member).displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string
     
     let attributedTitle = NSAttributedString(string: title, font: Font.semibold(presentationData.listsFontSize.baseDisplaySize), textColor: theme.primaryColor, paragraphAlignment: .center)
     let body = MarkdownAttributeSet(font: Font.regular(presentationData.listsFontSize.baseDisplaySize * 13.0 / 17.0), textColor: theme.primaryColor)
@@ -551,11 +534,6 @@ public func channelOwnershipTransferController(context: AccountContext, updatedP
     var text = presentationData.strings.OwnershipTransfer_SecurityRequirements
     let textFontSize = presentationData.listsFontSize.baseDisplaySize * 13.0 / 17.0
     
-    var isGroup = true
-    if case let .channel(channel) = peer, case .broadcast = channel.info {
-        isGroup = false
-    }
-    
     var actions: [TextAlertAction] = []
     switch initialError {
         case .requestPassword:
@@ -574,7 +552,7 @@ public func channelOwnershipTransferController(context: AccountContext, updatedP
             }), TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_Cancel, action: {})]
         case .adminsTooMuch:
             title = nil
-            text = isGroup ? presentationData.strings.Group_OwnershipTransfer_ErrorAdminsTooMuch :  presentationData.strings.Channel_OwnershipTransfer_ErrorAdminsTooMuch
+            text = presentationData.strings.Group_OwnershipTransfer_ErrorAdminsTooMuch
             actions = [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]
         case .userPublicChannelsTooMuch:
             title = nil
@@ -582,7 +560,7 @@ public func channelOwnershipTransferController(context: AccountContext, updatedP
             actions = [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]
         case .userBlocked, .restricted:
             title = nil
-            text = isGroup ? presentationData.strings.Group_OwnershipTransfer_ErrorPrivacyRestricted :  presentationData.strings.Channel_OwnershipTransfer_ErrorPrivacyRestricted
+            text = presentationData.strings.Group_OwnershipTransfer_ErrorPrivacyRestricted
             actions = [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]
         default:
             title = nil

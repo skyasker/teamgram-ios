@@ -175,59 +175,17 @@ extension ChatControllerImpl {
                             } else {
                                 canClearCache = true
                                 canClearForMyself = nil
-                                
-                                switch channel.info {
-                                case .broadcast:
-                                    if channel.flags.contains(.isCreator) {
-                                        canClearForEveryone = canClearChannel ? .channel : nil
-                                    } else {
-                                        canClearForEveryone = canClearChannel ? .channel : nil
-                                    }
-                                case .group:
-                                    if channel.flags.contains(.isCreator) {
-                                        canClearForEveryone = canClearChannel ? .channel : nil
-                                    } else {
-                                        canClearForEveryone = canClearChannel ? .channel : nil
-                                    }
-                                }
+                                canClearForEveryone = canClearChannel ? .channel : nil
                             }
                         } else {
                             if isLargeGroupOrChannel {
-                                switch channel.info {
-                                case .broadcast:
-                                    canClearCache = true
-                                    
-                                    canClearForMyself = .channel
-                                    canClearForEveryone = nil
-                                case .group:
-                                    canClearCache = false
-                                    
-                                    canClearForMyself = .channel
-                                    canClearForEveryone = nil
-                                }
+                                canClearCache = false
+                                canClearForMyself = .channel
+                                canClearForEveryone = nil
                             } else {
-                                switch channel.info {
-                                case .broadcast:
-                                    canClearCache = true
-                                    
-                                    if channel.flags.contains(.isCreator) {
-                                        canClearForMyself = .channel
-                                        canClearForEveryone = nil
-                                    } else {
-                                        canClearForMyself = .channel
-                                        canClearForEveryone = nil
-                                    }
-                                case .group:
-                                    canClearCache = false
-                                    
-                                    if channel.flags.contains(.isCreator) {
-                                        canClearForMyself = .group
-                                        canClearForEveryone = nil
-                                    } else {
-                                        canClearForMyself = .group
-                                        canClearForEveryone = nil
-                                    }
-                                }
+                                canClearCache = false
+                                canClearForMyself = .group
+                                canClearForEveryone = nil
                             }
                         }
                     } else {

@@ -439,8 +439,6 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                                     var canManage = false
                                     if case let .channel(peer) = peer, case .group = peer.info, peer.hasPermission(.inviteMembers) {
                                         canManage = true
-                                    } else if case let .channel(peer) = peer, case .broadcast = peer.info, peer.hasPermission(.addAdmins) {
-                                        canManage = true
                                     }
 
                                     if canManage {
@@ -449,13 +447,6 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                                     }
                                 } else {
                                     enabled = false
-                                }
-                            }
-                            if filter.contains(.excludeChannels) {
-                                if let peer = peer.peers[peer.peerId] {
-                                    if case let .channel(peer) = peer, case .broadcast = peer.info {
-                                        enabled = false
-                                    }
                                 }
                             }
                         }
@@ -731,11 +722,6 @@ private func mappedUpdateEntries(context: AccountContext, nodeInteraction: ChatL
                                 }
                                 
                                 if let threadInfo, threadInfo.isClosed {
-                                    enabled = false
-                                }
-                            }
-                            if filter.contains(.excludeChannels) {
-                                if case let .channel(peer) = peer.chatMainPeer, case .broadcast = peer.info {
                                     enabled = false
                                 }
                             }
@@ -1805,16 +1791,9 @@ public final class ChatListNode: ListView {
                                         return false
                                     }
                                 }
-                            } else if case let .channel(channel) = peer {
-                                switch channel.info {
-                                case .broadcast:
-                                    if filter.contains(.excludeChannels) {
-                                        return false
-                                    }
-                                case .group:
-                                    if filter.contains(.excludeGroups) {
-                                        return false
-                                    }
+                            } else if case let .channel(channel) = peer, case .group = channel.info {
+                                if filter.contains(.excludeGroups) {
+                                    return false
                                 }
                             }
                         }
@@ -1839,15 +1818,7 @@ public final class ChatListNode: ListView {
                             }
                             
                             if filter.contains(.onlyChannels) {
-                                if case let .channel(peer) = peer.chatMainPeer, case .broadcast = peer.info {
-                                } else {
-                                    return false
-                                }
-                            }
-                        }
-                        
-                        if filter.contains(.excludeChannels) {
-                            if case let .channel(peer) = peer.chatMainPeer, case .broadcast = peer.info {
+                                return false
                             }
                         }
                         
@@ -1865,8 +1836,6 @@ public final class ChatListNode: ListView {
                             if let peer = peer.peers[peer.peerId] {
                                 var canManage = false
                                 if case let .channel(peer) = peer, case .group = peer.info, peer.hasPermission(.inviteMembers) {
-                                    canManage = true
-                                } else if case let .channel(peer) = peer, case .broadcast = peer.info, peer.hasPermission(.addAdmins) {
                                     canManage = true
                                 }
                                 
@@ -1939,36 +1908,8 @@ public final class ChatListNode: ListView {
                                     } else {
                                         match = false
                                     }
-                                case let .channel(channelType):
-                                    if case let .channel(channel) = peer, case .broadcast = channel.info {
-                                        match = true
-                                        if channelType.isCreator {
-                                            if !channel.flags.contains(.isCreator) {
-                                                match = false
-                                            }
-                                        }
-                                        if let hasUsername = channelType.hasUsername {
-                                            if hasUsername != (!(channel.addressName ?? "").isEmpty) {
-                                                match = false
-                                            }
-                                        }
-                                        if let userAdminRights = channelType.userAdminRights {
-                                            if channel.flags.contains(.isCreator) {
-                                                if let rights = channel.adminRights, rights.rights.contains(.canBeAnonymous) != userAdminRights.rights.contains(.canBeAnonymous) {
-                                                    match = false
-                                                }
-                                            } else if let rights = channel.adminRights {
-                                                if rights.rights.intersection(userAdminRights.rights) != userAdminRights.rights {
-                                                    match = false
-                                                }
-                                            } else {
-                                                match = false
-                                            }
-                                        }
-                                        isEmpty = false
-                                    } else {
-                                        match = false
-                                    }
+                                case .channel:
+                                    match = false
                                 }
                                 if match {
                                     return true

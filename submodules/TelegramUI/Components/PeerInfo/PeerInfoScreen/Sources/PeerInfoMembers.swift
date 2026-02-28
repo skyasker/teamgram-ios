@@ -173,10 +173,7 @@ private final class PeerInfoMembersContextImpl {
                 
                 if let channel = peerViewMainPeer(view) as? TelegramChannel {
                     var canAddMembers = false
-                    switch channel.info {
-                    case .broadcast:
-                        break
-                    case .group:
+                    if case .group = channel.info {
                         if channel.flags.contains(.isCreator) || channel.hasPermission(.inviteMembers) {
                             canAddMembers = true
                         }

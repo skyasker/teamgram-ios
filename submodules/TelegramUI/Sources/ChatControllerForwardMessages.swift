@@ -53,12 +53,9 @@ extension ChatControllerImpl {
                     return
                 }
                 let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                if hasPublicPolls {
-                    if case let .channel(channel) = peer, case .broadcast = channel.info {
-                        controller.present(textAlertController(context: context, title: nil, text: hasPublicQuiz ? presentationData.strings.Forward_ErrorPublicQuizDisabledInChannels : presentationData.strings.Forward_ErrorPublicPollDisabledInChannels, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), in: .window(.root))
-                        return
-                    }
-                }
+                let _ = hasPublicPolls
+                let _ = hasPublicQuiz
+                let _ = peer
                 switch reason {
                 case .generic:
                     controller.present(textAlertController(context: context, updatedPresentationData: strongSelf.updatedPresentationData, title: nil, text: presentationData.strings.Forward_ErrorDisabledForChat, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), in: .window(.root))

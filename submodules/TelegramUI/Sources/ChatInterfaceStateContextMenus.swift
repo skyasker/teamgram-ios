@@ -55,14 +55,8 @@ private func canEditMessage(accountPeerId: PeerId, limitsConfiguration: EngineCo
 
     if message.id.namespace == Namespaces.Message.ScheduledCloud {
         if let peer = message.peers[message.id.peerId], let channel = peer as? TelegramChannel {
-            switch channel.info {
-                case .broadcast:
-                    if channel.hasPermission(.editAllMessages) || !message.flags.contains(.Incoming) {
-                        hasEditRights = true
-                    }
-                default:
-                    hasEditRights = true
-            }
+            let _ = channel
+            hasEditRights = true
         } else {
             hasEditRights = true
         }
@@ -73,22 +67,13 @@ private func canEditMessage(accountPeerId: PeerId, limitsConfiguration: EngineCo
     } else if let author = message.author, author.id == accountPeerId, let peer = message.peers[message.id.peerId] {
         hasEditRights = true
         if let peer = peer as? TelegramChannel {
-            if peer.flags.contains(.isGigagroup) {
-                if peer.flags.contains(.isCreator) || peer.adminRights != nil {
-                    hasEditRights = true
-                } else {
-                    hasEditRights = false
-                }
-            }
             switch peer.info {
-            case .broadcast:
-                if peer.hasPermission(.editAllMessages) || !message.flags.contains(.Incoming) {
-                    unlimitedInterval = true
-                }
             case .group:
                 if peer.hasPermission(.pinMessages) {
                     unlimitedInterval = true
                 }
+            default:
+                break
             }
         }
     } else if let author = message.author, message.author?.id != message.id.peerId, author.id.namespace == Namespaces.Peer.CloudChannel && message.id.peerId.namespace == Namespaces.Peer.CloudChannel, !message.flags.contains(.Incoming) {
@@ -96,16 +81,13 @@ private func canEditMessage(accountPeerId: PeerId, limitsConfiguration: EngineCo
     } else if message.author?.id == message.id.peerId, let peer = message.peers[message.id.peerId] {
         if let peer = peer as? TelegramChannel {
             switch peer.info {
-            case .broadcast:
-                if peer.hasPermission(.editAllMessages) || !message.flags.contains(.Incoming) {
-                    unlimitedInterval = true
-                    hasEditRights = true
-                }
             case .group:
                 if peer.hasPermission(.pinMessages) {
                     unlimitedInterval = true
                     hasEditRights = true
                 }
+            default:
+                break
             }
         }
     }
@@ -217,16 +199,15 @@ private func canViewReadStats(message: Message, participantCount: Int?, isMessag
 
     switch peer {
     case let channel as TelegramChannel:
-        if case .broadcast = channel.info {
+        guard case .group = channel.info else {
             return false
-        } else {
-            if let participantCount = participantCount {
-                if participantCount > maxParticipantCount {
-                    return false
-                }
-            } else {
+        }
+        if let participantCount = participantCount {
+            if participantCount > maxParticipantCount {
                 return false
             }
+        } else {
+            return false
         }
     case let user as TelegramUser:
         if user.flags.contains(.isSupport) {
@@ -286,9 +267,6 @@ func canReplyInChat(_ chatPresentationInterfaceState: ChatPresentationInterfaceS
             if case .member = channel.participationStatus {
                 let canBypassRestrictions = canBypassRestrictions(chatPresentationInterfaceState: chatPresentationInterfaceState)
                 canReply = channel.hasPermission(.sendSomething, ignoreDefault: canBypassRestrictions)
-            }
-            if case .broadcast = channel.info {
-                canReply = true
             }
         } else if peer.id.namespace == Namespaces.Peer.CloudUser {
             canReply = true
@@ -1069,8 +1047,8 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                     if let author = message.author, author.id == context.account.peerId {
                         hasEditRights = true
                     } else if message.author?.id == message.id.peerId, let peer = message.peers[message.id.peerId] {
-                        if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                            if peer.hasPermission(.editAllMessages) {
+                        if let peer = peer as? TelegramChannel, case .group = peer.info {
+                            if peer.hasPermission(.pinMessages) {
                                 hasEditRights = true
                             }
                         }
@@ -1308,33 +1286,9 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             })))
         }
 
-        var clearCacheAsDelete = false
-        if let channel = message.peers[message.id.peerId] as? TelegramChannel, case .broadcast = channel.info, !isMigrated {
-            var views: Int = 0
-            var forwards: Int = 0
-            for attribute in message.attributes {
-                if let attribute = attribute as? ViewCountMessageAttribute {
-                    views = attribute.count
-                }
-                if let attribute = attribute as? ForwardCountMessageAttribute {
-                    forwards = attribute.count
-                }
-            }
+        let clearCacheAsDelete = false
 
-            if infoSummaryData.canViewStats, forwards >= 1 || views >= 100 {
-                actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextViewStats, icon: { theme in
-                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Statistics"), color: theme.actionSheet.primaryTextColor)
-                }, action: { c, _ in
-                    c?.dismiss(completion: {
-                        controllerInteraction.openMessageStats(messages[0].id)
-                    })
-                })))
-            }
-
-            clearCacheAsDelete = true
-        }
-
-        if message.id.namespace == Namespaces.Message.Cloud, let channel = message.peers[message.id.peerId] as? TelegramChannel, case .broadcast = channel.info, canEditFactCheck(appConfig: appConfig) {
+        if message.id.namespace == Namespaces.Message.Cloud, canEditFactCheck(appConfig: appConfig) {
             var canAddFactCheck = true
             if message.media.contains(where: { $0 is TelegramMediaAction }) {
                 canAddFactCheck = false

@@ -173,10 +173,7 @@ private func notificationsExceptionEntries(presentationData: PresentationData, n
             }
             switch state.mode {
                 case .channels:
-                if case let .channel(channel) = peer, case .broadcast = channel.info {
-                    } else {
-                        continue
-                    }
+                    continue
                 case .groups:
                     if case let .channel(channel) = peer, case .group = channel.info {
                     } else {

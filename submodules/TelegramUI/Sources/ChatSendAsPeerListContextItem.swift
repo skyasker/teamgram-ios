@@ -68,11 +68,9 @@ private final class ChatSendAsPeerListContextItemNode: ASDisplayNode, ContextMen
                 subtitle = presentationData.strings.VoiceChat_PersonalAccount
             } else if let subscribers = peer.subscribers {
                 if let peer = peer.peer as? TelegramChannel {
-                    if case .broadcast = peer.info {
-                        subtitle = presentationData.strings.Conversation_StatusSubscribers(subscribers)
-                    } else {
-                        subtitle = presentationData.strings.VoiceChat_DiscussionGroup
-                    }
+                    let _ = peer
+                    let _ = subscribers
+                    subtitle = presentationData.strings.VoiceChat_DiscussionGroup
                 } else {
                     subtitle = presentationData.strings.Conversation_StatusMembers(subscribers)
                 }

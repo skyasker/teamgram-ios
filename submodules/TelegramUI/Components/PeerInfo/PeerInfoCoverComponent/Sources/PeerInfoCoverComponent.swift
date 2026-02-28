@@ -61,7 +61,6 @@ private func patternScaleValueAt(fraction: CGFloat, t: CGFloat, reverse: Bool) -
 public final class PeerInfoCoverComponent: Component {
     public enum Subject: Equatable {
         case peer(EnginePeer)
-        case status(PeerEmojiStatus)
         case custom(UIColor?, UIColor?, UIColor?, Int64?)
         
         func colors(context: AccountContext, isDark: Bool) -> (UIColor, UIColor)? {
@@ -74,8 +73,6 @@ public final class PeerInfoCoverComponent: Component {
                 } else {
                     return nil
                 }
-            case .status:
-                return nil
             case let .custom(color, secondColor, _, _):
                 if let color {
                     if let secondColor {
@@ -93,8 +90,6 @@ public final class PeerInfoCoverComponent: Component {
             switch self {
             case let .peer(peer):
                 return peer.profileBackgroundEmojiId
-            case .status:
-                return nil
             case let .custom(_, _, _, fileId):
                 return fileId
             }
@@ -409,13 +404,6 @@ public final class PeerInfoCoverComponent: Component {
                 self.backgroundGradientLayer.endPoint = CGPoint(x: 1.0, y: 1.0)
                 self.backgroundGradientLayer.type = .radial
                 self.backgroundGradientLayer.colors = [secondaryBackgroundColor.cgColor, backgroundColor.cgColor]
-            } else if case .status = component.subject {
-                gradientWidth = availableSize.width
-                self.backgroundView.backgroundColor = secondaryBackgroundColor
-                self.backgroundGradientLayer.startPoint = component.gradientCenter
-                self.backgroundGradientLayer.endPoint = CGPoint(x: 1.0, y: 1.0)
-                self.backgroundGradientLayer.type = .radial
-                self.backgroundGradientLayer.colors = [backgroundColor.cgColor, secondaryBackgroundColor.cgColor]
             } else {
                 gradientWidth = availableSize.width
                 self.backgroundView.backgroundColor = secondaryBackgroundColor
@@ -467,7 +455,7 @@ public final class PeerInfoCoverComponent: Component {
             }
             
             switch component.subject {
-            case .custom, .status:
+            case .custom:
                 self.avatarBackgroundGradientLayer.isHidden = true
             default:
                 self.avatarBackgroundGradientLayer.isHidden = component.subject?.colors(context: component.context, isDark: component.isDark) == nil

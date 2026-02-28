@@ -431,7 +431,7 @@ public func createChannelController(context: AccountContext, mode: CreateChannel
                 
                 endEditingImpl?()
                 
-                var createSignal: Signal<PeerId, CreateChannelError> = context.engine.peers.createChannel(title: title, description: description.isEmpty ? nil : description)
+                var createSignal: Signal<PeerId, CreateChannelError> = context.engine.peers.createSupergroup(title: title, description: description.isEmpty ? nil : description)
                 if case .requestPeer = mode {
                     if let publicLink, !publicLink.isEmpty {
                         createSignal = createSignal

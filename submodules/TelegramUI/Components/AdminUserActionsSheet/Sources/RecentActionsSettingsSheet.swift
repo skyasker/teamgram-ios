@@ -72,10 +72,10 @@ private enum SettingsActionType: Hashable, CaseIterable {
     case groupInfo
     case inviteLinks
     
-    func title(isGroup: Bool, strings: PresentationStrings) -> String {
+    func title(isGroup _: Bool, strings: PresentationStrings) -> String {
         switch self {
         case .groupInfo:
-            return isGroup ? strings.Channel_AdminLogFilter_EventsInfo : strings.Channel_AdminLogFilter_ChannelEventsInfo
+            return strings.Channel_AdminLogFilter_EventsInfo
         case .inviteLinks:
             return strings.Channel_AdminLogFilter_EventsInviteLinks
         }
@@ -455,10 +455,7 @@ private final class RecentActionsSettingsSheetComponent: Component {
                 self.selectedAdmins = component.initialValue.admins.flatMap { Set($0) } ?? Set(component.adminPeers.map(\.id))
             }
             
-            var isGroup = true
-            if case let .channel(channel) = component.peer, case .broadcast = channel.info {
-                isGroup = false
-            }
+            let isGroup = true
             
             self.component = component
             self.state = state

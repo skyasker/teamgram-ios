@@ -60,9 +60,7 @@ private class MediaHeaderItemNode: ASDisplayNode {
                     let titleText: String = author?.displayTitle(strings: strings, displayOrder: nameDisplayOrder) ?? ""
                     let subtitleText: String
                     if let peer = peer {
-                        if case let .channel(peer) = peer, case .broadcast = peer.info {
-                            subtitleText = strings.MusicPlayer_VoiceNote
-                        } else if case .channel = peer {
+                        if case .channel = peer {
                             subtitleText = peer.displayTitle(strings: strings, displayOrder: nameDisplayOrder)
                         } else {
                             subtitleText = strings.MusicPlayer_VoiceNote

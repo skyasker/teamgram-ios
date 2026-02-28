@@ -665,9 +665,7 @@ public final class ShareController: ViewController {
     override public func loadDisplayNode() {
         var fromPublicChannel = false
         var messageCount: Int = 1
-        if case let .messages(messages) = self.subject, let message = messages.first, let peer = message.peers[message.id.peerId] as? TelegramChannel, case .broadcast = peer.info {
-            fromPublicChannel = true
-        } else if case let .url(link) = self.subject, link.contains("teamgram.me/nft/") {
+        if case let .url(link) = self.subject, link.contains("teamgram.me/nft/") {
             fromPublicChannel = true
         }
         

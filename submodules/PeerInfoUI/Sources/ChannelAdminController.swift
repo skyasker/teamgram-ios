@@ -620,11 +620,11 @@ private func channelAdminControllerEntries(presentationData: PresentationData, s
     
     if case let .channel(channel) = channelPeer, let admin = adminPeer {
         entries.append(.info(presentationData.theme, presentationData.strings, presentationData.dateTimeFormat, admin, adminPresence))
-
-        var isChannel = false
-        if case .broadcast = channel.info {
-            isChannel = true
+        guard case .group = channel.info else {
+            return entries
         }
+
+        let isChannel = false
         
         var isCreator = false
         if let initialParticipant = initialParticipant, case .creator = initialParticipant {
@@ -634,50 +634,36 @@ private func channelAdminControllerEntries(presentationData: PresentationData, s
         var canTransfer = false
         var canDismiss = false
         
-        let isGroup: Bool
+        let isGroup = true
         var maskRightsFlags: TelegramChatAdminRightsFlags
         
         let rightsOrder: [RightsItem]
         
         maskRightsFlags = TelegramChatAdminRightsFlags.peerSpecific(peer: .channel(channel))
-        switch channel.info {
-            case .broadcast:
-                isGroup = false
-                rightsOrder = [
-                    .direct(.canChangeInfo),
-                    .sub(.messages, messageRelatedFlags),
-                    .sub(.stories, storiesRelatedFlags),
-                    .direct(.canInviteUsers),
-                    .direct(.canManageCalls),
-                    .direct(.canAddAdmins)
-                ]
-            case .group:
-                isGroup = true
-                if channel.flags.contains(.isForum) {
-                    rightsOrder = [
-                        .direct(.canChangeInfo),
-                        .direct(.canDeleteMessages),
-                        .direct(.canBanUsers),
-                        .direct(.canInviteUsers),
-                        .direct(.canPinMessages),
-                        .direct(.canManageTopics),
-                        .direct(.canManageCalls),
-                        .direct(.canBeAnonymous),
-                        .direct(.canAddAdmins)
-                    ]
-                } else {
-                    rightsOrder = [
-                        .direct(.canChangeInfo),
-                        .direct(.canDeleteMessages),
-                        .direct(.canBanUsers),
-                        .direct(.canInviteUsers),
-                        .direct(.canPinMessages),
-                        .sub(.stories, storiesRelatedFlags),
-                        .direct(.canManageCalls),
-                        .direct(.canBeAnonymous),
-                        .direct(.canAddAdmins)
-                    ]
-                }
+        if channel.flags.contains(.isForum) {
+            rightsOrder = [
+                .direct(.canChangeInfo),
+                .direct(.canDeleteMessages),
+                .direct(.canBanUsers),
+                .direct(.canInviteUsers),
+                .direct(.canPinMessages),
+                .direct(.canManageTopics),
+                .direct(.canManageCalls),
+                .direct(.canBeAnonymous),
+                .direct(.canAddAdmins)
+            ]
+        } else {
+            rightsOrder = [
+                .direct(.canChangeInfo),
+                .direct(.canDeleteMessages),
+                .direct(.canBanUsers),
+                .direct(.canInviteUsers),
+                .direct(.canPinMessages),
+                .sub(.stories, storiesRelatedFlags),
+                .direct(.canManageCalls),
+                .direct(.canBeAnonymous),
+                .direct(.canAddAdmins)
+            ]
         }
         
         if isCreator {
@@ -893,7 +879,7 @@ private func channelAdminControllerEntries(presentationData: PresentationData, s
         
         if !invite || state.adminRights {
             if canTransfer {
-                entries.append(.transfer(presentationData.theme, isGroup ? presentationData.strings.Group_EditAdmin_TransferOwnership : presentationData.strings.Channel_EditAdmin_TransferOwnership))
+                entries.append(.transfer(presentationData.theme, presentationData.strings.Group_EditAdmin_TransferOwnership))
             }
             
             if case .group = channel.info {
@@ -1124,7 +1110,7 @@ public func channelAdminController(context: AccountContext, updatedPresentationD
                 updateState { current in
                     return current.withUpdatedUpdating(true)
                 }
-                if let channelPeer, case let .channel(channel) = channelPeer {
+                if let channelPeer, case .channel = channelPeer {
                     updateRightsDisposable.set((context.engine.peers.addChannelMember(peerId: peerId, memberId: adminId)
                     |> deliverOnMainQueue).start(error: { error in
                         updateState { current in
@@ -1147,19 +1133,10 @@ public func channelAdminController(context: AccountContext, updatedPresentationD
                             text = presentationData.strings.Group_ErrorSupergroupConversionNotPossible
                         case .restricted:
                             if let admin = adminPeer {
-                                switch channel.info {
-                                    case .broadcast:
-                                        text = presentationData.strings.Privacy_GroupsAndChannels_InviteToChannelError(admin.compactDisplayTitle, admin.compactDisplayTitle).string
-                                    case .group:
-                                        text = presentationData.strings.Privacy_GroupsAndChannels_InviteToGroupError(admin.compactDisplayTitle, admin.compactDisplayTitle).string
-                                }
+                                text = presentationData.strings.Privacy_GroupsAndChannels_InviteToGroupError(admin.compactDisplayTitle, admin.compactDisplayTitle).string
                             }
                         case .notMutualContact:
-                            if case .broadcast = channel.info {
-                                text = presentationData.strings.Channel_AddUserLeftError
-                            } else {
-                                text = presentationData.strings.GroupInfo_AddUserLeftError
-                            }
+                            text = presentationData.strings.GroupInfo_AddUserLeftError
                         default:
                             break
                         }
@@ -1241,28 +1218,15 @@ public func channelAdminController(context: AccountContext, updatedPresentationD
                                     text = presentationData.strings.Group_ErrorSupergroupConversionNotPossible
                                 case .restricted:
                                     if let admin = adminPeer {
-                                        switch channel.info {
-                                            case .broadcast:
-                                                text = presentationData.strings.Privacy_GroupsAndChannels_InviteToChannelError(admin.compactDisplayTitle, admin.compactDisplayTitle).string
-                                            case .group:
-                                                text = presentationData.strings.Privacy_GroupsAndChannels_InviteToGroupError(admin.compactDisplayTitle, admin.compactDisplayTitle).string
-                                        }
+                                        text = presentationData.strings.Privacy_GroupsAndChannels_InviteToGroupError(admin.compactDisplayTitle, admin.compactDisplayTitle).string
                                     }
                                 case .notMutualContact:
-                                    if case .broadcast = channel.info {
-                                        text = presentationData.strings.Channel_AddUserLeftError
-                                    } else {
-                                        text = presentationData.strings.GroupInfo_AddUserLeftError
-                                    }
+                                    text = presentationData.strings.GroupInfo_AddUserLeftError
                                 default:
                                     break
                                 }
                             case .adminsTooMuch:
-                                if case .broadcast = channel.info {
-                                    text = presentationData.strings.Channel_ErrorAdminsTooMuch
-                                } else {
-                                    text = presentationData.strings.Group_ErrorAdminsTooMuch
-                                }
+                                text = presentationData.strings.Group_ErrorAdminsTooMuch
                             }
                             presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
                         }, completed: {
@@ -1328,29 +1292,16 @@ public func channelAdminController(context: AccountContext, updatedPresentationD
                                     case .tooMuchJoined:
                                         text = presentationData.strings.Group_ErrorSupergroupConversionNotPossible
                                     case .restricted:
-                                        switch channel.info {
-                                            case .broadcast:
-                                                text = presentationData.strings.Privacy_GroupsAndChannels_InviteToChannelError(admin.compactDisplayTitle, admin.compactDisplayTitle).string
-                                            case .group:
-                                                text = presentationData.strings.Privacy_GroupsAndChannels_InviteToGroupError(admin.compactDisplayTitle, admin.compactDisplayTitle).string
-                                        }
+                                        text = presentationData.strings.Privacy_GroupsAndChannels_InviteToGroupError(admin.compactDisplayTitle, admin.compactDisplayTitle).string
                                     case .notMutualContact:
-                                        if case .broadcast = channel.info {
-                                            text = presentationData.strings.Channel_AddUserLeftError
-                                        } else {
-                                            text = presentationData.strings.GroupInfo_AddUserLeftError
-                                        }
+                                        text = presentationData.strings.GroupInfo_AddUserLeftError
                                     default:
                                         break
                                 }
                                 presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
                             } else if case .adminsTooMuch = error {
                                 let text: String
-                                if case .broadcast = channel.info {
-                                    text = presentationData.strings.Channel_ErrorAdminsTooMuch
-                                } else {
-                                    text = presentationData.strings.Group_ErrorAdminsTooMuch
-                                }
+                                text = presentationData.strings.Group_ErrorAdminsTooMuch
                                 presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
                             }
                             dismissImpl?()

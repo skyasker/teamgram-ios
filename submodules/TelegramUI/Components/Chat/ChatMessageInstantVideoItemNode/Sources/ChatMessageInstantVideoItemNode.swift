@@ -310,18 +310,8 @@ public class ChatMessageInstantVideoItemNode: ChatMessageItemView, ASGestureReco
             do {
                 if messagePeerId != item.context.account.peerId {
                     if messagePeerId.isGroupOrChannel && item.message.author != nil {
-                        var isBroadcastChannel = false
-                        if let peer = item.message.peers[item.message.id.peerId] as? TelegramChannel, case .broadcast = peer.info {
-                            isBroadcastChannel = true
-                        }
-                        
-                        if case let .replyThread(replyThreadMessage) = item.chatLocation, replyThreadMessage.isChannelPost, replyThreadMessage.effectiveTopId == item.message.id {
-                            isBroadcastChannel = true
-                        }
-                        
-                        if !isBroadcastChannel {
-                            hasAvatar = true
-                        } else if case .customChatContents = item.chatLocation {
+                        hasAvatar = true
+                        if case .customChatContents = item.chatLocation {
                             hasAvatar = false
                         }
                     }
@@ -352,13 +342,6 @@ public class ChatMessageInstantVideoItemNode: ChatMessageItemView, ASGestureReco
                     }
                 }
             } else if item.message.effectivelyIncoming(item.context.account.peerId) {
-                if let peer = item.message.peers[item.message.id.peerId] {
-                    if let channel = peer as? TelegramChannel {
-                        if case .broadcast = channel.info {
-                            needsShareButton = true
-                        }
-                    }
-                }
                 if !needsShareButton, let author = item.message.author as? TelegramUser, let _ = author.botInfo, !item.message.media.isEmpty {
                     needsShareButton = true
                 }
@@ -990,8 +973,7 @@ public class ChatMessageInstantVideoItemNode: ChatMessageItemView, ASGestureReco
                     let performAction: () -> Void = {
                         if let sourceMessageId = forwardInfo.sourceMessageId {
                             if !item.message.id.peerId.isReplies, let channel = forwardInfo.author as? TelegramChannel, channel.addressName == nil {
-                                if case let .broadcast(info) = channel.info, info.flags.contains(.hasDiscussionGroup) {
-                                } else if case .member = channel.participationStatus {
+                                if case .member = channel.participationStatus {
                                 } else {
                                     item.controllerInteraction.displayMessageTooltip(item.message.id, item.presentationData.strings.Conversation_PrivateChannelTooltip, false, forwardInfoNode, nil)
                                     return

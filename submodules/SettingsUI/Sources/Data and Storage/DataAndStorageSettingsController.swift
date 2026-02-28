@@ -521,12 +521,8 @@ private func autosaveLabelAndValue(presentationData: PresentationData, settings:
             let peerTypeValue: AutomaticSaveIncomingPeerType
             if case .user = peer {
                 peerTypeValue = .privateChats
-            } else if case let .channel(channel) = peer {
-                if case .broadcast = channel.info {
-                    peerTypeValue = .channels
-                } else {
-                    peerTypeValue = .groups
-                }
+            } else if case .channel = peer {
+                peerTypeValue = .groups
             } else {
                 continue
             }

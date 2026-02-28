@@ -322,13 +322,8 @@ public extension Message {
                 return false
             }
         } else if self.author?.id == accountPeerId {
-            if let channel = self.peers[self.id.peerId] as? TelegramChannel, case .broadcast = channel.info {
-                return true
-            }
             return false
         } else if self.flags.contains(.Incoming) {
-            return true
-        } else if let channel = self.peers[self.id.peerId] as? TelegramChannel, case .broadcast = channel.info {
             return true
         } else {
             return false

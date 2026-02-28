@@ -399,9 +399,6 @@ public func verifyAlertController(context: AccountContext, updatedPresentationDa
             title = presentationData.strings.BotVerification_Verify_User_Title
             text = presentationData.strings.BotVerification_Verify_User_Text
         }
-    } else if case let .channel(channel) = peer, case .broadcast = channel.info {
-        title = presentationData.strings.BotVerification_Verify_Channel_Title
-        text = presentationData.strings.BotVerification_Verify_Channel_Text
     } else {
         title = presentationData.strings.BotVerification_Verify_Group_Title
         text = presentationData.strings.BotVerification_Verify_Group_Text
@@ -463,8 +460,6 @@ public func removeVerificationAlertController(context: AccountContext, updatedPr
         } else {
             text = presentationData.strings.BotVerification_Remove_User_Text
         }
-    } else if case let .channel(channel) = peer, case .broadcast = channel.info {
-        text = presentationData.strings.BotVerification_Remove_Channel_Text
     } else {
         text = presentationData.strings.BotVerification_Remove_Group_Text
     }

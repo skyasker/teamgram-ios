@@ -36,12 +36,7 @@ public enum ItemListAvatarAndNameInfoItemName: Equatable {
         case let .personName(first, last, _, phone):
             self = .personName(firstName: first, lastName: last, phone: phone ?? "")
         case let .title(title, _):
-            let type: ItemListAvatarAndNameInfoItemTitleType
-            if case let .channel(peer) = peer, case .broadcast = peer.info {
-                type = .channel
-            } else {
-                type = .group
-            }
+            let type: ItemListAvatarAndNameInfoItemTitleType = .group
             self = .title(title: title, type: type)
         }
     }
@@ -479,14 +474,8 @@ public class ItemListAvatarAndNameInfoItemNode: ListViewItemNode, ItemListItemNo
                     }
                     statusColor = item.presentationData.theme.list.itemSecondaryTextColor
                 } else {
-                    switch channel.info {
-                        case .broadcast:
-                            statusText = item.presentationData.strings.Channel_Status
-                            statusColor = item.presentationData.theme.list.itemSecondaryTextColor
-                        case .group:
-                            statusText = item.presentationData.strings.Group_Status
-                            statusColor = item.presentationData.theme.list.itemSecondaryTextColor
-                    }
+                    statusText = item.presentationData.strings.Group_Status
+                    statusColor = item.presentationData.theme.list.itemSecondaryTextColor
                 }
             } else {
                 statusText = ""

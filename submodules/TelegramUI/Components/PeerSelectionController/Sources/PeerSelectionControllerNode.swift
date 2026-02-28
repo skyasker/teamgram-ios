@@ -701,7 +701,6 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         }, viewReplies: { _, _ in
         }, activatePinnedListPreview: { _, _ in
         }, presentInviteMembers: {
-        }, presentGigagroupHelp: {
         }, editMessageMedia: { _, _ in
         }, updateShowCommands: { _ in
         }, updateShowSendAsPeers: { _ in

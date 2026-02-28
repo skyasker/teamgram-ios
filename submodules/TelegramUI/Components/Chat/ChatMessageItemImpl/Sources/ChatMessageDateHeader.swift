@@ -712,11 +712,7 @@ public final class ChatMessageAvatarHeaderNodeImpl: ListViewItemHeaderNode, Chat
                 } else if let adMessageId = self.adMessageId {
                     self.controllerInteraction?.activateAdAction(adMessageId, nil, false, false)
                 } else {
-                    if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                        self.controllerInteraction?.openPeer(EnginePeer(peer), .chat(textInputState: nil, subject: nil, peekData: nil), self.messageReference, .default)
-                    } else {
-                        self.controllerInteraction?.openPeer(EnginePeer(peer), .info(nil), self.messageReference, .groupParticipant(avatarHeaderNode: self))
-                    }
+                    self.controllerInteraction?.openPeer(EnginePeer(peer), .info(nil), self.messageReference, .groupParticipant(avatarHeaderNode: self))
                 }
             }
         }

@@ -157,21 +157,12 @@ struct ChatRecentActionsEntry: Comparable, Identifiable {
                     case .header:
                         var text: String = ""
                         var entities: [MessageTextEntity] = []
-                        if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                            appendAttributedText(text: self.presentationData.strings.Channel_AdminLog_MessageChangedChannelAbout(author.flatMap(EnginePeer.init)?.displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder) ?? ""), generateEntities: { index in
-                                if index == 0, let author = author {
-                                    return [.TextMention(peerId: author.id)]
-                                }
-                                return []
-                            }, to: &text, entities: &entities)
-                        } else {
-                            appendAttributedText(text: self.presentationData.strings.Channel_AdminLog_MessageChangedGroupAbout(author.flatMap(EnginePeer.init)?.displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder) ?? ""), generateEntities: { index in
-                                if index == 0, let author = author {
-                                    return [.TextMention(peerId: author.id)]
-                                }
-                                return []
-                            }, to: &text, entities: &entities)
-                        }
+                        appendAttributedText(text: self.presentationData.strings.Channel_AdminLog_MessageChangedGroupAbout(author.flatMap(EnginePeer.init)?.displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder) ?? ""), generateEntities: { index in
+                            if index == 0, let author = author {
+                                return [.TextMention(peerId: author.id)]
+                            }
+                            return []
+                        }, to: &text, entities: &entities)
                         let action = TelegramMediaActionType.customText(text: text, entities: entities, additionalAttributes: nil)
                         let message = Message(stableId: self.entry.headerStableId, stableVersion: 0, id: MessageId(peerId: peer.id, namespace: Namespaces.Message.Cloud, id: 1), globallyUniqueId: self.entry.event.id, groupingKey: nil, groupInfo: nil, threadId: nil, timestamp: self.entry.event.date, flags: [.Incoming], tags: [], globalTags: [], localTags: [], customTags: [], forwardInfo: nil, author: author, text: "", attributes: [], media: [TelegramMediaAction(action: action)], peers: peers, associatedMessages: SimpleDictionary(), associatedMessageIds: [], associatedMedia: [:], associatedThreadInfo: nil)
                         return ChatMessageItemImpl(presentationData: self.presentationData, context: context, chatLocation: .peer(id: peer.id), associatedData: ChatMessageItemAssociatedData(automaticDownloadPeerType: .channel, automaticDownloadPeerId: nil, automaticDownloadNetworkType: .cellular, isRecentActions: true, availableReactions: availableReactions, availableMessageEffects: availableMessageEffects, savedMessageTags: nil, defaultReaction: nil, isPremium: false, accountPeer: nil), controllerInteraction: controllerInteraction, content: .message(message: message, read: true, selection: .none, attributes: ChatMessageEntryAttributes(), location: nil))
@@ -195,21 +186,12 @@ struct ChatRecentActionsEntry: Comparable, Identifiable {
                     case .header:
                         var text: String = ""
                         var entities: [MessageTextEntity] = []
-                        if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                            appendAttributedText(text: self.presentationData.strings.Channel_AdminLog_MessageChangedChannelUsername(author.flatMap(EnginePeer.init)?.displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder) ?? ""), generateEntities: { index in
-                                if index == 0, let author = author {
-                                    return [.TextMention(peerId: author.id)]
-                                }
-                                return []
-                            }, to: &text, entities: &entities)
-                        } else {
-                            appendAttributedText(text: self.presentationData.strings.Channel_AdminLog_MessageChangedGroupUsername(author.flatMap(EnginePeer.init)?.displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder) ?? ""), generateEntities: { index in
-                                if index == 0, let author = author {
-                                    return [.TextMention(peerId: author.id)]
-                                }
-                                return []
-                            }, to: &text, entities: &entities)
-                        }
+                        appendAttributedText(text: self.presentationData.strings.Channel_AdminLog_MessageChangedGroupUsername(author.flatMap(EnginePeer.init)?.displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder) ?? ""), generateEntities: { index in
+                            if index == 0, let author = author {
+                                return [.TextMention(peerId: author.id)]
+                            }
+                            return []
+                        }, to: &text, entities: &entities)
                         let action: TelegramMediaActionType = TelegramMediaActionType.customText(text: text, entities: entities, additionalAttributes: nil)
                         let message = Message(stableId: self.entry.headerStableId, stableVersion: 0, id: MessageId(peerId: peer.id, namespace: Namespaces.Message.Cloud, id: 1), globallyUniqueId: self.entry.event.id, groupingKey: nil, groupInfo: nil, threadId: nil, timestamp: self.entry.event.date, flags: [.Incoming], tags: [], globalTags: [], localTags: [], customTags: [], forwardInfo: nil, author: author, text: "", attributes: [], media: [TelegramMediaAction(action: action)], peers: peers, associatedMessages: SimpleDictionary(), associatedMessageIds: [], associatedMedia: [:], associatedThreadInfo: nil)
                         return ChatMessageItemImpl(presentationData: self.presentationData, context: context, chatLocation: .peer(id: peer.id), associatedData: ChatMessageItemAssociatedData(automaticDownloadPeerType: .channel, automaticDownloadPeerId: nil, automaticDownloadNetworkType: .cellular, isRecentActions: true, availableReactions: availableReactions, availableMessageEffects: availableMessageEffects, savedMessageTags: nil, defaultReaction: nil, isPremium: false, accountPeer: nil), controllerInteraction: controllerInteraction, content: .message(message: message, read: true, selection: .none, attributes: ChatMessageEntryAttributes(), location: nil))
@@ -245,21 +227,12 @@ struct ChatRecentActionsEntry: Comparable, Identifiable {
                     case .header:
                         var text: String = ""
                         var entities: [MessageTextEntity] = []
-                        if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                            appendAttributedText(text: self.presentationData.strings.Channel_AdminLog_MessageChangedChannelUsernames(author.flatMap(EnginePeer.init)?.displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder) ?? ""), generateEntities: { index in
-                                if index == 0, let author = author {
-                                    return [.TextMention(peerId: author.id)]
-                                }
-                                return []
-                            }, to: &text, entities: &entities)
-                        } else {
-                            appendAttributedText(text: self.presentationData.strings.Channel_AdminLog_MessageChangedGroupUsernames(author.flatMap(EnginePeer.init)?.displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder) ?? ""), generateEntities: { index in
-                                if index == 0, let author = author {
-                                    return [.TextMention(peerId: author.id)]
-                                }
-                                return []
-                            }, to: &text, entities: &entities)
-                        }
+                        appendAttributedText(text: self.presentationData.strings.Channel_AdminLog_MessageChangedGroupUsernames(author.flatMap(EnginePeer.init)?.displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder) ?? ""), generateEntities: { index in
+                            if index == 0, let author = author {
+                                return [.TextMention(peerId: author.id)]
+                            }
+                            return []
+                        }, to: &text, entities: &entities)
                         let action: TelegramMediaActionType = TelegramMediaActionType.customText(text: text, entities: entities, additionalAttributes: nil)
                         let message = Message(stableId: self.entry.headerStableId, stableVersion: 0, id: MessageId(peerId: peer.id, namespace: Namespaces.Message.Cloud, id: 1), globallyUniqueId: self.entry.event.id, groupingKey: nil, groupInfo: nil, threadId: nil, timestamp: self.entry.event.date, flags: [.Incoming], tags: [], globalTags: [], localTags: [], customTags: [], forwardInfo: nil, author: author, text: "", attributes: [], media: [TelegramMediaAction(action: action)], peers: peers, associatedMessages: SimpleDictionary(), associatedMessageIds: [], associatedMedia: [:], associatedThreadInfo: nil)
                         return ChatMessageItemImpl(presentationData: self.presentationData, context: context, chatLocation: .peer(id: peer.id), associatedData: ChatMessageItemAssociatedData(automaticDownloadPeerType: .channel, automaticDownloadPeerId: nil, automaticDownloadNetworkType: .cellular, isRecentActions: true, availableReactions: availableReactions, availableMessageEffects: availableMessageEffects, savedMessageTags: nil, defaultReaction: nil, isPremium: false, accountPeer: nil), controllerInteraction: controllerInteraction, content: .message(message: message, read: true, selection: .none, attributes: ChatMessageEntryAttributes(), location: nil))
@@ -692,18 +665,6 @@ struct ChatRecentActionsEntry: Comparable, Identifiable {
                 var text: String = ""
                 var entities: [MessageTextEntity] = []
                 
-                let isBroadcast: Bool
-                if let peer = peer as? TelegramChannel {
-                    switch peer.info {
-                    case .broadcast:
-                        isBroadcast = true
-                    case .group:
-                        isBroadcast = false
-                    }
-                } else {
-                    isBroadcast = false
-                }
-                
                 if case let .member(_, _, _, prevBanInfo, _, _) = prev.participant {
                     if case let .member(_, _, _, newBanInfo, _, _) = new.participant {
                         let newFlags = newBanInfo?.rights.flags ?? []
@@ -726,7 +687,7 @@ struct ChatRecentActionsEntry: Comparable, Identifiable {
                                 return result
                             }, to: &text, entities: &entities)
                             text += "\n"
-                        } else if isBroadcast, newBanInfo == nil, prevBanInfo != nil {
+                        } else if newBanInfo == nil, prevBanInfo != nil {
                             appendAttributedText(text: new.peer.addressName == nil ? self.presentationData.strings.Channel_AdminLog_MessageUnkickedName(EnginePeer(new.peer).displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder)) : self.presentationData.strings.Channel_AdminLog_MessageUnkickedNameUsername(EnginePeer(new.peer).displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder), "@" + new.peer.addressName!), generateEntities: { index in
                                 var result: [MessageTextEntityType] = []
                                 if index == 0 {
@@ -852,13 +813,9 @@ struct ChatRecentActionsEntry: Comparable, Identifiable {
                         if prevAdminInfo?.rights.rights.contains(.canBeAnonymous) != newAdminInfo?.rights.rights.contains(.canBeAnonymous) {
                             let order: [(TelegramChatAdminRightsFlags, String)]
                             
-                            if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                                order = []
-                            } else {
-                                order = [
-                                    (.canBeAnonymous, self.presentationData.strings.Channel_AdminLog_CanBeAnonymous)
-                                ]
-                            }
+                            order = [
+                                (.canBeAnonymous, self.presentationData.strings.Channel_AdminLog_CanBeAnonymous)
+                            ]
                             
                             var appendedRightsHeader = false
                             for (flag, string) in order {
@@ -896,39 +853,21 @@ struct ChatRecentActionsEntry: Comparable, Identifiable {
                             
                             let order: [(TelegramChatAdminRightsFlags, String)]
                             
-                            if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                                order = [
-                                    (.canChangeInfo, self.presentationData.strings.Channel_AdminLog_CanChangeInfo),
-                                    (.canPostMessages, self.presentationData.strings.Channel_AdminLog_CanSendMessages),
-                                    (.canDeleteMessages, self.presentationData.strings.Channel_AdminLog_CanDeleteMessagesOfOthers),
-                                    (.canEditMessages, self.presentationData.strings.Channel_AdminLog_CanEditMessages),
-                                    (.canPostStories, self.presentationData.strings.Channel_AdminLog_CanPostStories),
-                                    (.canDeleteStories, self.presentationData.strings.Channel_AdminLog_CanDeleteStoriesOfOthers),
-                                    (.canEditStories, self.presentationData.strings.Channel_AdminLog_CanEditStoriesOfOthers),
-                                    (.canInviteUsers, self.presentationData.strings.Channel_AdminLog_CanInviteUsersViaLink),
-                                    (.canPinMessages, self.presentationData.strings.Channel_AdminLog_CanPinMessages),
-                                    (.canAddAdmins, self.presentationData.strings.Channel_AdminLog_CanAddAdmins),
-                                    
-                                ]
-                                prevFlags = prevFlags.intersection(TelegramChatAdminRightsFlags.peerSpecific(peer: EnginePeer(peer)))
-                                newFlags = newFlags.intersection(TelegramChatAdminRightsFlags.peerSpecific(peer: EnginePeer(peer)))
-                            } else {
-                                order = [
-                                    (.canChangeInfo, self.presentationData.strings.Channel_AdminLog_CanChangeInfo),
-                                    (.canDeleteMessages, self.presentationData.strings.Channel_AdminLog_CanDeleteMessages),
-                                    (.canPostStories, self.presentationData.strings.Channel_AdminLog_CanPostStories),
-                                    (.canDeleteStories, self.presentationData.strings.Channel_AdminLog_CanDeleteStoriesOfOthers),
-                                    (.canEditStories, self.presentationData.strings.Channel_AdminLog_CanEditStoriesOfOthers),
-                                    (.canBanUsers, self.presentationData.strings.Channel_AdminLog_CanBanUsers),
-                                    (.canInviteUsers, self.presentationData.strings.Channel_AdminLog_CanInviteUsersViaLink),
-                                    (.canPinMessages, self.presentationData.strings.Channel_AdminLog_CanPinMessages),
-                                    (.canBeAnonymous, self.presentationData.strings.Channel_AdminLog_CanBeAnonymous),
-                                    (.canAddAdmins, self.presentationData.strings.Channel_AdminLog_CanAddAdmins),
-                                    
-                                ]
-                                prevFlags = prevFlags.intersection(TelegramChatAdminRightsFlags.peerSpecific(peer: EnginePeer(peer)))
-                                newFlags = newFlags.intersection(TelegramChatAdminRightsFlags.peerSpecific(peer: EnginePeer(peer)))
-                            }
+                            order = [
+                                (.canChangeInfo, self.presentationData.strings.Channel_AdminLog_CanChangeInfo),
+                                (.canDeleteMessages, self.presentationData.strings.Channel_AdminLog_CanDeleteMessages),
+                                (.canPostStories, self.presentationData.strings.Channel_AdminLog_CanPostStories),
+                                (.canDeleteStories, self.presentationData.strings.Channel_AdminLog_CanDeleteStoriesOfOthers),
+                                (.canEditStories, self.presentationData.strings.Channel_AdminLog_CanEditStoriesOfOthers),
+                                (.canBanUsers, self.presentationData.strings.Channel_AdminLog_CanBanUsers),
+                                (.canInviteUsers, self.presentationData.strings.Channel_AdminLog_CanInviteUsersViaLink),
+                                (.canPinMessages, self.presentationData.strings.Channel_AdminLog_CanPinMessages),
+                                (.canBeAnonymous, self.presentationData.strings.Channel_AdminLog_CanBeAnonymous),
+                                (.canAddAdmins, self.presentationData.strings.Channel_AdminLog_CanAddAdmins),
+
+                            ]
+                            prevFlags = prevFlags.intersection(TelegramChatAdminRightsFlags.peerSpecific(peer: EnginePeer(peer)))
+                            newFlags = newFlags.intersection(TelegramChatAdminRightsFlags.peerSpecific(peer: EnginePeer(peer)))
                             
                             if prevFlags.isEmpty && newFlags.isEmpty && (prevAdminRights != nil) != (newAdminRights != nil) {
                                 if !appendedRightsHeader {

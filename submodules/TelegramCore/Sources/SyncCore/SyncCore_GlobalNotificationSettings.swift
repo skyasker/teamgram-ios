@@ -101,12 +101,8 @@ public struct GlobalNotificationSettings: Codable {
         if peer is TelegramUser {
             return settings.privateChats.enabled
         } else if let channel = peer as? TelegramChannel {
-            switch channel.info {
-            case .group:
-                return settings.groupChats.enabled
-            case .broadcast:
-                return settings.channels.enabled
-            }
+            let _ = channel
+            return settings.groupChats.enabled
         } else {
             return false
         }

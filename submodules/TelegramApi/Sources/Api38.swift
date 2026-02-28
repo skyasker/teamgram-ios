@@ -10157,65 +10157,65 @@ public extension Api.functions.smsjobs {
                 }
 }
 public extension Api.functions.stats {
-                static func getBroadcastRevenueStats(flags: Int32, peer: Api.InputPeer) -> (FunctionDescription, Buffer, DeserializeFunctionResponse<Api.stats.BroadcastRevenueStats>) {
+                static func getChannelRevenueStats(flags: Int32, peer: Api.InputPeer) -> (FunctionDescription, Buffer, DeserializeFunctionResponse<Api.stats.ChannelRevenueStats>) {
                     let buffer = Buffer()
                     buffer.appendInt32(-142021095)
                     serializeInt32(flags, buffer: buffer, boxed: false)
                     peer.serialize(buffer, true)
-                    return (FunctionDescription(name: "stats.getBroadcastRevenueStats", parameters: [("flags", String(describing: flags)), ("peer", String(describing: peer))]), buffer, DeserializeFunctionResponse { (buffer: Buffer) -> Api.stats.BroadcastRevenueStats? in
+                    return (FunctionDescription(name: "stats.getChannelRevenueStats", parameters: [("flags", String(describing: flags)), ("peer", String(describing: peer))]), buffer, DeserializeFunctionResponse { (buffer: Buffer) -> Api.stats.ChannelRevenueStats? in
                         let reader = BufferReader(buffer)
-                        var result: Api.stats.BroadcastRevenueStats?
+                        var result: Api.stats.ChannelRevenueStats?
                         if let signature = reader.readInt32() {
-                            result = Api.parse(reader, signature: signature) as? Api.stats.BroadcastRevenueStats
+                            result = Api.parse(reader, signature: signature) as? Api.stats.ChannelRevenueStats
                         }
                         return result
                     })
                 }
 }
 public extension Api.functions.stats {
-                static func getBroadcastRevenueTransactions(peer: Api.InputPeer, offset: Int32, limit: Int32) -> (FunctionDescription, Buffer, DeserializeFunctionResponse<Api.stats.BroadcastRevenueTransactions>) {
+                static func getChannelRevenueTransactions(peer: Api.InputPeer, offset: Int32, limit: Int32) -> (FunctionDescription, Buffer, DeserializeFunctionResponse<Api.stats.ChannelRevenueTransactions>) {
                     let buffer = Buffer()
                     buffer.appendInt32(1889078125)
                     peer.serialize(buffer, true)
                     serializeInt32(offset, buffer: buffer, boxed: false)
                     serializeInt32(limit, buffer: buffer, boxed: false)
-                    return (FunctionDescription(name: "stats.getBroadcastRevenueTransactions", parameters: [("peer", String(describing: peer)), ("offset", String(describing: offset)), ("limit", String(describing: limit))]), buffer, DeserializeFunctionResponse { (buffer: Buffer) -> Api.stats.BroadcastRevenueTransactions? in
+                    return (FunctionDescription(name: "stats.getChannelRevenueTransactions", parameters: [("peer", String(describing: peer)), ("offset", String(describing: offset)), ("limit", String(describing: limit))]), buffer, DeserializeFunctionResponse { (buffer: Buffer) -> Api.stats.ChannelRevenueTransactions? in
                         let reader = BufferReader(buffer)
-                        var result: Api.stats.BroadcastRevenueTransactions?
+                        var result: Api.stats.ChannelRevenueTransactions?
                         if let signature = reader.readInt32() {
-                            result = Api.parse(reader, signature: signature) as? Api.stats.BroadcastRevenueTransactions
+                            result = Api.parse(reader, signature: signature) as? Api.stats.ChannelRevenueTransactions
                         }
                         return result
                     })
                 }
 }
 public extension Api.functions.stats {
-                static func getBroadcastRevenueWithdrawalUrl(peer: Api.InputPeer, password: Api.InputCheckPasswordSRP) -> (FunctionDescription, Buffer, DeserializeFunctionResponse<Api.stats.BroadcastRevenueWithdrawalUrl>) {
+                static func getChannelRevenueWithdrawalUrl(peer: Api.InputPeer, password: Api.InputCheckPasswordSRP) -> (FunctionDescription, Buffer, DeserializeFunctionResponse<Api.stats.ChannelRevenueWithdrawalUrl>) {
                     let buffer = Buffer()
                     buffer.appendInt32(-1644889427)
                     peer.serialize(buffer, true)
                     password.serialize(buffer, true)
-                    return (FunctionDescription(name: "stats.getBroadcastRevenueWithdrawalUrl", parameters: [("peer", String(describing: peer)), ("password", String(describing: password))]), buffer, DeserializeFunctionResponse { (buffer: Buffer) -> Api.stats.BroadcastRevenueWithdrawalUrl? in
+                    return (FunctionDescription(name: "stats.getChannelRevenueWithdrawalUrl", parameters: [("peer", String(describing: peer)), ("password", String(describing: password))]), buffer, DeserializeFunctionResponse { (buffer: Buffer) -> Api.stats.ChannelRevenueWithdrawalUrl? in
                         let reader = BufferReader(buffer)
-                        var result: Api.stats.BroadcastRevenueWithdrawalUrl?
+                        var result: Api.stats.ChannelRevenueWithdrawalUrl?
                         if let signature = reader.readInt32() {
-                            result = Api.parse(reader, signature: signature) as? Api.stats.BroadcastRevenueWithdrawalUrl
+                            result = Api.parse(reader, signature: signature) as? Api.stats.ChannelRevenueWithdrawalUrl
                         }
                         return result
                     })
                 }
 }
 public extension Api.functions.stats {
-                static func getBroadcastStats(flags: Int32, channel: Api.InputChannel) -> (FunctionDescription, Buffer, DeserializeFunctionResponse<Api.stats.BroadcastStats>) {
+                static func getChannelStats(flags: Int32, channel: Api.InputChannel) -> (FunctionDescription, Buffer, DeserializeFunctionResponse<Api.stats.ChannelStats>) {
                     let buffer = Buffer()
                     buffer.appendInt32(-1421720550)
                     serializeInt32(flags, buffer: buffer, boxed: false)
                     channel.serialize(buffer, true)
-                    return (FunctionDescription(name: "stats.getBroadcastStats", parameters: [("flags", String(describing: flags)), ("channel", String(describing: channel))]), buffer, DeserializeFunctionResponse { (buffer: Buffer) -> Api.stats.BroadcastStats? in
+                    return (FunctionDescription(name: "stats.getChannelStats", parameters: [("flags", String(describing: flags)), ("channel", String(describing: channel))]), buffer, DeserializeFunctionResponse { (buffer: Buffer) -> Api.stats.ChannelStats? in
                         let reader = BufferReader(buffer)
-                        var result: Api.stats.BroadcastStats?
+                        var result: Api.stats.ChannelStats?
                         if let signature = reader.readInt32() {
-                            result = Api.parse(reader, signature: signature) as? Api.stats.BroadcastStats
+                            result = Api.parse(reader, signature: signature) as? Api.stats.ChannelStats
                         }
                         return result
                     })

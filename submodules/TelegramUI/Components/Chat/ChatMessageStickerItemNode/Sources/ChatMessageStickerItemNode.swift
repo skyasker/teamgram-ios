@@ -449,13 +449,7 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
             case let .peer(peerId):
                 if !peerId.isRepliesOrSavedMessages(accountPeerId: item.context.account.peerId) {
                     if peerId.isGroupOrChannel && item.message.author != nil {
-                        if let peer = item.message.peers[item.message.id.peerId] as? TelegramChannel, case let .broadcast(info) = peer.info {
-                            if info.flags.contains(.messagesShouldHaveProfiles) {
-                                hasAvatar = incoming
-                            }
-                        } else {
-                            hasAvatar = true
-                        }
+                        hasAvatar = true
                         
                         if case .customChatContents = item.chatLocation {
                             hasAvatar = false
@@ -467,18 +461,7 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
             case let .replyThread(replyThreadMessage):
                 if replyThreadMessage.peerId != item.context.account.peerId {
                     if replyThreadMessage.peerId.isGroupOrChannel && item.message.author != nil {
-                        var isBroadcastChannel = false
-                        if let peer = item.message.peers[item.message.id.peerId] as? TelegramChannel, case .broadcast = peer.info {
-                            isBroadcastChannel = true
-                        }
-                        
-                        if replyThreadMessage.isChannelPost, replyThreadMessage.effectiveTopId == item.message.id {
-                            isBroadcastChannel = true
-                        }
-                        
-                        if !isBroadcastChannel {
-                            hasAvatar = true
-                        }
+                        hasAvatar = true
                     }
                 } else if incoming {
                     hasAvatar = true
@@ -508,13 +491,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                     }
                 }
             } else if item.message.effectivelyIncoming(item.context.account.peerId) {
-                if let peer = item.message.peers[item.message.id.peerId] {
-                    if let channel = peer as? TelegramChannel {
-                        if case .broadcast = channel.info {
-                            needsShareButton = true
-                        }
-                    }
-                }
                 if !needsShareButton, let author = item.message.author as? TelegramUser, let _ = author.botInfo, !item.message.media.isEmpty {
                     needsShareButton = true
                 }
@@ -1396,8 +1372,7 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                         let performAction: () -> Void = {
                             if let sourceMessageId = forwardInfo.sourceMessageId {
                                 if !item.message.id.peerId.isReplies, let channel = forwardInfo.author as? TelegramChannel, channel.addressName == nil {
-                                    if case let .broadcast(info) = channel.info, info.flags.contains(.hasDiscussionGroup) {
-                                    } else if case .member = channel.participationStatus {
+                                    if case .member = channel.participationStatus {
                                     } else {
                                         item.controllerInteraction.displayMessageTooltip(item.message.id, item.presentationData.strings.Conversation_PrivateChannelTooltip, false, forwardInfoNode, nil)
                                         return

@@ -177,12 +177,7 @@ public extension Peer {
     }
     
     var isSubscription: Bool {
-        switch self {
-        case let channel as TelegramChannel:
-            return channel.subscriptionUntilDate != nil
-        default:
-            return false
-        }
+        return false
     }
     
     var isCloseFriend: Bool {

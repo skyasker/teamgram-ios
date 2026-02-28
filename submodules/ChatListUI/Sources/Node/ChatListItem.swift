@@ -1654,8 +1654,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                                 peerText = EnginePeer(author).compactDisplayTitle
                             }
                         } else if !isUser {
-                            if case let .channel(peer) = peer, case .broadcast = peer.info {
-                            } else if !displayAsMessage {
+                            if !displayAsMessage {
                                 if let forwardInfo = message.forwardInfo, forwardInfo.flags.contains(.isImported), let authorSignature = forwardInfo.authorSignature {
                                     peerText = authorSignature
                                 } else {

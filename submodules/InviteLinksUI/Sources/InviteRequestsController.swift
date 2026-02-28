@@ -131,12 +131,7 @@ private func inviteRequestsControllerEntries(presentationData: PresentationData,
     var entries: [InviteRequestsEntry] = []
     
     if let importers = importers, !importers.isEmpty {
-        let helpText: String
-        if case let .channel(peer) = peer, case .broadcast = peer.info {
-            helpText = presentationData.strings.MemberRequests_DescriptionChannel
-        } else {
-            helpText = presentationData.strings.MemberRequests_DescriptionGroup
-        }
+        let helpText = presentationData.strings.MemberRequests_DescriptionGroup
         entries.append(.header(presentationData.theme, helpText))
     
         entries.append(.requestsHeader(presentationData.theme, presentationData.strings.MemberRequests_PeopleRequested(count).uppercased()))
@@ -187,17 +182,9 @@ public func inviteRequestsController(context: AccountContext, updatedPresentatio
         let _ = (context.engine.data.get(
             TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)
         )
-        |> deliverOnMainQueue).start(next: { chatPeer in
-            guard let chatPeer = chatPeer else {
-                return
-            }
+        |> deliverOnMainQueue).start(next: { _ in
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-            let string: String
-            if case let .channel(channel) = chatPeer, case .broadcast = channel.info {
-                string = presentationData.strings.MemberRequests_UserAddedToChannel(peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string
-            } else {
-                string = presentationData.strings.MemberRequests_UserAddedToGroup(peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string
-            }
+            let string = presentationData.strings.MemberRequests_UserAddedToGroup(peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)).string
             presentControllerImpl?(UndoOverlayController(presentationData: presentationData, content: .invitedToVoiceChat(context: context, peer: peer, title: nil, text: string, action: nil, duration: 3), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), nil)
         })
     }
@@ -223,17 +210,9 @@ public func inviteRequestsController(context: AccountContext, updatedPresentatio
         let _ = (context.engine.data.get(
             TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)
         )
-        |> deliverOnMainQueue).start(next: { chatPeer in
-            guard let chatPeer = chatPeer else {
-                return
-            }
+        |> deliverOnMainQueue).start(next: { _ in
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-            let addString: String
-            if case let .channel(channel) = chatPeer, case .broadcast = channel.info {
-                addString = presentationData.strings.MemberRequests_AddToChannel
-            } else {
-                addString = presentationData.strings.MemberRequests_AddToGroup
-            }
+            let addString = presentationData.strings.MemberRequests_AddToGroup
             var items: [ContextMenuItem] = []
 
             items.append(.action(ContextMenuActionItem(text: addString, icon: { theme in
@@ -285,10 +264,7 @@ public func inviteRequestsController(context: AccountContext, updatedPresentatio
         statePromise.get()
     )
     |> map { presentationData, peer, importersState, state -> (ItemListControllerState, (ItemListNodeState, Any)) in
-        var isGroup = true
-        if case let .channel(channel) = peer, case .broadcast = channel.info {
-            isGroup = false
-        }
+        let isGroup = true
         
         var emptyStateItem: ItemListControllerEmptyStateItem?
         if importersState.hasLoadedOnce && importersState.importers.isEmpty {

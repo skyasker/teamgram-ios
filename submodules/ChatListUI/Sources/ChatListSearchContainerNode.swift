@@ -773,9 +773,6 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
                                 if message.author?._asPeer() is TelegramUser {
                                     type = .user
                                     break
-                                } else if let channel = message.peers[message.id.peerId] as? TelegramChannel, case .broadcast = channel.info {
-                                    type = .channel
-                                    break
                                 }
                             }
                             

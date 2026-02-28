@@ -300,25 +300,15 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                     )
                     
                     if let runDelegate = CTRunDelegateCreate(&callbacks, Unmanaged.passRetained(runDelegateData).toOpaque()) {
-                        if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                            let rawTitleString = NSMutableAttributedString(attributedString: titleString)
-                            rawTitleString.insert(NSAttributedString(string: ">", attributes: [
-                                .attachment: channelIcon,
-                                .foregroundColor: titleColor,
-                                NSAttributedString.Key(rawValue: kCTRunDelegateAttributeName as String): runDelegate
-                            ]), at: 0)
-                            titleString = rawTitleString
-                        } else {
-                            let rawTitleString = NSMutableAttributedString(attributedString: titleString)
-                            rawTitleString.append(NSAttributedString(string: "\u{200B}", font: titleFont, textColor: titleColor))
-                            rawTitleString.append(NSAttributedString(string: ">", attributes: [
-                                .attachment: groupIcon,
-                                .foregroundColor: titleColor,
-                                NSAttributedString.Key(rawValue: kCTRunDelegateAttributeName as String): runDelegate
-                            ]))
-                            rawTitleString.append(NSAttributedString(string: peer.debugDisplayTitle, font: titleFont, textColor: titleColor))
-                            titleString = rawTitleString
-                        }
+                        let rawTitleString = NSMutableAttributedString(attributedString: titleString)
+                        rawTitleString.append(NSAttributedString(string: "\u{200B}", font: titleFont, textColor: titleColor))
+                        rawTitleString.append(NSAttributedString(string: ">", attributes: [
+                            .attachment: groupIcon,
+                            .foregroundColor: titleColor,
+                            NSAttributedString.Key(rawValue: kCTRunDelegateAttributeName as String): runDelegate
+                        ]))
+                        rawTitleString.append(NSAttributedString(string: peer.debugDisplayTitle, font: titleFont, textColor: titleColor))
+                        titleString = rawTitleString
                     }
                 }
                 

@@ -276,59 +276,34 @@ private func peerAllowedReactionListControllerEntries(
 ) -> [PeerAllowedReactionListControllerEntry] {
     var entries: [PeerAllowedReactionListControllerEntry] = []
     
-    if let peer = peer, let availableReactions = availableReactions, let allowedReactions = state.updatedAllowedReactions, let mode = state.updatedMode {
-        if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-            entries.append(.allowSwitch(text: presentationData.strings.PeerInfo_AllowedReactions_AllowAllText, value: mode != .empty))
-            
+    if let _ = peer, let availableReactions = availableReactions, let allowedReactions = state.updatedAllowedReactions, let mode = state.updatedMode {
+        entries.append(.allowAllHeader(presentationData.strings.PeerInfo_AllowedReactions_ReactionListHeader))
+        
+        entries.append(.allowAll(text: presentationData.strings.PeerInfo_AllowedReactions_OptionAllReactions, isEnabled: mode == .all))
+        entries.append(.allowSome(text: presentationData.strings.PeerInfo_AllowedReactions_OptionSomeReactions, isEnabled: mode == .some))
+        entries.append(.allowNone(text: presentationData.strings.PeerInfo_AllowedReactions_OptionNoReactions, isEnabled: mode == .empty))
+        
+        let allInfoText: String
+        switch mode {
+        case .all:
+            allInfoText = presentationData.strings.PeerInfo_AllowedReactions_GroupOptionAllInfo
+        case .some:
+            allInfoText = presentationData.strings.PeerInfo_AllowedReactions_GroupOptionSomeInfo
+        case .empty:
+            allInfoText = presentationData.strings.PeerInfo_AllowedReactions_GroupOptionNoInfo
+        }
+        
+        entries.append(.allowAllInfo(allInfoText))
+    
+        if mode == .some {
             entries.append(.itemsHeader(presentationData.strings.PeerInfo_AllowedReactions_ReactionListHeader))
             var index = 0
             for availableReaction in availableReactions.reactions {
                 if !availableReaction.isEnabled {
                     continue
                 }
-                entries.append(.item(index: index, value: availableReaction.value, availableReactions: availableReactions, reaction: availableReaction.value, text: availableReaction.title, isEnabled: allowedReactions.contains(availableReaction.value), allDisabled: mode == .empty))
+                entries.append(.item(index: index, value: availableReaction.value, availableReactions: availableReactions, reaction: availableReaction.value, text: availableReaction.title, isEnabled: allowedReactions.contains(availableReaction.value), allDisabled: false))
                 index += 1
-            }
-        } else {
-            entries.append(.allowAllHeader(presentationData.strings.PeerInfo_AllowedReactions_ReactionListHeader))
-            
-            entries.append(.allowAll(text: presentationData.strings.PeerInfo_AllowedReactions_OptionAllReactions, isEnabled: mode == .all))
-            entries.append(.allowSome(text: presentationData.strings.PeerInfo_AllowedReactions_OptionSomeReactions, isEnabled: mode == .some))
-            entries.append(.allowNone(text: presentationData.strings.PeerInfo_AllowedReactions_OptionNoReactions, isEnabled: mode == .empty))
-            
-            let allInfoText: String
-            if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                switch mode {
-                case .all:
-                    allInfoText = presentationData.strings.PeerInfo_AllowedReactions_GroupOptionAllInfo
-                case .some:
-                    allInfoText = presentationData.strings.PeerInfo_AllowedReactions_GroupOptionSomeInfo
-                case .empty:
-                    allInfoText = presentationData.strings.PeerInfo_AllowedReactions_GroupOptionNoInfo
-                }
-            } else {
-                switch mode {
-                case .all:
-                    allInfoText = presentationData.strings.PeerInfo_AllowedReactions_GroupOptionAllInfo
-                case .some:
-                    allInfoText = presentationData.strings.PeerInfo_AllowedReactions_GroupOptionSomeInfo
-                case .empty:
-                    allInfoText = presentationData.strings.PeerInfo_AllowedReactions_GroupOptionNoInfo
-                }
-            }
-            
-            entries.append(.allowAllInfo(allInfoText))
-        
-            if mode == .some {
-                entries.append(.itemsHeader(presentationData.strings.PeerInfo_AllowedReactions_ReactionListHeader))
-                var index = 0
-                for availableReaction in availableReactions.reactions {
-                    if !availableReaction.isEnabled {
-                        continue
-                    }
-                    entries.append(.item(index: index, value: availableReaction.value, availableReactions: availableReactions, reaction: availableReaction.value, text: availableReaction.title, isEnabled: allowedReactions.contains(availableReaction.value), allDisabled: false))
-                    index += 1
-                }
             }
         }
     }
@@ -507,12 +482,8 @@ public func peerAllowedReactionListController(
             ),
             context.engine.stickers.availableReactions() |> take(1)
         )
-        |> deliverOnMainQueue).start(next: { data, availableReactions in
-            let (peer, initialAllowedReactions) = data
-            
-            guard let peer = peer, let availableReactions = availableReactions else {
-                return
-            }
+        |> deliverOnMainQueue).start(next: { data, _ in
+            let (_, initialAllowedReactions) = data
             
             let state = stateValue.with({ $0 })
             guard let updatedMode = state.updatedMode, let updatedAllowedReactions = state.updatedAllowedReactions else {
@@ -524,15 +495,7 @@ public func peerAllowedReactionListController(
             case .all:
                 updatedValue = .all
             case .some:
-                if case let .channel(channel) = peer, case .broadcast = channel.info {
-                    if updatedAllowedReactions == Set(availableReactions.reactions.filter(\.isEnabled).map(\.value)) {
-                        updatedValue = .all
-                    } else {
-                        updatedValue = .limited(Array(updatedAllowedReactions))
-                    }
-                } else {
-                    updatedValue = .limited(Array(updatedAllowedReactions))
-                }
+                updatedValue = .limited(Array(updatedAllowedReactions))
             case .empty:
                 updatedValue = .empty
             }

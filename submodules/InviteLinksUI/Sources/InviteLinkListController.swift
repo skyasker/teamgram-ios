@@ -272,12 +272,7 @@ private func inviteLinkListControllerEntries(presentationData: PresentationData,
     var entries: [InviteLinksListEntry] = []
     
     if admin == nil {
-        let helpText: String
-        if case let .channel(peer) = peer, case .broadcast = peer.info {
-            helpText = presentationData.strings.InviteLink_CreatePrivateLinkHelpChannel
-        } else {
-            helpText = presentationData.strings.InviteLink_CreatePrivateLinkHelp
-        }
+        let helpText = presentationData.strings.InviteLink_CreatePrivateLinkHelp
         entries.append(.header(presentationData.theme, NSAttributedString(string: helpText)))
     }
     
@@ -522,14 +517,8 @@ public func inviteLinkListController(context: AccountContext, updatedPresentatio
             f(.dismissWithoutContent)
             
             let _ = (context.account.postbox.loadedPeerWithId(peerId)
-            |> deliverOnMainQueue).start(next: { peer in
-                let isGroup: Bool
-                if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                    isGroup = false
-                } else {
-                    isGroup = true
-                }
-                presentControllerImpl?(QrCodeScreen(context: context, updatedPresentationData: updatedPresentationData, subject: .invite(invite: invite, isGroup: isGroup)), nil)
+            |> deliverOnMainQueue).start(next: { _ in
+                presentControllerImpl?(QrCodeScreen(context: context, updatedPresentationData: updatedPresentationData, subject: .invite(invite: invite, isGroup: true)), nil)
             })
         })))
         
@@ -540,13 +529,7 @@ public func inviteLinkListController(context: AccountContext, updatedPresentatio
                 f(.dismissWithoutContent)
                 
                 let _ = (context.account.postbox.loadedPeerWithId(peerId)
-                |> deliverOnMainQueue).start(next: { peer in
-                    let isGroup: Bool
-                    if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                        isGroup = false
-                    } else {
-                        isGroup = true
-                    }
+                |> deliverOnMainQueue).start(next: { _ in
 
                     let controller = ActionSheetController(presentationData: presentationData)
                     let dismissAction: () -> Void = { [weak controller] in
@@ -554,7 +537,7 @@ public func inviteLinkListController(context: AccountContext, updatedPresentatio
                     }
                     controller.setItemGroups([
                         ActionSheetItemGroup(items: [
-                            ActionSheetTextItem(title: isGroup ? presentationData.strings.GroupInfo_InviteLink_RevokeAlert_Text : presentationData.strings.ChannelInfo_InviteLink_RevokeAlert_Text),
+                            ActionSheetTextItem(title: presentationData.strings.GroupInfo_InviteLink_RevokeAlert_Text),
                             ActionSheetButtonItem(title: presentationData.strings.GroupInfo_InviteLink_RevokeLink, color: .destructive, action: {
                                 dismissAction()
                                 
@@ -710,15 +693,9 @@ public func inviteLinkListController(context: AccountContext, updatedPresentatio
                     f(.default)
                     
                     let _ = (context.account.postbox.loadedPeerWithId(peerId)
-                    |> deliverOnMainQueue).start(next: { peer in
-                        let isGroup: Bool
-                        if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                            isGroup = false
-                        } else {
-                            isGroup = true
-                        }
+                    |> deliverOnMainQueue).start(next: { _ in
                         Queue.mainQueue().after(0.2) {
-                            presentControllerImpl?(QrCodeScreen(context: context, updatedPresentationData: updatedPresentationData, subject: .invite(invite: invite, isGroup: isGroup)), nil)
+                            presentControllerImpl?(QrCodeScreen(context: context, updatedPresentationData: updatedPresentationData, subject: .invite(invite: invite, isGroup: true)), nil)
                         }
                     })
                 })))
@@ -780,20 +757,14 @@ public func inviteLinkListController(context: AccountContext, updatedPresentatio
                 f(.default)
             
                 let _ = (context.account.postbox.loadedPeerWithId(peerId)
-                |> deliverOnMainQueue).start(next: { peer in
-                    let isGroup: Bool
-                    if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                        isGroup = false
-                    } else {
-                        isGroup = true
-                    }
+                |> deliverOnMainQueue).start(next: { _ in
                     let controller = ActionSheetController(presentationData: presentationData)
                     let dismissAction: () -> Void = { [weak controller] in
                         controller?.dismissAnimated()
                     }
                     controller.setItemGroups([
                         ActionSheetItemGroup(items: [
-                            ActionSheetTextItem(title: isGroup ? presentationData.strings.GroupInfo_InviteLink_RevokeAlert_Text : presentationData.strings.ChannelInfo_InviteLink_RevokeAlert_Text),
+                            ActionSheetTextItem(title: presentationData.strings.GroupInfo_InviteLink_RevokeAlert_Text),
                             ActionSheetButtonItem(title: presentationData.strings.GroupInfo_InviteLink_RevokeLink, color: .destructive, action: {
                                 dismissAction()
                                 

@@ -36,114 +36,74 @@ public extension TelegramChannel {
         }
         switch permission {
             case .sendText:
-                if case .broadcast = self.info {
-                    if let adminRights = self.adminRights {
-                        return adminRights.rights.contains(.canPostMessages)
-                    } else {
-                        return false
-                    }
-                } else {
-                    if let _ = self.adminRights {
-                        return true
-                    }
-                    if let bannedRights = self.bannedRights, bannedRights.flags.contains(.banSendText) {
-                        return false
-                    }
-                    if let defaultBannedRights = self.defaultBannedRights, defaultBannedRights.flags.contains(.banSendText) && !ignoreDefault {
-                        return false
-                    }
+                if let _ = self.adminRights {
                     return true
                 }
+                if let bannedRights = self.bannedRights, bannedRights.flags.contains(.banSendText) {
+                    return false
+                }
+                if let defaultBannedRights = self.defaultBannedRights, defaultBannedRights.flags.contains(.banSendText) && !ignoreDefault {
+                    return false
+                }
+                return true
             case .sendPhoto:
-                if case .broadcast = self.info {
-                    if let adminRights = self.adminRights {
-                        return adminRights.rights.contains(.canPostMessages)
-                    } else {
-                        return false
-                    }
-                } else {
-                    if let _ = self.adminRights {
-                        return true
-                    }
-                    if let bannedRights = self.bannedRights, bannedRights.flags.contains(.banSendPhotos) {
-                        return false
-                    }
-                    if let defaultBannedRights = self.defaultBannedRights, defaultBannedRights.flags.contains(.banSendPhotos) && !ignoreDefault {
-                        return false
-                    }
+                if let _ = self.adminRights {
                     return true
                 }
+                if let bannedRights = self.bannedRights, bannedRights.flags.contains(.banSendPhotos) {
+                    return false
+                }
+                if let defaultBannedRights = self.defaultBannedRights, defaultBannedRights.flags.contains(.banSendPhotos) && !ignoreDefault {
+                    return false
+                }
+                return true
             case .sendVideo:
-                if case .broadcast = self.info {
-                    if let adminRights = self.adminRights {
-                        return adminRights.rights.contains(.canPostMessages)
-                    } else {
-                        return false
-                    }
-                } else {
-                    if let _ = self.adminRights {
-                        return true
-                    }
-                    if let bannedRights = self.bannedRights, bannedRights.flags.contains(.banSendVideos) {
-                        return false
-                    }
-                    if let defaultBannedRights = self.defaultBannedRights, defaultBannedRights.flags.contains(.banSendVideos) && !ignoreDefault {
-                        return false
-                    }
+                if let _ = self.adminRights {
                     return true
                 }
+                if let bannedRights = self.bannedRights, bannedRights.flags.contains(.banSendVideos) {
+                    return false
+                }
+                if let defaultBannedRights = self.defaultBannedRights, defaultBannedRights.flags.contains(.banSendVideos) && !ignoreDefault {
+                    return false
+                }
+                return true
             case .sendSomething:
-                if case .broadcast = self.info {
-                    if let adminRights = self.adminRights {
-                        return adminRights.rights.contains(.canPostMessages)
-                    } else {
-                        return false
-                    }
-                } else {
-                    if let _ = self.adminRights {
-                        return true
-                    }
-                    
-                    let flags: TelegramChatBannedRightsFlags = [
-                        .banSendText,
-                        .banSendInstantVideos,
-                        .banSendVoice,
-                        .banSendPhotos,
-                        .banSendVideos,
-                        .banSendStickers,
-                        .banSendPolls,
-                        .banSendFiles,
-                        .banSendInline,
-                        .banSendMusic
-                    ]
-                    
-                    if let bannedRights = self.bannedRights, bannedRights.flags.intersection(flags) == flags {
-                        return false
-                    }
-                    if let defaultBannedRights = self.defaultBannedRights, defaultBannedRights.flags.intersection(flags) == flags && !ignoreDefault {
-                        return false
-                    }
+                if let _ = self.adminRights {
                     return true
                 }
+                
+                let flags: TelegramChatBannedRightsFlags = [
+                    .banSendText,
+                    .banSendInstantVideos,
+                    .banSendVoice,
+                    .banSendPhotos,
+                    .banSendVideos,
+                    .banSendStickers,
+                    .banSendPolls,
+                    .banSendFiles,
+                    .banSendInline,
+                    .banSendMusic
+                ]
+                
+                if let bannedRights = self.bannedRights, bannedRights.flags.intersection(flags) == flags {
+                    return false
+                }
+                if let defaultBannedRights = self.defaultBannedRights, defaultBannedRights.flags.intersection(flags) == flags && !ignoreDefault {
+                    return false
+                }
+                return true
             case .pinMessages:
-                if case .broadcast = self.info {
-                    if let adminRights = self.adminRights {
-                        return adminRights.rights.contains(.canPinMessages) || adminRights.rights.contains(.canEditMessages)
-                    } else {
-                        return false
-                    }
-                } else {
-                    if let adminRights = self.adminRights, adminRights.rights.contains(.canPinMessages) {
-                        return true
-                    }
-                    if let bannedRights = self.bannedRights, bannedRights.flags.contains(.banPinMessages) {
-                        return false
-                    }
-                    if let defaultBannedRights = self.defaultBannedRights, defaultBannedRights.flags.contains(.banPinMessages) {
-                        return false
-                    }
+                if let adminRights = self.adminRights, adminRights.rights.contains(.canPinMessages) {
                     return true
                 }
+                if let bannedRights = self.bannedRights, bannedRights.flags.contains(.banPinMessages) {
+                    return false
+                }
+                if let defaultBannedRights = self.defaultBannedRights, defaultBannedRights.flags.contains(.banPinMessages) {
+                    return false
+                }
+                return true
             case .manageTopics:
                 if self.flags.contains(.isCreator) {
                     return true
@@ -170,24 +130,16 @@ public extension TelegramChannel {
                 }
                 return true
             case .inviteMembers:
-                if case .broadcast = self.info {
-                    if let adminRights = self.adminRights {
-                        return adminRights.rights.contains(.canInviteUsers)
-                    } else {
-                        return false
-                    }
-                } else {
-                    if let adminRights = self.adminRights, adminRights.rights.contains(.canInviteUsers) {
-                        return true
-                    }
-                    if let bannedRights = self.bannedRights, bannedRights.flags.contains(.banAddMembers) {
-                        return false
-                    }
-                    if let defaultBannedRights = self.defaultBannedRights, defaultBannedRights.flags.contains(.banAddMembers) {
-                        return false
-                    }
+                if let adminRights = self.adminRights, adminRights.rights.contains(.canInviteUsers) {
                     return true
                 }
+                if let bannedRights = self.bannedRights, bannedRights.flags.contains(.banAddMembers) {
+                    return false
+                }
+                if let defaultBannedRights = self.defaultBannedRights, defaultBannedRights.flags.contains(.banAddMembers) {
+                    return false
+                }
+                return true
             case .editAllMessages:
                 if let adminRights = self.adminRights, adminRights.rights.contains(.canEditMessages) {
                     return true
@@ -204,24 +156,16 @@ public extension TelegramChannel {
                 }
                 return false
             case .changeInfo:
-                if case .broadcast = self.info {
-                    if let adminRights = self.adminRights {
-                        return adminRights.rights.contains(.canChangeInfo)
-                    } else {
-                        return false
-                    }
-                } else {
-                    if let adminRights = self.adminRights, adminRights.rights.contains(.canChangeInfo) {
-                        return true
-                    }
-                    if let bannedRights = self.bannedRights, bannedRights.flags.contains(.banChangeInfo) {
-                        return false
-                    }
-                    if let defaultBannedRights = self.defaultBannedRights, defaultBannedRights.flags.contains(.banChangeInfo) {
-                        return false
-                    }
+                if let adminRights = self.adminRights, adminRights.rights.contains(.canChangeInfo) {
                     return true
                 }
+                if let bannedRights = self.bannedRights, bannedRights.flags.contains(.banChangeInfo) {
+                    return false
+                }
+                if let defaultBannedRights = self.defaultBannedRights, defaultBannedRights.flags.contains(.banChangeInfo) {
+                    return false
+                }
+                return true
             case .addAdmins:
                 if let adminRights = self.adminRights, adminRights.rights.contains(.canAddAdmins) {
                     return true

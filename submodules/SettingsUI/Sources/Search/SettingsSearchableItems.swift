@@ -284,7 +284,7 @@ private func notificationSearchableItems(context: AccountContext, settings: Glob
     let exceptions = { () -> (NotificationExceptionMode, NotificationExceptionMode, NotificationExceptionMode) in
         var users:[PeerId : NotificationExceptionWrapper] = [:]
         var groups: [PeerId : NotificationExceptionWrapper] = [:]
-        var channels:[PeerId : NotificationExceptionWrapper] = [:]
+        let channels:[PeerId : NotificationExceptionWrapper] = [:]
         if let list = exceptionsList {
             for (key, value) in list.settings {
                 if let peer = list.peers[key], !peer.debugDisplayTitle.isEmpty, peer.id != context.account.peerId {
@@ -298,11 +298,7 @@ private func notificationSearchableItems(context: AccountContext, settings: Glob
                                         case Namespaces.Peer.CloudUser:
                                             users[key] = NotificationExceptionWrapper(settings: value, peer: EnginePeer(peer))
                                         default:
-                                            if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                                                channels[key] = NotificationExceptionWrapper(settings: value, peer: .channel(peer))
-                                            } else {
-                                                groups[key] = NotificationExceptionWrapper(settings: value, peer: EnginePeer(peer))
-                                            }
+                                            groups[key] = NotificationExceptionWrapper(settings: value, peer: EnginePeer(peer))
                                     }
                             }
                         default:
@@ -310,11 +306,7 @@ private func notificationSearchableItems(context: AccountContext, settings: Glob
                                 case Namespaces.Peer.CloudUser:
                                     users[key] = NotificationExceptionWrapper(settings: value, peer: EnginePeer(peer))
                                 default:
-                                    if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                                        channels[key] = NotificationExceptionWrapper(settings: value, peer: .channel(peer))
-                                    } else {
-                                        groups[key] = NotificationExceptionWrapper(settings: value, peer: EnginePeer(peer))
-                                    }
+                                    groups[key] = NotificationExceptionWrapper(settings: value, peer: EnginePeer(peer))
                             }
                     }
                 }

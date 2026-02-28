@@ -302,24 +302,6 @@ extension ChatControllerImpl {
                         if !hasAnonymousPeer {
                             allPeers?.insert(SendAsPeer(peer: channel, subscribers: 0, isPremiumRequired: false), at: 0)
                         }
-                    } else if let channel = peerViewMainPeer(peerView) as? TelegramChannel, case let .broadcast(info) = channel.info, (info.flags.contains(.messagesShouldHaveSignatures) || info.flags.contains(.messagesShouldHaveProfiles)) {
-                        allPeers = peers
-                        
-                        var hasAnonymousPeer = false
-                        var hasSelfPeer = false
-                        for peer in peers {
-                            if peer.peer.id == channel.id {
-                                hasAnonymousPeer = true
-                            } else if peer.peer.id == strongSelf.context.account.peerId {
-                                hasSelfPeer = true
-                            }
-                        }
-                        if !hasSelfPeer {
-                            allPeers?.insert(currentAccountPeer, at: 0)
-                        }
-                        if !hasAnonymousPeer {
-                            allPeers?.insert(SendAsPeer(peer: channel, subscribers: 0, isPremiumRequired: false), at: 0)
-                        }
                     } else {
                         allPeers = peers.filter { $0.peer.id != peerViewMainPeer(peerView)?.id }
                         allPeers?.insert(currentAccountPeer, at: 0)
@@ -2822,11 +2804,7 @@ extension ChatControllerImpl {
                             }
                         }
                         
-                        if let peer = peer as? TelegramChannel, case .broadcast = peer.info, let contextController = contextController {
-                            contextController.dismiss(completion: {
-                                pinAction(true, false)
-                            })
-                        } else if let peer = peer as? TelegramUser, let contextController = contextController {
+                        if let peer = peer as? TelegramUser, let contextController = contextController {
                             if peer.id == strongSelf.context.account.peerId {
                                 contextController.dismiss(completion: {
                                     pinAction(true, true)
@@ -2874,9 +2852,7 @@ extension ChatControllerImpl {
                                     }
                                     
                                     var pinImmediately = false
-                                    if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                                        pinImmediately = true
-                                    } else if let _ = peer as? TelegramUser {
+                                    if let _ = peer as? TelegramUser {
                                         pinImmediately = true
                                     }
                                     
@@ -3597,10 +3573,6 @@ extension ChatControllerImpl {
                 return
             }
             presentAddMembersImpl(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, parentController: strongSelf, groupPeer: peer, selectAddMemberDisposable: strongSelf.selectAddMemberDisposable, addMemberDisposable: strongSelf.addMemberDisposable)
-        }, presentGigagroupHelp: { [weak self] in
-            if let strongSelf = self {
-                strongSelf.present(UndoOverlayController(presentationData: strongSelf.presentationData, content: .info(title: nil, text: strongSelf.presentationData.strings.Conversation_GigagroupDescription, timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return true }), in: .current)
-            }
         }, editMessageMedia: { [weak self] messageId, draw in
             if let strongSelf = self {
                 strongSelf.controllerInteraction?.editMessageMedia(messageId, draw)
@@ -3636,8 +3608,6 @@ extension ChatControllerImpl {
             
             let defaultMyPeerId: PeerId
             if let channel = strongSelf.presentationInterfaceState.renderedPeer?.chatMainPeer as? TelegramChannel, case .group = channel.info, channel.hasPermission(.canBeAnonymous) {
-                defaultMyPeerId = channel.id
-            } else if let channel = strongSelf.presentationInterfaceState.renderedPeer?.chatMainPeer as? TelegramChannel, case let .broadcast(info) = channel.info, info.flags.contains(.messagesShouldHaveProfiles) {
                 defaultMyPeerId = channel.id
             } else {
                 defaultMyPeerId = strongSelf.context.account.peerId
@@ -3686,8 +3656,8 @@ extension ChatControllerImpl {
                     let type: PeerType
                     if peer is TelegramUser {
                         type = .user
-                    } else if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                        type = .channel
+                    } else if let _ = peer as? TelegramChannel {
+                        type = .group
                     }  else {
                         type = .group
                     }
@@ -3838,8 +3808,8 @@ extension ChatControllerImpl {
                     switch peer.info {
                     case .group:
                         text = presentationData.strings.Conversation_Translation_TranslationBarHiddenGroupText
-                    case .broadcast:
-                        text = presentationData.strings.Conversation_Translation_TranslationBarHiddenChannelText
+                    default:
+                        text = presentationData.strings.Conversation_Translation_TranslationBarHiddenGroupText
                     }
                 } else {
                     text = presentationData.strings.Conversation_Translation_TranslationBarHiddenChatText

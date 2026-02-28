@@ -202,66 +202,6 @@ func managedAllPremiumStickers(postbox: Postbox, network: Network) -> Signal<Voi
     return (poll |> then(.complete() |> suspendAwareDelay(3.0 * 60.0 * 60.0, queue: Queue.concurrentDefaultQueue()))) |> restart
 }
 
-func managedRecentStatusEmoji(postbox: Postbox, network: Network) -> Signal<Void, NoError> {
-    let poll = managedRecentMedia(postbox: postbox, network: network, collectionId: Namespaces.OrderedItemList.CloudRecentStatusEmoji, extractItemId: { RecentMediaItemId($0).mediaId.id }, reverseHashOrder: false, forceFetch: false, fetch: { hash in
-        return network.request(Api.functions.account.getRecentEmojiStatuses(hash: hash))
-        |> retryRequest
-        |> mapToSignal { result -> Signal<[OrderedItemListEntry]?, NoError> in
-            switch result {
-            case .emojiStatusesNotModified:
-                return .single(nil)
-            case let .emojiStatuses(_, statuses):
-                let parsedStatuses = statuses.compactMap(PeerEmojiStatus.init(apiStatus:))
-                
-                return _internal_resolveInlineStickers(postbox: postbox, network: network, fileIds: parsedStatuses.compactMap(\.emojiFileId))
-                |> map { files -> [OrderedItemListEntry] in
-                    var items: [OrderedItemListEntry] = []
-                    for status in parsedStatuses {
-                        guard let fileId = status.emojiFileId, let file = files[fileId] else {
-                            continue
-                        }
-                        if let entry = CodableEntry(RecentMediaItem(file)) {
-                            items.append(OrderedItemListEntry(id: RecentMediaItemId(file.fileId).rawValue, contents: entry))
-                        }
-                    }
-                    return items
-                }
-            }
-        }
-    })
-    return (poll |> then(.complete() |> suspendAwareDelay(3.0 * 60.0 * 60.0, queue: Queue.concurrentDefaultQueue()))) |> restart
-}
-
-func managedFeaturedStatusEmoji(postbox: Postbox, network: Network) -> Signal<Void, NoError> {
-    let poll = managedRecentMedia(postbox: postbox, network: network, collectionId: Namespaces.OrderedItemList.CloudFeaturedStatusEmoji, extractItemId: { RecentMediaItemId($0).mediaId.id }, reverseHashOrder: false, forceFetch: false, fetch: { hash in
-        return network.request(Api.functions.account.getDefaultEmojiStatuses(hash: hash))
-        |> retryRequest
-        |> mapToSignal { result -> Signal<[OrderedItemListEntry]?, NoError> in
-            switch result {
-            case .emojiStatusesNotModified:
-                return .single(nil)
-            case let .emojiStatuses(_, statuses):
-                let parsedStatuses = statuses.compactMap(PeerEmojiStatus.init(apiStatus:))
-                
-                return _internal_resolveInlineStickers(postbox: postbox, network: network, fileIds: parsedStatuses.compactMap(\.emojiFileId))
-                |> map { files -> [OrderedItemListEntry] in
-                    var items: [OrderedItemListEntry] = []
-                    for status in parsedStatuses {
-                        guard let fileId = status.emojiFileId, let file = files[fileId] else {
-                            continue
-                        }
-                        if let entry = CodableEntry(RecentMediaItem(file)) {
-                            items.append(OrderedItemListEntry(id: RecentMediaItemId(file.fileId).rawValue, contents: entry))
-                        }
-                    }
-                    return items
-                }
-            }
-        }
-    })
-    return (poll |> then(.complete() |> suspendAwareDelay(3.0 * 60.0 * 60.0, queue: Queue.concurrentDefaultQueue()))) |> restart
-}
-
 func managedProfilePhotoEmoji(postbox: Postbox, network: Network) -> Signal<Void, NoError> {
     let poll = managedRecentMedia(postbox: postbox, network: network, collectionId: Namespaces.OrderedItemList.CloudFeaturedProfilePhotoEmoji, extractItemId: { RecentMediaItemId($0).mediaId.id }, reverseHashOrder: false, forceFetch: false, fetch: { hash in
         return network.request(Api.functions.account.getDefaultProfilePhotoEmojis(hash: hash))

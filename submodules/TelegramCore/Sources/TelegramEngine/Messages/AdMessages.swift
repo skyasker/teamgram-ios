@@ -227,7 +227,7 @@ private class AdMessagesHistoryContextImpl {
                 creationDate: 0,
                 version: 0,
                 participationStatus: .left,
-                info: .broadcast(TelegramChannelBroadcastInfo(flags: [])),
+                info: .group(TelegramChannelGroupInfo(flags: [])),
                 flags: [],
                 restrictionInfo: nil,
                 adminRights: nil,

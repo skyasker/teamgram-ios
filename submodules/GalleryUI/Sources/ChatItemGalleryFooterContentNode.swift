@@ -1532,19 +1532,14 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
                 let actionSheet = ActionSheetController(presentationData: presentationData)
                 var items: [ActionSheetItem] = []
                 var personalPeerName: String?
-                var isChannel = false
                 let peerId: PeerId = messages[0].id.peerId
                 if let user = messages[0].peers[messages[0].id.peerId] as? TelegramUser {
                     personalPeerName = EnginePeer(user).compactDisplayTitle
-                } else if let channel = messages[0].peers[messages[0].id.peerId] as? TelegramChannel, case .broadcast = channel.info {
-                    isChannel = true
                 }
                 
                 if actions.options.contains(.deleteGlobally) {
                     let globalTitle: String
-                    if isChannel {
-                        globalTitle = strongSelf.strings.Common_Delete
-                    } else if let personalPeerName = personalPeerName {
+                    if let personalPeerName = personalPeerName {
                         globalTitle = strongSelf.strings.Conversation_DeleteMessagesFor(personalPeerName).string
                     } else {
                         globalTitle = strongSelf.strings.Conversation_DeleteMessagesForEveryone

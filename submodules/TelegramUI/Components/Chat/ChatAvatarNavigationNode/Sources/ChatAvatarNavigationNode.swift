@@ -119,21 +119,7 @@ public final class ChatAvatarNavigationNode: ASDisplayNode {
         self.context = context
         self.avatarNode.setPeer(context: context, theme: theme, peer: peer, authorOfMessage: authorOfMessage, overrideImage: overrideImage, emptyColor: emptyColor, clipStyle: clipStyle, synchronousLoad: synchronousLoad, displayDimensions: displayDimensions, storeUnrounded: storeUnrounded)
         
-        if let peer, peer.isSubscription {
-            let starView: StarView
-            if let current = self.starView {
-                starView = current
-            } else {
-                starView = StarView()
-                self.starView = starView
-                self.containerNode.view.addSubview(starView)
-            }
-            starView.outlineColor = theme.rootController.navigationBar.opaqueBackgroundColor
-            
-            let starSize = CGSize(width: 15.0, height: 15.0)
-            let starFrame = CGRect(origin: CGPoint(x: self.containerNode.bounds.width - starSize.width + 1.0, y: self.containerNode.bounds.height - starSize.height + 1.0), size: starSize)
-            starView.frame = starFrame
-        } else if let starView = self.starView {
+        if let starView = self.starView {
             self.starView = nil
             starView.removeFromSuperview()
         }

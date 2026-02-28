@@ -288,12 +288,8 @@ private func saveIncomingMediaControllerEntries(presentationData: PresentationDa
             let peerTypeValue: AutomaticSaveIncomingPeerType
             if case .user = exceptionPeer {
                 peerTypeValue = .privateChats
-            } else if case let .channel(channel) = exceptionPeer {
-                if case .broadcast = channel.info {
-                    peerTypeValue = .channels
-                } else {
-                    peerTypeValue = .groups
-                }
+            } else if case .channel = exceptionPeer {
+                peerTypeValue = .groups
             } else {
                 continue
             }

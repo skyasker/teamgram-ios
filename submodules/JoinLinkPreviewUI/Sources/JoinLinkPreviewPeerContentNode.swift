@@ -138,7 +138,7 @@ final class JoinLinkPreviewPeerContentNode: ASDisplayNode, ShareContentContainer
         
         let itemTheme = SelectablePeerNodeTheme(textColor: theme.actionSheet.primaryTextColor, secretTextColor: .green, selectedTextColor: theme.actionSheet.controlAccentColor, checkBackgroundColor: theme.actionSheet.opaqueItemBackgroundColor, checkFillColor: theme.actionSheet.controlAccentColor, checkColor: theme.actionSheet.opaqueItemBackgroundColor, avatarPlaceholderColor: theme.list.mediaPlaceholderColor)
         
-        if case let .invite(isGroup, _, _, _, memberCount, members) = content {
+        if case let .invite(_, _, _, _, memberCount, members) = content {
             self.peerNodes = members.compactMap { peer in
                 guard peer.id != context.account.peerId else {
                     return nil
@@ -155,22 +155,16 @@ final class JoinLinkPreviewPeerContentNode: ASDisplayNode, ShareContentContainer
                 self.moreNode = nil
             }
             
-            self.actionButtonNode.title = isGroup ? strings.Invitation_JoinGroup : strings.Channel_JoinChannel
+            self.actionButtonNode.title = strings.Invitation_JoinGroup
         } else {
             self.peerNodes = []
             self.moreNode = nil
             
-            self.actionButtonNode.title = content.isGroup ? strings.MemberRequests_RequestToJoinGroup : strings.MemberRequests_RequestToJoinChannel
+            self.actionButtonNode.title = strings.MemberRequests_RequestToJoinGroup
         }
         
         super.init()
         
-        let info: TelegramChannelInfo
-        if content.isGroup {
-            info = .group(TelegramChannelGroupInfo(flags: []))
-        } else {
-            info = .broadcast(TelegramChannelBroadcastInfo(flags: []))
-        }
         let peer = TelegramChannel(
             id: EnginePeer.Id(0),
             accessHash: nil,
@@ -180,7 +174,7 @@ final class JoinLinkPreviewPeerContentNode: ASDisplayNode, ShareContentContainer
             creationDate: 0,
             version: 0,
             participationStatus: .left,
-            info: info,
+            info: .group(TelegramChannelGroupInfo(flags: [])),
             flags: [],
             restrictionInfo: nil,
             adminRights: nil,
@@ -206,14 +200,10 @@ final class JoinLinkPreviewPeerContentNode: ASDisplayNode, ShareContentContainer
         
         self.addSubnode(self.countNode)
         let membersString: String
-        if content.isGroup {
-            if case let .invite(_, _, _, _, memberCount, members) = content, !members.isEmpty {
-                membersString = strings.Invitation_Members(memberCount)
-            } else {
-                membersString = strings.Conversation_StatusMembers(content.memberCount)
-            }
+        if case let .invite(_, _, _, _, memberCount, members) = content, !members.isEmpty {
+            membersString = strings.Invitation_Members(memberCount)
         } else {
-            membersString = strings.Conversation_StatusSubscribers(content.memberCount)
+            membersString = strings.Conversation_StatusMembers(content.memberCount)
         }
 
         self.countNode.attributedText = NSAttributedString(string: membersString, font: Font.regular(15.0), textColor: theme.actionSheet.secondaryTextColor, paragraphAlignment: .center)
@@ -232,13 +222,13 @@ final class JoinLinkPreviewPeerContentNode: ASDisplayNode, ShareContentContainer
                 self.aboutNode.attributedText = NSAttributedString(string: about, font: Font.regular(17.0), textColor: theme.actionSheet.primaryTextColor, paragraphAlignment: .center)
                 self.addSubnode(self.aboutNode)
             }
-        case let .request(isGroup, _, _, about, _, _, _, _):
+        case let .request(_, _, _, about, _, _, _, _):
             if let about = about, !about.isEmpty {
                 self.aboutNode.attributedText = NSAttributedString(string: about, font: Font.regular(17.0), textColor: theme.actionSheet.primaryTextColor, paragraphAlignment: .center)
                 self.addSubnode(self.aboutNode)
             }
             
-            self.descriptionNode.attributedText = NSAttributedString(string: isGroup ? strings.MemberRequests_RequestToJoinDescriptionGroup : strings.MemberRequests_RequestToJoinDescriptionChannel, font: Font.regular(15.0), textColor: theme.actionSheet.secondaryTextColor, paragraphAlignment: .center)
+            self.descriptionNode.attributedText = NSAttributedString(string: strings.MemberRequests_RequestToJoinDescriptionGroup, font: Font.regular(15.0), textColor: theme.actionSheet.secondaryTextColor, paragraphAlignment: .center)
             self.addSubnode(self.descriptionNode)
         }
         

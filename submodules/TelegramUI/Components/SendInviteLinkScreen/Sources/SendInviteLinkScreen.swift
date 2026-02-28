@@ -415,11 +415,7 @@ private final class SendInviteLinkScreenComponent: Component {
                 
                 let text: String
                 if premiumRestrictedUsers.count == 1 {
-                    if case let .channel(channel) = component.peer, case .broadcast = channel.info {
-                        text = environment.strings.SendInviteLink_ChannelTextContactsAndPremiumOneUser(premiumRestrictedUsers[0].peer.compactDisplayTitle).string
-                    } else {
-                        text = environment.strings.SendInviteLink_TextContactsAndPremiumOneUser(premiumRestrictedUsers[0].peer.compactDisplayTitle).string
-                    }
+                    text = environment.strings.SendInviteLink_TextContactsAndPremiumOneUser(premiumRestrictedUsers[0].peer.compactDisplayTitle).string
                 } else {
                     let extraCount = premiumRestrictedUsers.count - 3
                     
@@ -446,17 +442,9 @@ private final class SendInviteLinkScreenComponent: Component {
                     }
                     
                     if extraCount >= 1 {
-                        if case let .channel(channel) = component.peer, case .broadcast = channel.info {
-                            text = environment.strings.SendInviteLink_ChannelTextContactsAndPremiumMultipleUsers(Int32(extraCount)).replacingOccurrences(of: "{user_list}", with: peersText)
-                        } else {
-                            text = environment.strings.SendInviteLink_TextContactsAndPremiumMultipleUsers(Int32(extraCount)).replacingOccurrences(of: "{user_list}", with: peersText)
-                        }
+                        text = environment.strings.SendInviteLink_TextContactsAndPremiumMultipleUsers(Int32(extraCount)).replacingOccurrences(of: "{user_list}", with: peersText)
                     } else {
-                        if case let .channel(channel) = component.peer, case .broadcast = channel.info {
-                            text = environment.strings.SendInviteLink_ChannelTextContactsAndPremiumOneUser(peersText).string
-                        } else {
-                            text = environment.strings.SendInviteLink_TextContactsAndPremiumOneUser(peersText).string
-                        }
+                        text = environment.strings.SendInviteLink_TextContactsAndPremiumOneUser(peersText).string
                     }
                 }
                 

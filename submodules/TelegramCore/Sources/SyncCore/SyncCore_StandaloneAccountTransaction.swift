@@ -58,12 +58,8 @@ public let telegramPostboxSeedConfiguration: SeedConfiguration = {
                     return .nonContact
                 }
             } else if let channel = peer as? TelegramChannel {
-                switch channel.info {
-                case .broadcast:
-                    return .channel
-                case .group:
-                    return .group
-                }
+                let _ = channel
+                return .group
             } else {
                 assertionFailure()
                 return .nonContact

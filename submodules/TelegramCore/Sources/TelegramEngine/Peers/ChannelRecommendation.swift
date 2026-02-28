@@ -55,7 +55,7 @@ private func appsEntryId() -> ItemCacheEntryId {
 func _internal_requestRecommendedChannels(account: Account, peerId: EnginePeer.Id?, forceUpdate: Bool) -> Signal<Never, NoError> {
     return account.postbox.transaction { transaction -> (Peer?, Bool) in
         if let peerId {
-            guard let channel = transaction.getPeer(peerId) as? TelegramChannel, case .broadcast = channel.info else {
+            guard let channel = transaction.getPeer(peerId) as? TelegramChannel else {
                 return (nil, false)
             }
             if let entry = transaction.retrieveItemCacheEntry(id: entryId(peerId: peerId))?.get(CachedRecommendedChannels.self), !entry.peerIds.isEmpty && !forceUpdate {

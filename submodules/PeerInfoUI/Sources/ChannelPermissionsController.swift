@@ -16,8 +16,6 @@ import PresentationDataUtils
 import ItemListPeerItem
 import TelegramPermissionsUI
 import ItemListPeerActionItem
-import Markdown
-import UndoUI
 import Postbox
 
 private final class ChannelPermissionsControllerArguments {
@@ -31,12 +29,10 @@ private final class ChannelPermissionsControllerArguments {
     let openPeerInfo: (EnginePeer) -> Void
     let openKicked: () -> Void
     let presentRestrictedPermissionAlert: (TelegramChatBannedRightsFlags) -> Void
-    let presentConversionToBroadcastGroup: () -> Void
-    let openChannelExample: () -> Void
     let updateSlowmode: (Int32) -> Void
     let toggleIsOptionExpanded: (TelegramChatBannedRightsFlags) -> Void
     
-    init(context: AccountContext, updatePermission: @escaping (TelegramChatBannedRightsFlags, Bool) -> Void, setPeerIdWithRevealedOptions: @escaping (EnginePeer.Id?, EnginePeer.Id?) -> Void, addPeer: @escaping  () -> Void, removePeer: @escaping (EnginePeer.Id) -> Void, openPeer: @escaping (ChannelParticipant) -> Void, openPeerInfo: @escaping (EnginePeer) -> Void, openKicked: @escaping () -> Void, presentRestrictedPermissionAlert: @escaping (TelegramChatBannedRightsFlags) -> Void, presentConversionToBroadcastGroup: @escaping () -> Void, openChannelExample: @escaping () -> Void, updateSlowmode: @escaping (Int32) -> Void, toggleIsOptionExpanded: @escaping (TelegramChatBannedRightsFlags) -> Void) {
+    init(context: AccountContext, updatePermission: @escaping (TelegramChatBannedRightsFlags, Bool) -> Void, setPeerIdWithRevealedOptions: @escaping (EnginePeer.Id?, EnginePeer.Id?) -> Void, addPeer: @escaping  () -> Void, removePeer: @escaping (EnginePeer.Id) -> Void, openPeer: @escaping (ChannelParticipant) -> Void, openPeerInfo: @escaping (EnginePeer) -> Void, openKicked: @escaping () -> Void, presentRestrictedPermissionAlert: @escaping (TelegramChatBannedRightsFlags) -> Void, updateSlowmode: @escaping (Int32) -> Void, toggleIsOptionExpanded: @escaping (TelegramChatBannedRightsFlags) -> Void) {
         self.context = context
         self.updatePermission = updatePermission
         self.addPeer = addPeer
@@ -46,8 +42,6 @@ private final class ChannelPermissionsControllerArguments {
         self.openPeerInfo = openPeerInfo
         self.openKicked = openKicked
         self.presentRestrictedPermissionAlert = presentRestrictedPermissionAlert
-        self.presentConversionToBroadcastGroup = presentConversionToBroadcastGroup
-        self.openChannelExample = openChannelExample
         self.updateSlowmode = updateSlowmode
         self.toggleIsOptionExpanded = toggleIsOptionExpanded
     }
@@ -56,7 +50,6 @@ private final class ChannelPermissionsControllerArguments {
 private enum ChannelPermissionsSection: Int32 {
     case permissions
     case slowmode
-    case conversion
     case kicked
     case exceptions
 }
@@ -79,9 +72,6 @@ private enum ChannelPermissionsEntry: ItemListNodeEntry {
     case slowmodeHeader(PresentationTheme, String)
     case slowmode(PresentationTheme, PresentationStrings, Int32)
     case slowmodeInfo(PresentationTheme, String)
-    case conversionHeader(PresentationTheme, String)
-    case conversion(PresentationTheme, String)
-    case conversionInfo(PresentationTheme, String)
     case kicked(PresentationTheme, String, String)
     case exceptionsHeader(PresentationTheme, String)
     case add(PresentationTheme, String)
@@ -93,8 +83,6 @@ private enum ChannelPermissionsEntry: ItemListNodeEntry {
                 return ChannelPermissionsSection.permissions.rawValue
             case .slowmodeHeader, .slowmode, .slowmodeInfo:
                 return ChannelPermissionsSection.slowmode.rawValue
-            case .conversionHeader, .conversion, .conversionInfo:
-                return ChannelPermissionsSection.conversion.rawValue
             case .kicked:
                 return ChannelPermissionsSection.kicked.rawValue
             case .exceptionsHeader, .add, .peerItem:
@@ -108,12 +96,6 @@ private enum ChannelPermissionsEntry: ItemListNodeEntry {
                 return .index(0)
             case let .permission(_, index, _, _, _, _, _, _):
                 return .index(1 + index)
-            case .conversionHeader:
-                return .index(998)
-            case .conversion:
-                return .index(999)
-            case .conversionInfo:
-                return .index(1000)
             case .slowmodeHeader:
                 return .index(1009)
             case .slowmode:
@@ -163,25 +145,7 @@ private enum ChannelPermissionsEntry: ItemListNodeEntry {
                 } else {
                     return false
                 }
-            case let .conversionHeader(lhsTheme, lhsValue):
-                if case let .conversionHeader(rhsTheme, rhsValue) = rhs, lhsTheme === rhsTheme, lhsValue == rhsValue {
-                    return true
-                } else {
-                    return false
-                }
-            case let .conversion(lhsTheme, lhsText):
-                if case let .conversion(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
-                    return true
-                } else {
-                    return false
-                }
-            case let .conversionInfo(lhsTheme, lhsValue):
-                if case let .conversionInfo(rhsTheme, rhsValue) = rhs, lhsTheme === rhsTheme, lhsValue == rhsValue {
-                    return true
-                } else {
-                    return false
-                }
-                case let .kicked(lhsTheme, lhsText, lhsValue):
+            case let .kicked(lhsTheme, lhsText, lhsValue):
                 if case let .kicked(rhsTheme, rhsText, rhsValue) = rhs, lhsTheme === rhsTheme, lhsText == rhsText, lhsValue == rhsValue {
                     return true
                 } else {
@@ -316,16 +280,6 @@ private enum ChannelPermissionsEntry: ItemListNodeEntry {
                 })
             case let .slowmodeInfo(_, value):
                 return ItemListTextItem(presentationData: presentationData, text: .plain(value), sectionId: self.section)
-            case let .conversionHeader(_, value):
-                return ItemListSectionHeaderItem(presentationData: presentationData, text: value, sectionId: self.section)
-            case let .conversion(_, text):
-                return ItemListActionItem(presentationData: presentationData, title: text, kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks) {
-                    arguments.presentConversionToBroadcastGroup()
-                }
-            case let .conversionInfo(_, value):
-                return ItemListTextItem(presentationData: presentationData, text: .markdown(value), sectionId: self.section) { _ in
-                    arguments.openChannelExample()
-                }
             case let .kicked(_, text, value):
                 return ItemListDisclosureItem(presentationData: presentationData, title: text, label: value, sectionId: self.section, style: .blocks, action: {
                     arguments.openKicked()
@@ -592,13 +546,6 @@ private func channelPermissionsControllerEntries(context: AccountContext, presen
             rightIndex += 1
         }
         
-        let participantsLimit = context.currentLimitsConfiguration.with { $0 }.maxSupergroupMemberCount
-        if channel.flags.contains(.isCreator) && !channel.flags.contains(.isGigagroup), let memberCount = cachedData.participantsSummary.memberCount, memberCount > participantsLimit - 1000 {
-            entries.append(.conversionHeader(presentationData.theme, presentationData.strings.GroupInfo_Permissions_BroadcastTitle.uppercased()))
-            entries.append(.conversion(presentationData.theme, presentationData.strings.GroupInfo_Permissions_BroadcastConvert))
-            entries.append(.conversionInfo(presentationData.theme, presentationData.strings.GroupInfo_Permissions_BroadcastConvertInfo(presentationStringsFormattedNumber(participantsLimit, presentationData.dateTimeFormat.groupingSeparator)).string))
-        }
-        
         let slowModeTimeout = state.modifiedSlowmodeTimeout ?? (cachedData.slowModeTimeout ?? 0)
         
         entries.append(.slowmodeHeader(presentationData.theme, presentationData.strings.GroupInfo_Permissions_SlowmodeHeader))
@@ -628,14 +575,9 @@ public func channelPermissionsController(context: AccountContext, updatedPresent
     
     var presentControllerImpl: ((ViewController, Any?) -> Void)?
     var pushControllerImpl: ((ViewController) -> Void)?
-    var navigateToChatControllerImpl: ((EnginePeer.Id) -> Void)?
     var dismissInputImpl: (() -> Void)?
-    var dismissToChatController: (() -> Void)?
     
     let actionsDisposable = DisposableSet()
-    
-    let resolveDisposable = MetaDisposable()
-    actionsDisposable.add(resolveDisposable)
     
     let updateBannedDisposable = MetaDisposable()
     actionsDisposable.add(updateBannedDisposable)
@@ -864,44 +806,6 @@ public func channelPermissionsController(context: AccountContext, updatedPresent
                 }
             }
         })
-    }, presentConversionToBroadcastGroup: {
-        let presentationData = updatedPresentationData?.initial ?? context.sharedContext.currentPresentationData.with { $0 }
-        let controller = PermissionController(context: context, splashScreen: true)
-        controller.navigationPresentation = .modal
-        controller.setState(.custom(icon: .animation("BroadcastGroup"), title: presentationData.strings.BroadcastGroups_IntroTitle, subtitle: nil, text: presentationData.strings.BroadcastGroups_IntroText, buttonTitle: presentationData.strings.BroadcastGroups_Convert, secondaryButtonTitle: presentationData.strings.BroadcastGroups_Cancel, footerText: nil), animated: false)
-        controller.proceed = { [weak controller] result in
-            let attributedTitle = NSAttributedString(string: presentationData.strings.BroadcastGroups_ConfirmationAlert_Title, font: Font.semibold(presentationData.listsFontSize.baseDisplaySize), textColor: presentationData.theme.actionSheet.primaryTextColor, paragraphAlignment: .center)
-            let body = MarkdownAttributeSet(font: Font.regular(presentationData.listsFontSize.baseDisplaySize * 13.0 / 17.0), textColor: presentationData.theme.actionSheet.primaryTextColor)
-            let bold = MarkdownAttributeSet(font: Font.semibold(presentationData.listsFontSize.baseDisplaySize * 13.0 / 17.0), textColor: presentationData.theme.actionSheet.primaryTextColor)
-            let attributedText = parseMarkdownIntoAttributedString(presentationData.strings.BroadcastGroups_ConfirmationAlert_Text, attributes: MarkdownAttributes(body: body, bold: bold, link: body, linkAttribute: { _ in return nil }), textAlignment: .center)
-            
-            let alertController = richTextAlertController(context: context, title: attributedTitle, text: attributedText, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .defaultAction, title: presentationData.strings.BroadcastGroups_ConfirmationAlert_Convert, action: { [weak controller] in
-                controller?.dismiss()
-                
-                let _ = (convertGroupToGigagroup(account: context.account, peerId: originalPeerId)
-                |> deliverOnMainQueue).start(completed: {
-                    let participantsLimit = context.currentLimitsConfiguration.with { $0 }.maxSupergroupMemberCount
-                    presentControllerImpl?(UndoOverlayController(presentationData: presentationData, content: .gigagroupConversion(text: presentationData.strings.BroadcastGroups_Success(presentationStringsFormattedNumber(participantsLimit, presentationData.dateTimeFormat.decimalSeparator)).string), elevatedLayout: true, action: { _ in return false }), nil)
-                    
-                    dismissToChatController?()
-                })
-            })])
-            controller?.present(alertController, in: .window(.root))
-        }
-        pushControllerImpl?(controller)
-    }, openChannelExample: {
-        resolveDisposable.set((context.engine.peers.resolvePeerByName(name: "durov", referrer: nil)
-        |> mapToSignal { result -> Signal<EnginePeer?, NoError> in
-            guard case let .result(result) = result else {
-                return .complete()
-            }
-            return .single(result)
-        }
-        |> deliverOnMainQueue).start(next: { peer in
-            if let peer = peer {
-                navigateToChatControllerImpl?(peer.id)
-            }
-        }))
     }, updateSlowmode: { value in
         let _ = (peerView.get()
         |> take(1)
@@ -1030,34 +934,8 @@ public func channelPermissionsController(context: AccountContext, updatedPresent
             (controller.navigationController as? NavigationController)?.pushViewController(c)
         }
     }
-    navigateToChatControllerImpl = { [weak controller] peerId in
-        let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
-        |> deliverOnMainQueue).start(next: { peer in
-            guard let peer = peer else {
-                return
-            }
-            if let controller = controller, let navigationController = controller.navigationController as? NavigationController {
-                context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: .peer(peer), keepStack: .always))
-            }
-        })
-    }
     dismissInputImpl = { [weak controller] in
         controller?.view.endEditing(true)
-    }
-    dismissToChatController = { [weak controller] in
-        if let controller = controller, let navigationController = controller.navigationController as? NavigationController {
-            var viewControllers = navigationController.viewControllers
-            viewControllers = viewControllers.filter { controller in
-                if controller is ItemListController {
-                    return false
-                }
-                if controller is PeerInfoScreen {
-                    return false
-                }
-                return true
-            }
-            navigationController.setViewControllers(viewControllers, animated: true)
-        }
     }
     upgradedToSupergroupImpl = { [weak controller] upgradedPeerId, f in
         guard let controller = controller, let navigationController = controller.navigationController as? NavigationController else {

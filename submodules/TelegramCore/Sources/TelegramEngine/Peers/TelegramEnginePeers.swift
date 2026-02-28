@@ -692,11 +692,7 @@ public extension TelegramEngine {
             let startTime = CFAbsoluteTimeGetCurrent()
             return self.account.postbox.transaction { transaction -> (peer: EnginePeer, unreadCount: Int, location: NextUnreadChannelLocation)? in
                 let additionalFilter: (Peer) -> Bool = { peer in
-                    if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                        return true
-                    } else {
-                        return false
-                    }
+                    return peer is TelegramChannel
                 }
                 
                 var results: [(EnginePeer, ChatListIndex)] = []
@@ -705,7 +701,7 @@ public extension TelegramEngine {
                     guard let peer = transaction.getPeer(listId) else {
                         continue
                     }
-                    guard let channel = peer as? TelegramChannel, case .broadcast = channel.info else {
+                    guard let channel = peer as? TelegramChannel else {
                         continue
                     }
                     if channel.id == peerId {

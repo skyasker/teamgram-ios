@@ -1,7 +1,6 @@
 import Foundation
 import Postbox
 import SwiftSignalKit
-import TelegramApi
 import MtProtoKit
 
 private typealias SignalKitTimer = SwiftSignalKit.Timer
@@ -85,11 +84,6 @@ func managedPeerTimestampAttributeOperations(network: Network, postbox: Postbox)
                 let signal = Signal<Void, NoError>.complete()
                 |> suspendAwareDelay(delay, queue: Queue.concurrentDefaultQueue())
                 |> then(postbox.transaction { transaction -> Void in
-                    if let peer = transaction.getPeer(entry.peerId) {
-                        if let user = peer as? TelegramUser {
-                            updatePeersCustom(transaction: transaction, peers: [user.withUpdatedEmojiStatus(nil)], update: { _, updated in updated })
-                        }
-                    }
                     //failsafe
                     transaction.removePeerTimeoutAttributeEntry(peerId: entry.peerId, timestamp: entry.timestamp)
                 })

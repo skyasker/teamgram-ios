@@ -117,18 +117,18 @@ public extension RevenueStats {
 }
 
 extension RevenueStats {
-    init(apiRevenueStats: Api.stats.BroadcastRevenueStats, peerId: PeerId) {
+    init(apiRevenueStats: Api.stats.ChannelRevenueStats, peerId: PeerId) {
         switch apiRevenueStats {
-        case let .broadcastRevenueStats(topHoursGraph, revenueGraph, balances, usdRate):
+        case let .channelRevenueStats(topHoursGraph, revenueGraph, balances, usdRate):
             self.init(topHoursGraph: StatsGraph(apiStatsGraph: topHoursGraph), revenueGraph: StatsGraph(apiStatsGraph: revenueGraph), balances: RevenueStats.Balances(apiRevenueBalances: balances), usdRate: usdRate)
         }
     }
 }
 
 extension RevenueStats.Balances {
-    init(apiRevenueBalances: Api.BroadcastRevenueBalances) {
+    init(apiRevenueBalances: Api.ChannelRevenueBalances) {
         switch apiRevenueBalances {
-        case let .broadcastRevenueBalances(flags, currentBalance, availableBalance, overallRevenue):
+        case let .channelRevenueBalances(flags, currentBalance, availableBalance, overallRevenue):
             self.init(currentBalance: currentBalance, availableBalance: availableBalance, overallRevenue: overallRevenue, withdrawEnabled: ((flags & (1 << 0)) != 0))
         }
     }
@@ -139,27 +139,11 @@ public struct RevenueStatsContextState: Equatable {
 }
 
 private func requestRevenueStats(postbox: Postbox, network: Network, peerId: PeerId, dark: Bool = false) -> Signal<RevenueStats?, NoError> {
-    return postbox.transaction { transaction -> Peer? in
-        if let peer = transaction.getPeer(peerId) {
-            return peer
-        }
-        return nil
-    } |> mapToSignal { peer -> Signal<RevenueStats?, NoError> in
-        guard let peer, let channel = peer as? TelegramChannel, case .broadcast = channel.info, let inputPeer = apiInputPeer(peer) else {
-            return .never()
-        }
-        
-        var flags: Int32 = 0
-        if dark {
-            flags |= (1 << 1)
-        }
-        
-        return network.request(Api.functions.stats.getBroadcastRevenueStats(flags: flags, peer: inputPeer))
-        |> map { result -> RevenueStats? in
-            return RevenueStats(apiRevenueStats: result, peerId: peerId)
-        }
-        |> retryRequest
-    }
+    let _ = postbox
+    let _ = network
+    let _ = peerId
+    let _ = dark
+    return .single(nil)
 }
 
 private final class RevenueStatsContextImpl {
@@ -353,52 +337,10 @@ private final class RevenueStatsTransactionsContextImpl {
             return peer
         }
         |> mapToSignal { peer -> Signal<([RevenueStatsTransactionsContext.State.Transaction], Int32, Int32?), NoError> in
-            if let peer {
-                guard let channel = peer as? TelegramChannel, case .broadcast = channel.info, let inputPeer = apiInputPeer(peer) else {
-                    return .complete()
-                }
-                let offset = lastOffset ?? 0
-                let limit: Int32 = lastOffset == nil ? 25 : 50
-                
-                return account.network.request(Api.functions.stats.getBroadcastRevenueTransactions(peer: inputPeer, offset: offset, limit: limit), automaticFloodWait: false)
-                |> map(Optional.init)
-                |> `catch` { _ -> Signal<Api.stats.BroadcastRevenueTransactions?, NoError> in
-                    return .single(nil)
-                }
-                |> mapToSignal { result -> Signal<([RevenueStatsTransactionsContext.State.Transaction], Int32, Int32?), NoError> in
-                    return account.postbox.transaction { transaction -> ([RevenueStatsTransactionsContext.State.Transaction], Int32, Int32?) in
-                        guard let result = result else {
-                            return ([], 0, nil)
-                        }
-                        switch result {
-                        case let .broadcastRevenueTransactions(count, transactions):
-                            let nextOffset = offset + Int32(transactions.count)
-                            var resultTransactions: [RevenueStatsTransactionsContext.State.Transaction] = []
-                            for transaction in transactions {
-                                switch transaction {
-                                case let .broadcastRevenueTransactionProceeds(amount, fromDate, toDate):
-                                    resultTransactions.append(.proceeds(amount: amount, fromDate: fromDate, toDate: toDate))
-                                case let .broadcastRevenueTransactionRefund(amount, date, provider):
-                                    resultTransactions.append(.refund(amount: amount, date: date, provider: provider))
-                                case let .broadcastRevenueTransactionWithdrawal(flags, amount, date, provider, transactionDate, transactionUrl):
-                                    let status: RevenueStatsTransactionsContext.State.Transaction.WithdrawalStatus
-                                    if (flags & (1 << 0)) != 0 {
-                                        status = .pending
-                                    } else if (flags & (1 << 2)) != 0 {
-                                        status = .failed
-                                    } else {
-                                        status = .succeed
-                                    }
-                                    resultTransactions.append(.withdrawal(status: status, amount: amount, date: date, provider: provider, transactionDate: transactionDate, transactionUrl: transactionUrl))
-                                }
-                            }
-                            return (resultTransactions, count, nextOffset)
-                        }
-                    }
-                }
-            } else {
-                return .single(([], 0, nil))
-            }
+            let _ = peer
+            let _ = account
+            let _ = lastOffset
+            return .single(([], 0, nil))
         }
         |> deliverOn(self.queue)).start(next: { [weak self] transactions, updatedCount, nextOffset in
             guard let strongSelf = self else {
@@ -502,88 +444,13 @@ public enum RequestRevenueWithdrawalError : Equatable {
 }
 
 func _internal_checkChannelRevenueWithdrawalAvailability(account: Account) -> Signal<Never, RequestRevenueWithdrawalError> {
-    return account.network.request(Api.functions.stats.getBroadcastRevenueWithdrawalUrl(peer: .inputPeerEmpty, password: .inputCheckPasswordEmpty))
-    |> mapError { error -> RequestRevenueWithdrawalError in
-        if error.errorDescription == "PASSWORD_HASH_INVALID" {
-            return .requestPassword
-        } else if error.errorDescription == "PASSWORD_MISSING" {
-            return .twoStepAuthMissing
-        } else if error.errorDescription.hasPrefix("PASSWORD_TOO_FRESH_") {
-            let timeout = String(error.errorDescription[error.errorDescription.index(error.errorDescription.startIndex, offsetBy: "PASSWORD_TOO_FRESH_".count)...])
-            if let value = Int32(timeout) {
-                return .twoStepAuthTooFresh(value)
-            }
-        } else if error.errorDescription.hasPrefix("SESSION_TOO_FRESH_") {
-            let timeout = String(error.errorDescription[error.errorDescription.index(error.errorDescription.startIndex, offsetBy: "SESSION_TOO_FRESH_".count)...])
-            if let value = Int32(timeout) {
-                return .authSessionTooFresh(value)
-            }
-        }
-        return .generic
-    }
-    |> ignoreValues
+    let _ = account
+    return .fail(.generic)
 }
 
 func _internal_requestChannelRevenueWithdrawalUrl(account: Account, peerId: PeerId, password: String) -> Signal<String, RequestRevenueWithdrawalError> {
-    guard !password.isEmpty else {
-        return .fail(.invalidPassword)
-    }
-    
-    return account.postbox.transaction { transaction -> Signal<String, RequestRevenueWithdrawalError> in
-        guard let peer = transaction.getPeer(peerId), let inputPeer = apiInputPeer(peer) else {
-            return .fail(.generic)
-        }
-            
-        let checkPassword = _internal_twoStepAuthData(account.network)
-        |> mapError { error -> RequestRevenueWithdrawalError in
-            if error.errorDescription.hasPrefix("FLOOD_WAIT") {
-                return .limitExceeded
-            } else {
-                return .generic
-            }
-        }
-        |> mapToSignal { authData -> Signal<Api.InputCheckPasswordSRP, RequestRevenueWithdrawalError> in
-            if let currentPasswordDerivation = authData.currentPasswordDerivation, let srpSessionData = authData.srpSessionData {
-                guard let kdfResult = passwordKDF(encryptionProvider: account.network.encryptionProvider, password: password, derivation: currentPasswordDerivation, srpSessionData: srpSessionData) else {
-                    return .fail(.generic)
-                }
-                return .single(.inputCheckPasswordSRP(srpId: kdfResult.id, A: Buffer(data: kdfResult.A), M1: Buffer(data: kdfResult.M1)))
-            } else {
-                return .fail(.twoStepAuthMissing)
-            }
-        }
-        
-        return checkPassword
-        |> mapToSignal { password -> Signal<String, RequestRevenueWithdrawalError> in
-            return account.network.request(Api.functions.stats.getBroadcastRevenueWithdrawalUrl(peer: inputPeer, password: password), automaticFloodWait: false)
-            |> mapError { error -> RequestRevenueWithdrawalError in
-                if error.errorDescription.hasPrefix("FLOOD_WAIT") {
-                    return .limitExceeded
-                } else if error.errorDescription == "PASSWORD_HASH_INVALID" {
-                    return .invalidPassword
-                } else if error.errorDescription == "PASSWORD_MISSING" {
-                    return .twoStepAuthMissing
-                } else if error.errorDescription.hasPrefix("PASSWORD_TOO_FRESH_") {
-                    let timeout = String(error.errorDescription[error.errorDescription.index(error.errorDescription.startIndex, offsetBy: "PASSWORD_TOO_FRESH_".count)...])
-                    if let value = Int32(timeout) {
-                        return .twoStepAuthTooFresh(value)
-                    }
-                } else if error.errorDescription.hasPrefix("SESSION_TOO_FRESH_") {
-                    let timeout = String(error.errorDescription[error.errorDescription.index(error.errorDescription.startIndex, offsetBy: "SESSION_TOO_FRESH_".count)...])
-                    if let value = Int32(timeout) {
-                        return .authSessionTooFresh(value)
-                    }
-                }
-                return .generic
-            }
-            |> map { result -> String in
-                switch result {
-                case let .broadcastRevenueWithdrawalUrl(url):
-                    return url
-                }
-            }
-        }
-    }
-    |> mapError { _ -> RequestRevenueWithdrawalError in }
-    |> switchToLatest
+    let _ = account
+    let _ = peerId
+    let _ = password
+    return .fail(.generic)
 }

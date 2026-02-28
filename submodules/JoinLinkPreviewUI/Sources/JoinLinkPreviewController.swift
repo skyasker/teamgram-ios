@@ -81,10 +81,10 @@ public final class JoinLinkPreviewController: ViewController {
                     case let .invite(invite):
                         if invite.flags.requestNeeded {
                             strongSelf.isRequest = true
-                            strongSelf.isGroup = !invite.flags.isBroadcast
-                            strongSelf.controllerNode.setRequestPeer(image: invite.photoRepresentation, title: invite.title, about: invite.about, memberCount: invite.participantsCount, isGroup: !invite.flags.isBroadcast, isVerified: invite.flags.isVerified, isFake: invite.flags.isFake, isScam: invite.flags.isScam)
+                            strongSelf.isGroup = true
+                            strongSelf.controllerNode.setRequestPeer(image: invite.photoRepresentation, title: invite.title, about: invite.about, memberCount: invite.participantsCount, isGroup: true, isVerified: invite.flags.isVerified, isFake: invite.flags.isFake, isScam: invite.flags.isScam)
                         } else {
-                            let data = JoinLinkPreviewData(isGroup: !invite.flags.isBroadcast, isJoined: false)
+                            let data = JoinLinkPreviewData(isGroup: true, isJoined: false)
                             strongSelf.controllerNode.setInvitePeer(image: invite.photoRepresentation, title: invite.title, about: invite.about, memberCount: invite.participantsCount, members: invite.participants?.map({ $0 }) ?? [], data: data)
                         }
                     case let .alreadyJoined(peer):
@@ -183,4 +183,3 @@ public final class JoinLinkPreviewController: ViewController {
         }))
     }
 }
-

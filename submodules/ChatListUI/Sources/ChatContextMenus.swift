@@ -159,13 +159,8 @@ func chatContextMenuItems(context: AccountContext, peerId: PeerId, promoInfo: Ch
                                 } else if case .default = notificationSettings.muteState {
                                     if case .user = peer {
                                         isMuted = !globalNotificationSettings.privateChats.enabled
-                                    } else if case let .channel(channel) = peer {
-                                        switch channel.info {
-                                        case .group:
-                                            isMuted = !globalNotificationSettings.groupChats.enabled
-                                        case .broadcast:
-                                            isMuted = !globalNotificationSettings.channels.enabled
-                                        }
+                                    } else if case .channel = peer {
+                                        isMuted = !globalNotificationSettings.groupChats.enabled
                                     }
                                 }
                                 items.append(.action(ContextMenuActionItem(text: isMuted ? strings.ChatList_Context_Unmute : strings.ChatList_Context_Mute, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: isMuted ? "Chat/Context Menu/Unmute" : "Chat/Context Menu/Muted"), color: theme.contextMenu.primaryColor) }, action: { _, f in
@@ -177,13 +172,8 @@ func chatContextMenuItems(context: AccountContext, peerId: PeerId, promoInfo: Ch
                             }
                         } else {
                             if case .search = source {
-                                if case let .channel(peer) = peer {
-                                    let text: String
-                                    if case .broadcast = peer.info {
-                                        text = strings.ChatList_Context_JoinChannel
-                                    } else {
-                                        text = strings.ChatList_Context_JoinChat
-                                    }
+                                if case .channel = peer {
+                                    let text = strings.ChatList_Context_JoinChat
                                     items.append(.action(ContextMenuActionItem(text: text, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Add"), color: theme.contextMenu.primaryColor) }, action: { _, f in
                                         var createSignal = context.peerChannelMemberCategoriesContextsManager.join(engine: context.engine, peerId: peerId, hash: nil)
                                         var cancelImpl: (() -> Void)?

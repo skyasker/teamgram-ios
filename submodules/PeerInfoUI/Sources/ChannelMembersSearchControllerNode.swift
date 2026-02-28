@@ -277,11 +277,8 @@ class ChannelMembersSearchControllerNode: ASDisplayNode {
                 var entries: [ChannelMembersSearchEntry] = []
                 
                 var canInviteByLink = false
-                var isChannel = false
+                let isChannel = false
                 if let peer = peerViewMainPeer(peerView) {
-                    if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                        isChannel = true
-                    }
                     if !(peer.addressName?.isEmpty ?? true) {
                         canInviteByLink = true
                     } else if let peer = peer as? TelegramChannel {

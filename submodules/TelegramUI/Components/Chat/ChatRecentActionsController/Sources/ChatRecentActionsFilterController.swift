@@ -255,38 +255,21 @@ private struct ChatRecentActionsFilterControllerState: Equatable {
 }
 
 private func channelRecentActionsFilterControllerEntries(presentationData: PresentationData, accountPeerId: PeerId, peer: Peer, antiSpamBotId: PeerId?, state: ChatRecentActionsFilterControllerState, participants: [RenderedChannelParticipant]?) -> [ChatRecentActionsFilterEntry] {
-    var isGroup = true
-    if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-        isGroup = false
-    }
+    let _ = peer
     
     var entries: [ChatRecentActionsFilterEntry] = []
     
-    let order: [([AdminLogEventsFlags], String)]
-    if isGroup {
-        order = [
-            ([.ban, .unban, .kick, .unkick], presentationData.strings.Channel_AdminLogFilter_EventsRestrictions),
-            ([.promote, .demote], presentationData.strings.Channel_AdminLogFilter_EventsAdmins),
-            ([.invite, .join], presentationData.strings.Channel_AdminLogFilter_EventsNewMembers),
-            ([.info, .settings], isGroup ? presentationData.strings.Channel_AdminLogFilter_EventsInfo : presentationData.strings.Channel_AdminLogFilter_ChannelEventsInfo),
-            ([.invites], presentationData.strings.Channel_AdminLogFilter_EventsInviteLinks),
-            ([.deleteMessages], presentationData.strings.Channel_AdminLogFilter_EventsDeletedMessages),
-            ([.editMessages], presentationData.strings.Channel_AdminLogFilter_EventsEditedMessages),
-            ([.pinnedMessages], presentationData.strings.Channel_AdminLogFilter_EventsPinned),
-            ([.leave], presentationData.strings.Channel_AdminLogFilter_EventsLeaving)
-        ]
-    } else {
-        order = [
-            ([.promote, .demote], presentationData.strings.Channel_AdminLogFilter_EventsAdmins),
-            ([.invite, .join], presentationData.strings.Channel_AdminLogFilter_EventsNewMembers),
-            ([.info, .settings], isGroup ? presentationData.strings.Channel_AdminLogFilter_EventsInfo : presentationData.strings.Channel_AdminLogFilter_ChannelEventsInfo),
-            ([.invites], presentationData.strings.Channel_AdminLogFilter_EventsInviteLinks),
-            ([.deleteMessages], presentationData.strings.Channel_AdminLogFilter_EventsDeletedMessages),
-            ([.editMessages], presentationData.strings.Channel_AdminLogFilter_EventsEditedMessages),
-            ([.pinnedMessages], presentationData.strings.Channel_AdminLogFilter_EventsPinned),
-            ([.leave], presentationData.strings.Channel_AdminLogFilter_EventsLeaving)
-        ]
-    }
+    let order: [([AdminLogEventsFlags], String)] = [
+        ([.ban, .unban, .kick, .unkick], presentationData.strings.Channel_AdminLogFilter_EventsRestrictions),
+        ([.promote, .demote], presentationData.strings.Channel_AdminLogFilter_EventsAdmins),
+        ([.invite, .join], presentationData.strings.Channel_AdminLogFilter_EventsNewMembers),
+        ([.info, .settings], presentationData.strings.Channel_AdminLogFilter_EventsInfo),
+        ([.invites], presentationData.strings.Channel_AdminLogFilter_EventsInviteLinks),
+        ([.deleteMessages], presentationData.strings.Channel_AdminLogFilter_EventsDeletedMessages),
+        ([.editMessages], presentationData.strings.Channel_AdminLogFilter_EventsEditedMessages),
+        ([.pinnedMessages], presentationData.strings.Channel_AdminLogFilter_EventsPinned),
+        ([.leave], presentationData.strings.Channel_AdminLogFilter_EventsLeaving)
+    ]
     
     var allTypesSelected = true
     outer: for (events, _) in order {

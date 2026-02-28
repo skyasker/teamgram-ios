@@ -2074,17 +2074,9 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 
                 var deleteTitle = strongSelf.presentationData.strings.Common_Delete
                 if case let .channel(channel) = chatPeer {
-                    if case .broadcast = channel.info {
-                        canClear = false
-                        deleteTitle = strongSelf.presentationData.strings.Channel_LeaveChannel
-                        if channel.flags.contains(.isCreator) {
-                            canRemoveGlobally = true
-                        }
-                    } else {
-                        deleteTitle = strongSelf.presentationData.strings.Group_DeleteGroup
-                        if channel.flags.contains(.isCreator) {
-                            canRemoveGlobally = true
-                        }
+                    deleteTitle = strongSelf.presentationData.strings.Group_DeleteGroup
+                    if channel.flags.contains(.isCreator) {
+                        canRemoveGlobally = true
                     }
                     if let addressName = channel.addressName, !addressName.isEmpty {
                         canClear = false
@@ -2117,12 +2109,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                         })
                     }))
                     
-                    let deleteForAllText: String
-                    if case let .channel(channel) = mainPeer, case .broadcast = channel.info {
-                        deleteForAllText = strongSelf.presentationData.strings.ChatList_DeleteForAllSubscribers
-                    } else {
-                        deleteForAllText = strongSelf.presentationData.strings.ChatList_DeleteForAllMembers
-                    }
+                    let deleteForAllText = strongSelf.presentationData.strings.ChatList_DeleteForAllMembers
                     
                     items.append(ActionSheetButtonItem(title: deleteForAllText, color: .destructive, action: { [weak actionSheet] in
                         actionSheet?.dismissAnimated()
@@ -2130,12 +2117,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                             return
                         }
                         
-                        let deleteForAllConfirmation: String
-                        if case let .channel(channel) = mainPeer, case .broadcast = channel.info {
-                            deleteForAllConfirmation = strongSelf.presentationData.strings.ChannelInfo_DeleteChannelConfirmation
-                        } else {
-                            deleteForAllConfirmation = strongSelf.presentationData.strings.ChannelInfo_DeleteGroupConfirmation
-                        }
+                        let deleteForAllConfirmation = strongSelf.presentationData.strings.ChannelInfo_DeleteGroupConfirmation
                         
                         strongSelf.present(standardTextAlertController(theme: AlertControllerTheme(presentationData: strongSelf.presentationData), title: strongSelf.presentationData.strings.ChatList_DeleteForEveryoneConfirmationTitle, text: deleteForAllConfirmation, actions: [
                             TextAlertAction(type: .genericAction, title: strongSelf.presentationData.strings.Common_Cancel, action: {
@@ -2270,12 +2252,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                                     })
                                 }))
                                 
-                                let deleteForAllText: String
-                                if case let .channel(channel) = mainPeer, case .broadcast = channel.info {
-                                    deleteForAllText = strongSelf.presentationData.strings.ChatList_DeleteForAllSubscribers
-                                } else {
-                                    deleteForAllText = strongSelf.presentationData.strings.ChatList_DeleteForAllMembers
-                                }
+                                let deleteForAllText = strongSelf.presentationData.strings.ChatList_DeleteForAllMembers
                                 
                                 items.append(ActionSheetButtonItem(title: deleteForAllText, color: .destructive, action: { [weak actionSheet] in
                                     actionSheet?.dismissAnimated()
@@ -2283,12 +2260,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                                         return
                                     }
                                     
-                                    let deleteForAllConfirmation: String
-                                    if case let .channel(channel) = mainPeer, case .broadcast = channel.info {
-                                        deleteForAllConfirmation = strongSelf.presentationData.strings.ChatList_DeleteForAllSubscribersConfirmationText
-                                    } else {
-                                        deleteForAllConfirmation = strongSelf.presentationData.strings.ChatList_DeleteForAllMembersConfirmationText
-                                    }
+                                    let deleteForAllConfirmation = strongSelf.presentationData.strings.ChatList_DeleteForAllMembersConfirmationText
                                     
                                     strongSelf.present(standardTextAlertController(theme: AlertControllerTheme(presentationData: strongSelf.presentationData), title: strongSelf.presentationData.strings.ChatList_DeleteForEveryoneConfirmationTitle, text: deleteForAllConfirmation, actions: [
                                         TextAlertAction(type: .genericAction, title: strongSelf.presentationData.strings.Common_Cancel, action: {
@@ -2433,19 +2405,11 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         })
         self.chatListDisplayNode.effectiveContainerNode.currentItemNode.setCurrentRemovingItemId(nil)
         let statusText: String
-        if case let .channel(channel) = chatPeer {
+        if case .channel = chatPeer {
             if deleteGloballyIfPossible {
-                if case .broadcast = channel.info {
-                    statusText = self.presentationData.strings.Undo_DeletedChannel
-                } else {
-                    statusText = self.presentationData.strings.Undo_DeletedGroup
-                }
+                statusText = self.presentationData.strings.Undo_DeletedGroup
             } else {
-                if case .broadcast = channel.info {
-                    statusText = self.presentationData.strings.Undo_LeftChannel
-                } else {
-                    statusText = self.presentationData.strings.Undo_LeftGroup
-                }
+                statusText = self.presentationData.strings.Undo_LeftGroup
             }
         } else {
             if case .forEveryone = type {
@@ -2877,13 +2841,7 @@ private final class ChatListLocationContext {
                     if channel.flags.contains(.requestToJoin) {
                         actionTitle = presentationData.strings.Group_ApplyToJoin
                     } else {
-                        switch channel.info {
-                        case .broadcast:
-                            actionTitle = presentationData.strings.Channel_JoinChannel
-                        case .group:
-                            actionTitle = presentationData.strings.Group_JoinGroup
-                        }
-                        
+                        actionTitle = presentationData.strings.Group_JoinGroup
                     }
                     toolbar = Toolbar(leftAction: nil, rightAction: nil, middleAction: ToolbarAction(title: actionTitle, isEnabled: true))
                 }

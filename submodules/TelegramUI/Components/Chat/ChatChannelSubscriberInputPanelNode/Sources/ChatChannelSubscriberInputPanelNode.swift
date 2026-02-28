@@ -13,8 +13,6 @@ import ChatPresentationInterfaceState
 import ChatInputPanelNode
 import AccountContext
 import OldChannelsController
-import TooltipUI
-import TelegramNotices
 
 private enum SubscriberAction: Equatable {
     case join
@@ -51,7 +49,7 @@ private func titleAndColorForAction(_ action: SubscriberAction, theme: Presentat
     }
 }
 
-private func actionForPeer(context: AccountContext, peer: Peer, interfaceState: ChatPresentationInterfaceState, isJoining: Bool, isMuted: Bool) -> SubscriberAction? {
+private func actionForPeer(context: AccountContext, peer: Peer, interfaceState: ChatPresentationInterfaceState, isMuted: Bool) -> SubscriberAction? {
     if case let .replyThread(message) = interfaceState.chatLocation, message.peerId == context.account.peerId {
         return .openChat
     } else if case .pinnedMessages = interfaceState.subject {
@@ -68,13 +66,6 @@ private func actionForPeer(context: AccountContext, peer: Peer, interfaceState: 
         }
     } else {
         if let channel = peer as? TelegramChannel {
-            if case .broadcast = channel.info, isJoining {
-                if isMuted {
-                    return .unmuteNotifications
-                } else {
-                    return .muteNotifications
-                }
-            }
             switch channel.participationStatus {
                 case .kicked:
                     return .kicked
@@ -86,7 +77,7 @@ private func actionForPeer(context: AccountContext, peer: Peer, interfaceState: 
                             return .joinGroup
                         }
                     } else {
-                        return .join
+                        return nil
                     }
                 case .member:
                     if isMuted {
@@ -115,7 +106,6 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
     private let badgeText: ImmediateTextNode
     private let activityIndicator: UIActivityIndicatorView
     
-    private let helpButton: HighlightableButtonNode
     private let giftButton: HighlightableButtonNode
     
     private var action: SubscriberAction?
@@ -146,8 +136,6 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
         self.badgeText.displaysAsynchronously = false
         self.badgeText.isHidden = true
         
-        self.helpButton = HighlightableButtonNode()
-        self.helpButton.isHidden = true
         self.giftButton = HighlightableButtonNode()
         self.giftButton.isHidden = true
         
@@ -162,12 +150,10 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
         self.addSubnode(self.button)
         self.addSubnode(self.discussButton)
         self.view.addSubview(self.activityIndicator)
-        self.addSubnode(self.helpButton)
         self.addSubnode(self.giftButton)
         
         self.button.addTarget(self, action: #selector(self.buttonPressed), forControlEvents: .touchUpInside)
         self.discussButton.addTarget(self, action: #selector(self.discussPressed), forControlEvents: .touchUpInside)
-        self.helpButton.addTarget(self, action: #selector(self.helpPressed), forControlEvents: .touchUpInside)
         self.giftButton.addTarget(self, action: #selector(self.giftPressed), forControlEvents: .touchUpInside)
     }
     
@@ -187,10 +173,6 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
         self.interfaceInteraction?.openPremiumGift()
     }
     
-    @objc private func helpPressed() {
-        self.interfaceInteraction?.presentGigagroupHelp()
-    }
-    
     @objc private func buttonPressed() {
         guard let context = self.context, let action = self.action, let presentationInterfaceState = self.presentationInterfaceState, let peer = presentationInterfaceState.renderedPeer?.peer else {
             return
@@ -198,22 +180,8 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
         
         switch action {
         case .join, .joinGroup, .applyToJoin:
-            var delayActivity = false
-            if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                delayActivity = true
-            }
-            
-            if delayActivity {
-                Queue.mainQueue().after(1.5) {
-                    if self.isJoining {
-                        self.activityIndicator.isHidden = false
-                        self.activityIndicator.startAnimating()
-                    }
-                }
-            } else {
-                self.activityIndicator.isHidden = false
-                self.activityIndicator.startAnimating()
-            }
+            self.activityIndicator.isHidden = false
+            self.activityIndicator.startAnimating()
             
             self.isJoining = true
             if let (width, leftInset, rightInset, bottomInset, additionalSideInsets, maxHeight, isSecondary, metrics) = self.layoutData, let presentationInterfaceState = self.presentationInterfaceState {
@@ -229,7 +197,7 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
                     }
                 }
             }).startStrict(error: { [weak self] error in
-                guard let strongSelf = self, let presentationInterfaceState = strongSelf.presentationInterfaceState, let peer = presentationInterfaceState.renderedPeer?.peer else {
+                guard let strongSelf = self, let presentationInterfaceState = strongSelf.presentationInterfaceState else {
                     return
                 }
                 let text: String
@@ -248,11 +216,7 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
                 case .tooMuchUsers:
                     text = presentationInterfaceState.strings.Conversation_UsersTooMuchError
                 case .generic:
-                    if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                        text = presentationInterfaceState.strings.Channel_ErrorAccessDenied
-                    } else {
-                        text = presentationInterfaceState.strings.Group_ErrorAccessDenied
-                    }
+                    text = presentationInterfaceState.strings.Group_ErrorAccessDenied
                 }
                 strongSelf.interfaceInteraction?.presentController(textAlertController(context: context, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: presentationInterfaceState.strings.Common_OK, action: {})]), nil)
             }))
@@ -281,53 +245,7 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
         return self.updateLayout(width: width, leftInset: leftInset, rightInset: rightInset, bottomInset: bottomInset, additionalSideInsets: additionalSideInsets, maxHeight: maxHeight, isSecondary: isSecondary, transition: transition, interfaceState: interfaceState, metrics: metrics, force: false)
     }
     
-    private var displayedGiftTooltip = false
-    private func presentGiftTooltip() {
-        guard let context = self.context, !self.displayedGiftTooltip, let parentController = self.interfaceInteraction?.chatController() else {
-            return
-        }
-        self.displayedGiftTooltip = true
-
-        let _ = (ApplicationSpecificNotice.getChannelSendGiftTooltip(accountManager: context.sharedContext.accountManager)
-        |> deliverOnMainQueue).start(next: { [weak self] count in
-            guard let self else {
-                return
-            }
-            guard count < 2 else {
-                return
-            }
-            
-            let _ = ApplicationSpecificNotice.incrementChannelSendGiftTooltip(accountManager: context.sharedContext.accountManager).start()
-            
-            Queue.mainQueue().after(0.4, {
-                let absoluteFrame = self.giftButton.view.convert(self.giftButton.bounds, to: parentController.view)
-                let location = CGRect(origin: CGPoint(x: absoluteFrame.midX, y: absoluteFrame.minY + 11.0), size: CGSize())
-                
-                let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                let text: String = presentationData.strings.Chat_SendGiftTooltip
-              
-                let tooltipController = TooltipScreen(
-                    account: context.account,
-                    sharedContext: context.sharedContext,
-                    text: .plain(text: text),
-                    balancedTextLayout: false,
-                    style: .wide,
-                    arrowStyle: .small,
-                    icon: nil,
-                    location: .point(location, .bottom),
-                    displayDuration: .default,
-                    inset: 8.0,
-                    shouldDismissOnTouch: { _, _ in
-                        return .ignore
-                    }
-                )
-                self.interfaceInteraction?.presentControllerInCurrent(tooltipController, nil)
-            })
-        })
-    }
-    
     private func updateLayout(width: CGFloat, leftInset: CGFloat, rightInset: CGFloat, bottomInset: CGFloat, additionalSideInsets: UIEdgeInsets, maxHeight: CGFloat, isSecondary: Bool, transition: ContainedViewLayoutTransition, interfaceState: ChatPresentationInterfaceState, metrics: LayoutMetrics, force: Bool) -> CGFloat {
-        let isFirstTime = self.layoutData == nil
         self.layoutData = (width, leftInset, rightInset, bottomInset, additionalSideInsets, maxHeight, isSecondary, metrics)
         
         if self.presentationInterfaceState != interfaceState || force {
@@ -336,13 +254,12 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
             
             if previousState?.theme !== interfaceState.theme {
                 self.badgeBackground.image = PresentationResourcesChatList.badgeBackgroundActive(interfaceState.theme, diameter: 20.0)
-                self.helpButton.setImage(generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Accessory Panels/Help"), color: interfaceState.theme.chat.inputPanel.panelControlAccentColor), for: .normal)
                 self.giftButton.setImage(generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Accessory Panels/Gift"), color: interfaceState.theme.chat.inputPanel.panelControlAccentColor), for: .normal)
             }
             
             if let context = self.context, let peer = interfaceState.renderedPeer?.peer, previousState?.renderedPeer?.peer == nil || !peer.isEqual(previousState!.renderedPeer!.peer!) || previousState?.theme !== interfaceState.theme || previousState?.strings !== interfaceState.strings || previousState?.peerIsMuted != interfaceState.peerIsMuted || previousState?.pinnedMessage != interfaceState.pinnedMessage || force {
                 
-                if let action = actionForPeer(context: context, peer: peer, interfaceState: interfaceState, isJoining: self.isJoining, isMuted: interfaceState.peerIsMuted) {
+                if let action = actionForPeer(context: context, peer: peer, interfaceState: interfaceState, isMuted: interfaceState.peerIsMuted) {
                     let previousAction = self.action
                     self.action = action
                     let (title, color) = titleAndColorForAction(action, theme: interfaceState.theme, strings: interfaceState.strings)
@@ -379,28 +296,7 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
         let panelHeight = defaultHeight(metrics: metrics)
         
         if self.discussButton.isHidden {
-            if let peer = interfaceState.renderedPeer?.peer as? TelegramChannel {
-                if case .broadcast = peer.info, interfaceState.starGiftsAvailable {
-                    if self.giftButton.isHidden && !isFirstTime {
-                        self.giftButton.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
-                        self.giftButton.layer.animateScale(from: 0.01, to: 1.0, duration: 0.2)
-                    }
-                    
-                    self.giftButton.isHidden = false
-                    self.helpButton.isHidden = true
-                    
-                    self.presentGiftTooltip()
-                } else if peer.flags.contains(.isGigagroup), self.action == .muteNotifications || self.action == .unmuteNotifications {
-                    self.giftButton.isHidden = true
-                    self.helpButton.isHidden = false
-                } else {
-                    self.giftButton.isHidden = true
-                    self.helpButton.isHidden = true
-                }
-            } else {
-                self.giftButton.isHidden = true
-                self.helpButton.isHidden = true
-            }
+            self.giftButton.isHidden = true
             if let action = self.action, action == .muteNotifications || action == .unmuteNotifications {
                 let buttonWidth = self.button.calculateSizeThatFits(CGSize(width: width, height: panelHeight)).width + 24.0
                 self.button.frame = CGRect(origin: CGPoint(x: floor((width - buttonWidth) / 2.0), y: 0.0), size: CGSize(width: buttonWidth, height: panelHeight))
@@ -408,10 +304,8 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
                 self.button.frame = CGRect(origin: CGPoint(x: leftInset, y: 0.0), size: CGSize(width: width - leftInset - rightInset, height: panelHeight))
             }
             self.giftButton.frame = CGRect(x: width - rightInset - panelHeight - 5.0, y: 0.0, width: panelHeight, height: panelHeight)
-            self.helpButton.frame = CGRect(x: width - rightInset - panelHeight, y: 0.0, width: panelHeight, height: panelHeight)
         } else {
             self.giftButton.isHidden = true
-            self.helpButton.isHidden = true
                         
             let availableWidth = min(600.0, width - leftInset - rightInset)
             let leftOffset = floor((width - availableWidth) / 2.0)

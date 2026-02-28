@@ -1417,13 +1417,8 @@ public func channelVisibilityController(context: AccountContext, updatedPresenta
             |> deliverOnMainQueue).start(next: { invite in
                 if let invite = invite {
                     let _ = (context.account.postbox.loadedPeerWithId(peerId)
-                    |> deliverOnMainQueue).start(next: { peer in
-                        let isGroup: Bool
-                        if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                            isGroup = false
-                        } else {
-                            isGroup = true
-                        }
+                    |> deliverOnMainQueue).start(next: { _ in
+                        let isGroup = true
                         presentControllerImpl?(QrCodeScreen(context: context, updatedPresentationData: updatedPresentationData, subject: .invite(invite: invite, isGroup: isGroup)), nil)
                     })
                 }
@@ -1436,21 +1431,14 @@ public func channelVisibilityController(context: AccountContext, updatedPresenta
             f(.dismissWithoutContent)
         
             let _ = (context.account.postbox.loadedPeerWithId(peerId)
-            |> deliverOnMainQueue).start(next: { peer in
-                let isGroup: Bool
-                if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                    isGroup = false
-                } else {
-                    isGroup = true
-                }
-                
+            |> deliverOnMainQueue).start(next: { _ in
                 let controller = ActionSheetController(presentationData: presentationData)
                 let dismissAction: () -> Void = { [weak controller] in
                     controller?.dismissAnimated()
                 }
                 controller.setItemGroups([
                     ActionSheetItemGroup(items: [
-                        ActionSheetTextItem(title: isGroup ? presentationData.strings.GroupInfo_InviteLink_RevokeAlert_Text : presentationData.strings.ChannelInfo_InviteLink_RevokeAlert_Text),
+                        ActionSheetTextItem(title: presentationData.strings.GroupInfo_InviteLink_RevokeAlert_Text),
                         ActionSheetButtonItem(title: presentationData.strings.GroupInfo_InviteLink_RevokeLink, color: .destructive, action: {
                             dismissAction()
                             
@@ -1506,38 +1494,18 @@ public func channelVisibilityController(context: AccountContext, updatedPresenta
     }, activateLink: { name in
         dismissInputImpl?()
         let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
-        |> deliverOnMainQueue).start(next: { peer in
-            let isGroup: Bool
-            if case let .channel(channel) = peer, case .broadcast = channel.info {
-                isGroup = false
-            } else {
-                isGroup = true
-            }
-
+        |> deliverOnMainQueue).start(next: { _ in
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-            let title: String
-            let text: String
-            let action: String
-            if isGroup {
-                title = presentationData.strings.Group_Setup_ActivateAlertTitle
-                text = presentationData.strings.Group_Setup_ActivateAlertText
-                action = presentationData.strings.Group_Setup_ActivateAlertShow
-            } else {
-                title = presentationData.strings.Channel_Setup_ActivateAlertTitle
-                text = presentationData.strings.Channel_Setup_ActivateAlertText
-                action = presentationData.strings.Channel_Setup_ActivateAlertShow
-            }
+            let title = presentationData.strings.Group_Setup_ActivateAlertTitle
+            let text = presentationData.strings.Group_Setup_ActivateAlertText
+            let action = presentationData.strings.Group_Setup_ActivateAlertShow
             presentControllerImpl?(textAlertController(context: context, title: title, text: text, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .defaultAction, title: action, action: {
                 let _ = (context.engine.peers.toggleAddressNameActive(domain: .peer(peerId), name: name, active: true)
                 |> deliverOnMainQueue).start(error: { error in
                     let errorText: String
                     switch error {
                     case .activeLimitReached:
-                        if isGroup {
-                            errorText = presentationData.strings.Group_Setup_ActiveLimitReachedError
-                        } else {
-                            errorText = presentationData.strings.Channel_Setup_ActiveLimitReachedError
-                        }
+                        errorText = presentationData.strings.Group_Setup_ActiveLimitReachedError
                     default:
                         errorText = presentationData.strings.Login_UnknownError
                     }
@@ -1548,28 +1516,11 @@ public func channelVisibilityController(context: AccountContext, updatedPresenta
     }, deactivateLink: { name in
         dismissInputImpl?()
         let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
-        |> deliverOnMainQueue).start(next: { peer in
-            let isGroup: Bool
-            if case let .channel(channel) = peer, case .broadcast = channel.info {
-                isGroup = false
-            } else {
-                isGroup = true
-            }
-
+        |> deliverOnMainQueue).start(next: { _ in
             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-            let title: String
-            let text: String
-            let action: String
-
-            if isGroup {
-                title = presentationData.strings.Group_Setup_DeactivateAlertTitle
-                text = presentationData.strings.Group_Setup_DeactivateAlertText
-                action = presentationData.strings.Group_Setup_DeactivateAlertHide
-            } else {
-                title = presentationData.strings.Channel_Setup_DeactivateAlertTitle
-                text = presentationData.strings.Channel_Setup_DeactivateAlertText
-                action = presentationData.strings.Channel_Setup_DeactivateAlertHide
-            }
+            let title = presentationData.strings.Group_Setup_DeactivateAlertTitle
+            let text = presentationData.strings.Group_Setup_DeactivateAlertText
+            let action = presentationData.strings.Group_Setup_DeactivateAlertHide
             presentControllerImpl?(textAlertController(context: context, title: title, text: text, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .defaultAction, title: action, action: {
                 let _ = context.engine.peers.toggleAddressNameActive(domain: .peer(peerId), name: name, active: false).start()
             })]), nil)
@@ -1728,12 +1679,7 @@ public func channelVisibilityController(context: AccountContext, updatedPresenta
                         if !updatedAddressNameValue.isEmpty {
                             _ = (ApplicationSpecificNotice.getSetPublicChannelLink(accountManager: context.sharedContext.accountManager) |> deliverOnMainQueue).start(next: { showAlert in
                                 if showAlert {
-                                    let text: String
-                                    if case .broadcast = peer.info {
-                                        text = presentationData.strings.Channel_Edit_PrivatePublicLinkAlert
-                                    } else {
-                                        text = presentationData.strings.Group_Edit_PrivatePublicLinkAlert
-                                    }
+                                    let text = presentationData.strings.Group_Edit_PrivatePublicLinkAlert
                                     presentControllerImpl?(textAlertController(context: context, updatedPresentationData: updatedPresentationData, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .genericAction, title: presentationData.strings.Common_OK, action: invokeAction)]), nil)
                                 } else {
                                     invokeAction()

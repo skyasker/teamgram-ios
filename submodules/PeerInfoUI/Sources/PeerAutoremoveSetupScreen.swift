@@ -126,11 +126,7 @@ private func peerAutoremoveSetupEntries(peer: EnginePeer?, presentationData: Pre
         availableValues[2] = 5 * 60
     }
     entries.append(.timeValue(resolvedValue, availableValues))
-    if case let .channel(channel) = peer, case .broadcast = channel.info {
-        entries.append(.timeComment(presentationData.strings.AutoremoveSetup_TimerInfoChannel))
-    } else {
-        entries.append(.timeComment(presentationData.strings.AutoremoveSetup_TimerInfoChat))
-    }
+    entries.append(.timeComment(presentationData.strings.AutoremoveSetup_TimerInfoChat))
     
     return entries
 }

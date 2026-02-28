@@ -469,14 +469,11 @@ final class LocationViewControllerNode: ViewControllerTracingNode, CLLocationMan
                         timeout = nil
                     }
                     
-                    if case let .channel(channel) = subject.author, case .broadcast = channel.info, activeOwnLiveLocation == nil {
+                    if let timeout, Int32(timeout) != liveLocationIndefinitePeriod {
+                        entries.append(.toggleLiveLocation(presentationData.theme, presentationData.strings.Map_SharingLocation, presentationData.strings.Map_TapToAddTime, beginTime, timeout, false, activeOwnLiveLocation?.id))
+                        entries.append(.toggleLiveLocation(presentationData.theme, title, subtitle, beginTime, timeout, true, nil))
                     } else {
-                        if let timeout, Int32(timeout) != liveLocationIndefinitePeriod {
-                            entries.append(.toggleLiveLocation(presentationData.theme, presentationData.strings.Map_SharingLocation, presentationData.strings.Map_TapToAddTime, beginTime, timeout, false, activeOwnLiveLocation?.id))
-                            entries.append(.toggleLiveLocation(presentationData.theme, title, subtitle, beginTime, timeout, true, nil))
-                        } else {
-                            entries.append(.toggleLiveLocation(presentationData.theme, title, subtitle, beginTime, timeout, false, nil))
-                        }
+                        entries.append(.toggleLiveLocation(presentationData.theme, title, subtitle, beginTime, timeout, false, nil))
                     }
                     
                     var sortedLiveLocations: [EngineMessage] = []
@@ -499,10 +496,6 @@ final class LocationViewControllerNode: ViewControllerTracingNode, CLLocationMan
                         
                 for message in effectiveLiveLocations {
                     if let location = getLocation(from: message) {
-                        if let channel = message.peers[message.id.peerId] as? TelegramChannel, case .broadcast = channel.info, message.threadId != nil {
-                            continue
-                        }
-                        
                         var liveBroadcastingTimeout: Int32 = 0
                         if let timeout = location.liveBroadcastingTimeout {
                             liveBroadcastingTimeout = timeout
@@ -594,9 +587,6 @@ final class LocationViewControllerNode: ViewControllerTracingNode, CLLocationMan
                 
                 if subject.id.peerId.namespace != Namespaces.Peer.CloudUser, proximityNotification == nil {
                     proximityNotification = false
-                }
-                if case let .channel(channel) = subject.author, case .broadcast = channel.info {
-                    proximityNotification = nil
                 }
                 
                 let previousEntries = previousEntries.swap(entries)

@@ -105,9 +105,7 @@ func presentLegacyMediaPickerGallery(context: AccountContext, peer: EnginePeer?,
     let reminder = peer?.id == context.account.peerId
     let hasSilentPosting = hasSilentPosting && peer?.id != context.account.peerId
     var hasCoverButton = false
-    if case let .channel(channel) = peer, case .broadcast = channel.info {
-        hasCoverButton = true
-    } else if peer?.id == context.account.peerId {
+    if peer?.id == context.account.peerId {
         hasCoverButton = true
     }
     

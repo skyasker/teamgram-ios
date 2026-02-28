@@ -1540,8 +1540,7 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                                 if let item = self.item, let forwardInfo = item.message.forwardInfo {
                                     if let sourceMessageId = forwardInfo.sourceMessageId {
                                         if !item.message.id.peerId.isReplies, let channel = forwardInfo.author as? TelegramChannel, channel.addressName == nil {
-                                            if case let .broadcast(info) = channel.info, info.flags.contains(.hasDiscussionGroup) {
-                                            } else if case .member = channel.participationStatus {
+                                            if case .member = channel.participationStatus {
                                             } else {
                                                 item.controllerInteraction.displayMessageTooltip(item.message.id, item.presentationData.strings.Conversation_PrivateChannelTooltip, false, forwardInfoNode, nil)
                                                 return

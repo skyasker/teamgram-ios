@@ -20,7 +20,6 @@ public extension EmojiPagerContentComponent {
     
     enum Subject: Equatable {
         case generic
-        case status
         case reaction(onlyTop: Bool)
         case messageTag
         case emoji
@@ -67,23 +66,7 @@ public extension EmojiPagerContentComponent {
             orderedItemListCollectionIds.append(Namespaces.OrderedItemList.LocalRecentEmoji)
         }
         
-        var iconStatusEmoji: Signal<[TelegramMediaFile], NoError> = .single([])
-        
-        if case .status = subject {
-            orderedItemListCollectionIds.append(Namespaces.OrderedItemList.CloudFeaturedStatusEmoji)
-            orderedItemListCollectionIds.append(Namespaces.OrderedItemList.CloudRecentStatusEmoji)
-            
-            iconStatusEmoji = context.engine.stickers.loadedStickerPack(reference: .iconStatusEmoji, forceActualized: false)
-            |> map { result -> [TelegramMediaFile] in
-                switch result {
-                case let .result(_, items, _):
-                    return items.map({ $0.file._parse() })
-                default:
-                    return []
-                }
-            }
-            |> take(1)
-        } else if [.reaction(onlyTop: false), .quickReaction].contains(subject) {
+        if [.reaction(onlyTop: false), .quickReaction].contains(subject) {
             orderedItemListCollectionIds.append(Namespaces.OrderedItemList.CloudTopReactions)
             orderedItemListCollectionIds.append(Namespaces.OrderedItemList.CloudRecentReactions)
         } else if case .messageTag = subject {
@@ -106,8 +89,6 @@ public extension EmojiPagerContentComponent {
         let searchCategories: Signal<EmojiSearchCategories?, NoError>
         if [.emoji, .reaction(onlyTop: false), .reactionList, .messageTag].contains(subject) {
             searchCategories = context.engine.stickers.emojiSearchCategories(kind: .emoji)
-        } else if case .status = subject {
-            searchCategories = context.engine.stickers.emojiSearchCategories(kind: .status)
         } else if [.profilePhoto, .groupPhoto].contains(subject) {
             searchCategories = context.engine.stickers.emojiSearchCategories(kind: .avatar)
         } else {
@@ -120,10 +101,9 @@ public extension EmojiPagerContentComponent {
             context.account.viewTracker.featuredEmojiPacks(),
             availableReactions,
             searchCategories,
-            iconStatusEmoji,
             ApplicationSpecificNotice.dismissedTrendingEmojiPacks(accountManager: context.sharedContext.accountManager)
         )
-        |> map { view, hasPremium, featuredEmojiPacks, availableReactions, searchCategories, iconStatusEmoji, dismissedTrendingEmojiPacks -> EmojiPagerContentComponent in
+        |> map { view, hasPremium, featuredEmojiPacks, availableReactions, searchCategories, dismissedTrendingEmojiPacks -> EmojiPagerContentComponent in
             struct ItemGroup {
                 var supergroupId: AnyHashable
                 var id: AnyHashable
@@ -252,8 +232,6 @@ public extension EmojiPagerContentComponent {
             }
             
             var recentEmoji: OrderedItemListView?
-            var featuredStatusEmoji: OrderedItemListView?
-            var recentStatusEmoji: OrderedItemListView?
             var topReactions: OrderedItemListView?
             var recentReactions: OrderedItemListView?
             var featuredAvatarEmoji: OrderedItemListView?
@@ -262,10 +240,6 @@ public extension EmojiPagerContentComponent {
             for orderedView in view.orderedItemListsViews {
                 if orderedView.collectionId == Namespaces.OrderedItemList.LocalRecentEmoji {
                     recentEmoji = orderedView
-                } else if orderedView.collectionId == Namespaces.OrderedItemList.CloudFeaturedStatusEmoji {
-                    featuredStatusEmoji = orderedView
-                } else if orderedView.collectionId == Namespaces.OrderedItemList.CloudRecentStatusEmoji {
-                    recentStatusEmoji = orderedView
                 } else if orderedView.collectionId == Namespaces.OrderedItemList.CloudRecentReactions {
                     recentReactions = orderedView
                 } else if orderedView.collectionId == Namespaces.OrderedItemList.CloudTopReactions {
@@ -298,149 +272,6 @@ public extension EmojiPagerContentComponent {
                     } else {
                         itemGroupIndexById[groupId] = itemGroups.count
                         itemGroups.append(ItemGroup(supergroupId: groupId, id: groupId, title: nil, subtitle: nil, badge: nil, isPremiumLocked: false, isFeatured: false, collapsedLineCount: 5, isClearable: false, headerItem: nil, items: [resultItem]))
-                    }
-                }
-                
-            } else if case .status = subject {
-                let resultItem = EmojiPagerContentComponent.Item(
-                    animationData: nil,
-                    content: .icon(.premiumStar),
-                    itemFile: nil,
-                    subgroupId: nil,
-                    icon: .none,
-                    tintMode: .none
-                )
-                
-                let groupId = "recent"
-                if let groupIndex = itemGroupIndexById[groupId] {
-                    itemGroups[groupIndex].items.append(resultItem)
-                } else {
-                    itemGroupIndexById[groupId] = itemGroups.count
-                    itemGroups.append(ItemGroup(supergroupId: groupId, id: groupId, title: topStatusTitle?.uppercased(), subtitle: nil, badge: nil, isPremiumLocked: false, isFeatured: false, collapsedLineCount: 5, isClearable: false, headerItem: nil, items: [resultItem]))
-                }
-                
-                var existingIds = Set<MediaId>()
-                
-                for file in iconStatusEmoji.prefix(7) {
-                    if existingIds.contains(file.fileId) {
-                        continue
-                    }
-                    existingIds.insert(file.fileId)
-                    
-                    var tintMode: Item.TintMode = .none
-                    if file.isCustomTemplateEmoji {
-                        tintMode = .accent
-                    }
-                    for attribute in file.attributes {
-                        if case let .CustomEmoji(_, _, _, packReference) = attribute {
-                            switch packReference {
-                            case let .id(id, _):
-                                if id == 773947703670341676 || id == 2964141614563343 {
-                                    tintMode = .accent
-                                }
-                            default:
-                                break
-                            }
-                        }
-                    }
-                    
-                    let resultItem: EmojiPagerContentComponent.Item
-                    
-                    let animationData = EntityKeyboardAnimationData(file: TelegramMediaFile.Accessor(file))
-                    resultItem = EmojiPagerContentComponent.Item(
-                        animationData: animationData,
-                        content: .animation(animationData),
-                        itemFile: TelegramMediaFile.Accessor(file),
-                        subgroupId: nil,
-                        icon: .none,
-                        tintMode: tintMode
-                    )
-                    
-                    if let groupIndex = itemGroupIndexById[groupId] {
-                        itemGroups[groupIndex].items.append(resultItem)
-                    }
-                }
-                
-                if let recentStatusEmoji = recentStatusEmoji {
-                    for item in recentStatusEmoji.items {
-                        guard let item = item.contents.get(RecentMediaItem.self) else {
-                            continue
-                        }
-                        
-                        let file = item.media
-                        if existingIds.contains(file.fileId) {
-                            continue
-                        }
-                        existingIds.insert(file.fileId)
-                        
-                        var tintMode: Item.TintMode = .none
-                        if file.isCustomTemplateEmoji {
-                            tintMode = .accent
-                        }
-                        if file.internal_isHardcodedTemplateEmoji {
-                            tintMode = .accent
-                        }
-                        
-                        let resultItem: EmojiPagerContentComponent.Item
-                        
-                        let animationData = EntityKeyboardAnimationData(file: file)
-                        resultItem = EmojiPagerContentComponent.Item(
-                            animationData: animationData,
-                            content: .animation(animationData),
-                            itemFile: file,
-                            subgroupId: nil,
-                            icon: .none,
-                            tintMode: tintMode
-                        )
-                        
-                        if let groupIndex = itemGroupIndexById[groupId] {
-                            if itemGroups[groupIndex].items.count >= (5 + 8) * 8 {
-                                break
-                            }
-                            
-                            itemGroups[groupIndex].items.append(resultItem)
-                        }
-                    }
-                }
-                if let featuredStatusEmoji = featuredStatusEmoji {
-                    for item in featuredStatusEmoji.items {
-                        guard let item = item.contents.get(RecentMediaItem.self) else {
-                            continue
-                        }
-                        
-                        let file = item.media
-                        if existingIds.contains(file.fileId) {
-                            continue
-                        }
-                        existingIds.insert(file.fileId)
-                        
-                        let resultItem: EmojiPagerContentComponent.Item
-                        
-                        var tintMode: Item.TintMode = .none
-                        if file.isCustomTemplateEmoji {
-                            tintMode = .accent
-                        }
-                        if file.internal_isHardcodedTemplateEmoji {
-                            tintMode = .accent
-                        }
-                        
-                        let animationData = EntityKeyboardAnimationData(file: file)
-                        resultItem = EmojiPagerContentComponent.Item(
-                            animationData: animationData,
-                            content: .animation(animationData),
-                            itemFile: file,
-                            subgroupId: nil,
-                            icon: .none,
-                            tintMode: tintMode
-                        )
-                        
-                        if let groupIndex = itemGroupIndexById[groupId] {
-                            if itemGroups[groupIndex].items.count >= (5 + 8) * 8 {
-                                break
-                            }
-                            
-                            itemGroups[groupIndex].items.append(resultItem)
-                        }
                     }
                 }
                 
@@ -914,7 +745,7 @@ public extension EmojiPagerContentComponent {
                 }
             }
             
-            let hasRecentEmoji = ![.reaction(onlyTop: true), .reaction(onlyTop: false), .quickReaction, .status, .profilePhoto, .groupPhoto, .backgroundIcon, .reactionList, .messageTag, .stickerAlt].contains(subject)
+            let hasRecentEmoji = ![.reaction(onlyTop: true), .reaction(onlyTop: false), .quickReaction, .profilePhoto, .groupPhoto, .backgroundIcon, .reactionList, .messageTag, .stickerAlt].contains(subject)
             
             if let recentEmoji = recentEmoji, hasRecentEmoji {
                 for item in recentEmoji.items {
@@ -997,7 +828,7 @@ public extension EmojiPagerContentComponent {
                     var isTemplate = false
                     var tintMode: Item.TintMode = .none
                     if item.file.isCustomTemplateEmoji {
-                        if [.status, .backgroundIcon].contains(subject) {
+                        if case .backgroundIcon = subject {
                             if let backgroundIconColor {
                                 tintMode = .custom(backgroundIconColor)
                             } else {
@@ -1083,7 +914,7 @@ public extension EmojiPagerContentComponent {
                         for item in featuredEmojiPack.topItems {
                             var tintMode: Item.TintMode = .none
                             if item.file.isCustomTemplateEmoji {
-                                if [.status, .backgroundIcon].contains(subject) {
+                                if case .backgroundIcon = subject {
                                     if let backgroundIconColor {
                                         tintMode = .custom(backgroundIconColor)
                                     } else {
@@ -1162,8 +993,6 @@ public extension EmojiPagerContentComponent {
             if hasSearch {
                 if [.reaction(onlyTop: false), .quickReaction, .messageTag].contains(subject) {
                     displaySearchWithPlaceholder = strings.EmojiSearch_SearchReactionsPlaceholder
-                } else if case .status = subject {
-                    displaySearchWithPlaceholder = strings.EmojiSearch_SearchStatusesPlaceholder
                 } else if case .emoji = subject {
                     displaySearchWithPlaceholder = strings.EmojiSearch_SearchEmojiPlaceholder
                 } else if [.profilePhoto, .groupPhoto].contains(subject) {
@@ -1221,8 +1050,8 @@ public extension EmojiPagerContentComponent {
                 )
             }
             
-            let warpContentsOnEdges = [.reaction(onlyTop: true), .reaction(onlyTop: false), .quickReaction, .status, .profilePhoto, .groupPhoto, .backgroundIcon, .messageTag].contains(subject)
-            let enableLongPress = [.reaction(onlyTop: true), .reaction(onlyTop: false), .status].contains(subject)
+            let warpContentsOnEdges = [.reaction(onlyTop: true), .reaction(onlyTop: false), .quickReaction, .profilePhoto, .groupPhoto, .backgroundIcon, .messageTag].contains(subject)
+            let enableLongPress = [.reaction(onlyTop: true), .reaction(onlyTop: false)].contains(subject)
                         
             return EmojiPagerContentComponent(
                 id: "emoji",

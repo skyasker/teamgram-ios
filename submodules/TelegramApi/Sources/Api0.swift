@@ -109,10 +109,10 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[602479523] = { return Api.BotPreviewMedia.parse_botPreviewMedia($0) }
     dict[-113453988] = { return Api.BotVerification.parse_botVerification($0) }
     dict[-1328716265] = { return Api.BotVerifierSettings.parse_botVerifierSettings($0) }
-    dict[-1006669337] = { return Api.BroadcastRevenueBalances.parse_broadcastRevenueBalances($0) }
-    dict[1434332356] = { return Api.BroadcastRevenueTransaction.parse_broadcastRevenueTransactionProceeds($0) }
-    dict[1121127726] = { return Api.BroadcastRevenueTransaction.parse_broadcastRevenueTransactionRefund($0) }
-    dict[1515784568] = { return Api.BroadcastRevenueTransaction.parse_broadcastRevenueTransactionWithdrawal($0) }
+    dict[-1006669337] = { return Api.ChannelRevenueBalances.parse_channelRevenueBalances($0) }
+    dict[1434332356] = { return Api.ChannelRevenueTransaction.parse_channelRevenueTransactionProceeds($0) }
+    dict[1121127726] = { return Api.ChannelRevenueTransaction.parse_channelRevenueTransactionRefund($0) }
+    dict[1515784568] = { return Api.ChannelRevenueTransaction.parse_channelRevenueTransactionWithdrawal($0) }
     dict[-283809188] = { return Api.BusinessAwayMessage.parse_businessAwayMessage($0) }
     dict[-910564679] = { return Api.BusinessAwayMessageSchedule.parse_businessAwayMessageScheduleAlways($0) }
     dict[-867328308] = { return Api.BusinessAwayMessageSchedule.parse_businessAwayMessageScheduleCustom($0) }
@@ -953,7 +953,7 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[-997782967] = { return Api.Update.parse_updateBotStopped($0) }
     dict[-2095595325] = { return Api.Update.parse_updateBotWebhookJSON($0) }
     dict[-1684914010] = { return Api.Update.parse_updateBotWebhookJSONQuery($0) }
-    dict[-539401739] = { return Api.Update.parse_updateBroadcastRevenueTransactions($0) }
+    dict[-539401739] = { return Api.Update.parse_updateChannelRevenueTransactions($0) }
     dict[513998247] = { return Api.Update.parse_updateBusinessBotCallbackQuery($0) }
     dict[1666927625] = { return Api.Update.parse_updateChannel($0) }
     dict[-1304443240] = { return Api.Update.parse_updateChannelAvailableMessages($0) }
@@ -1343,10 +1343,10 @@ fileprivate let parsers: [Int32 : (BufferReader) -> Any?] = {
     dict[-1696454430] = { return Api.premium.MyBoosts.parse_myBoosts($0) }
     dict[-594852657] = { return Api.smsjobs.EligibilityToJoin.parse_eligibleToJoin($0) }
     dict[720277905] = { return Api.smsjobs.Status.parse_status($0) }
-    dict[1409802903] = { return Api.stats.BroadcastRevenueStats.parse_broadcastRevenueStats($0) }
-    dict[-2028632986] = { return Api.stats.BroadcastRevenueTransactions.parse_broadcastRevenueTransactions($0) }
-    dict[-328886473] = { return Api.stats.BroadcastRevenueWithdrawalUrl.parse_broadcastRevenueWithdrawalUrl($0) }
-    dict[963421692] = { return Api.stats.BroadcastStats.parse_broadcastStats($0) }
+    dict[1409802903] = { return Api.stats.ChannelRevenueStats.parse_channelRevenueStats($0) }
+    dict[-2028632986] = { return Api.stats.ChannelRevenueTransactions.parse_channelRevenueTransactions($0) }
+    dict[-328886473] = { return Api.stats.ChannelRevenueWithdrawalUrl.parse_channelRevenueWithdrawalUrl($0) }
+    dict[963421692] = { return Api.stats.ChannelStats.parse_channelStats($0) }
     dict[-276825834] = { return Api.stats.MegagroupStats.parse_megagroupStats($0) }
     dict[2145983508] = { return Api.stats.MessageStats.parse_messageStats($0) }
     dict[-1828487648] = { return Api.stats.PublicForwards.parse_publicForwards($0) }
@@ -1505,9 +1505,9 @@ public extension Api {
                 _1.serialize(buffer, boxed)
             case let _1 as Api.BotVerifierSettings:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.BroadcastRevenueBalances:
+            case let _1 as Api.ChannelRevenueBalances:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.BroadcastRevenueTransaction:
+            case let _1 as Api.ChannelRevenueTransaction:
                 _1.serialize(buffer, boxed)
             case let _1 as Api.BusinessAwayMessage:
                 _1.serialize(buffer, boxed)
@@ -2442,13 +2442,13 @@ public extension Api {
                 _1.serialize(buffer, boxed)
             case let _1 as Api.smsjobs.Status:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.stats.BroadcastRevenueStats:
+            case let _1 as Api.stats.ChannelRevenueStats:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.stats.BroadcastRevenueTransactions:
+            case let _1 as Api.stats.ChannelRevenueTransactions:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.stats.BroadcastRevenueWithdrawalUrl:
+            case let _1 as Api.stats.ChannelRevenueWithdrawalUrl:
                 _1.serialize(buffer, boxed)
-            case let _1 as Api.stats.BroadcastStats:
+            case let _1 as Api.stats.ChannelStats:
                 _1.serialize(buffer, boxed)
             case let _1 as Api.stats.MegagroupStats:
                 _1.serialize(buffer, boxed)

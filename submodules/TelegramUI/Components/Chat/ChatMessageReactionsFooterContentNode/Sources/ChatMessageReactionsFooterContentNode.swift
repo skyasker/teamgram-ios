@@ -186,13 +186,10 @@ public final class MessageReactionButtonsNode: ASDisplayNode {
                         }
                     }
                 } else {
-                    if let channel = message.peers[message.id.peerId] as? TelegramChannel, case .broadcast = channel.info {
-                    } else {
-                        for recentPeer in reactions.recentPeers {
-                            if recentPeer.value == reaction.value {
-                                if let peer = message.peers[recentPeer.peerId] {
-                                    peers.append(EnginePeer(peer))
-                                }
+                    for recentPeer in reactions.recentPeers {
+                        if recentPeer.value == reaction.value {
+                            if let peer = message.peers[recentPeer.peerId] {
+                                peers.append(EnginePeer(peer))
                             }
                         }
                     }

@@ -415,12 +415,7 @@ public final class InviteRequestsSearchContainerNode: SearchDisplayControllerCon
                     return
                 }
                 let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                let addString: String
-                if case let .channel(channel) = peer, case .broadcast = channel.info {
-                    addString = presentationData.strings.MemberRequests_AddToChannel
-                } else {
-                    addString = presentationData.strings.MemberRequests_AddToGroup
-                }
+                let addString = presentationData.strings.MemberRequests_AddToGroup
                 var items: [ContextMenuItem] = []
 
                 items.append(.action(ContextMenuActionItem(text: addString, icon: { theme in
@@ -481,7 +476,7 @@ public final class InviteRequestsSearchContainerNode: SearchDisplayControllerCon
         
         let foundItems = combineLatest(searchQuery, context.account.postbox.peerView(id: peerId) |> take(1))
         |> mapToSignal { query, peerView -> Signal<[InviteRequestsSearchEntry]?, NoError> in
-            guard let query = query, !query.isEmpty, let peer = peerViewMainPeer(peerView) else {
+            guard let query = query, !query.isEmpty, peerViewMainPeer(peerView) != nil else {
                 return .single(nil)
             }
             
@@ -497,12 +492,7 @@ public final class InviteRequestsSearchContainerNode: SearchDisplayControllerCon
                                     
             return combineLatest(signal, presentationDataPromise.get(), processedPeerIds.get())
             |> mapToSignal { state, presentationData, processedPeerIds -> Signal<[InviteRequestsSearchEntry]?, NoError> in
-                let isGroup: Bool
-                if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                    isGroup = false
-                } else {
-                    isGroup = true
-                }
+                let isGroup = true
                 
                 var entries: [InviteRequestsSearchEntry] = []
                 var index = 0

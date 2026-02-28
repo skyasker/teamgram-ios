@@ -460,18 +460,7 @@ private func makeTextInputTheme(context: AccountContext, interfaceState: ChatPre
     let lineStyle: ChatInputTextView.Theme.Quote.LineStyle
     let authorNameColor: UIColor
     
-    if let peer = interfaceState.renderedPeer?.peer as? TelegramChannel, case .broadcast = peer.info, let nameColor = peer.nameColor {
-        let colors = context.peerNameColors.get(nameColor)
-        authorNameColor = colors.main
-        
-        if let secondary = colors.secondary, let tertiary = colors.tertiary {
-            lineStyle = .tripleDashed(mainColor: colors.main, secondaryColor: secondary, tertiaryColor: tertiary)
-        } else if let secondary = colors.secondary {
-            lineStyle = .doubleDashed(mainColor: colors.main, secondaryColor: secondary)
-        } else {
-            lineStyle = .solid(color: colors.main)
-        }
-    } else if let accountPeerColor = interfaceState.accountPeerColor {
+    if let accountPeerColor = interfaceState.accountPeerColor {
         authorNameColor = interfaceState.theme.list.itemAccentColor
         
         switch accountPeerColor.style {
@@ -1607,27 +1596,19 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                 var placeholder: String = ""
                 
                 if let peer = interfaceState.renderedPeer?.peer {
-                    if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                        if interfaceState.interfaceState.silentPosting {
-                            placeholder = interfaceState.strings.Conversation_InputTextSilentBroadcastPlaceholder
-                        } else {
-                            placeholder = interfaceState.strings.Conversation_InputTextBroadcastPlaceholder
-                        }
+                    if sendingTextDisabled {
+                        placeholder = interfaceState.strings.Chat_PlaceholderTextNotAllowed
                     } else {
-                        if sendingTextDisabled {
-                            placeholder = interfaceState.strings.Chat_PlaceholderTextNotAllowed
-                        } else {
-                            if let channel = peer as? TelegramChannel, case .group = channel.info, channel.hasPermission(.canBeAnonymous) {
-                                placeholder = interfaceState.strings.Conversation_InputTextAnonymousPlaceholder
-                            } else if case let .replyThread(replyThreadMessage) = interfaceState.chatLocation, replyThreadMessage.peerId != self.context?.account.peerId {
-                                if replyThreadMessage.isChannelPost {
-                                    placeholder = interfaceState.strings.Conversation_InputTextPlaceholderComment
-                                } else {
-                                    placeholder = interfaceState.strings.Conversation_InputTextPlaceholderReply
-                                }
+                        if let channel = peer as? TelegramChannel, case .group = channel.info, channel.hasPermission(.canBeAnonymous) {
+                            placeholder = interfaceState.strings.Conversation_InputTextAnonymousPlaceholder
+                        } else if case let .replyThread(replyThreadMessage) = interfaceState.chatLocation, replyThreadMessage.peerId != self.context?.account.peerId {
+                            if replyThreadMessage.isChannelPost {
+                                placeholder = interfaceState.strings.Conversation_InputTextPlaceholderComment
                             } else {
-                                placeholder = interfaceState.strings.Conversation_InputTextPlaceholder
+                                placeholder = interfaceState.strings.Conversation_InputTextPlaceholderReply
                             }
+                        } else {
+                            placeholder = interfaceState.strings.Conversation_InputTextPlaceholder
                         }
                     }
                 }

@@ -6,7 +6,6 @@ import SwiftSignalKit
 public final class EmojiSearchCategories: Equatable, Codable {
     public enum Kind: Int64 {
         case emoji = 0
-        case status = 1
         case avatar = 2
         case combinedChatStickers = 3
     }
@@ -135,11 +134,6 @@ func managedSynchronizeEmojiSearchCategories(postbox: Postbox, network: Network,
             switch kind {
             case .emoji:
                 signal = network.request(Api.functions.messages.getEmojiGroups(hash: current?.hash ?? 0))
-                |> `catch` { _ -> Signal<Api.messages.EmojiGroups, NoError> in
-                    return .single(.emojiGroupsNotModified)
-                }
-            case .status:
-                signal = network.request(Api.functions.messages.getEmojiStatusGroups(hash: current?.hash ?? 0))
                 |> `catch` { _ -> Signal<Api.messages.EmojiGroups, NoError> in
                     return .single(.emojiGroupsNotModified)
                 }

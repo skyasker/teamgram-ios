@@ -167,7 +167,7 @@ private enum ChatListRecentEntry: Comparable, Identifiable {
                 }
                 
                 if filter.contains(.excludeChannels) {
-                    if case let .channel(channel) = primaryPeer, case .broadcast = channel.info {
+                    if case .channel = primaryPeer {
                         enabled = false
                     }
                 }
@@ -209,12 +209,8 @@ private enum ChatListRecentEntry: Comparable, Identifiable {
                         if case .user = primaryPeer {
                             isMuted = !globalNotificationSettings.privateChats.enabled
                         } else if case let .channel(channel) = primaryPeer {
-                            switch channel.info {
-                            case .group:
-                                isMuted = !globalNotificationSettings.groupChats.enabled
-                            case .broadcast:
-                                isMuted = !globalNotificationSettings.channels.enabled
-                            }
+                            let _ = channel
+                            isMuted = !globalNotificationSettings.groupChats.enabled
                         }
                     }
                 }
@@ -804,11 +800,8 @@ public enum ChatListSearchEntry: Comparable, Identifiable {
                 
                 var suffixString = ""
                 if let subscribers = peer.subscribers, subscribers != 0 {
-                    if let channel = peer.peer as? TelegramChannel, case .broadcast = channel.info {
-                        suffixString = ", \(strings.Conversation_StatusSubscribers(subscribers))"
-                    } else {
-                        suffixString = ", \(strings.Conversation_StatusMembers(subscribers))"
-                    }
+                    let _ = peer.peer as? TelegramChannel
+                    suffixString = ", \(strings.Conversation_StatusMembers(subscribers))"
                 }
                 
                 var badge: ContactsPeerItemBadge?
@@ -1187,18 +1180,10 @@ private func filteredPeerSearchQueryResults(value: ([FoundPeer], [FoundPeer]), s
     case .channels:
         return (
             value.0.filter { peer in
-                if let channel = peer.peer as? TelegramChannel, case .broadcast = channel.info {
-                    return true
-                } else {
-                    return false
-                }
+                return peer.peer is TelegramChannel
             },
             value.1.filter { peer in
-                if let channel = peer.peer as? TelegramChannel, case .broadcast = channel.info {
-                    return true
-                } else {
-                    return false
-                }
+                return peer.peer is TelegramChannel
             }
         )
     }
@@ -1866,12 +1851,8 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                                         if case .user = peer {
                                             isMuted = !globalNotificationSettings.privateChats.enabled
                                         } else if case let .channel(channel) = peer {
-                                            switch channel.info {
-                                            case .group:
-                                                isMuted = !globalNotificationSettings.groupChats.enabled
-                                            case .broadcast:
-                                                isMuted = !globalNotificationSettings.channels.enabled
-                                            }
+                                            let _ = channel
+                                            isMuted = !globalNotificationSettings.groupChats.enabled
                                         }
                                     }
                                 }
@@ -1940,12 +1921,8 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                                     if case .user = peer {
                                         isMuted = !globalNotificationSettings.privateChats.enabled
                                     } else if case let .channel(channel) = peer {
-                                        switch channel.info {
-                                        case .group:
-                                            isMuted = !globalNotificationSettings.groupChats.enabled
-                                        case .broadcast:
-                                            isMuted = !globalNotificationSettings.channels.enabled
-                                        }
+                                        let _ = channel
+                                        isMuted = !globalNotificationSettings.groupChats.enabled
                                     }
                                 }
                             }
@@ -2288,7 +2265,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                                     match = false
                                 }
                             case let .channel(channelType):
-                                if case let .channel(channel) = peer, case .broadcast = channel.info {
+                                if case let .channel(channel) = peer {
                                     match = true
                                     if channelType.isCreator {
                                         if !channel.flags.contains(.isCreator) {
@@ -2337,7 +2314,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                         }
                         
                         if peersFilter.contains(.onlyChannels) {
-                            if case let .channel(peer) = peer, case .broadcast = peer.info {
+                            if case .channel = peer {
                                 return true
                             } else {
                                 return false
@@ -2345,7 +2322,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                         }
                         
                         if peersFilter.contains(.excludeChannels) {
-                            if case let .channel(peer) = peer, case .broadcast = peer.info {
+                            if case .channel = peer {
                                 return false
                             }
                         }

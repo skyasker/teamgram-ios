@@ -72,13 +72,6 @@ private func messagesShouldBeMerged(accountPeerId: PeerId, _ lhs: Message, _ rhs
         }
     }
     
-    if let channel = lhs.peers[lhs.id.peerId] as? TelegramChannel, case let .broadcast(info) = channel.info {
-        if info.flags.contains(.messagesShouldHaveProfiles) {
-            lhsEffectiveAuthor = lhs.author
-            rhsEffectiveAuthor = rhs.author
-        }
-    }
-    
     var sameChat = true
     if lhs.id.peerId != rhs.id.peerId {
         sameChat = false
@@ -338,25 +331,9 @@ public final class ChatMessageItemImpl: ChatMessageItem, CustomStringConvertible
                     break
                 }
             }
-            var isBroadcastChannel = false
-            if case .peer = chatLocation {
-                if let peer = message.peers[message.id.peerId] as? TelegramChannel, case .broadcast = peer.info {
-                    isBroadcastChannel = true
-                }
-            } else if case let .replyThread(replyThreadMessage) = chatLocation, replyThreadMessage.isChannelPost, replyThreadMessage.effectiveTopId == message.id {
-                isBroadcastChannel = true
-            }
-            
             var hasAvatar = false
             if !hasActionMedia {
-                if !isBroadcastChannel {
-                    hasAvatar = true
-                } else if let channel = message.peers[message.id.peerId] as? TelegramChannel, case let .broadcast(info) = channel.info {
-                    if info.flags.contains(.messagesShouldHaveProfiles) {
-                        hasAvatar = true
-                        effectiveAuthor = message.author
-                    }
-                }
+                hasAvatar = true
             }
             
             if hasAvatar {

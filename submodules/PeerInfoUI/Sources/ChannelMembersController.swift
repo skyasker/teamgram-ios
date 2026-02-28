@@ -408,16 +408,9 @@ private func channelMembersControllerEntries(context: AccountContext, presentati
         }
         
         if canAddMember {
-            entries.append(.addMember(presentationData.theme, isGroup ? presentationData.strings.Group_Members_AddMembers : presentationData.strings.Channel_Members_AddMembers))
+            entries.append(.addMember(presentationData.theme, presentationData.strings.Group_Members_AddMembers))
             if let peer = view.peers[view.peerId] as? TelegramChannel, peer.addressName == nil {
                 entries.append(.inviteLink(presentationData.theme, presentationData.strings.Channel_Members_InviteLink))
-            }
-            if let peer = view.peers[view.peerId] as? TelegramChannel {
-                if peer.flags.contains(.isGigagroup) {
-                    entries.append(.addMemberInfo(presentationData.theme, presentationData.strings.Group_Members_AddMembersHelp))
-                } else if case .broadcast = peer.info {
-                    entries.append(.addMemberInfo(presentationData.theme, presentationData.strings.Channel_Members_AddMembersHelp))
-                }
             }
         }
 
@@ -429,7 +422,7 @@ private func channelMembersControllerEntries(context: AccountContext, presentati
         if !contacts.isEmpty {
             addedContactsHeader = true
             
-            entries.append(.contactsTitle(presentationData.theme, isGroup ? presentationData.strings.Group_Members_Contacts : presentationData.strings.Channel_Members_Contacts))
+            entries.append(.contactsTitle(presentationData.theme, presentationData.strings.Group_Members_Contacts))
             
             for participant in contacts {
                 var editable = true
@@ -457,7 +450,7 @@ private func channelMembersControllerEntries(context: AccountContext, presentati
             
             if addedContactsHeader && !addedOtherHeader {
                 addedOtherHeader = true
-                entries.append(.peersTitle(presentationData.theme, isGroup ? presentationData.strings.Group_Members_Other : presentationData.strings.Channel_Members_Other))
+                entries.append(.peersTitle(presentationData.theme, presentationData.strings.Group_Members_Other))
             }
             
             var editable = true
@@ -582,11 +575,7 @@ public func channelMembersController(context: AccountContext, updatedPresentatio
                         case .restricted:
                             text = presentationData.strings.Channel_ErrorAddBlocked
                         case .notMutualContact:
-                            if case let .channel(peer) = peer, case .broadcast = peer.info {
-                                text = presentationData.strings.Channel_AddUserLeftError
-                            } else {
-                                text = presentationData.strings.GroupInfo_AddUserLeftError
-                            }
+                            text = presentationData.strings.GroupInfo_AddUserLeftError
                         case .bot:
                             text = presentationData.strings.Login_UnknownError
                         case .botDoesntSupportGroups:
@@ -657,10 +646,7 @@ public func channelMembersController(context: AccountContext, updatedPresentatio
     let signal: Signal<(ItemListControllerState, (ItemListNodeState, Any)), NoError> = combineLatest(queue: .mainQueue(), presentationData, statePromise.get(), peerView, contactsPromise.get(), peersPromise.get())
     |> deliverOnMainQueue
     |> map { presentationData, state, view, contacts, peers -> (ItemListControllerState, (ItemListNodeState, Any)) in
-        var isGroup = true
-        if let peer = peerViewMainPeer(view) as? TelegramChannel, case .broadcast = peer.info {
-            isGroup = false
-        }
+        let isGroup = true
         
         var rightNavigationButton: ItemListNavigationButton?
         var secondaryRightNavigationButton: ItemListNavigationButton?
@@ -733,7 +719,7 @@ public func channelMembersController(context: AccountContext, updatedPresentatio
             }
         }
         
-        var title: String = isGroup ? presentationData.strings.Group_Members_Title : presentationData.strings.Channel_Subscribers_Title
+        var title: String = presentationData.strings.Group_Members_Title
         if let cachedData = view.cachedData as? CachedChannelData {
             if let count = cachedData.participantsSummary.memberCount {
                 title = presentationData.strings.GroupInfo_TitleMembers(count)

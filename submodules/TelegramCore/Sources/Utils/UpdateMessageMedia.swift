@@ -42,13 +42,9 @@ private func updateMessageThreadStatsInternal(transaction: Transaction, threadKe
     guard let channel = transaction.getPeer(threadKey.peerId) as? TelegramChannel else {
         return
     }
-    var isGroup = true
-    if case .broadcast = channel.info {
-        isGroup = false
-        if !allowChannel {
-            return
-        }
-    }
+    let _ = channel
+    let _ = allowChannel
+    let isGroup = true
     
     var channelThreadMessageId: MessageId?
     

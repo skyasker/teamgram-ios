@@ -145,11 +145,6 @@ private func requestActivity(postbox: Postbox, network: Network, accountPeerId: 
             if peerId == accountPeerId {
                 return .complete()
             }
-            if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                if activity != nil {
-                    return .complete()
-                }
-            }
             if let _ = peer as? TelegramUser {
                 if let presence = transaction.getPeerPresence(peerId: peerId) as? TelegramUserPresence {
                     switch presence.status {

@@ -1973,8 +1973,6 @@ public func messagesForNotification(transaction: Transaction, id: MessageId, alw
     let defaultNotificationSettings: MessageNotificationSettings
     if id.peerId.namespace == Namespaces.Peer.CloudUser {
         defaultNotificationSettings = globalNotificationSettings.effective.privateChats
-    } else if id.peerId.namespace == Namespaces.Peer.CloudChannel, let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-        defaultNotificationSettings = globalNotificationSettings.effective.channels
     } else {
         defaultNotificationSettings = globalNotificationSettings.effective.groupChats
     }

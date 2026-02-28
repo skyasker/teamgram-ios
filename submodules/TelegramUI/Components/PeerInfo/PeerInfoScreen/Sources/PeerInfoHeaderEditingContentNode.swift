@@ -136,11 +136,8 @@ final class PeerInfoHeaderEditingContentNode: ASDisplayNode {
                 placeholder = presentationData.strings.UserInfo_LastNamePlaceholder
                 isEnabled = isContact || isSettings
             case .title:
-                if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                    placeholder = presentationData.strings.GroupInfo_ChannelListNamePlaceholder
-                } else {
-                    placeholder = presentationData.strings.GroupInfo_GroupNamePlaceholder
-                }
+                let _ = peer
+                placeholder = presentationData.strings.GroupInfo_GroupNamePlaceholder
                 isEnabled = canEditPeerInfo(context: self.context, peer: peer, chatLocation: chatLocation, threadData: threadData)
             case .description:
                 placeholder = presentationData.strings.Channel_Edit_AboutItem

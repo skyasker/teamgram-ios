@@ -173,7 +173,7 @@ func inputPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState
             }
             
             
-            if case .group = channel.info, isMember && !channel.hasPermission(.sendSomething) && !canBypassRestrictions(chatPresentationInterfaceState: chatPresentationInterfaceState) && !channel.flags.contains(.isGigagroup) {
+            if case .group = channel.info, isMember && !channel.hasPermission(.sendSomething) && !canBypassRestrictions(chatPresentationInterfaceState: chatPresentationInterfaceState) {
                 if let currentPanel = (currentPanel as? ChatRestrictedInputPanelNode) ?? (currentSecondaryPanel as? ChatRestrictedInputPanelNode) {
                     return (currentPanel, nil)
                 } else {
@@ -184,21 +184,7 @@ func inputPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState
                 }
             }
             
-            switch channel.info {
-            case .broadcast:
-                if chatPresentationInterfaceState.interfaceState.editMessage != nil, channel.hasPermission(.editAllMessages) {
-                    displayInputTextPanel = true
-                } else if !channel.hasPermission(.sendSomething) || !isMember {
-                    if let currentPanel = (currentPanel as? ChatChannelSubscriberInputPanelNode) ?? (currentSecondaryPanel as? ChatChannelSubscriberInputPanelNode) {
-                        return (currentPanel, nil)
-                    } else {
-                        let panel = ChatChannelSubscriberInputPanelNode()
-                        panel.interfaceInteraction = interfaceInteraction
-                        panel.context = context
-                        return (panel, nil)
-                    }
-                }
-            case .group:
+            if case .group = channel.info {
                 switch channel.participationStatus {
                 case .kicked, .left:
                     if !isMember {
@@ -212,18 +198,16 @@ func inputPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState
                         }
                     }
                 case .member:
-                    if channel.flags.contains(.isGigagroup) && !channel.hasPermission(.sendSomething) {
-                        if let currentPanel = (currentPanel as? ChatChannelSubscriberInputPanelNode) ?? (currentSecondaryPanel as? ChatChannelSubscriberInputPanelNode) {
-                            return (currentPanel, nil)
-                        } else {
-                            let panel = ChatChannelSubscriberInputPanelNode()
-                            panel.interfaceInteraction = interfaceInteraction
-                            panel.context = context
-                            return (panel, nil)
-                        }
-                    } else {
-                        break
-                    }
+                    break
+                }
+            } else {
+                if let currentPanel = (currentPanel as? ChatRestrictedInputPanelNode) ?? (currentSecondaryPanel as? ChatRestrictedInputPanelNode) {
+                    return (currentPanel, nil)
+                } else {
+                    let panel = ChatRestrictedInputPanelNode()
+                    panel.context = context
+                    panel.interfaceInteraction = interfaceInteraction
+                    return (panel, nil)
                 }
             }
             

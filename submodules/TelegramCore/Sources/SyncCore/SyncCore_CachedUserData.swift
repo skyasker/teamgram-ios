@@ -395,12 +395,8 @@ public struct PeerEmojiStatus: Equatable, Codable {
 
 extension PeerEmojiStatus {
     init?(apiStatus: Api.EmojiStatus) {
-        switch apiStatus {
-        case let .emojiStatus(_, documentId, until):
-            self.init(content: .emoji(fileId: documentId), expirationDate: until)
-        case .emojiStatusCollectible, .emojiStatusEmpty, .inputEmojiStatusCollectible:
-            return nil
-        }
+        let _ = apiStatus
+        return nil
     }
 }
 extension PeerEmojiStatus {

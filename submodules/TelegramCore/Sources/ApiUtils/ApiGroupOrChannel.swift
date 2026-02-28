@@ -39,25 +39,11 @@ func parseTelegramChatPeer(chat: Api.Chat) -> Peer? {
         }
         
         let info: TelegramChannelInfo
-        if (flags & Int32(1 << 8)) != 0 {
-            var infoFlags = TelegramChannelGroupFlags()
-            if (flags & Int32(1 << 22)) != 0 {
-                infoFlags.insert(.slowModeEnabled)
-            }
-            info = .group(TelegramChannelGroupInfo(flags: infoFlags))
-        } else {
-            var infoFlags = TelegramChannelBroadcastFlags()
-            if (flags & Int32(1 << 11)) != 0 {
-                infoFlags.insert(.messagesShouldHaveSignatures)
-            }
-            if (flags2 & Int32(1 << 12)) != 0 {
-                infoFlags.insert(.messagesShouldHaveProfiles)
-            }
-            if (flags & Int32(1 << 20)) != 0 {
-                infoFlags.insert(.hasDiscussionGroup)
-            }
-            info = .broadcast(TelegramChannelBroadcastInfo(flags: infoFlags))
+        var infoFlags = TelegramChannelGroupFlags()
+        if (flags & Int32(1 << 22)) != 0 {
+            infoFlags.insert(.slowModeEnabled)
         }
+        info = .group(TelegramChannelGroupInfo(flags: infoFlags))
         
         var channelFlags = TelegramChannelFlags()
         if (flags & Int32(1 << 0)) != 0 {
@@ -142,11 +128,8 @@ func parseTelegramChatPeer(chat: Api.Chat) -> Peer? {
         return TelegramChannel(id: PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(id)), accessHash: accessHashValue, title: title, username: username, photo: imageRepresentationsForApiChatPhoto(photo), creationDate: date, version: 0, participationStatus: participationStatus, info: info, flags: channelFlags, restrictionInfo: restrictionInfo, adminRights: adminRights.flatMap(TelegramChatAdminRights.init), bannedRights: bannedRights.flatMap(TelegramChatBannedRights.init), defaultBannedRights: defaultBannedRights.flatMap(TelegramChatBannedRights.init), usernames: usernames?.map(TelegramPeerUsername.init(apiUsername:)) ?? [], storiesHidden: storiesHidden, nameColor: nameColorIndex.flatMap { PeerNameColor(rawValue: $0) }, backgroundEmojiId: backgroundEmojiId, profileColor: profileColorIndex.flatMap { PeerNameColor(rawValue: $0) }, profileBackgroundEmojiId: profileBackgroundEmojiId, emojiStatus: emojiStatus.flatMap(PeerEmojiStatus.init(apiStatus:)), approximateBoostLevel: boostLevel, subscriptionUntilDate: subscriptionUntilDate, verificationIconFileId: verificationIconFileId)
     case let .channelForbidden(flags, id, accessHash, title, untilDate):
         let info: TelegramChannelInfo
-        if (flags & Int32(1 << 8)) != 0 {
-            info = .group(TelegramChannelGroupInfo(flags: []))
-        } else {
-            info = .broadcast(TelegramChannelBroadcastInfo(flags: []))
-        }
+        let _ = flags
+        info = .group(TelegramChannelGroupInfo(flags: []))
         
         return TelegramChannel(id: PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(id)), accessHash: .personal(accessHash), title: title, username: nil, photo: [], creationDate: 0, version: 0, participationStatus: .kicked, info: info, flags: TelegramChannelFlags(), restrictionInfo: nil, adminRights: nil, bannedRights: TelegramChatBannedRights(flags: [.banReadMessages], untilDate: untilDate ?? Int32.max), defaultBannedRights: nil, usernames: [], storiesHidden: nil, nameColor: nil, backgroundEmojiId: nil, profileColor: nil, profileBackgroundEmojiId: nil, emojiStatus: nil, approximateBoostLevel: nil, subscriptionUntilDate: nil, verificationIconFileId: nil)
     }
@@ -179,17 +162,11 @@ func mergeGroupOrChannel(lhs: Peer?, rhs: Api.Chat) -> Peer? {
                 } else {
                     let _ = channelFlags.remove(.hasActiveVoiceChat)
                 }
-                var info = lhs.info
-                switch info {
-                case .broadcast:
-                    break
-                case .group:
-                    var infoFlags = TelegramChannelGroupFlags()
-                    if (flags & Int32(1 << 22)) != 0 {
-                        infoFlags.insert(.slowModeEnabled)
-                    }
-                    info = .group(TelegramChannelGroupInfo(flags: infoFlags))
+                var infoFlags = TelegramChannelGroupFlags()
+                if (flags & Int32(1 << 22)) != 0 {
+                    infoFlags.insert(.slowModeEnabled)
                 }
+                let info = TelegramChannelInfo.group(TelegramChannelGroupInfo(flags: infoFlags))
                 
                 var storiesHidden: Bool? = lhs.storiesHidden
                 if flags2 & (1 << 2) == 0 { // stories_hidden_min
@@ -258,14 +235,8 @@ func mergeChannel(lhs: TelegramChannel?, rhs: TelegramChannel) -> TelegramChanne
     } else {
         let _ = channelFlags.remove(.hasActiveVoiceChat)
     }
-    var info = lhs.info
-    switch info {
-    case .broadcast:
-        break
-    case .group:
-        let infoFlags = TelegramChannelGroupFlags()
-        info = .group(TelegramChannelGroupInfo(flags: infoFlags))
-    }
+    let infoFlags = TelegramChannelGroupFlags()
+    let info = TelegramChannelInfo.group(TelegramChannelGroupInfo(flags: infoFlags))
     
     let accessHash: TelegramPeerAccessHash?
     if let rhsAccessHashValue = lhs.accessHash, case .personal = rhsAccessHashValue {

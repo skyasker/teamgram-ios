@@ -75,7 +75,7 @@ func chatHistoryEntriesForView(
                 }
             } else if case let .peer(_, peer) = additionalEntry {
                 chatPeer = peer
-                if let channel = peer as? TelegramChannel, !channel.flags.contains(.isGigagroup) {
+                if let channel = peer as? TelegramChannel {
                     if let defaultBannedRights = channel.defaultBannedRights, defaultBannedRights.flags.contains(.banSendStickers) {
                         stickersEnabled = false
                     }
@@ -84,37 +84,10 @@ func chatHistoryEntriesForView(
         }
     }
     
-    var joinMessage: Message?
     if (associatedData.subject?.isService ?? false) {
         
     } else {
-        if let peer = chatPeer as? TelegramChannel, case .broadcast = peer.info, case .member = peer.participationStatus, !peer.flags.contains(.isCreator) {
-            joinMessage = Message(
-                stableId: UInt32.max - 1000,
-                stableVersion: 0,
-                id: MessageId(peerId: peer.id, namespace: Namespaces.Message.Local, id: 0),
-                globallyUniqueId: nil,
-                groupingKey: nil,
-                groupInfo: nil,
-                threadId: nil,
-                timestamp: peer.creationDate,
-                flags: [.Incoming],
-                tags: [],
-                globalTags: [],
-                localTags: [],
-                customTags: [],
-                forwardInfo: nil,
-                author: chatPeer,
-                text: "",
-                attributes: [],
-                media: [TelegramMediaAction(action: .joinedChannel)],
-                peers: SimpleDictionary<PeerId, Peer>(),
-                associatedMessages: SimpleDictionary<MessageId, Message>(),
-                associatedMessageIds: [],
-                associatedMedia: [:],
-                associatedThreadInfo: nil
-            )
-        }
+        let _ = chatPeer
     }
     
     //var existingGroupStableIds: [UInt32] = []
@@ -297,24 +270,8 @@ func chatHistoryEntriesForView(
         }
     }
     
-    if let lowerTimestamp = view.entries.last?.message.timestamp, let upperTimestamp = view.entries.first?.message.timestamp {
-        if let joinMessage {
-            var insertAtPosition: Int?
-            if joinMessage.timestamp >= lowerTimestamp && view.laterId == nil {
-                insertAtPosition = entries.count
-            } else if joinMessage.timestamp < lowerTimestamp && joinMessage.timestamp > upperTimestamp {
-                for i in 0 ..< entries.count {
-                    if let timestamp = entries[i].timestamp, timestamp > joinMessage.timestamp {
-                        insertAtPosition = i
-                        break
-                    }
-                }
-            }
-            if let insertAtPosition {
-                entries.insert(.MessageEntry(joinMessage, presentationData, false, nil, .none, ChatMessageEntryAttributes(rank: nil, isContact: false, contentTypeHint: .generic, updatingMedia: nil, isPlaying: false, isCentered: false)), at: insertAtPosition)
-            }
-        }
-    }
+    let _ = view.entries.last?.message.timestamp
+    let _ = view.entries.first?.message.timestamp
         
     if let maxReadIndex = view.maxReadIndex, includeUnreadEntry {
         var i = 0

@@ -62,11 +62,7 @@ public extension TelegramEngine {
                     return peers.map(EngineRenderedPeer.init)
                 case .channels:
                     return peers.filter { peer in
-                        if let channel = peer.peer as? TelegramChannel, case .broadcast = channel.info {
-                            return true
-                        } else {
-                            return false
-                        }
+                        return peer.peer is TelegramChannel
                     }.map(EngineRenderedPeer.init)
                 case .groups:
                     return peers.filter { item in

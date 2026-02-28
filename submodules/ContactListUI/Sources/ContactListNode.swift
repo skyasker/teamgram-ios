@@ -1206,10 +1206,12 @@ public final class ContactListNode: ASDisplayNode {
                                     let mainPeer = peer.chatMainPeer
                                     if let _ = mainPeer as? TelegramUser {
                                     } else if let channel = mainPeer as? TelegramChannel {
-                                        if case .broadcast = channel.info {
-                                            if !searchChannels {
+                                        if case .group = channel.info {
+                                            if !searchGroups {
                                                 continue
                                             }
+                                        } else {
+                                            continue
                                         }
                                     } else {
                                         continue

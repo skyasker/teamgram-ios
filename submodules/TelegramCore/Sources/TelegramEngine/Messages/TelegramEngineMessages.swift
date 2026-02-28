@@ -730,9 +730,10 @@ public extension TelegramEngine {
                     guard let peer = transaction.getPeer(id) else {
                         continue
                     }
-                    guard let channel = peer as? TelegramChannel, case .broadcast = channel.info else {
+                    guard let channel = peer as? TelegramChannel else {
                         continue
                     }
+                    let _ = channel
                     filteredResult.append(id)
                     
                     if filteredResult.count >= count {

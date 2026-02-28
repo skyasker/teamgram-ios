@@ -216,7 +216,6 @@ static inline TGMessageSortKey TGTaggedMessageSortKeyExtract(NSData *data, int32
 @property (nonatomic) int32_t seqIn;
 @property (nonatomic) int32_t seqOut;
 
-@property (nonatomic) bool isBroadcast;
 @property (nonatomic) NSUInteger layer;
 
 @property (nonatomic) bool forceReply;

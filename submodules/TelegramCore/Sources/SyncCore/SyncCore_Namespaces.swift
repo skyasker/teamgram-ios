@@ -76,12 +76,9 @@ public struct Namespaces {
         public static let LocalRecentEmoji: Int32 = 14
         public static let CloudFeaturedEmojiPacks: Int32 = 15
         public static let CloudAllPremiumStickers: Int32 = 16
-        public static let CloudRecentStatusEmoji: Int32 = 17
-        public static let CloudFeaturedStatusEmoji: Int32 = 18
         public static let CloudRecentReactions: Int32 = 19
         public static let CloudTopReactions: Int32 = 20
         public static let CloudEmojiCategories: Int32 = 21
-        public static let CloudEmojiStatusCategories: Int32 = 22
         public static let CloudFeaturedProfilePhotoEmoji: Int32 = 23
         public static let CloudFeaturedGroupPhotoEmoji: Int32 = 24
         public static let NewSessionReviews: Int32 = 25

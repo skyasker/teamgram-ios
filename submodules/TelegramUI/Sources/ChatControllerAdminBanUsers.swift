@@ -384,11 +384,8 @@ extension ChatControllerImpl {
             let actionSheet = ActionSheetController(presentationData: self.presentationData)
             var items: [ActionSheetItem] = []
             var personalPeerName: String?
-            var isChannel = false
             if let user = self.presentationInterfaceState.renderedPeer?.peer as? TelegramUser {
                 personalPeerName = EnginePeer(user).compactDisplayTitle
-            } else if let channel = self.presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, case .broadcast = channel.info {
-                isChannel = true
             }
             
             if options.contains(.cancelSending) {
@@ -413,9 +410,7 @@ extension ChatControllerImpl {
                 }))
             } else if options.contains(.deleteGlobally) {
                 let globalTitle: String
-                if isChannel {
-                    globalTitle = self.presentationData.strings.Conversation_DeleteMessagesForEveryone
-                } else if let personalPeerName = personalPeerName {
+                if let personalPeerName = personalPeerName {
                     globalTitle = self.presentationData.strings.Conversation_DeleteMessagesFor(personalPeerName).string
                 } else {
                     globalTitle = self.presentationData.strings.Conversation_DeleteMessagesForEveryone

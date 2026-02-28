@@ -79,21 +79,8 @@ extension ChatControllerImpl {
                         }))
                     )
                 } else {
-                    var isGroup = true
-                    if case let .channel(channel) = peer, case .broadcast = channel.info {
-                        isGroup = false
-                    }
-                    
-                    let openTitle: String
-                    let openIcon: UIImage?
-                    
-                    if isGroup {
-                        openTitle = self.presentationData.strings.Chat_Context_Username_OpenGroup
-                        openIcon = UIImage(bundleImageName: "Chat/Context Menu/Groups")
-                    } else {
-                        openTitle = self.presentationData.strings.Chat_Context_Username_OpenChannel
-                        openIcon = UIImage(bundleImageName: "Chat/Context Menu/Channels")
-                    }
+                    let openTitle = self.presentationData.strings.Chat_Context_Username_OpenGroup
+                    let openIcon = UIImage(bundleImageName: "Chat/Context Menu/Groups")
                     items.append(
                         .action(ContextMenuActionItem(text: openTitle, icon: { theme in return generateTintedImage(image: openIcon, color: theme.contextMenu.primaryColor) }, action: { [weak self] _, f in
                             f(.default)

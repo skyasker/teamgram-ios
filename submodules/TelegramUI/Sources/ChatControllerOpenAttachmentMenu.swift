@@ -201,9 +201,7 @@ extension ChatControllerImpl {
                     }
                     let selfPeerId: PeerId
                     if let peer = strongSelf.presentationInterfaceState.renderedPeer?.peer {
-                        if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-                            selfPeerId = peer.id
-                        } else if let peer = peer as? TelegramChannel, case .group = peer.info, peer.hasPermission(.canBeAnonymous) {
+                        if let peer = peer as? TelegramChannel, case .group = peer.info, peer.hasPermission(.canBeAnonymous) {
                             selfPeerId = peer.id
                         } else {
                             selfPeerId = strongSelf.context.account.peerId
@@ -1070,9 +1068,7 @@ extension ChatControllerImpl {
             return
         }
         let selfPeerId: PeerId
-        if let peer = peer as? TelegramChannel, case .broadcast = peer.info {
-            selfPeerId = peer.id
-        } else if let peer = peer as? TelegramChannel, case .group = peer.info, peer.hasPermission(.canBeAnonymous) {
+        if let peer = peer as? TelegramChannel, case .group = peer.info, peer.hasPermission(.canBeAnonymous) {
             selfPeerId = peer.id
         } else {
             selfPeerId = self.context.account.peerId

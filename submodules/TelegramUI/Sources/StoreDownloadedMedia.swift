@@ -89,11 +89,7 @@ private final class DownloadedMediaStoreContext {
                             return false
                         }
                         
-                        if case .broadcast = channel.info {
-                            peerTypeValue = .channels
-                        } else {
-                            peerTypeValue = .groups
-                        }
+                        peerTypeValue = .groups
                     } else {
                         return false
                     }

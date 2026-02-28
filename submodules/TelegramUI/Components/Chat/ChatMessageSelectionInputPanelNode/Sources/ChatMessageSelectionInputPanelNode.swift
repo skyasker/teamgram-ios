@@ -401,9 +401,7 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
         }
         
         if self.reportButton.isHidden || (self.peerMedia && self.deleteButton.isHidden && self.reportButton.isHidden) {
-            if let peer = interfaceState.renderedPeer?.peer as? TelegramChannel, case .broadcast = peer.info {
-                self.reportButton.isHidden = false
-            } else if self.peerMedia {
+            if self.peerMedia {
                 self.deleteButton.isHidden = false
             }
         }

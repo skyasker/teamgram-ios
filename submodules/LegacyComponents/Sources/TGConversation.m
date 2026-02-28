@@ -468,7 +468,6 @@
         _isChannel = true;
         _isDeleted = false;
         _encryptedData = nil;
-        _isBroadcast = false;
         _migratedToChannelId = [coder decodeInt32ForCKey:"mtci"];
         _migratedToChannelAccessHash = [coder decodeInt64ForCKey:"mtch"];
         _restrictionReason = [coder decodeStringForCKey:"rr"];
@@ -592,7 +591,6 @@
     
     conversation.encryptedData = _encryptedData == nil ? nil : [_encryptedData copy];
     
-    conversation.isBroadcast = _isBroadcast;
     conversation.isChannel = _isChannel;
     conversation.channelIsReadOnly = _channelIsReadOnly;
     conversation.flags = _flags;

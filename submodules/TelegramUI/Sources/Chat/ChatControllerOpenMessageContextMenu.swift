@@ -109,10 +109,7 @@ extension ChatControllerImpl {
             if self.presentationInterfaceState.copyProtectionEnabled && !isAction && !isAd {
                 if case .scheduledMessages = self.subject {
                 } else {
-                    var isChannel = false
-                    if let channel = self.presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, case .broadcast = channel.info {
-                        isChannel = true
-                    }
+                    let isChannel = false
                     tip = .messageCopyProtection(isChannel: isChannel)
                 }
             } else {
@@ -145,10 +142,6 @@ extension ChatControllerImpl {
                 actions.allPresetReactionsAreAvailable = true
             }
             
-            if let channel = self.presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, case .broadcast = channel.info {
-                actions.alwaysAllowPremiumReactions = true
-            }
-            
             if !actions.reactionItems.isEmpty {
                 let reactionItems: [EmojiComponentReactionItem] = actions.reactionItems.compactMap { item -> EmojiComponentReactionItem? in
                     switch item {
@@ -165,10 +158,6 @@ extension ChatControllerImpl {
                     allReactionsAreAvailable = false
                 case .all:
                     allReactionsAreAvailable = true
-                }
-                
-                if let channel = self.presentationInterfaceState.renderedPeer?.chatMainPeer as? TelegramChannel, case .broadcast = channel.info {
-                    allReactionsAreAvailable = false
                 }
                 
                 if allReactionsAreAvailable {

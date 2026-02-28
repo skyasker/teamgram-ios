@@ -232,7 +232,6 @@ typedef enum {
 
 @property (nonatomic) bool isChat;
 @property (nonatomic) bool isDeleted;
-@property (nonatomic) bool isBroadcast;
 @property (nonatomic) bool isChannel;
 
 @property (nonatomic) bool postAsChannel;

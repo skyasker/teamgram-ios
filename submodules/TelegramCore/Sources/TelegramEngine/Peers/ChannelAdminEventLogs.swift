@@ -362,7 +362,11 @@ func channelAdminLogEvents(accountPeerId: PeerId, postbox: Postbox, network: Net
                                     }
                                     action = .changeWallpaper(prev: prev, new: new)
                                 case let .channelAdminLogEventActionChangeEmojiStatus(prevValue, newValue):
-                                    action = .changeStatus(prev: PeerEmojiStatus(apiStatus: prevValue), new: PeerEmojiStatus(apiStatus: newValue))
+                                    let prevStatus = PeerEmojiStatus(apiStatus: prevValue)
+                                    let newStatus = PeerEmojiStatus(apiStatus: newValue)
+                                    if prevStatus != nil || newStatus != nil {
+                                        action = .changeStatus(prev: prevStatus, new: newStatus)
+                                    }
                                 case let .channelAdminLogEventActionChangeEmojiStickerSet(prevStickerset, newStickerset):
                                     action = .changeEmojiPack(prev: StickerPackReference(apiInputSet: prevStickerset), new: StickerPackReference(apiInputSet: newStickerset))
                                 case let .channelAdminLogEventActionToggleSignatureProfiles(newValue):

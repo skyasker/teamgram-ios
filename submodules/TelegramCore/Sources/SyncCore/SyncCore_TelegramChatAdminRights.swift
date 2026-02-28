@@ -66,11 +66,8 @@ public struct TelegramChatAdminRightsFlags: OptionSet, Hashable {
     
     public static func peerSpecific(peer: EnginePeer) -> TelegramChatAdminRightsFlags {
         if case let .channel(channel) = peer {
-            if case .broadcast = channel.info {
-                return internal_broadcastSpecific
-            } else {
-                return internal_groupSpecific
-            }
+            let _ = channel
+            return internal_groupSpecific
         } else {
             return internal_groupSpecific
         }

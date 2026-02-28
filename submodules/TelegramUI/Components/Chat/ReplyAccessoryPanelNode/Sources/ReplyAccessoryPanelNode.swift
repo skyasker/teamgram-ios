@@ -238,35 +238,7 @@ public final class ReplyAccessoryPanelNode: AccessoryPanelNode {
                 }
                 
                 var titleText: [CompositeTextNode.Component] = []
-                if let peer = message?.peers[strongSelf.messageId.peerId] as? TelegramChannel, case .broadcast = peer.info {
-                    let icon: UIImage?
-                    icon = generateTintedImage(image: UIImage(bundleImageName: "Chat/Input/Accessory Panels/PanelTextChannelIcon"), color: theme.chat.inputPanel.panelControlAccentColor)
-                    
-                    if let icon {
-                        let rawString: PresentationStrings.FormattedString
-                        if strongSelf.quote != nil {
-                            rawString = strongSelf.strings.Chat_ReplyPanel_ReplyToQuoteBy(peer.debugDisplayTitle)
-                        } else {
-                            rawString = strongSelf.strings.Chat_ReplyPanel_ReplyTo(peer.debugDisplayTitle)
-                        }
-                        if let nameRange = rawString.ranges.first {
-                            titleText = []
-                            
-                            let rawNsString = rawString.string as NSString
-                            if nameRange.range.lowerBound != 0 {
-                                titleText.append(.text(NSAttributedString(string: rawNsString.substring(with: NSRange(location: 0, length: nameRange.range.lowerBound)), font: Font.medium(15.0), textColor: strongSelf.theme.chat.inputPanel.panelControlAccentColor)))
-                            }
-                            titleText.append(.icon(icon))
-                            titleText.append(.text(NSAttributedString(string: peer.debugDisplayTitle, font: Font.medium(15.0), textColor: strongSelf.theme.chat.inputPanel.panelControlAccentColor)))
-                            
-                            if nameRange.range.upperBound != rawNsString.length {
-                                titleText.append(.text(NSAttributedString(string: rawNsString.substring(with: NSRange(location: nameRange.range.upperBound, length: rawNsString.length - nameRange.range.upperBound)), font: Font.medium(15.0), textColor: strongSelf.theme.chat.inputPanel.panelControlAccentColor)))
-                            }
-                        } else {
-                            titleText.append(.text(NSAttributedString(string: rawString.string, font: Font.medium(15.0), textColor: strongSelf.theme.chat.inputPanel.panelControlAccentColor)))
-                        }
-                    }
-                } else {
+                do {
                     if let _ = strongSelf.quote {
                         let string = strongSelf.strings.Chat_ReplyPanel_ReplyToQuoteBy(authorName).string
                         titleText = [.text(NSAttributedString(string: string, font: Font.medium(15.0), textColor: strongSelf.theme.chat.inputPanel.panelControlAccentColor))]
@@ -277,12 +249,7 @@ public final class ReplyAccessoryPanelNode: AccessoryPanelNode {
                     
                     if strongSelf.messageId.peerId != strongSelf.chatPeerId {
                         if let peer = message?.peers[strongSelf.messageId.peerId], peer is TelegramChannel {
-                            let icon: UIImage?
-                            if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                                icon = UIImage(bundleImageName: "Chat/Input/Accessory Panels/PanelTextChannelIcon")
-                            } else {
-                                icon = UIImage(bundleImageName: "Chat/Input/Accessory Panels/PanelTextGroupIcon")
-                            }
+                            let icon = UIImage(bundleImageName: "Chat/Input/Accessory Panels/PanelTextGroupIcon")
                             if let iconImage = generateTintedImage(image: icon, color: strongSelf.theme.chat.inputPanel.panelControlAccentColor) {
                                 titleText.append(.icon(iconImage))
                                 titleText.append(.text(NSAttributedString(string: peer.debugDisplayTitle, font: Font.medium(15.0), textColor: theme.chat.inputPanel.panelControlAccentColor)))

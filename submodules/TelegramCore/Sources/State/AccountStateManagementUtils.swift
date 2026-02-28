@@ -1247,14 +1247,8 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                         return peer
                     }
                 })
-            case let .updateUserEmojiStatus(userId, emojiStatus):
-                updatedState.updatePeer(PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(userId)), { peer in
-                    if let user = peer as? TelegramUser {
-                        return user.withUpdatedEmojiStatus(PeerEmojiStatus(apiStatus: emojiStatus))
-                    } else {
-                        return peer
-                    }
-                })
+            case .updateUserEmojiStatus:
+                break
             case let .updatePeerSettings(peer, settings):
                 let peerStatusSettings = PeerStatusSettings(apiSettings: settings)
                 updatedState.updateCachedPeerData(peer.peerId, { current in
@@ -1539,7 +1533,7 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                 updatedState.updateNewAuthorization(isUnconfirmed: isUnconfirmed, hash: hash, date: date ?? 0, device: device ?? "", location: location ?? "")
             case let .updatePeerWallpaper(_, peer, wallpaper):
                 updatedState.updateWallpaper(peerId: peer.peerId, wallpaper: wallpaper.flatMap { TelegramWallpaper(apiWallpaper: $0) })
-            case let .updateBroadcastRevenueTransactions(peer, balances):
+            case let .updateChannelRevenueTransactions(peer, balances):
                 updatedState.updateRevenueBalances(peerId: peer.peerId, balances: RevenueStats.Balances(apiRevenueBalances: balances))
             default:
                 break

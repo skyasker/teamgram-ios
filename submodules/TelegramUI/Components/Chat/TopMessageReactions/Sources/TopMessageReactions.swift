@@ -44,24 +44,14 @@ public func peerMessageAllowedReactions(context: AccountContext, message: Messag
         
         switch reactionSettings {
         case .unknown:
-            if case let .channel(channel) = peer, case .broadcast = channel.info {
-                if let availableReactions = availableReactions {
-                    return (.set(Set(availableReactions.reactions.map(\.value))), areStarsEnabled)
-                } else {
-                    return (.set(Set()), areStarsEnabled)
-                }
-            }
+            let _ = availableReactions
+            let _ = peer
             return (.all, areStarsEnabled)
         case let .known(value):
             switch value.allowedReactions {
             case .all:
-                if case let .channel(channel) = peer, case .broadcast = channel.info {
-                    if let availableReactions = availableReactions {
-                        return (.set(Set(availableReactions.reactions.map(\.value))), areStarsEnabled)
-                    } else {
-                        return (.set(Set()), areStarsEnabled)
-                    }
-                }
+                let _ = availableReactions
+                let _ = peer
                 return (.all, areStarsEnabled)
             case let .limited(reactions):
                 return (.set(Set(reactions)), areStarsEnabled)

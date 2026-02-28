@@ -1604,12 +1604,8 @@ final class WallpaperGalleryItemNode: GalleryItemNode {
             if case let .channel(channel) = peer {
                 topMessageText = presentationData.strings.WallpaperPreview_ChannelTopText
                 bottomMessageText = ""
-                switch channel.info {
-                case .group:
-                    serviceMessageText = presentationData.strings.WallpaperPreview_GroupHeader
-                case .broadcast:
-                    serviceMessageText = presentationData.strings.WallpaperPreview_ChannelHeader
-                }
+                let _ = channel
+                serviceMessageText = presentationData.strings.WallpaperPreview_GroupHeader
             } else {
                 topMessageText = presentationData.strings.WallpaperPreview_ChatTopText
                 bottomMessageText = presentationData.strings.WallpaperPreview_ChatBottomText

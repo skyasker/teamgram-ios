@@ -3153,8 +3153,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             } else if chatPresentationInterfaceState.isNotAccessible {
                 if case .replyThread = self.chatLocation {
                     restrictionText = chatPresentationInterfaceState.strings.CommentsGroup_ErrorAccessDenied
-                } else if let peer = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramChannel, case .broadcast = peer.info {
-                    restrictionText = chatPresentationInterfaceState.strings.Channel_ErrorAccessDenied
                 } else {
                     restrictionText = chatPresentationInterfaceState.strings.Group_ErrorAccessDenied
                 }

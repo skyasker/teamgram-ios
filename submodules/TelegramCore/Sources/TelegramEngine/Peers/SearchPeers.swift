@@ -91,18 +91,10 @@ public func _internal_searchPeers(accountPeerId: PeerId, postbox: Postbox, netwo
                         break
                     case .channels:
                         renderedMyPeers = renderedMyPeers.filter { item in
-                            if let channel = item.peer as? TelegramChannel, case .broadcast = channel.info {
-                                return true
-                            } else {
-                                return false
-                            }
+                            return item.peer is TelegramChannel
                         }
                         renderedPeers = renderedPeers.filter { item in
-                            if let channel = item.peer as? TelegramChannel, case .broadcast = channel.info {
-                                return true
-                            } else {
-                                return false
-                            }
+                            return item.peer is TelegramChannel
                         }
                     case .groups:
                         renderedMyPeers = renderedMyPeers.filter { item in

@@ -79,7 +79,6 @@ import PeerReportScreen
 import ShareWithPeersScreen
 import ItemListPeerItem
 import PeerNameColorScreen
-import PeerAllowedReactionsScreen
 import ChatMessageSelectionInputPanelNode
 import ChatHistorySearchContainerNode
 import PeerInfoPaneNode
@@ -401,7 +400,6 @@ final class PeerInfoSelectionPanelNode: ASDisplayNode {
         }, viewReplies: { _, _ in
         }, activatePinnedListPreview: { _, _ in
         }, presentInviteMembers: {
-        }, presentGigagroupHelp: {
         }, editMessageMedia: { _, _ in
         }, updateShowCommands: { _ in
         }, updateShowSendAsPeers: { _ in
@@ -1359,9 +1357,6 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
         let ItemAbout = 3
         let ItemLocationHeader = 4
         let ItemLocation = 5
-        let ItemAdmins = 6
-        let ItemMembers = 7
-        let ItemMemberRequests = 8
         let ItemEdit = 10
         
         if let _ = data.threadData {
@@ -1464,17 +1459,9 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
             if let cachedData = data.cachedData as? CachedChannelData {
                 let aboutText: String?
                 if channel.isFake {
-                    if case .broadcast = channel.info {
-                        aboutText = presentationData.strings.ChannelInfo_FakeChannelWarning
-                    } else {
-                        aboutText = presentationData.strings.GroupInfo_FakeGroupWarning
-                    }
+                    aboutText = presentationData.strings.GroupInfo_FakeGroupWarning
                 } else if channel.isScam {
-                    if case .broadcast = channel.info {
-                        aboutText = presentationData.strings.ChannelInfo_ScamChannelWarning
-                    } else {
-                        aboutText = presentationData.strings.GroupInfo_ScamGroupWarning
-                    }
+                    aboutText = presentationData.strings.GroupInfo_ScamGroupWarning
                 } else if let about = cachedData.about, !about.isEmpty {
                     aboutText = about
                 } else {
@@ -1515,46 +1502,9 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
                     }))
                 }
                 
-                if case .broadcast = channel.info {
-                    var canEditMembers = false
-                    if channel.hasPermission(.banMembers) {
-                        canEditMembers = true
-                    }
-                    if canEditMembers {
-                        if channel.adminRights != nil || channel.flags.contains(.isCreator) {
-                            let adminCount = cachedData.participantsSummary.adminCount ?? 0
-                            let memberCount = cachedData.participantsSummary.memberCount ?? 0
-                            
-                            items[.peerMembers]!.append(PeerInfoScreenDisclosureItem(id: ItemAdmins, label: .text("\(adminCount == 0 ? "" : "\(presentationStringsFormattedNumber(adminCount, presentationData.dateTimeFormat.groupingSeparator))")"), text: presentationData.strings.GroupInfo_Administrators, icon: UIImage(bundleImageName: "Chat/Info/GroupAdminsIcon"), action: {
-                                interaction.openParticipantsSection(.admins)
-                            }))
-                            items[.peerMembers]!.append(PeerInfoScreenDisclosureItem(id: ItemMembers, label: .text("\(memberCount == 0 ? "" : "\(presentationStringsFormattedNumber(memberCount, presentationData.dateTimeFormat.groupingSeparator))")"), text: presentationData.strings.Channel_Info_Subscribers, icon: UIImage(bundleImageName: "Chat/Info/GroupMembersIcon"), action: {
-                                interaction.openParticipantsSection(.members)
-                            }))
-                            
-                            if let count = data.requests?.count, count > 0 {
-                                items[.peerMembers]!.append(PeerInfoScreenDisclosureItem(id: ItemMemberRequests, label: .badge(presentationStringsFormattedNumber(count, presentationData.dateTimeFormat.groupingSeparator), presentationData.theme.list.itemAccentColor), text: presentationData.strings.GroupInfo_MemberRequests, icon: UIImage(bundleImageName: "Chat/Info/GroupRequestsIcon"), action: {
-                                    interaction.openParticipantsSection(.memberRequests)
-                                }))
-                            }
-                        }
-                    }
-                }
-                     
                 if channel.adminRights != nil || channel.flags.contains(.isCreator) {
-                    let section: InfoSection
-                    if case .group = channel.info {
-                        section = .peerSettings
-                    } else {
-                        section = .peerMembers
-                    }
-                    let settingsTitle: String
-                    switch channel.info {
-                    case .broadcast:
-                        settingsTitle = presentationData.strings.Channel_Info_Settings
-                    case .group:
-                        settingsTitle = presentationData.strings.Group_Info_Settings
-                    }
+                    let section: InfoSection = .peerSettings
+                    let settingsTitle = presentationData.strings.Group_Info_Settings
                     items[section]!.append(PeerInfoScreenDisclosureItem(id: ItemEdit, label: .none, text: settingsTitle, icon: UIImage(bundleImageName: "Chat/Info/SettingsIcon"), action: {
                         interaction.openEditing()
                     }))
@@ -1566,10 +1516,7 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
     if let peer = data.peer, let members = data.members, case let .shortList(_, memberList) = members {
         var canAddMembers = false
         if let channel = data.peer as? TelegramChannel {
-            switch channel.info {
-            case .broadcast:
-                break
-            case .group:
+            if case .group = channel.info {
                 if channel.flags.contains(.isCreator) || channel.hasPermission(.inviteMembers) {
                     canAddMembers = true
                 }
@@ -1688,165 +1635,7 @@ private func editingItems(data: PeerInfoScreenData?, state: PeerInfoState, chatL
                 }))
             }
         } else if let channel = data.peer as? TelegramChannel {
-            switch channel.info {
-            case .broadcast:
-                let ItemUsername = 1
-                let ItemPeerColor = 2
-                let ItemInviteLinks = 3
-                let ItemDeleteChannel = 5
-                let ItemReactions = 6
-                let ItemAdmins = 7
-                let ItemMembers = 8
-                let ItemMemberRequests = 9
-                let ItemStats = 10
-                let ItemBanned = 11
-                let ItemRecentActions = 12
-                let isCreator = channel.flags.contains(.isCreator)
-                
-                if isCreator {
-                    let linkText: String
-                    if let _ = channel.addressName {
-                        linkText = presentationData.strings.Channel_Setup_TypePublic
-                    } else {
-                        linkText = presentationData.strings.Channel_Setup_TypePrivate
-                    }
-                    items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemUsername, label: .text(linkText), text: presentationData.strings.Channel_TypeSetup_Title, icon: UIImage(bundleImageName: "Chat/Info/GroupChannelIcon"), action: {
-                        interaction.editingOpenPublicLinkSetup()
-                    }))
-                }
-
-                if (isCreator && (channel.addressName?.isEmpty ?? true)) || (!channel.flags.contains(.isCreator) && channel.adminRights?.rights.contains(.canInviteUsers) == true) {
-                    let invitesText: String
-                    if let count = data.invitations?.count, count > 0 {
-                        invitesText = "\(count)"
-                    } else {
-                        invitesText = ""
-                    }
-                    items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemInviteLinks, label: .text(invitesText), text: presentationData.strings.GroupInfo_InviteLinks, icon: UIImage(bundleImageName: "Chat/Info/GroupLinksIcon"), action: {
-                        interaction.editingOpenInviteLinksSetup()
-                    }))
-                }
-                
-                if isCreator || (channel.adminRights?.rights.contains(.canChangeInfo) == true) {
-                    let label: String
-                    if let cachedData = data.cachedData as? CachedChannelData, case let .known(reactionSettings) = cachedData.reactionSettings {
-                        switch reactionSettings.allowedReactions {
-                        case .all:
-                            label = presentationData.strings.PeerInfo_LabelAllReactions
-                        case .empty:
-                            if let starsAllowed = reactionSettings.starsAllowed, starsAllowed {
-                                label = "1"
-                            } else {
-                                label = presentationData.strings.PeerInfo_ReactionsDisabled
-                            }
-                        case let .limited(reactions):
-                            var countValue = reactions.count
-                            if let starsAllowed = reactionSettings.starsAllowed, starsAllowed {
-                                countValue += 1
-                            }
-                            label = "\(countValue)"
-                        }
-                    } else {
-                        label = ""
-                    }
-                    var additionalBadgeLabel: String? = nil
-                    if case .broadcast = channel.info {
-                        additionalBadgeLabel = presentationData.strings.Settings_New
-                    }
-                    items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemReactions, label: .text(label), additionalBadgeLabel: additionalBadgeLabel, text: presentationData.strings.PeerInfo_Reactions, icon: UIImage(bundleImageName: "Settings/Menu/Reactions"), action: {
-                        interaction.editingOpenReactionsSetup()
-                    }))
-                }
-                
-                if isCreator || (channel.adminRights?.rights.contains(.canChangeInfo) == true) {
-                    var colors: [PeerNameColors.Colors] = []
-                    if let nameColor = channel.nameColor.flatMap({ context.peerNameColors.get($0, dark: presentationData.theme.overallDarkAppearance) }) {
-                        colors.append(nameColor)
-                    }
-                    if let profileColor = channel.profileColor.flatMap({ context.peerNameColors.getProfile($0, dark: presentationData.theme.overallDarkAppearance, subject: .palette) }) {
-                        colors.append(profileColor)
-                    }
-                    let colorImage = generateSettingsMenuPeerColorsLabelIcon(colors: colors)
-                    
-                    let labelText = NSAttributedString(string: presentationData.strings.Settings_New, font: Font.medium(11.0), textColor: presentationData.theme.list.itemCheckColors.foregroundColor)
-                    let labelBounds = labelText.boundingRect(with: CGSize(width: 100.0, height: 100.0), options: [.usesLineFragmentOrigin], context: nil)
-                    let labelSize = CGSize(width: ceil(labelBounds.width), height: ceil(labelBounds.height))
-                    let badgeSize = CGSize(width: labelSize.width + 8.0, height: labelSize.height + 2.0 + 1.0)
-                    let appearanceBadgeIcon = generateImage(badgeSize, rotatedContext: { size, context in
-                        context.clear(CGRect(origin: CGPoint(), size: size))
-
-                        let rect = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: size.width, height: size.height - UIScreenPixel * 2.0))
-
-                        context.addPath(UIBezierPath(roundedRect: rect, cornerRadius: 5.0).cgPath)
-                        context.setFillColor(presentationData.theme.list.itemCheckColors.fillColor.cgColor)
-                        context.fillPath()
-
-                        UIGraphicsPushContext(context)
-                        labelText.draw(at: CGPoint(x: 4.0, y: 1.0 + UIScreenPixel))
-                        UIGraphicsPopContext()
-                    })
-                    items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemPeerColor, label: .image(colorImage, colorImage.size), additionalBadgeIcon: appearanceBadgeIcon, text: presentationData.strings.Channel_Info_AppearanceItem, icon: UIImage(bundleImageName: "Chat/Info/NameColorIcon"), action: {
-                        interaction.editingOpenNameColorSetup()
-                    }))
-                }
-                
-                var canEditMembers = false
-                if channel.hasPermission(.banMembers) && (channel.adminRights != nil || channel.flags.contains(.isCreator)) {
-                    canEditMembers = true
-                }
-                if canEditMembers {
-                    let adminCount: Int32
-                    let memberCount: Int32
-                    if let cachedData = data.cachedData as? CachedChannelData {
-                        adminCount = cachedData.participantsSummary.adminCount ?? 0
-                        memberCount = cachedData.participantsSummary.memberCount ?? 0
-                    } else {
-                        adminCount = 0
-                        memberCount = 0
-                    }
-                    
-                    items[.peerAdditionalSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemAdmins, label: .text("\(adminCount == 0 ? "" : "\(presentationStringsFormattedNumber(adminCount, presentationData.dateTimeFormat.groupingSeparator))")"), text: presentationData.strings.GroupInfo_Administrators, icon: UIImage(bundleImageName: "Chat/Info/GroupAdminsIcon"), action: {
-                        interaction.openParticipantsSection(.admins)
-                    }))
-                    items[.peerAdditionalSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemMembers, label: .text("\(memberCount == 0 ? "" : "\(presentationStringsFormattedNumber(memberCount, presentationData.dateTimeFormat.groupingSeparator))")"), text: presentationData.strings.Channel_Info_Subscribers, icon: UIImage(bundleImageName: "Chat/Info/GroupMembersIcon"), action: {
-                        interaction.openParticipantsSection(.members)
-                    }))
-                    
-                    if let count = data.requests?.count, count > 0 {
-                        items[.peerAdditionalSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemMemberRequests, label: .badge(presentationStringsFormattedNumber(count, presentationData.dateTimeFormat.groupingSeparator), presentationData.theme.list.itemAccentColor), text: presentationData.strings.GroupInfo_MemberRequests, icon: UIImage(bundleImageName: "Chat/Info/GroupRequestsIcon"), action: {
-                            interaction.openParticipantsSection(.memberRequests)
-                        }))
-                    }
-                }
-                
-                if let cachedData = data.cachedData as? CachedChannelData, cachedData.flags.contains(.canViewStats) {
-                    items[.peerAdditionalSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemStats, label: .none, text: presentationData.strings.Channel_Info_Stats, icon: UIImage(bundleImageName: "Chat/Info/StatsIcon"), action: {
-                        interaction.openStats(.stats)
-                    }))
-                }
-                
-                if canEditMembers {
-                    let bannedCount: Int32
-                    if let cachedData = data.cachedData as? CachedChannelData {
-                        bannedCount = cachedData.participantsSummary.kickedCount ?? 0
-                    } else {
-                        bannedCount = 0
-                    }
-                    items[.peerAdditionalSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemBanned, label: .text("\(bannedCount == 0 ? "" : "\(presentationStringsFormattedNumber(bannedCount, presentationData.dateTimeFormat.groupingSeparator))")"), text: presentationData.strings.GroupInfo_Permissions_Removed, icon: UIImage(bundleImageName: "Chat/Info/GroupRemovedIcon"), action: {
-                        interaction.openParticipantsSection(.banned)
-                    }))
-                    
-                    items[.peerAdditionalSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemRecentActions, label: .none, text: presentationData.strings.Group_Info_AdminLog, icon: UIImage(bundleImageName: "Chat/Info/RecentActionsIcon"), action: {
-                        interaction.openRecentActions()
-                    }))
-                }
-                
-                if isCreator { //if let cachedData = data.cachedData as? CachedChannelData, cachedData.flags.contains(.canDeleteHistory) {
-                    items[.peerActions]!.append(PeerInfoScreenActionItem(id: ItemDeleteChannel, text: presentationData.strings.ChannelInfo_DeleteChannel, color: .destructive, icon: nil, alignment: .natural, action: {
-                        interaction.openDeletePeer()
-                    }))
-                }
-            case .group:
+            if case .group = channel.info {
                 let ItemUsername = 101
                 let ItemInviteLinks = 102
                 let ItemPreHistory = 104
@@ -2031,11 +1820,9 @@ private func editingItems(data: PeerInfoScreenData?, state: PeerInfoState, chatL
                         items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemMembers, label: .text(cachedData.participantsSummary.memberCount.flatMap { "\(presentationStringsFormattedNumber($0, presentationData.dateTimeFormat.groupingSeparator))" } ?? ""), text: presentationData.strings.Group_Info_Members, icon: UIImage(bundleImageName: "Chat/Info/GroupMembersIcon"), action: {
                             interaction.openParticipantsSection(.members)
                         }))
-                        if !channel.flags.contains(.isGigagroup) {
-                            items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemPermissions, label: .text(activePermissionCount.flatMap({ "\($0)/\(allGroupPermissionList(peer: .channel(channel), expandMedia: true).count)" }) ?? ""), text: presentationData.strings.GroupInfo_Permissions, icon: UIImage(bundleImageName: "Settings/Menu/SetPasscode"), action: {
-                                interaction.openPermissions()
-                            }))
-                        }
+                        items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemPermissions, label: .text(activePermissionCount.flatMap({ "\($0)/\(allGroupPermissionList(peer: .channel(channel), expandMedia: true).count)" }) ?? ""), text: presentationData.strings.GroupInfo_Permissions, icon: UIImage(bundleImageName: "Settings/Menu/SetPasscode"), action: {
+                            interaction.openPermissions()
+                        }))
                         
                         items[.peerSettings]!.append(PeerInfoScreenDisclosureItem(id: ItemAdmins, label: .text(cachedData.participantsSummary.adminCount.flatMap { "\(presentationStringsFormattedNumber($0, presentationData.dateTimeFormat.groupingSeparator))" } ?? ""), text: presentationData.strings.GroupInfo_Administrators, icon: UIImage(bundleImageName: "Chat/Info/GroupAdminsIcon"), action: {
                             interaction.openParticipantsSection(.admins)
@@ -2552,18 +2339,13 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                             
                             if let peer = peer {
                                 var personalPeerName: String?
-                                var isChannel = false
                                 if case let .user(user) = peer {
                                     personalPeerName = EnginePeer(user).compactDisplayTitle
-                                } else if case let .channel(channel) = peer, case .broadcast = channel.info {
-                                    isChannel = true
                                 }
                                 
                                 if actions.options.contains(.deleteGlobally) {
                                     let globalTitle: String
-                                    if isChannel {
-                                        globalTitle = presentationData.strings.Conversation_DeleteMessagesForEveryone
-                                    } else if let personalPeerName = personalPeerName {
+                                    if let personalPeerName = personalPeerName {
                                         globalTitle = presentationData.strings.Conversation_DeleteMessagesFor(personalPeerName).string
                                     } else {
                                         globalTitle = presentationData.strings.Conversation_DeleteMessagesForEveryone
@@ -2702,18 +2484,13 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                                     
                                     if let peer = peer {
                                         var personalPeerName: String?
-                                        var isChannel = false
                                         if case let .user(user) = peer {
                                             personalPeerName = EnginePeer(user).compactDisplayTitle
-                                        } else if case let .channel(channel) = peer, case .broadcast = channel.info {
-                                            isChannel = true
                                         }
                                         
                                         if actions.options.contains(.deleteGlobally) {
                                             let globalTitle: String
-                                            if isChannel {
-                                                globalTitle = strongSelf.presentationData.strings.Conversation_DeleteMessagesForEveryone
-                                            } else if let personalPeerName = personalPeerName {
+                                            if let personalPeerName = personalPeerName {
                                                 globalTitle = strongSelf.presentationData.strings.Conversation_DeleteMessagesFor(personalPeerName).string
                                             } else {
                                                 globalTitle = strongSelf.presentationData.strings.Conversation_DeleteMessagesForEveryone
@@ -4475,13 +4252,9 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                             mode = .users([:])
                             defaultSound = globalSettings.privateChats.sound._asMessageSound()
                         } else if let channel = peer as? TelegramChannel {
-                            if case .broadcast = channel.info {
-                                mode = .channels([:])
-                                defaultSound = globalSettings.channels.sound._asMessageSound()
-                            } else {
-                                mode = .groups([:])
-                                defaultSound = globalSettings.groupChats.sound._asMessageSound()
-                            }
+                            let _ = channel
+                            mode = .groups([:])
+                            defaultSound = globalSettings.groupChats.sound._asMessageSound()
                         } else {
                             mode = .groups([:])
                             defaultSound = globalSettings.groupChats.sound._asMessageSound()
@@ -4973,12 +4746,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                             
                             subItems.append(.separator)
                             
-                            let baseText: String
-                            if case .broadcast = channel.info {
-                                baseText = strongSelf.presentationData.strings.PeerInfo_ChannelAutoDeleteInfo
-                            } else {
-                                baseText = strongSelf.presentationData.strings.PeerInfo_AutoDeleteInfo
-                            }
+                            let baseText = strongSelf.presentationData.strings.PeerInfo_AutoDeleteInfo
                             
                             subItems.append(.action(ContextMenuActionItem(text: baseText + "\n\n" + strongSelf.presentationData.strings.AutoremoveSetup_AdditionalGlobalSettingsInfo, textLayout: .multiline, textFont: .small, parseMarkdown: true, icon: { _ in
                                 return nil
@@ -5011,41 +4779,25 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                         })))
                     }
                     
-                    switch channel.info {
-                    case .broadcast:
-                        if case .member = channel.participationStatus, !headerButtons.contains(.leave) {
-                            if !items.isEmpty {
-                                items.append(.separator)
-                            }
-                            items.append(.action(ContextMenuActionItem(text: presentationData.strings.Channel_LeaveChannel, textColor: .destructive, icon: { theme in
-                                generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Logout"), color: theme.contextMenu.destructiveColor)
-                            }, action: { [weak self] _, f in
-                                f(.dismissWithoutContent)
-                                
-                                self?.openLeavePeer(delete: false)
-                            })))
+                    if case .member = channel.participationStatus, !headerButtons.contains(.leave) {
+                        if !items.isEmpty {
+                            items.append(.separator)
                         }
-                    case .group:
-                        if case .member = channel.participationStatus, !headerButtons.contains(.leave) {
-                            if !items.isEmpty {
-                                items.append(.separator)
-                            }
-                            items.append(.action(ContextMenuActionItem(text: presentationData.strings.Group_LeaveGroup, textColor: .primary, icon: { theme in
-                                generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Logout"), color: theme.contextMenu.primaryColor)
+                        items.append(.action(ContextMenuActionItem(text: presentationData.strings.Group_LeaveGroup, textColor: .primary, icon: { theme in
+                            generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Logout"), color: theme.contextMenu.primaryColor)
+                        }, action: { [weak self] _, f in
+                            f(.dismissWithoutContent)
+                            
+                            self?.openLeavePeer(delete: false)
+                        })))
+                        if let cachedData = data.cachedData as? CachedChannelData, cachedData.flags.contains(.canDeleteHistory) {
+                            items.append(.action(ContextMenuActionItem(text: presentationData.strings.Group_DeleteGroup, textColor: .destructive, icon: { theme in
+                                generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Clear"), color: theme.contextMenu.destructiveColor)
                             }, action: { [weak self] _, f in
                                 f(.dismissWithoutContent)
                                 
-                                self?.openLeavePeer(delete: false)
+                                self?.openLeavePeer(delete: true)
                             })))
-                            if let cachedData = data.cachedData as? CachedChannelData, cachedData.flags.contains(.canDeleteHistory) {
-                                items.append(.action(ContextMenuActionItem(text: presentationData.strings.Group_DeleteGroup, textColor: .destructive, icon: { theme in
-                                    generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Clear"), color: theme.contextMenu.destructiveColor)
-                                }, action: { [weak self] _, f in
-                                    f(.dismissWithoutContent)
-                                    
-                                    self?.openLeavePeer(delete: true)
-                                })))
-                            }
                         }
                     }
                 }
@@ -6179,18 +5931,16 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
     }
     
     
-    private func openStats(section: ChannelStatsSection) {
+    private func openStats(section _: ChannelStatsSection) {
         guard let controller = self.controller, let data = self.data, let peer = data.peer else {
             return
         }
         self.view.endEditing(true)
         
-        let statsController: ViewController
-        if let channel = peer as? TelegramChannel, case .group = channel.info {
-            statsController = groupStatsController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: peer.id)
-        } else {
-            statsController = channelStatsController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: peer.id, section: section)
+        guard let channel = peer as? TelegramChannel, case .group = channel.info else {
+            return
         }
+        let statsController: ViewController = groupStatsController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: peer.id)
         controller.push(statsController)
     }
     
@@ -6455,17 +6205,10 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         guard let data = self.data, let peer = data.peer else {
             return
         }
-        if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-            let subscription = Promise<PeerAllowedReactionsScreen.Content>()
-            subscription.set(PeerAllowedReactionsScreen.content(context: self.context, peerId: peer.id))
-            let _ = (subscription.get() |> take(1) |> deliverOnMainQueue).start(next: { [weak self] content in
-                guard let self else {
-                    return
-                }
-                self.controller?.push(PeerAllowedReactionsScreen(context: self.context, peerId: peer.id, initialContent: content))
-            })
-        } else {
+        if let channel = peer as? TelegramChannel, case .group = channel.info {
             self.controller?.push(peerAllowedReactionListController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: peer.id))
+        } else {
+            return
         }
     }
     
@@ -7506,18 +7249,13 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                     let actionSheet = ActionSheetController(presentationData: strongSelf.presentationData)
                     var items: [ActionSheetItem] = []
                     var personalPeerName: String?
-                    var isChannel = false
                     if let user = peer as? TelegramUser {
                         personalPeerName = EnginePeer(user).compactDisplayTitle
-                    } else if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                        isChannel = true
                     }
                     
                     if actions.options.contains(.deleteGlobally) {
                         let globalTitle: String
-                        if isChannel {
-                            globalTitle = strongSelf.presentationData.strings.Conversation_DeleteMessagesForMe
-                        } else if let personalPeerName = personalPeerName {
+                        if let personalPeerName = personalPeerName {
                             globalTitle = strongSelf.presentationData.strings.Conversation_DeleteMessagesFor(personalPeerName).string
                         } else {
                             globalTitle = strongSelf.presentationData.strings.Conversation_DeleteMessagesForEveryone
@@ -8599,8 +8337,8 @@ extension PeerInfoScreenNode {
                                 } else {
                                     type = .user
                                 }
-                            } else if let channel = peer as? TelegramChannel, case .broadcast = channel.info {
-                                type = .channel
+                            } else if let _ = peer as? TelegramChannel {
+                                type = .group
                             }  else {
                                 type = .group
                             }
@@ -8814,9 +8552,7 @@ extension PeerInfoScreenNode {
                         case .media:
                             rightNavigationButtons.append(PeerInfoHeaderNavigationButtonSpec(key: .more, isForExpandedView: true))
                         case .gifts:
-                            //if let data = self.data, let channel = data.peer as? TelegramChannel, case .broadcast = channel.info {
-                                rightNavigationButtons.append(PeerInfoHeaderNavigationButtonSpec(key: .sort, isForExpandedView: true))
-                            //}
+                            rightNavigationButtons.append(PeerInfoHeaderNavigationButtonSpec(key: .sort, isForExpandedView: true))
                         default:
                             break
                         }
@@ -10581,9 +10317,7 @@ struct ClearPeerHistory {
             }
             
             var canDeleteLocally = true
-            if case .broadcast = channel.info {
-                canDeleteLocally = false
-            } else if channel.addressName != nil {
+            if channel.addressName != nil {
                 canDeleteLocally = false
             }
             

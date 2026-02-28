@@ -146,9 +146,6 @@ func inputTextPanelStateForChatPresentationInterfaceState(_ chatPresentationInte
                 var stickersEnabled = true
                 var stickersAreEmoji = !isTextEmpty
                 if let peer = chatPresentationInterfaceState.renderedPeer?.peer as? TelegramChannel {
-                    if isTextEmpty, case .broadcast = peer.info, canSendMessagesToPeer(peer) {
-                        accessoryItems.append(.silentPost(chatPresentationInterfaceState.interfaceState.silentPosting))
-                    }
                     if peer.hasBannedPermission(.banSendStickers) != nil {
                         stickersEnabled = false
                     }

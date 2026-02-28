@@ -163,19 +163,6 @@ typedef enum {
     return TGMessageTransparentSortKeyMake(TGMessageSortKeyPeerId(_sortKey), TGMessageSortKeyTimestamp(_sortKey), TGMessageSortKeyMid(_sortKey), TGMessageSortKeySpace(_sortKey));
 }
 
-- (void)setIsBroadcast:(bool)isBroadcast
-{
-    if (isBroadcast)
-        _flags |= TGMessageFlagBroadcast;
-    else
-        _flags &= ~TGMessageFlagBroadcast;
-}
-
-- (bool)isBroadcast
-{
-    return _flags & TGMessageFlagBroadcast;
-}
-
 - (void)setForceReply:(bool)forceReply
 {
     if (forceReply)
