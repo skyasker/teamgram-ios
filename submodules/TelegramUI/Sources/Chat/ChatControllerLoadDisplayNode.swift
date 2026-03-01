@@ -47,7 +47,6 @@ import SettingsUI
 import UrlWhitelist
 import TelegramIntents
 import TooltipUI
-import StatisticsUI
 import MediaResources
 import GalleryData
 import ChatInterfaceState
@@ -3793,8 +3792,6 @@ extension ChatControllerImpl {
                     }
                     return true
             }), in: .current)
-        }, openPremiumGift: {
-        }, openPremiumRequiredForMessaging: {
         }, openBoostToUnrestrict: {
         }, updateVideoTrimRange: { [weak self] start, end, updatedEnd, apply in
             if let videoRecorder = self?.videoRecorderValue {

@@ -234,7 +234,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public let displayPsa: (String, ASDisplayNode) -> Void
     public let displayDiceTooltip: (TelegramMediaDice) -> Void
     public let animateDiceSuccess: (Bool, Bool) -> Void
-    public let displayPremiumStickerTooltip: (TelegramMediaFile, Message) -> Void
     public let displayEmojiPackTooltip: (TelegramMediaFile, Message) -> Void
     public let openPeerContextMenu: (Peer, MessageId?, ASDisplayNode, CGRect, ContextGesture?) -> Void
     public let openMessageReplies: (MessageId, Bool, Bool) -> Void
@@ -257,14 +256,11 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public let saveMediaToFiles: (EngineMessage.Id) -> Void
     public let openNoAdsDemo: () -> Void
     public let displayGiveawayParticipationStatus: (EngineMessage.Id) -> Void
-    public let openPremiumStatusInfo: (EnginePeer.Id, UIView, Int64?, PeerNameColor) -> Void
     public let openGroupBoostInfo: (EnginePeer.Id?, Int) -> Void
     public let openStickerEditor: () -> Void
     public let openAgeRestrictedMessageMedia: (Message, @escaping () -> Void) -> Void
     public let playMessageEffect: (Message) -> Void
     public let editMessageFactCheck: (MessageId) -> Void
-    public let sendGift: (EnginePeer.Id) -> Void
-    public let openUniqueGift: (String) -> Void
     public let openMessageFeeException: () -> Void
     
     public let requestMessageUpdate: (MessageId, Bool) -> Void
@@ -387,7 +383,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         displayPsa: @escaping (String, ASDisplayNode) -> Void,
         displayDiceTooltip: @escaping (TelegramMediaDice) -> Void,
         animateDiceSuccess: @escaping (Bool, Bool) -> Void,
-        displayPremiumStickerTooltip: @escaping (TelegramMediaFile, Message) -> Void,
         displayEmojiPackTooltip: @escaping (TelegramMediaFile, Message) -> Void,
         openPeerContextMenu: @escaping (Peer, MessageId?, ASDisplayNode, CGRect, ContextGesture?) -> Void,
         openMessageReplies: @escaping (MessageId, Bool, Bool) -> Void,
@@ -410,14 +405,11 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         saveMediaToFiles: @escaping (EngineMessage.Id) -> Void,
         openNoAdsDemo: @escaping () -> Void,
         displayGiveawayParticipationStatus: @escaping (EngineMessage.Id) -> Void,
-        openPremiumStatusInfo: @escaping (EnginePeer.Id, UIView, Int64?, PeerNameColor) -> Void,
         openGroupBoostInfo: @escaping (EnginePeer.Id?, Int) -> Void,
         openStickerEditor: @escaping () -> Void,
         openAgeRestrictedMessageMedia: @escaping (Message, @escaping () -> Void) -> Void,
         playMessageEffect: @escaping (Message) -> Void,
         editMessageFactCheck: @escaping (MessageId) -> Void,
-        sendGift: @escaping (EnginePeer.Id) -> Void,
-        openUniqueGift: @escaping (String) -> Void,
         openMessageFeeException: @escaping () -> Void,
         requestMessageUpdate: @escaping (MessageId, Bool) -> Void,
         cancelInteractiveKeyboardGestures: @escaping () -> Void,
@@ -497,7 +489,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         self.openMessagePollResults = openMessagePollResults
         self.displayDiceTooltip = displayDiceTooltip
         self.animateDiceSuccess = animateDiceSuccess
-        self.displayPremiumStickerTooltip = displayPremiumStickerTooltip
         self.displayEmojiPackTooltip = displayEmojiPackTooltip
         self.openPeerContextMenu = openPeerContextMenu
         self.openMessageReplies = openMessageReplies
@@ -520,14 +511,11 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         self.saveMediaToFiles = saveMediaToFiles
         self.openNoAdsDemo = openNoAdsDemo
         self.displayGiveawayParticipationStatus = displayGiveawayParticipationStatus
-        self.openPremiumStatusInfo = openPremiumStatusInfo
         self.openGroupBoostInfo = openGroupBoostInfo
         self.openStickerEditor = openStickerEditor
         self.openAgeRestrictedMessageMedia = openAgeRestrictedMessageMedia
         self.playMessageEffect = playMessageEffect
         self.editMessageFactCheck = editMessageFactCheck
-        self.sendGift = sendGift
-        self.openUniqueGift = openUniqueGift
         self.openMessageFeeException = openMessageFeeException
         
         self.requestMessageUpdate = requestMessageUpdate

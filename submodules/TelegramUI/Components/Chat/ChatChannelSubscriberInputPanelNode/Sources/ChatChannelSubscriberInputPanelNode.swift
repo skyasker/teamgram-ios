@@ -170,7 +170,7 @@ public final class ChatChannelSubscriberInputPanelNode: ChatInputPanelNode {
     }
     
     @objc private func giftPressed() {
-        self.interfaceInteraction?.openPremiumGift()
+        let _ = self.interfaceInteraction
     }
     
     @objc private func buttonPressed() {

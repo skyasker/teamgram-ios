@@ -37,7 +37,6 @@ import HashtagSearchUI
 import TelegramAccountAuxiliaryMethods
 import PeerSelectionController
 import LegacyMessageInputPanel
-import StatisticsUI
 import ChatHistoryEntry
 import ChatMessageItem
 import ChatMessageItemImpl
@@ -1377,7 +1376,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         }, displayPsa: { _, _ in
         }, displayDiceTooltip: { _ in
         }, animateDiceSuccess: { _, _ in
-        }, displayPremiumStickerTooltip: { _, _ in
         }, displayEmojiPackTooltip: { _, _ in
         }, openPeerContextMenu: { _, _, _, _, _ in
         }, openMessageReplies: { _, _, _ in
@@ -1402,14 +1400,11 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         }, saveMediaToFiles: { _ in
         }, openNoAdsDemo: {
         }, displayGiveawayParticipationStatus: { _ in
-        }, openPremiumStatusInfo: { _, _, _, _ in
         }, openGroupBoostInfo: { _, _ in
         }, openStickerEditor: {
         }, openAgeRestrictedMessageMedia: { _, _ in
         }, playMessageEffect: { _ in
         }, editMessageFactCheck: { _ in
-        }, sendGift: { _ in
-        }, openUniqueGift: { _ in
         }, openMessageFeeException: {
         }, requestMessageUpdate: { _, _ in
         }, cancelInteractiveKeyboardGestures: {
@@ -1732,11 +1727,15 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makeChannelStatsController(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?, peerId: EnginePeer.Id) -> ViewController {
-        return channelStatsController(context: context, updatedPresentationData: updatedPresentationData, peerId: peerId, section: .stats)
+        let _ = updatedPresentationData
+        let _ = peerId
+        return unsupportedFeatureController(context: context)
     }
 
     public func makeMessagesStatsController(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?, messageId: EngineMessage.Id) -> ViewController {
-        return messageStatsController(context: context, updatedPresentationData: updatedPresentationData, subject: .message(id: messageId))
+        let _ = updatedPresentationData
+        let _ = messageId
+        return unsupportedFeatureController(context: context)
     }
 
     public func makeContentReportScreen(context: AccountContext, subject: ReportContentSubject, forceDark: Bool, present: @escaping (ViewController) -> Void, completion: @escaping () -> Void, requestSelectMessages: ((String, Data, String?) -> Void)?) {

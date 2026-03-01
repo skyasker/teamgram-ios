@@ -47,7 +47,6 @@ import SettingsUI
 import UrlWhitelist
 import TelegramIntents
 import TooltipUI
-import StatisticsUI
 import MediaResources
 import GalleryData
 import ChatInterfaceState
@@ -2812,8 +2811,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             if confetti {
                 strongSelf.chatDisplayNode.playConfettiAnimation()
             }
-        }, displayPremiumStickerTooltip: { [weak self] file, message in
-            self?.displayPremiumStickerTooltip(file: file, message: message)
         }, displayEmojiPackTooltip: { [weak self] file, message in
             self?.displayEmojiPackTooltip(file: file, message: message)
         }, openPeerContextMenu: { [weak self] peer, messageId, node, rect, gesture in
@@ -2933,20 +2930,19 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             }
 
             let _ = strongSelf.presentVoiceMessageDiscardAlert(action: {
-                let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Messages.Message(id: id))
-                |> mapToSignal { message -> Signal<EngineMessage.Id?, NoError> in
-                    if let message {
-                        return .single(message.id)
-                    } else {
-                        return .complete()
-                    }
-                }
-                |> deliverOnMainQueue).startStandalone(next: { [weak self] messageId in
-                    guard let strongSelf = self, let messageId else {
-                        return
-                    }
-                    strongSelf.push(messageStatsController(context: context, subject: .message(id: messageId)))
-                })
+                let _ = id
+                let presentationData = strongSelf.presentationData
+                strongSelf.present(
+                    textAlertController(
+                        context: context,
+                        title: nil,
+                        text: presentationData.strings.Theme_Unsupported,
+                        actions: [
+                            TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
+                        ]
+                    ),
+                    in: .window(.root)
+                )
             }, delay: true)
         }, editMessageMedia: { [weak self] messageId, draw in
             guard let strongSelf = self else {
@@ -3461,14 +3457,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
             ])
             self.present(controller, in: .window(.root))
-        }, openPremiumStatusInfo: { [weak self] peerId, sourceView, peerStatus, nameColor in
-            guard let self else {
-                return
-            }
-            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
-                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
-            ])
-            self.present(controller, in: .window(.root))
         }, openGroupBoostInfo: { [weak self] _, _ in
             guard let self else {
                 return
@@ -3500,22 +3488,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 return
             }
             self.openEditMessageFactCheck(messageId: messageId)
-        }, sendGift: { [weak self] _ in
-            guard let self else {
-                return
-            }
-            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
-                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
-            ])
-            self.present(controller, in: .window(.root))
-        }, openUniqueGift: { [weak self] _ in
-            guard let self else {
-                return
-            }
-            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
-                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
-            ])
-            self.present(controller, in: .window(.root))
         }, openMessageFeeException: { [weak self] in
             guard let self else {
                 return
@@ -3608,14 +3580,11 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         case .replyThread where chatLocation.peerId == context.account.peerId:
             let avatarNode = ChatAvatarNavigationNode()
             avatarNode.contextAction = { [weak self] node, gesture in
-                guard let strongSelf = self, let peer = strongSelf.presentationInterfaceState.renderedPeer?.chatMainPeer else {
+                guard let strongSelf = self, strongSelf.presentationInterfaceState.renderedPeer?.chatMainPeer != nil else {
                     return
                 }
 
-                let items = context.engine.data.get(
-                    TelegramEngine.EngineData.Item.Peer.CanViewStats(id: peer.id)
-                )
-                |> map { canViewStats -> [ContextMenuItem] in
+                let items: Signal<[ContextMenuItem], NoError> = .single({
                     var items: [ContextMenuItem] = []
 
                     let openText = strongSelf.presentationData.strings.Conversation_ContextMenuOpenProfile
@@ -3626,25 +3595,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         self?.navigationButtonAction(.openChatInfo(expandAvatar: true, section: nil))
                     })))
 
-                    if canViewStats {
-                        items.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.ChannelInfo_Stats, icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Statistics"), color: theme.actionSheet.primaryTextColor)
-                        }, action: { _, f in
-                            f(.dismissWithoutContent)
-                            guard let strongSelf = self, let peer = strongSelf.presentationInterfaceState.renderedPeer?.chatMainPeer else {
-                                return
-                            }
-                            strongSelf.view.endEditing(true)
-
-                            let statsController: ViewController
-                            if let channel = peer as? TelegramChannel, case .group = channel.info {
-                                statsController = groupStatsController(context: context, updatedPresentationData: strongSelf.updatedPresentationData, peerId: peer.id)
-                            } else {
-                                statsController = channelStatsController(context: context, updatedPresentationData: strongSelf.updatedPresentationData, peerId: peer.id)
-                            }
-                            strongSelf.push(statsController)
-                        })))
-                    }
                     items.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.Conversation_Search, icon: { theme in
                         return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Search"), color: theme.actionSheet.primaryTextColor)
                     }, action: { _, f in
@@ -3653,7 +3603,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     })))
 
                     return items
-                }
+                }())
 
                 strongSelf.chatDisplayNode.messageTransitionNode.dismissMessageReactionContexts()
 
@@ -6949,10 +6899,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         })
 
         return currentOverlayController
-    }
-
-    func displayPremiumStickerTooltip(file: TelegramMediaFile, message: Message) {
-        return
     }
 
     func displayEmojiPackTooltip(file: TelegramMediaFile, message: Message) {

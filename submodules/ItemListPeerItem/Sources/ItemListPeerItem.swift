@@ -339,7 +339,7 @@ public final class ItemListPeerItem: ListViewItem, ItemListItem {
                 network: Network,
                 animationCache: AnimationCache,
                 animationRenderer: MultiAnimationRenderer,
-                isPremiumDisabled: Bool,
+                isPremiumDisabled: Bool = false,
                 resolveInlineStickers: @escaping ([Int64]) -> Signal<[Int64: TelegramMediaFile], NoError>
             ) {
                 self.accountPeerId = accountPeerId

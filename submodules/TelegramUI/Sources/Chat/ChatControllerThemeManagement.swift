@@ -47,7 +47,6 @@ import SettingsUI
 import UrlWhitelist
 import TelegramIntents
 import TooltipUI
-import StatisticsUI
 import MediaResources
 import GalleryData
 import ChatInterfaceState

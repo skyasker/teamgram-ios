@@ -470,8 +470,6 @@ private final class PeerInfoPendingPane {
         let captureProtected = data.peer?.isCopyProtectionEnabled ?? false
         let paneNode: PeerInfoPaneNode
         switch key {
-        case .gifts:
-            paneNode = EmptyPeerInfoPaneNode()
         case .media:
             let visualPaneNode = PeerInfoVisualMediaPaneNode(context: context, chatControllerInteraction: chatControllerInteraction, peerId: peerId, chatLocation: chatLocation, chatLocationContextHolder: chatLocationContextHolder, contentType: .photoOrVideo, captureProtected: captureProtected)
             paneNode = visualPaneNode
@@ -507,12 +505,12 @@ private final class PeerInfoPendingPane {
             } else {
                 preconditionFailure()
             }
-        case .similarBots:
-            paneNode = PeerInfoRecommendedPeersPaneNode(context: context, peerId: peerId, chatControllerInteraction: chatControllerInteraction, openPeerContextAction: openPeerContextAction)
         case .savedMessagesChats:
             paneNode = PeerInfoChatListPaneNode(context: context, navigationController: chatControllerInteraction.navigationController)
         case .savedMessages:
             paneNode = PeerInfoChatPaneNode(context: context, peerId: peerId, navigationController: chatControllerInteraction.navigationController)
+        default:
+            paneNode = EmptyPeerInfoPaneNode()
         }
         paneNode.externalDataUpdated = externalDataUpdated
         paneNode.parentController = parentController
@@ -833,8 +831,9 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
     
     func update(size: CGSize, sideInset: CGFloat, bottomInset: CGFloat, deviceMetrics: DeviceMetrics, visibleHeight: CGFloat, expansionFraction: CGFloat, presentationData: PresentationData, data: PeerInfoScreenData?, areTabsHidden: Bool, disableTabSwitching: Bool, navigationHeight: CGFloat, transition: ContainedViewLayoutTransition) {
         let previousAvailablePanes = self.currentAvailablePanes
-        let availablePanes = data?.availablePanes ?? []
-        self.currentAvailablePanes = data?.availablePanes
+        let supportedPanes: Set<PeerInfoPaneKey> = [.media, .files, .links, .voice, .gifs, .music, .groupsInCommon, .members, .savedMessagesChats, .savedMessages]
+        let availablePanes = (data?.availablePanes ?? []).filter { supportedPanes.contains($0) }
+        self.currentAvailablePanes = availablePanes
         
         let previousPaneKeys = Set<PeerInfoPaneKey>(self.currentPanes.keys)
         
@@ -1136,14 +1135,12 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
                 title = presentationData.strings.PeerInfo_PaneGroups
             case .members:
                 title = presentationData.strings.PeerInfo_PaneMembers
-            case .similarBots:
-                title = presentationData.strings.PeerInfo_PaneRecommended
             case .savedMessagesChats:
                 title = presentationData.strings.DialogList_TabTitle
             case .savedMessages:
                 title = presentationData.strings.PeerInfo_SavedMessagesTabTitle
-            case .gifts:
-                title = presentationData.strings.PeerInfo_PaneGifts
+            default:
+                title = ""
             }
             return PeerInfoPaneSpecifier(key: key, title: title)
         }, selectedPane: self.currentPaneKey, disableSwitching: disableTabSwitching, transitionFraction: self.transitionFraction, transition: transition)
@@ -1186,11 +1183,8 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
             }
         }
         if let previousCurrentPaneKey, self.currentPaneKey != previousCurrentPaneKey {
-            if self.currentPaneKey == nil && previousCurrentPaneKey == .gifts {
-            } else {
-                self.currentPaneUpdated?(self.expandOnSwitch)
-                self.expandOnSwitch = false
-            }
+            self.currentPaneUpdated?(self.expandOnSwitch)
+            self.expandOnSwitch = false
         }
         if updateCurrentPaneStatus {
             self.currentPaneStatusPromise.set(self.currentPane?.node.status ?? .single(nil))

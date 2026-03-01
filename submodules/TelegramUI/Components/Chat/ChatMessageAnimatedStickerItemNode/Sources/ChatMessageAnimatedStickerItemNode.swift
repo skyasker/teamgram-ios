@@ -2194,8 +2194,6 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                             if self.additionalAnimationNodes.isEmpty {
                                 self.playedPremiumStickerAnimation = false
                                 self.playPremiumStickerAnimation()
-                            } else {
-                                item.controllerInteraction.displayPremiumStickerTooltip(file, item.message)
                             }
                         })
                     } else {

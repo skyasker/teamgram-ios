@@ -812,9 +812,7 @@ public final class ChatEmptyNodePremiumRequiredChatContent: ASDisplayNode, ChatE
     }
     
     @objc private func buttonPressed() {
-        if let interaction = self.interaction {
-            interaction.openPremiumRequiredForMessaging()
-        }
+        let _ = self.interaction
     }
     
     public func updateLayout(interfaceState: ChatPresentationInterfaceState, subject: ChatEmptyNode.Subject, size: CGSize, transition: ContainedViewLayoutTransition) -> CGSize {

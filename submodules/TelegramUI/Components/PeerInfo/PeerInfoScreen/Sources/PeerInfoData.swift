@@ -217,7 +217,6 @@ final class TelegramGlobalSettings {
     let suggestPhoneNumberConfirmation: Bool
     let suggestPasswordConfirmation: Bool
     let suggestPasswordSetup: Bool
-    let premiumGracePeriod: Bool
     let accountsAndPeers: [(AccountContext, EnginePeer, Int32)]
     let activeSessionsContext: ActiveSessionsContext?
     let webSessionsContext: WebSessionsContext?
@@ -238,7 +237,6 @@ final class TelegramGlobalSettings {
         suggestPhoneNumberConfirmation: Bool,
         suggestPasswordConfirmation: Bool,
         suggestPasswordSetup: Bool,
-        premiumGracePeriod: Bool,
         accountsAndPeers: [(AccountContext, EnginePeer, Int32)],
         activeSessionsContext: ActiveSessionsContext?,
         webSessionsContext: WebSessionsContext?,
@@ -258,7 +256,6 @@ final class TelegramGlobalSettings {
         self.suggestPhoneNumberConfirmation = suggestPhoneNumberConfirmation
         self.suggestPasswordConfirmation = suggestPasswordConfirmation
         self.suggestPasswordSetup = suggestPasswordSetup
-        self.premiumGracePeriod = premiumGracePeriod
         self.accountsAndPeers = accountsAndPeers
         self.activeSessionsContext = activeSessionsContext
         self.webSessionsContext = webSessionsContext
@@ -329,7 +326,6 @@ final class PeerInfoScreenData {
     let threadData: MessageHistoryThreadData?
     let appConfiguration: AppConfiguration?
     let isPowerSavingEnabled: Bool?
-    let accountIsPremium: Bool
     let hasSavedMessageTags: Bool
     let personalChannel: PeerInfoPersonalChannelData?
     let revenueStatsState: RevenueStats?
@@ -366,7 +362,6 @@ final class PeerInfoScreenData {
         threadData: MessageHistoryThreadData?,
         appConfiguration: AppConfiguration?,
         isPowerSavingEnabled: Bool?,
-        accountIsPremium: Bool,
         hasSavedMessageTags: Bool,
         personalChannel: PeerInfoPersonalChannelData?,
         revenueStatsState: RevenueStats?,
@@ -391,7 +386,6 @@ final class PeerInfoScreenData {
         self.threadData = threadData
         self.appConfiguration = appConfiguration
         self.isPowerSavingEnabled = isPowerSavingEnabled
-        self.accountIsPremium = accountIsPremium
         self.hasSavedMessageTags = hasSavedMessageTags
         self.personalChannel = personalChannel
         self.revenueStatsState = revenueStatsState
@@ -401,7 +395,6 @@ final class PeerInfoScreenData {
 
 private enum PeerInfoScreenInputUserKind {
     case user
-    case bot
     case support
     case settings
 }
@@ -528,8 +521,6 @@ private func peerInfoScreenInputData(context: AccountContext, peerId: EnginePeer
                     let kind: PeerInfoScreenInputUserKind
                     if user.flags.contains(.isSupport) {
                         kind = .support
-                    } else if user.botInfo != nil {
-                        kind = .bot
                     } else {
                         kind = .user
                     }
@@ -539,7 +530,7 @@ private func peerInfoScreenInputData(context: AccountContext, peerId: EnginePeer
                 if case .group = channel.info {
                     return .single(.group(groupId: channel.id))
                 } else {
-                    return .single(.channel)
+                    return .single(.none)
                 }
             } else {
                 return .single(.none)
@@ -706,8 +697,7 @@ func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePeer.Id, 
         context.account.postbox.preferencesView(keys: [PreferencesKeys.appConfiguration]),
         context.engine.notices.getServerProvidedSuggestions(),
         context.engine.data.get(
-            TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: false),
-            TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: true)
+            TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: false)
         ),
         hasPassword,
         context.sharedContext.automaticMediaDownloadSettings
@@ -744,7 +734,6 @@ func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePeer.Id, 
             suggestPhoneNumberConfirmation: suggestions.contains(.validatePhoneNumber),
             suggestPasswordConfirmation: suggestions.contains(.validatePassword),
             suggestPasswordSetup: suggestPasswordSetup,
-            premiumGracePeriod: suggestions.contains(.gracePremium),
             accountsAndPeers: accountsAndPeers,
             activeSessionsContext: accountSessions?.0,
             webSessionsContext: accountSessions?.2,
@@ -757,7 +746,7 @@ func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePeer.Id, 
             privacySettings: privacySettings,
             unreadTrendingStickerPacks: unreadTrendingStickerPacks,
             archivedStickerPacks: archivedStickerPacks,
-            userLimits: peer?.isPremium == true ? limits.1 : limits.0,
+            userLimits: limits,
             hasPassport: hasPassport,
             enableQRLogin: enableQRLogin
         )
@@ -782,7 +771,6 @@ func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePeer.Id, 
             threadData: nil,
             appConfiguration: appConfiguration,
             isPowerSavingEnabled: isPowerSavingEnabled,
-            accountIsPremium: peer?.isPremium ?? false,
             hasSavedMessageTags: false,
             personalChannel: personalChannel,
             revenueStatsState: nil,
@@ -816,7 +804,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 threadData: nil,
                 appConfiguration: nil,
                 isPowerSavingEnabled: nil,
-                accountIsPremium: false,
                 hasSavedMessageTags: false,
                 personalChannel: nil,
                 revenueStatsState: nil,
@@ -826,7 +813,7 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
             let groupsInCommon: GroupsInCommonContext?
             if isMyProfile {
                 groupsInCommon = nil
-            } else if [.user, .bot].contains(kind) {
+            } else if kind == .user {
                 groupsInCommon = GroupsInCommonContext(account: context.account, peerId: userPeerId, hintGroupInCommon: hintGroupInCommon)
             } else {
                 groupsInCommon = nil
@@ -836,7 +823,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
             enum StatusInputData: Equatable {
                 case none
                 case presence(TelegramUserPresence)
-                case bot(subscriberCount: Int32?)
                 case support
             }
             let status = Signal<PeerInfoStatusData?, NoError> { subscriber in
@@ -878,9 +864,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     if user.flags.contains(.isSupport) {
                         return .support
                     }
-                    if user.botInfo != nil {
-                        return .bot(subscriberCount: user.subscriberCount)
-                    }
                     guard let presence = view.peerPresences[userPeerId] as? TelegramUserPresence else {
                         return .none
                     }
@@ -888,12 +871,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 }
                 |> distinctUntilChanged).start(next: { inputData in
                     switch inputData {
-                    case let .bot(subscriberCount):
-                        if let subscriberCount, subscriberCount > 0 {
-                            subscriber.putNext(PeerInfoStatusData(text: strings.Conversation_StatusSubscribers(subscriberCount), isActivity: false, key: nil))
-                        } else {
-                            subscriber.putNext(PeerInfoStatusData(text: "", isActivity: false, key: nil))
-                        }
                     case .support:
                         subscriber.putNext(PeerInfoStatusData(text: "", isActivity: false, key: nil))
                     default:
@@ -925,32 +902,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     }
                 })
                 return disposable
-            }
-            |> distinctUntilChanged
-            
-//            
-//            |> map { state -> Bool? in
-//                if !state.hasCache {
-//                    return nil
-//                }
-//                return !state.items.isEmpty
-//            }
-//            |> distinctUntilChanged
-//            
-//            if isMyProfile {
-//                |> map { state -> Bool? in
-//                    if !state.hasCache {
-//                        return nil
-//                    }
-//                    return !state.items.isEmpty
-//                }
-//                |> distinctUntilChanged
-//            } else {
-//            }
-//            
-            let accountIsPremium = context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
-            |> map { peer -> Bool in
-                return peer?.isPremium ?? false
             }
             |> distinctUntilChanged
             
@@ -1030,9 +981,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
             )
             |> mapToSignal { peer, canViewRevenue -> Signal<(RevenueStatsContext?, RevenueStats?), NoError> in
                 var canViewRevenue = canViewRevenue
-                if let peer, case let .user(user) = peer, let _ = user.botInfo, context.sharedContext.applicationBindings.appBuildType == .internal || context.sharedContext.immediateExperimentalUISettings.devRequests {
-                    canViewRevenue = true
-                }
                 #if DEBUG
                 canViewRevenue = peerId != context.account.peerId
                 #endif
@@ -1051,7 +999,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 peerInfoAvailableMediaPanes(context: context, peerId: peerId, chatLocation: chatLocation, isMyProfile: isMyProfile, chatLocationContextHolder: chatLocationContextHolder),
                 context.engine.data.subscribe(TelegramEngine.EngineData.Item.NotificationSettings.Global()),
                 status,
-                accountIsPremium,
                 savedMessagesPeer,
                 hasSavedMessagesChats,
                 hasSavedMessages,
@@ -1060,7 +1007,7 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 privacySettings,
                 revenueContextAndState
             )
-            |> map { peerView, availablePanes, globalNotificationSettings, status, accountIsPremium, savedMessagesPeer, hasSavedMessagesChats, hasSavedMessages, hasSavedMessageTags, personalChannel, privacySettings, revenueContextAndState -> PeerInfoScreenData in
+            |> map { peerView, availablePanes, globalNotificationSettings, status, savedMessagesPeer, hasSavedMessagesChats, hasSavedMessages, hasSavedMessageTags, personalChannel, privacySettings, revenueContextAndState -> PeerInfoScreenData in
                 var availablePanes = availablePanes
                 if case .peer = chatLocation {
                     if peerId == context.account.peerId {
@@ -1087,7 +1034,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                         suggestPhoneNumberConfirmation: false,
                         suggestPasswordConfirmation: false,
                         suggestPasswordSetup: false,
-                        premiumGracePeriod: false,
                         accountsAndPeers: [],
                         activeSessionsContext: nil,
                         webSessionsContext: nil,
@@ -1125,7 +1071,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     threadData: nil,
                     appConfiguration: nil,
                     isPowerSavingEnabled: nil,
-                    accountIsPremium: accountIsPremium,
                     hasSavedMessageTags: hasSavedMessageTags,
                     personalChannel: personalChannel,
                     revenueStatsState: revenueContextAndState.1,
@@ -1160,12 +1105,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
 //            }
 //            |> distinctUntilChanged
 //            
-            let accountIsPremium = context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
-            |> map { peer -> Bool in
-                return peer?.isPremium ?? false
-            }
-            |> distinctUntilChanged
-            
             let hasSavedMessages: Signal<Bool, NoError>
             let hasSavedMessagesChats: Signal<Bool, NoError>
             if case .peer = chatLocation {
@@ -1227,13 +1166,12 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 requestsContextPromise.get(),
                 requestsStatePromise.get(),
 //                hasStories,
-                accountIsPremium,
                 hasSavedMessages,
                 hasSavedMessagesChats,
                 hasSavedMessageTags,
                 revenueContextAndState
             )
-            |> map { peerView, availablePanes, globalNotificationSettings, status, currentInvitationsContext, invitations, currentRequestsContext, requests, accountIsPremium, hasSavedMessages, hasSavedMessagesChats, hasSavedMessageTags, revenueContextAndState -> PeerInfoScreenData in
+            |> map { peerView, availablePanes, globalNotificationSettings, status, currentInvitationsContext, invitations, currentRequestsContext, requests, hasSavedMessages, hasSavedMessagesChats, hasSavedMessageTags, revenueContextAndState -> PeerInfoScreenData in
                 var availablePanes = availablePanes
                 if case .peer = chatLocation, hasSavedMessages, hasSavedMessagesChats {
                     if var availablePanesValue = availablePanes {
@@ -1286,7 +1224,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     threadData: nil,
                     appConfiguration: nil,
                     isPowerSavingEnabled: nil,
-                    accountIsPremium: accountIsPremium,
                     hasSavedMessageTags: hasSavedMessageTags,
                     personalChannel: nil,
                     revenueStatsState: revenueContextAndState.1,
@@ -1402,12 +1339,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 threadData = .single(nil)
             }
             
-            let accountIsPremium = context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
-            |> map { peer -> Bool in
-                return peer?.isPremium ?? false
-            }
-            |> distinctUntilChanged
-            
             let hasSavedMessages: Signal<Bool, NoError>
             let hasSavedMessagesChats: Signal<Bool, NoError>
             if case .peer = chatLocation {
@@ -1455,12 +1386,11 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 requestsStatePromise.get(),
                 threadData,
                 context.account.postbox.preferencesView(keys: [PreferencesKeys.appConfiguration]),
-                accountIsPremium,
                 hasSavedMessages,
                 hasSavedMessagesChats,
                 hasSavedMessageTags
             )
-            |> mapToSignal { peerView, availablePanes, globalNotificationSettings, status, membersData, currentInvitationsContext, invitations, currentRequestsContext, requests, threadData, preferencesView, accountIsPremium, hasSavedMessages, hasSavedMessagesChats, hasSavedMessageTags -> Signal<PeerInfoScreenData, NoError> in
+            |> mapToSignal { peerView, availablePanes, globalNotificationSettings, status, membersData, currentInvitationsContext, invitations, currentRequestsContext, requests, threadData, preferencesView, hasSavedMessages, hasSavedMessagesChats, hasSavedMessageTags -> Signal<PeerInfoScreenData, NoError> in
                 var availablePanes = availablePanes
                 if let membersData = membersData, case .longList = membersData {
                     if availablePanes != nil {
@@ -1526,7 +1456,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     threadData: threadData,
                     appConfiguration: appConfiguration,
                     isPowerSavingEnabled: nil,
-                    accountIsPremium: accountIsPremium,
                     hasSavedMessageTags: hasSavedMessageTags,
                     personalChannel: nil,
                     revenueStatsState: nil,
@@ -1541,9 +1470,7 @@ func canEditPeerInfo(context: AccountContext, peer: Peer?, chatLocation: ChatLoc
     if context.account.peerId == peer?.id {
         return true
     }
-    if let user = peer as? TelegramUser, let botInfo = user.botInfo {
-        return botInfo.flags.contains(.canEdit)
-    } else if let channel = peer as? TelegramChannel {
+    if let channel = peer as? TelegramChannel {
         if let threadData = threadData {
             if chatLocation.threadId == 1 {
                 return false
@@ -1637,7 +1564,7 @@ func peerInfoHeaderButtonIsHiddenWhileExpanded(buttonKey: PeerInfoHeaderButtonKe
 
 func peerInfoHeaderActionButtons(peer: Peer?, isContact: Bool) -> [PeerInfoHeaderButtonKey] {
     var result: [PeerInfoHeaderButtonKey] = []
-    if !isContact, let user = peer as? TelegramUser, user.botInfo == nil {
+    if !isContact, peer is TelegramUser {
         result = [.message, .addContact]
     }
     
@@ -1654,15 +1581,11 @@ func peerInfoHeaderButtons(peer: Peer?, cachedData: CachedPeerData?, isOpenedFro
         if !isOpenedFromChat {
             result.append(.message)
         }
-        if !user.isDeleted, user.botInfo == nil, !user.flags.contains(.isSupport) {
+        if !user.isDeleted, !user.flags.contains(.isSupport) {
         }
         result.append(.mute)
         if isOpenedFromChat {
             result.append(.search)
-        }
-        
-        if user.botInfo != nil, let cachedData = cachedData as? CachedUserData, !cachedData.isBlocked {
-            result.append(.stop)
         }
         
         if !user.flags.contains(.isSupport) {
@@ -1724,9 +1647,6 @@ func peerInfoCanEdit(peer: Peer?, chatLocation: ChatLocation, threadData: Messag
     if let user = peer as? TelegramUser {
         if user.isDeleted {
             return false
-        }
-        if let botInfo = user.botInfo {
-            return botInfo.flags.contains(.canEdit)
         }
         if let isContact = isContact, !isContact {
             return false

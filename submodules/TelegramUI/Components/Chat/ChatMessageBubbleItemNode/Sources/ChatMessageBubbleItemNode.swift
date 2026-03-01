@@ -5208,18 +5208,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
     }
     
     @objc private func credibilityButtonPressed() {
-        if let item = self.item, let credibilityIconView = self.credibilityIconView, let iconContent = self.credibilityIconContent, let peer = item.message.author {
-            var emojiFileId: Int64?
-            switch iconContent {
-            case let .animation(content, _, _, _, _):
-                emojiFileId = content.fileId.id
-            case .premium:
-                break
-            default:
-                return
-            }
-            item.controllerInteraction.openPremiumStatusInfo(peer.id, credibilityIconView, emojiFileId, peer.nameColor ?? .blue)
-        }
+        return
     }
     
     private var playedSwipeToReplyHaptic = false

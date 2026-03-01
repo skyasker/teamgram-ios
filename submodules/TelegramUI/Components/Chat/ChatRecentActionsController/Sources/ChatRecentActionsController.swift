@@ -155,8 +155,6 @@ public final class ChatRecentActionsController: TelegramBaseController {
         }, changeTranslationLanguage: { _ in
         }, addDoNotTranslateLanguage: { _ in
         }, hideTranslationPanel: {
-        }, openPremiumGift: {
-        }, openPremiumRequiredForMessaging: {
         }, openBoostToUnrestrict: {
         }, updateVideoTrimRange: { _, _, _, _ in
         }, updateHistoryFilter: { _ in

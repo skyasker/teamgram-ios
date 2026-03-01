@@ -127,7 +127,6 @@ public final class BrowserBookmarksScreen: ViewController {
             }, displayPsa: { _, _ in
             }, displayDiceTooltip: { _ in
             }, animateDiceSuccess: { _, _ in
-            }, displayPremiumStickerTooltip: { _, _ in
             }, displayEmojiPackTooltip: { _, _ in
             }, openPeerContextMenu: { _, _, _, _, _ in
             }, openMessageReplies: { _, _, _ in
@@ -152,16 +151,13 @@ public final class BrowserBookmarksScreen: ViewController {
             }, saveMediaToFiles: { _ in
             }, openNoAdsDemo: {
             }, displayGiveawayParticipationStatus: { _ in
-            }, openPremiumStatusInfo: { _, _, _, _ in
             }, openGroupBoostInfo: { _, _ in
             }, openStickerEditor: {
-            }, openAgeRestrictedMessageMedia: { _, _ in
-            }, playMessageEffect: { _ in
-            }, editMessageFactCheck: { _ in
-            }, sendGift: { _ in
-            }, openUniqueGift: { _ in
-            }, openMessageFeeException: {  
-            }, requestMessageUpdate: { _, _ in
+        }, openAgeRestrictedMessageMedia: { _, _ in
+        }, playMessageEffect: { _ in
+        }, editMessageFactCheck: { _ in
+        }, openMessageFeeException: {  
+        }, requestMessageUpdate: { _, _ in
             }, cancelInteractiveKeyboardGestures: {
             }, dismissTextInput: {
             }, scrollToMessageId: { _ in

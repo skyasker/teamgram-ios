@@ -15,7 +15,6 @@ import TelegramUniversalVideoContent
 import PeerInfoAvatarListNode
 import Postbox
 import TelegramCore
-import EmojiStatusComponent
 import GalleryUI
 
 
@@ -28,7 +27,6 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
     private(set) var avatarStoryView: ComponentView<Empty>?
     var videoNode: UniversalVideoNode?
     var markupNode: AvatarVideoNode?
-    var iconView: ComponentView<Empty>?
     private var videoContent: NativeVideoContent?
     private var videoStartTimestamp: Double?
     
@@ -42,7 +40,6 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
     }
     
     var tapped: (() -> Void)?
-    var emojiTapped: (() -> Void)?
     var contextAction: ((ASDisplayNode, ContextGesture?) -> Void)?
     
     private var isFirstAvatarLoading = true
@@ -87,12 +84,6 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
         }
     }
     
-    @objc private func emojiTapGesture(_ recognizer: UITapGestureRecognizer) {
-        if case .ended = recognizer.state {
-            self.emojiTapped?()
-        }
-    }
-        
     func updateTransitionFraction(_ fraction: CGFloat, transition: ContainedViewLayoutTransition) {
         if let videoNode = self.videoNode {
             if case .immediate = transition, fraction == 1.0 {
@@ -119,7 +110,7 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
     }
         
     var removedPhotoResourceIds = Set<String>()
-    func update(peer: Peer?, threadId: Int64?, threadInfo: EngineMessageHistoryThread.Info?, item: PeerInfoAvatarListItem?, theme: PresentationTheme, avatarSize: CGFloat, isExpanded: Bool, isSettings: Bool) {
+    func update(peer: Peer?, threadId _: Int64?, threadInfo: EngineMessageHistoryThread.Info?, item: PeerInfoAvatarListItem?, theme: PresentationTheme, avatarSize: CGFloat, isExpanded: Bool, isSettings: Bool) {
         if let peer = peer {
             let previousItem = self.item
             var item = item
@@ -150,46 +141,7 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
             self.avatarNode.imageNode.animateFirstTransition = !isSettings
             self.avatarNode.setPeer(context: self.context, theme: theme, peer: EnginePeer(peer), overrideImage: overrideImage, clipStyle: .none, synchronousLoad: self.isFirstAvatarLoading, displayDimensions: CGSize(width: avatarSize, height: avatarSize), storeUnrounded: true)
             
-            if let threadInfo = threadInfo {
-                self.avatarNode.isHidden = true
-                
-                let iconView: ComponentView<Empty>
-                if let current = self.iconView {
-                    iconView = current
-                } else {
-                    iconView = ComponentView()
-                    self.iconView = iconView
-                }
-                let content: EmojiStatusComponent.Content
-                if threadId == 1 {
-                    content = .image(image: PresentationResourcesChat.chatGeneralThreadIcon(theme))
-                } else if let iconFileId = threadInfo.icon {
-                    content = .animation(content: .customEmoji(fileId: iconFileId), size: CGSize(width: avatarSize, height: avatarSize), placeholderColor: theme.list.mediaPlaceholderColor, themeColor: theme.list.itemAccentColor, loopMode: .forever)
-                } else {
-                    content = .image(image: PresentationResourcesChat.chatGeneralThreadIcon(theme))
-                }
-                let _ = iconView.update(
-                    transition: .immediate,
-                    component: AnyComponent(EmojiStatusComponent(
-                        context: self.context,
-                        animationCache: self.context.animationCache,
-                        animationRenderer: self.context.animationRenderer,
-                        content: content,
-                        isVisibleForAnimations: true,
-                        action: nil
-                    )),
-                    environment: {},
-                    containerSize: CGSize(width: avatarSize, height: avatarSize)
-                )
-                if let iconComponentView = iconView.view {
-                    iconComponentView.isUserInteractionEnabled = true
-                    if iconComponentView.superview == nil {
-                        iconComponentView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.emojiTapGesture(_:))))
-                        self.avatarNode.view.superview?.addSubview(iconComponentView)
-                    }
-                    iconComponentView.frame = CGRect(origin: CGPoint(), size: CGSize(width: avatarSize, height: avatarSize))
-                }
-            }
+            self.avatarNode.isHidden = false
             
             let avatarCornerRadius: CGFloat = avatarSize / 2.0
             if self.avatarNode.layer.cornerRadius != 0.0 {

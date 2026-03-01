@@ -160,8 +160,6 @@ public final class ChatPanelInterfaceInteraction {
     public let changeTranslationLanguage: (String) -> Void
     public let addDoNotTranslateLanguage: (String) -> Void
     public let hideTranslationPanel: () -> Void
-    public let openPremiumGift: () -> Void
-    public let openPremiumRequiredForMessaging: () -> Void
     public let updateHistoryFilter: ((ChatPresentationInterfaceState.HistoryFilter?) -> ChatPresentationInterfaceState.HistoryFilter?) -> Void
     public let updateDisplayHistoryFilterAsList: (Bool) -> Void
     public let openBoostToUnrestrict: () -> Void
@@ -269,8 +267,6 @@ public final class ChatPanelInterfaceInteraction {
         changeTranslationLanguage: @escaping (String) -> Void,
         addDoNotTranslateLanguage:  @escaping (String) -> Void,
         hideTranslationPanel:  @escaping () -> Void,
-        openPremiumGift: @escaping () -> Void,
-        openPremiumRequiredForMessaging: @escaping () -> Void,
         openBoostToUnrestrict: @escaping () -> Void,
         updateVideoTrimRange: @escaping (Double, Double, Bool, Bool) -> Void,
         updateHistoryFilter: @escaping ((ChatPresentationInterfaceState.HistoryFilter?) -> ChatPresentationInterfaceState.HistoryFilter?) -> Void,
@@ -377,8 +373,6 @@ public final class ChatPanelInterfaceInteraction {
         self.changeTranslationLanguage = changeTranslationLanguage
         self.addDoNotTranslateLanguage = addDoNotTranslateLanguage
         self.hideTranslationPanel = hideTranslationPanel
-        self.openPremiumGift = openPremiumGift
-        self.openPremiumRequiredForMessaging = openPremiumRequiredForMessaging
         self.openBoostToUnrestrict = openBoostToUnrestrict
         self.updateVideoTrimRange = updateVideoTrimRange
         self.updateHistoryFilter = updateHistoryFilter
@@ -493,8 +487,6 @@ public final class ChatPanelInterfaceInteraction {
         }, changeTranslationLanguage: { _ in
         }, addDoNotTranslateLanguage: { _ in
         }, hideTranslationPanel: {
-        }, openPremiumGift: {
-        }, openPremiumRequiredForMessaging: {
         }, openBoostToUnrestrict: {
         }, updateVideoTrimRange: { _, _, _, _ in
         }, updateHistoryFilter: { _ in

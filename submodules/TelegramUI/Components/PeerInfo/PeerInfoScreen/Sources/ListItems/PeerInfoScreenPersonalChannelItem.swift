@@ -181,7 +181,7 @@ public final class LoadingOverlayNode: ASDisplayNode {
             let interaction = ChatListNodeInteraction(context: context, animationCache: context.animationCache, animationRenderer: context.animationRenderer, activateSearch: {}, peerSelected: { _, _, _, _, _ in }, disabledPeerSelected: { _, _, _ in }, togglePeerSelected: { _, _ in }, togglePeersSelection: { _, _ in }, additionalCategorySelected: { _ in
             }, messageSelected: { _, _, _, _ in}, addContact: { _ in }, setPeerIdWithRevealedOptions: { _, _ in }, setItemPinned: { _, _ in }, setPeerMuted: { _, _ in }, deletePeer: { _, _ in }, togglePeerMarkedUnread: { _, _ in}, hidePsa: { _ in }, activateChatPreview: { _, _, _, gesture, _ in
                 gesture?.cancel()
-            }, present: { _ in },openStorageManagement: {}, openPasswordSetup: {}, openPremiumIntro: {}, openPremiumGift: { _, _ in }, openPremiumManagement: {}, openActiveSessions: {}, openBirthdaySetup: {}, performActiveSessionAction: { _, _ in }, openStarsTopup: { _ in
+            }, present: { _ in },openStorageManagement: {}, openPasswordSetup: {}, openActiveSessions: {}, openBirthdaySetup: {}, performActiveSessionAction: { _, _ in
             }, dismissNotice: { _ in
             }, editPeer: { _ in
             }, openWebApp: { _ in
@@ -480,19 +480,11 @@ private final class PeerInfoScreenPersonalChannelItemNode: PeerInfoScreenItemNod
             },
             openPasswordSetup: {
             },
-            openPremiumIntro: {
-            },
-            openPremiumGift: { _, _ in
-            },
-            openPremiumManagement: {
-            },
             openActiveSessions: {
             },
             openBirthdaySetup: {
             },
             performActiveSessionAction: { _, _ in
-            },
-            openStarsTopup: { _ in
             },
             dismissNotice: { _ in
             },

@@ -137,8 +137,6 @@ final class PeerInfoAvatarListNode: ASDisplayNode {
         } else {
             if let result = self.avatarContainerNode.avatarNode.view.hitTest(self.view.convert(point, to: self.avatarContainerNode.avatarNode.view), with: event) {
                 return result
-            } else if let result = self.avatarContainerNode.iconView?.view?.hitTest(self.view.convert(point, to: self.avatarContainerNode.iconView?.view), with: event) {
-                return result
             }
         }
         
