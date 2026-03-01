@@ -733,17 +733,6 @@ public protocol ChatbotSetupScreenInitialData: AnyObject {
 }
 
 
-public protocol CollectibleItemInfoScreenInitialData: AnyObject {
-    var collectibleItemInfo: TelegramCollectibleItemInfo { get }
-}
-
-
-public enum CollectibleItemInfoScreenSubject {
-    case phoneNumber(String)
-    case username(String)
-}
-
-
 public struct ChatControllerParams {
     public let forcedTheme: PresentationTheme?
     public let forcedNavigationBarTheme: PresentationTheme?
@@ -872,8 +861,6 @@ public protocol SharedAccountContext: AnyObject {
     func makeChatbotSetupScreenInitialData(context: AccountContext) -> Signal<ChatbotSetupScreenInitialData, NoError>
     func makeQuickReplySetupScreen(context: AccountContext, initialData: QuickReplySetupScreenInitialData) -> ViewController
     func makeQuickReplySetupScreenInitialData(context: AccountContext) -> Signal<QuickReplySetupScreenInitialData, NoError>
-    func makeCollectibleItemInfoScreen(context: AccountContext, initialData: CollectibleItemInfoScreenInitialData) -> ViewController
-    func makeCollectibleItemInfoScreenInitialData(context: AccountContext, peerId: EnginePeer.Id, subject: CollectibleItemInfoScreenSubject) -> Signal<CollectibleItemInfoScreenInitialData?, NoError>
     func makeBotSettingsScreen(context: AccountContext, peerId: EnginePeer.Id?) -> ViewController
     
     func navigateToChatController(_ params: NavigateToChatControllerParams)

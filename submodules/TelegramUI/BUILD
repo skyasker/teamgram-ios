@@ -397,7 +397,6 @@ swift_library(
         "//submodules/TelegramUI/Components/Chat/SavedTagNameAlertController",
         "//submodules/TelegramUI/Components/Chat/ChatInlineSearchResultsListComponent",
         "//submodules/TelegramUI/Components/Settings/QuickReplyNameAlertController",
-        "//submodules/TelegramUI/Components/Settings/CollectibleItemInfoScreen",
         "//submodules/TelegramUI/Components/StickerPickerScreen",
         "//submodules/TelegramUI/Components/Chat/ChatEmptyNode",
         "//submodules/TelegramUI/Components/Chat/ChatMediaInputStickerGridItem",
