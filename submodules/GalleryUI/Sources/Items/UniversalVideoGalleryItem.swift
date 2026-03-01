@@ -1287,13 +1287,6 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
     }
     
     
-    override func contentTapAction() -> Bool {
-        if case let .message(message, _) = self.item?.contentInfo, let _ = message.adAttribute {
-            self.item?.performAction(.ad(message.id))
-            return true
-        }
-        return false
-    }
     
     override func screenFrameUpdated(_ frame: CGRect) {
         let center = frame.midX - self.frame.width / 2.0

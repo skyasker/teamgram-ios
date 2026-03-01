@@ -341,10 +341,6 @@ public extension TelegramEngine {
             return _internal_updateChannelBoostsToUnlockRestrictions(account: self.account, peerId: peerId, boosts: boosts)
         }
 
-        public func createChannel(title: String, description: String?, username: String? = nil) -> Signal<PeerId, CreateChannelError> {
-            return _internal_createChannel(account: self.account, title: title, description: description, username: username)
-        }
-
         public func createSupergroup(title: String, description: String?, username: String? = nil, location: (latitude: Double, longitude: Double, address: String)? = nil, isForHistoryImport: Bool = false) -> Signal<PeerId, CreateChannelError> {
             return _internal_createSupergroup(postbox: self.account.postbox, network: self.account.network, stateManager: account.stateManager, title: title, description: description, username: username, location: location, isForHistoryImport: isForHistoryImport)
         }

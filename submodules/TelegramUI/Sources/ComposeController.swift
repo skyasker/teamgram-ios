@@ -184,24 +184,6 @@ public class ComposeControllerImpl: ViewController, ComposeController {
             })
         }
         
-        self.contactsNode.openCreateNewChannel = { [weak self] in
-            if let strongSelf = self {
-                let presentationData = strongSelf.context.sharedContext.currentPresentationData.with { $0 }
-                let controller = PermissionController(context: strongSelf.context, splashScreen: true)
-                controller.setState(.custom(icon: .animation("Channel"), title: presentationData.strings.ChannelIntro_Title, subtitle: nil, text: presentationData.strings.ChannelIntro_Text, buttonTitle: presentationData.strings.ChannelIntro_CreateChannel, secondaryButtonTitle: nil, footerText: nil), animated: false)
-                controller.proceed = { [weak self] result in
-                    if let strongSelf = self {
-                        (strongSelf.navigationController as? NavigationController)?.replaceTopController(createChannelController(context: strongSelf.context), animated: true)
-                    }
-                }
-                (strongSelf.navigationController as? NavigationController)?.pushViewController(controller, completion: { [weak self] in
-                    if let strongSelf = self {
-                        strongSelf.contactsNode.contactListNode.listNode.clearHighlightAnimated(true)
-                    }
-                })
-            }
-        }
-        
         self.contactsNode.contactListNode.suppressPermissionWarning = { [weak self] in
             if let strongSelf = self {
                 strongSelf.context.sharedContext.presentContactsWarningSuppression(context: strongSelf.context, present: { c, a in

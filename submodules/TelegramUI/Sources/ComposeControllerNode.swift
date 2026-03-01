@@ -27,7 +27,6 @@ final class ComposeControllerNode: ASDisplayNode {
     
     var openCreateNewGroup: (() -> Void)?
     var openCreateContact: (() -> Void)?
-    var openCreateNewChannel: (() -> Void)?
     
     private var presentationData: PresentationData
     private var presentationDataDisposable: Disposable?
@@ -39,7 +38,6 @@ final class ComposeControllerNode: ASDisplayNode {
         
         var openCreateNewGroupImpl: (() -> Void)?
         var openCreateContactImpl: (() -> Void)?
-        var openCreateNewChannelImpl: (() -> Void)?
         
         self.contactListNode = ContactListNode(context: context, presentation: .single(.natural(options: [
             ContactListAdditionalOption(title: self.presentationData.strings.Compose_NewGroup, icon: .generic(UIImage(bundleImageName: "Contact List/CreateGroupActionIcon")!), action: {
@@ -47,9 +45,6 @@ final class ComposeControllerNode: ASDisplayNode {
             }),
             ContactListAdditionalOption(title: self.presentationData.strings.NewContact_Title, icon: .generic(UIImage(bundleImageName: "Contact List/AddMemberIcon")!), action: {
                 openCreateContactImpl?()
-            }),
-            ContactListAdditionalOption(title: self.presentationData.strings.Compose_NewChannel, icon: .generic(UIImage(bundleImageName: "Contact List/CreateChannelActionIcon")!), action: {
-                openCreateNewChannelImpl?()
             })
         ], includeChatList: false, topPeers: .none)), onlyWriteable: false, isGroupInvitation: false, displayPermissionPlaceholder: false)
         
@@ -69,9 +64,6 @@ final class ComposeControllerNode: ASDisplayNode {
         openCreateContactImpl = { [weak self] in
             self?.contactListNode.listNode.clearHighlightAnimated(true)
             self?.openCreateContact?()
-        }
-        openCreateNewChannelImpl = { [weak self] in
-            self?.openCreateNewChannel?()
         }
         
         self.presentationDataDisposable = (context.sharedContext.presentationData

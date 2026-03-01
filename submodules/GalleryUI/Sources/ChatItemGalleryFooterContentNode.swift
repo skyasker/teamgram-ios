@@ -145,9 +145,6 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
     private let textNode: ImmediateTextNodeWithEntities
     private var spoilerTextNode: ImmediateTextNodeWithEntities?
     private var dustNode: InvisibleInkDustNode?
-    private var buttonNode: SolidRoundedButtonNode?
-    private var buttonIconNode: ASImageNode?
-    
     private var textSelectionNode: TextSelectionNode?
     
     private let animationCache: AnimationCache
@@ -1073,30 +1070,6 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
             self.actionButton.isHidden = !canShare
             self.editButton.isHidden = !canEdit
             
-            if let adAttribute = message.adAttribute {
-                if self.buttonNode == nil {
-                    let buttonNode = SolidRoundedButtonNode(title: adAttribute.buttonText, theme: SolidRoundedButtonTheme(backgroundColor: UIColor(rgb: 0xffffff, alpha: 0.15), foregroundColor: UIColor(rgb: 0xffffff)), height: 50.0, cornerRadius: 11.0)
-                    buttonNode.pressed = { [weak self] in
-                        guard let self else {
-                            return
-                        }
-                        self.performAction?(.ad(message.id))
-                    }
-                    self.contentNode.addSubnode(buttonNode)
-                    self.buttonNode = buttonNode
-                    
-                    if !isTelegramMeLink(adAttribute.url) {
-                        let buttonIconNode = ASImageNode()
-                        buttonIconNode.displaysAsynchronously = false
-                        buttonIconNode.image = generateTintedImage(image: UIImage(bundleImageName: "Chat/Message/BotLink"), color: .white)
-                        buttonNode.addSubnode(buttonIconNode)
-                        self.buttonIconNode = buttonIconNode
-                    }
-                }
-            } else if let buttonNode = self.buttonNode {
-                buttonNode.removeFromSupernode()
-            }
-            
             self.requestLayout?(.immediate)
         }
     }
@@ -1249,20 +1222,6 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
                     self.scrollWrapperNode.layer.mask?.removeAllAnimations()
                 }
                 
-                if let buttonNode = self.buttonNode {
-                    let buttonHeight = buttonNode.updateLayout(width: constrainSize.width, transition: transition)
-                    transition.updateFrame(node: buttonNode, frame: CGRect(origin: CGPoint(x: sideInset, y: scrollWrapperNodeFrame.maxY + 8.0), size: CGSize(width: constrainSize.width, height: buttonHeight)))
-                    
-                    if let buttonIconNode = self.buttonIconNode, let icon = buttonIconNode.image {
-                        transition.updateFrame(node: buttonIconNode, frame: CGRect(origin: CGPoint(x: constrainSize.width - icon.size.width - 9.0, y: 9.0), size: icon.size))
-                    }
-                    
-                    if let _ = self.scrubberView {
-                        panelHeight += 68.0
-                    } else {
-                        panelHeight += 22.0
-                    }
-                }
             }
             textFrame = CGRect(origin: CGPoint(x: sideInset, y: topInset + textOffset), size: textSize)
             
@@ -1296,10 +1255,6 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
                 if contentInset > 0.0 {
                     scrubberY -= contentInset
                 }
-            }
-            
-            if let _ = self.buttonNode {
-                panelHeight -= 44.0
             }
             
             let scrubberFrame = CGRect(origin: CGPoint(x: leftInset, y: scrubberY), size: CGSize(width: width - leftInset - rightInset, height: 34.0))
@@ -1405,7 +1360,6 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
         self.forwardButton.alpha = self.hasSeekControls ? 1.0 : 0.0
         self.statusNode.alpha = 1.0
         self.playbackControlButton.alpha = 1.0
-        self.buttonNode?.alpha = 1.0
         self.scrollWrapperNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.15)
     }
     
@@ -1434,7 +1388,6 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
         self.forwardButton.alpha = 0.0
         self.statusNode.alpha = 0.0
         self.playbackControlButton.alpha = 0.0
-        self.buttonNode?.alpha = 0.0
         self.scrollWrapperNode.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.15, completion: { _ in
             completion()
         })

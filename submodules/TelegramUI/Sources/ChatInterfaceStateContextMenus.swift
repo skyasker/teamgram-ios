@@ -1216,67 +1216,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuReport, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Report"), color: theme.actionSheet.primaryTextColor)
             }, action: { controller, f in
-                guard let adAttribute = message.adAttribute else {
-                    interfaceInteraction.reportMessages(messages, controller)
-                    return
-                }
-
-                let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-
-                var processReportResult: ((ReportAdMessageResult, ContextControllerProtocol?) -> Void)?
-                processReportResult = { result, controller in
-                    switch result {
-                    case let .options(_, options):
-                        guard let controller, !options.isEmpty else {
-                            interfaceInteraction.reportMessages(messages, controller)
-                            return
-                        }
-
-                        var subItems: [ContextMenuItem] = []
-                        subItems.append(.action(ContextMenuActionItem(text: presentationData.strings.Common_Back, textColor: .primary, icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Back"), color: theme.actionSheet.primaryTextColor)
-                        }, iconSource: nil, iconPosition: .left, action: { c, _ in
-                            c?.popItems()
-                        })))
-
-                        subItems.append(.separator)
-
-                        for option in options {
-                            subItems.append(.action(ContextMenuActionItem(text: option.text, textColor: .primary, textLayout: .multiline, icon: { _ in
-                                return nil
-                            }, iconSource: nil, action: { c, _ in
-                                let _ = (context.engine.messages.reportAdMessage(
-                                    peerId: message.id.peerId,
-                                    opaqueId: adAttribute.opaqueId,
-                                    option: option.option
-                                )
-                                |> deliverOnMainQueue).startStandalone(next: { nextResult in
-                                    processReportResult?(nextResult, c)
-                                }, error: { _ in
-                                    interfaceInteraction.reportMessages(messages, c)
-                                })
-                            })))
-                        }
-
-                        controller.pushItems(items: .single(ContextController.Items(content: .list(subItems))))
-                    case .adsHidden, .reported:
-                        controllerInteraction.removeAd(adAttribute.opaqueId)
-                        controller?.dismiss(completion: {
-                            controllerInteraction.displayUndo(.info(title: nil, text: presentationData.strings.Report_Succeed, timeout: nil, customUndoText: nil))
-                        })
-                    }
-                }
-
-                let _ = (context.engine.messages.reportAdMessage(
-                    peerId: message.id.peerId,
-                    opaqueId: adAttribute.opaqueId,
-                    option: nil
-                )
-                |> deliverOnMainQueue).startStandalone(next: { result in
-                    processReportResult?(result, controller)
-                }, error: { _ in
-                    interfaceInteraction.reportMessages(messages, controller)
-                })
+                interfaceInteraction.reportMessages(messages, controller)
             })))
         } else if message.id.peerId.isReplies {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuBlock, textColor: .destructive, icon: { theme in

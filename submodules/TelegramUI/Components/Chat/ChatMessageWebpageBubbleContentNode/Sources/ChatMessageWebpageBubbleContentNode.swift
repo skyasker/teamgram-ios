@@ -112,33 +112,29 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
         }
         self.contentNode.activateAction = { [weak self] in
             if let strongSelf = self, let item = strongSelf.item {
-                if let _ = item.message.adAttribute {
-                    item.controllerInteraction.activateAdAction(item.message.id, strongSelf.contentNode.makeProgress(), false, false)
-                } else {
-                    var webPageContent: TelegramMediaWebpageLoadedContent?
-                    for media in item.message.media {
-                        if let media = media as? TelegramMediaWebpage {
-                            if case let .Loaded(content) = media.content {
-                                webPageContent = content
-                            }
-                            break
+                var webPageContent: TelegramMediaWebpageLoadedContent?
+                for media in item.message.media {
+                    if let media = media as? TelegramMediaWebpage {
+                        if case let .Loaded(content) = media.content {
+                            webPageContent = content
                         }
+                        break
                     }
-                    if let webpage = webPageContent {
-                        if webpage.instantPage != nil {
-                            strongSelf.contentNode.openMedia?(.default)
-                        } else {
-                            var isConcealed = true
-                            if item.message.text.contains(webpage.url) {
+                }
+                if let webpage = webPageContent {
+                    if webpage.instantPage != nil {
+                        strongSelf.contentNode.openMedia?(.default)
+                    } else {
+                        var isConcealed = true
+                        if item.message.text.contains(webpage.url) {
+                            isConcealed = false
+                        }
+                        if let attribute = item.message.webpagePreviewAttribute {
+                            if attribute.isSafe {
                                 isConcealed = false
                             }
-                            if let attribute = item.message.webpagePreviewAttribute {
-                                if attribute.isSafe {
-                                    isConcealed = false
-                                }
-                            }
-                            item.controllerInteraction.openUrl(ChatControllerInteraction.OpenUrl(url: webpage.url, concealed: isConcealed, progress: strongSelf.contentNode.makeProgress()))
                         }
+                        item.controllerInteraction.openUrl(ChatControllerInteraction.OpenUrl(url: webpage.url, concealed: isConcealed, progress: strongSelf.contentNode.makeProgress()))
                     }
                 }
             }

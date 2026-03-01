@@ -67,10 +67,6 @@ private func createSupergroup(postbox: Postbox, network: Network, stateManager: 
     |> switchToLatest
 }
 
-func _internal_createChannel(account: Account, title: String, description: String?, username: String?) -> Signal<PeerId, CreateChannelError> {
-    return createSupergroup(postbox: account.postbox, network: account.network, stateManager: account.stateManager, title: title, description: description, username: nil)
-}
-
 public func _internal_createSupergroup(postbox: Postbox, network: Network, stateManager: AccountStateManager, title: String, description: String?, username: String?, location: (latitude: Double, longitude: Double, address: String)? = nil, isForHistoryImport: Bool = false) -> Signal<PeerId, CreateChannelError> {
     return createSupergroup(postbox: postbox, network: network, stateManager: stateManager, title: title, description: description, username: username, location: location, isForHistoryImport: isForHistoryImport)
 }

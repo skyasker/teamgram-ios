@@ -18,7 +18,6 @@ public final class GalleryControllerActionInteraction {
     public let openPeer: (EnginePeer) -> Void
     public let openHashtag: (String?, String) -> Void
     public let openBotCommand: (String) -> Void
-    public let openAd: (MessageId) -> Void
     public let addContact: (String) -> Void
     public let storeMediaPlaybackState: (MessageId, Double?, Double) -> Void
     public let editMedia: (MessageId, [UIView], @escaping () -> Void) -> Void
@@ -31,7 +30,6 @@ public final class GalleryControllerActionInteraction {
         openPeer: @escaping (EnginePeer) -> Void,
         openHashtag: @escaping (String?, String) -> Void,
         openBotCommand: @escaping (String) -> Void,
-        openAd: @escaping (MessageId) -> Void,
         addContact: @escaping (String) -> Void,
         storeMediaPlaybackState: @escaping (MessageId, Double?, Double) -> Void, 
         editMedia: @escaping (MessageId, [UIView], @escaping () -> Void) -> Void,
@@ -43,7 +41,6 @@ public final class GalleryControllerActionInteraction {
         self.openPeer = openPeer
         self.openHashtag = openHashtag
         self.openBotCommand = openBotCommand
-        self.openAd = openAd
         self.addContact = addContact
         self.storeMediaPlaybackState = storeMediaPlaybackState
         self.editMedia = editMedia

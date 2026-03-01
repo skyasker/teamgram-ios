@@ -471,9 +471,6 @@ public final class ChatSendGroupMediaMessageContextPreview: UIView, ChatSendMess
         }, openLargeEmojiInfo: { _, _, _ in
         }, openJoinLink: { _ in
         }, openWebView: { _, _, _, _ in
-        }, activateAdAction: { _, _, _, _ in
-        }, adContextAction: { _, _, _ in
-        }, removeAd: { _ in
         }, openRequestedPeerSelection: { _, _, _, _ in
         }, saveMediaToFiles: { _ in
         }, openNoAdsDemo: {

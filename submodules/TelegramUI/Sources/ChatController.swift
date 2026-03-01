@@ -1057,15 +1057,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 standalone = true
             }
 
-            if let adAttribute = message.attributes.first(where: { $0 is AdMessageAttribute }) as? AdMessageAttribute {
-                if let file = message.media.first(where: { $0 is TelegramMediaFile}) as? TelegramMediaFile, file.isVideo && !file.isAnimated {
-                    self.chatDisplayNode.historyNode.adMessagesContext?.markAction(opaqueId: adAttribute.opaqueId, media: true, fullscreen: false)
-                } else {
-                    self.controllerInteraction?.activateAdAction(message.id, nil, true, false)
-                    return true
-                }
-            }
-
             let openChatMessageParams = OpenChatMessageParams(context: context, updatedPresentationData: self.updatedPresentationData, chatLocation: openChatLocation, chatFilterTag: chatFilterTag, chatLocationContextHolder: self.chatLocationContextHolder, message: message, mediaIndex: params.mediaIndex, standalone: standalone, reverseMessageGalleryOrder: false, mode: mode, navigationController: self.effectiveNavigationController, dismissInput: { [weak self] in
                 self?.chatDisplayNode.dismissInput()
             }, present: { [weak self] c, a, i in
@@ -1176,10 +1167,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 }, openBotCommand: { [weak self] command in
                     if let self {
                         self.controllerInteraction?.sendBotCommand(nil, command)
-                    }
-                }, openAd: { [weak self] messageId in
-                    if let self {
-                        self.controllerInteraction?.activateAdAction(messageId, nil, true, true)
                     }
                 }, addContact: { [weak self] phoneNumber in
                     if let self {
@@ -2037,10 +2024,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             var skipConcealedAlert = false
             if let author = message?.author, author.isVerified {
                 skipConcealedAlert = true
-            }
-
-            if let message, let adAttribute = message.attributes.first(where: { $0 is AdMessageAttribute }) as? AdMessageAttribute {
-                strongSelf.chatDisplayNode.historyNode.adMessagesContext?.markAction(opaqueId: adAttribute.opaqueId, media: false, fullscreen: false)
             }
 
             if let performOpenURL = strongSelf.performOpenURL {
@@ -3102,39 +3085,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             }
             strongSelf.openResolved(result: .join(joinHash), sourceMessageId: nil)
         }, openWebView: { _, _, _, _ in
-        }, activateAdAction: { [weak self] messageId, progress, media, fullscreen in
-            guard let self else {
-                return
-            }
-
-            var message: Message?
-            if let historyMessage = self.chatDisplayNode.historyNode.messageInCurrentHistoryView(messageId) {
-                message = historyMessage
-            } else if let panelMessage = self.chatDisplayNode.adPanelNode?.message, panelMessage.id == messageId {
-                message = panelMessage
-            }
-
-            guard let message, let adAttribute = message.adAttribute else {
-                return
-            }
-
-            var progress = progress
-            if progress == nil {
-                self.chatDisplayNode.historyNode.forEachVisibleMessageItemNode { itemView in
-                    if itemView.item?.message.id == messageId {
-                        progress = itemView.makeProgress()
-                    }
-                }
-            }
-
-            self.chatDisplayNode.historyNode.adMessagesContext?.markAction(opaqueId: adAttribute.opaqueId, media: media, fullscreen: fullscreen)
-            self.controllerInteraction?.openUrl(ChatControllerInteraction.OpenUrl(url: adAttribute.url, concealed: false, external: true, progress: progress))
-        }, adContextAction: { _, _, _ in
-        }, removeAd: { [weak self] opaqueId in
-            guard let self else {
-                return
-            }
-            self.removeAd(opaqueId: opaqueId)
         }, openRequestedPeerSelection: { [weak self] messageId, peerType, buttonId, maxQuantity in
             guard let self else {
                 return
@@ -3286,17 +3236,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         })
                         createGroupController.navigationPresentation = .modal
                         controller?.replace(with: createGroupController)
-                    case let .channel(channel):
-                        let createChannelController = createChannelController(context: context, mode: .requestPeer(channel), willComplete: { peerName, complete in
-                            presentConfirmation(peerName, true, {
-                                complete()
-                            })
-                        }, completion: { peerId, dismiss in
-                            let _ = context.engine.peers.sendBotRequestedPeer(messageId: messageId, buttonId: buttonId, requestedPeerIds: [peerId]).startStandalone()
-                            dismiss()
-                        })
-                        createChannelController.navigationPresentation = .modal
-                        controller?.replace(with: createChannelController)
+                    case .channel:
+                        break
                     }
                 }
                 self.push(controller)
@@ -4010,13 +3951,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     isPremiumRequiredForMessaging = .single(false)
                 }
 
-                let adMessage: Signal<Message?, NoError>
-                if let adMessagesContext = self.chatDisplayNode.historyNode.adMessagesContext {
-                    adMessage = adMessagesContext.state |> map { $0.messages.first }
-                } else {
-                    adMessage = .single(nil)
-                }
-
                 let displayedPeerVerification: Signal<Bool, NoError>
                 if let peerId = self.chatLocation.peerId {
                     displayedPeerVerification = ApplicationSpecificNotice.displayedPeerVerification(accountManager: context.sharedContext.accountManager, peerId: peerId)
@@ -4036,11 +3970,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     hasSearchTags,
                     hasSavedChats,
                     isPremiumRequiredForMessaging,
-                    adMessage,
                     displayedPeerVerification
-                ).startStrict(next: { [weak self] peerView, globalNotificationSettings, onlineMemberCount, hasScheduledMessages, peerReportNotice, pinnedCount, hasSearchTags, hasSavedChats, isPremiumRequiredForMessaging, adMessage, displayedPeerVerification in
+                ).startStrict(next: { [weak self] peerView, globalNotificationSettings, onlineMemberCount, hasScheduledMessages, peerReportNotice, pinnedCount, hasSearchTags, hasSavedChats, isPremiumRequiredForMessaging, displayedPeerVerification in
                     if let strongSelf = self {
-                        if strongSelf.peerView === peerView && strongSelf.reportIrrelvantGeoNotice == peerReportNotice && strongSelf.hasScheduledMessages == hasScheduledMessages && strongSelf.presentationInterfaceState.hasSearchTags == hasSearchTags && strongSelf.presentationInterfaceState.hasSavedChats == hasSavedChats && strongSelf.presentationInterfaceState.isPremiumRequiredForMessaging == isPremiumRequiredForMessaging && adMessage?.id == strongSelf.presentationInterfaceState.adMessage?.id {
+                        if strongSelf.peerView === peerView && strongSelf.reportIrrelvantGeoNotice == peerReportNotice && strongSelf.hasScheduledMessages == hasScheduledMessages && strongSelf.presentationInterfaceState.hasSearchTags == hasSearchTags && strongSelf.presentationInterfaceState.hasSavedChats == hasSavedChats && strongSelf.presentationInterfaceState.isPremiumRequiredForMessaging == isPremiumRequiredForMessaging {
                             return
                         }
 
@@ -4261,14 +4194,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                             }
                         }
 
-                        var adMessage = adMessage
-                        if peerView.peers[peerView.peerId] is TelegramUser {
-                            adMessage = nil
-                        }
-
-                        if strongSelf.presentationInterfaceState.adMessage?.id != adMessage?.id {
-                            animated = true
-                        }
                         hasBots = false
                         hasBotCommands = false
                         botMenuButton = .commands
@@ -4295,7 +4220,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                              .updatedHasSavedChats(hasSavedChats)
                              .updatedHasBirthdayToday(hasBirthdayToday)
                              .updatedBusinessIntro(businessIntro)
-                             .updatedAdMessage(adMessage)
                              .updatedPeerVerification(peerVerification)
                              .updatedStarGiftsAvailable(starGiftsAvailable)
                              .updatedInterfaceState { interfaceState in

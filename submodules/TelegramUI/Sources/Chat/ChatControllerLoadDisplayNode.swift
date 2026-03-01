@@ -183,11 +183,6 @@ extension ChatControllerImpl {
             
         }
         
-        self.chatDisplayNode.historyNode.hasAtLeast3MessagesUpdated = { [weak self] hasAtLeast3Messages in
-            if let strongSelf = self {
-                strongSelf.updateChatPresentationInterfaceState(interactive: false, { $0.updatedHasAtLeast3Messages(hasAtLeast3Messages) })
-            }
-        }
         self.chatDisplayNode.historyNode.hasPlentyOfMessagesUpdated = { [weak self] hasPlentyOfMessages in
             if let strongSelf = self {
                 strongSelf.updateChatPresentationInterfaceState(interactive: false, { $0.updatedHasPlentyOfMessages(hasPlentyOfMessages) })
@@ -837,24 +832,7 @@ extension ChatControllerImpl {
         self.chatDisplayNode.historyNode.contentPositionChanged = { [weak self] offset in
             guard let strongSelf = self else { return }
 
-            var minOffsetForNavigation: CGFloat = 40.0
-            strongSelf.chatDisplayNode.historyNode.enumerateItemNodes { itemNode in
-                if let itemNode = itemNode as? ChatMessageBubbleItemNode {
-                    if let message = itemNode.item?.content.firstMessage, let adAttribute = message.adAttribute {
-                        minOffsetForNavigation += itemNode.bounds.height
-
-                        switch offset {
-                        case let .known(offset):
-                            if offset <= 50.0 {
-                                strongSelf.chatDisplayNode.historyNode.markAdAsSeen(opaqueId: adAttribute.opaqueId)
-                            }
-                        default:
-                            break
-                        }
-                    }
-                }
-                return false
-            }
+            let minOffsetForNavigation: CGFloat = 40.0
             
             let offsetAlpha: CGFloat
             let plainInputSeparatorAlpha: CGFloat

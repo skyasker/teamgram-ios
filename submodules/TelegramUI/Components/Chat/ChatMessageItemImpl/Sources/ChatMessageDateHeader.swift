@@ -382,7 +382,6 @@ public final class ChatMessageAvatarHeader: ListViewItemHeader {
     public let peerId: PeerId
     public let peer: Peer?
     public let messageReference: MessageReference?
-    public let adMessageId: EngineMessage.Id?
     public let effectiveTimestamp: Int32
     public let presentationData: ChatPresentationData
     public let context: AccountContext
@@ -392,12 +391,6 @@ public final class ChatMessageAvatarHeader: ListViewItemHeader {
         self.peerId = peerId
         self.peer = peer
         self.messageReference = messageReference
-        if message.adAttribute != nil {
-            self.adMessageId = message.id
-        } else {
-            self.adMessageId = nil
-        }
-
         var effectiveTimestamp = message.timestamp
         if let forwardInfo = message.forwardInfo, forwardInfo.flags.contains(.isImported) {
             effectiveTimestamp = forwardInfo.date
@@ -431,7 +424,7 @@ public final class ChatMessageAvatarHeader: ListViewItemHeader {
     }
 
     public func node(synchronousLoad: Bool) -> ListViewItemHeaderNode {
-        return ChatMessageAvatarHeaderNodeImpl(peerId: self.peerId, peer: self.peer, messageReference: self.messageReference, adMessageId: self.adMessageId, presentationData: self.presentationData, context: self.context, controllerInteraction: self.controllerInteraction, synchronousLoad: synchronousLoad)
+        return ChatMessageAvatarHeaderNodeImpl(peerId: self.peerId, peer: self.peer, messageReference: self.messageReference, presentationData: self.presentationData, context: self.context, controllerInteraction: self.controllerInteraction, synchronousLoad: synchronousLoad)
     }
 
     public func updateNode(_ node: ListViewItemHeaderNode, previous: ListViewItemHeader?, next: ListViewItemHeader?) {
@@ -457,7 +450,6 @@ public final class ChatMessageAvatarHeaderNodeImpl: ListViewItemHeaderNode, Chat
     private let peerId: PeerId
     private let messageReference: MessageReference?
     private var peer: Peer?
-    private let adMessageId: EngineMessage.Id?
 
     private let containerNode: ContextControllerSourceNode
     public let avatarNode: AvatarNode
@@ -479,11 +471,10 @@ public final class ChatMessageAvatarHeaderNodeImpl: ListViewItemHeaderNode, Chat
         }
     }
     
-    public init(peerId: PeerId, peer: Peer?, messageReference: MessageReference?, adMessageId: EngineMessage.Id?, presentationData: ChatPresentationData, context: AccountContext, controllerInteraction: ChatControllerInteraction?, synchronousLoad: Bool) {
+    public init(peerId: PeerId, peer: Peer?, messageReference: MessageReference?, presentationData: ChatPresentationData, context: AccountContext, controllerInteraction: ChatControllerInteraction?, synchronousLoad: Bool) {
         self.peerId = peerId
         self.peer = peer
         self.messageReference = messageReference
-        self.adMessageId = adMessageId
         self.presentationData = presentationData
         self.context = context
         self.controllerInteraction = controllerInteraction
@@ -709,8 +700,6 @@ public final class ChatMessageAvatarHeaderNodeImpl: ListViewItemHeaderNode, Chat
             } else if let peer = self.peer {
                 if peer.id.isVerificationCodes {
                     self.controllerInteraction?.playShakeAnimation()
-                } else if let adMessageId = self.adMessageId {
-                    self.controllerInteraction?.activateAdAction(adMessageId, nil, false, false)
                 } else {
                     self.controllerInteraction?.openPeer(EnginePeer(peer), .info(nil), self.messageReference, .groupParticipant(avatarHeaderNode: self))
                 }
