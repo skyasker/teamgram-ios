@@ -18,7 +18,7 @@ func contextQueryResultStateForChatInterfacePresentationState(_ chatPresentation
     let inputQueries = inputContextQueriesForChatPresentationIntefaceState(chatPresentationInterfaceState).filter({ query in
         if chatPresentationInterfaceState.editMessageState != nil {
             switch query {
-                case .contextRequest, .command, .emoji:
+                case .contextRequest, .emoji:
                     return false
                 default:
                     return true
@@ -199,74 +199,6 @@ private func updatedContextQueryResultStateForQuery(context: AccountContext, pee
             }
             
             return signal |> then(participants)
-        case let .command(query):
-            guard let peer else {
-                return .single({ _ in return .commands(ChatInputQueryCommandsResult(
-                    commands: [],
-                    accountPeer: nil,
-                    hasShortcuts: false,
-                    query: ""
-                )) })
-            }
-        
-            let normalizedQuery = query.lowercased()
-            
-            var signal: Signal<(ChatPresentationInputQueryResult?) -> ChatPresentationInputQueryResult?, ChatContextQueryError> = .complete()
-            if let previousQuery = previousQuery {
-                switch previousQuery {
-                case .command:
-                    break
-                default:
-                    signal = .single({ _ in return .commands(ChatInputQueryCommandsResult(
-                        commands: [],
-                        accountPeer: nil,
-                        hasShortcuts: false,
-                        query: ""
-                    )) })
-                }
-            } else {
-                signal = .single({ _ in return .commands(ChatInputQueryCommandsResult(
-                    commands: [],
-                    accountPeer: nil,
-                    hasShortcuts: false,
-                    query: ""
-                )) })
-            }
-        
-            var shortcuts: Signal<[ShortcutMessageList.Item], NoError> = .single([])
-            if peer is TelegramUser {
-                context.account.viewTracker.keepQuickRepliesApproximatelyUpdated()
-                
-                shortcuts = context.engine.accountData.shortcutMessageList(onlyRemote: true)
-                |> map { shortcutMessageList -> [ShortcutMessageList.Item] in
-                    return shortcutMessageList.items.filter { item in
-                        return item.shortcut.hasPrefix(normalizedQuery)
-                    }
-                }
-            }
-            
-            let commands = combineLatest(
-                shortcuts,
-                context.engine.data.subscribe(
-                    TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId)
-                )
-            )
-            |> map { shortcuts, accountPeer -> (ChatPresentationInputQueryResult?) -> ChatPresentationInputQueryResult? in
-                var sortedCommands: [ChatInputTextCommand] = []
-                if !shortcuts.isEmpty {
-                    for shortcut in shortcuts {
-                        sortedCommands.append(.shortcut(shortcut))
-                    }
-                }
-                return { _ in return .commands(ChatInputQueryCommandsResult(
-                    commands: sortedCommands,
-                    accountPeer: accountPeer,
-                    hasShortcuts: !shortcuts.isEmpty,
-                    query: normalizedQuery
-                )) }
-            }
-            |> castError(ChatContextQueryError.self)
-            return signal |> then(commands)
         case let .contextRequest(addressName, query):
             let _ = addressName
             let _ = query

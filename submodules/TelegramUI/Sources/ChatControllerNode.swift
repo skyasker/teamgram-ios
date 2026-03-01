@@ -4190,10 +4190,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             return false
         }
         
-        if self.chatPresentationInterfaceState.showCommands {
-            return false
-        }
-
         var hasAd = false
         self.historyNode.forEachVisibleItemNode { itemNode in
             if let itemNode = itemNode as? ChatMessageItemView {

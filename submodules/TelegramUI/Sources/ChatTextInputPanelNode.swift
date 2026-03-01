@@ -1440,12 +1440,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             }
             if let sendAsPeers = interfaceState.sendAsPeers, !sendAsPeers.isEmpty {
                 self.menuButtonIconNode.enqueueState(.close, animated: false)
-            } else if let previousShowCommands = previousState?.showCommands, previousShowCommands != interfaceState.showCommands {
-                if interfaceState.showCommands {
-                    self.menuButtonIconNode.enqueueState(.close, animated: true)
-                } else {
-                    self.menuButtonIconNode.enqueueState(.menu, animated: true)
-                }
             }
             
             let buttonTitle = interfaceState.strings.Conversation_InputMenu
@@ -4081,10 +4075,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         
         if let sendAsPeers = presentationInterfaceState.sendAsPeers, !sendAsPeers.isEmpty {
             self.interfaceInteraction?.updateShowSendAsPeers { value in
-                return !value
-            }
-        } else {
-            self.interfaceInteraction?.updateShowCommands { value in
                 return !value
             }
         }

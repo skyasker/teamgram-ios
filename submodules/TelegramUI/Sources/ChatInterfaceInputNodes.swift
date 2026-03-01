@@ -26,16 +26,12 @@ func inputNodeForChatPresentationIntefaceState(_ chatPresentationInterfaceState:
             return nil
         }
     case .inputButtons:
-        if chatPresentationInterfaceState.forceInputCommandsHidden {
-            return nil
+        if let currentNode = currentNode as? ChatButtonKeyboardInputNode {
+            return currentNode
         } else {
-            if let currentNode = currentNode as? ChatButtonKeyboardInputNode {
-                return currentNode
-            } else {
-                let inputNode = ChatButtonKeyboardInputNode(context: context, controllerInteraction: controllerInteraction)
-                inputNode.interfaceInteraction = interfaceInteraction
-                return inputNode
-            }
+            let inputNode = ChatButtonKeyboardInputNode(context: context, controllerInteraction: controllerInteraction)
+            inputNode.interfaceInteraction = interfaceInteraction
+            return inputNode
         }
     case .none, .text:
         return nil

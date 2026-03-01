@@ -76,8 +76,6 @@ func inputContextQueriesForChatPresentationIntefaceState(_ chatPresentationInter
         } else if possibleTypes == [.mention] {
             let types: ChatInputQueryMentionTypes = [.members]
             result.append(.mention(query: query, types: types))
-        } else if possibleTypes == [.command] {
-            result.append(.command(query))
         } else if possibleTypes == [.emojiSearch], !query.isEmpty, let inputLanguage = chatPresentationInterfaceState.interfaceState.inputLanguage {
             result.append(.emojiSearch(query: query, languageCode: inputLanguage, range: possibleQueryRange))
         }

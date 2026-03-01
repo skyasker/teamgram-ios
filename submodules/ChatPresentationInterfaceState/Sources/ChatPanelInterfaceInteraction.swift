@@ -146,7 +146,6 @@ public final class ChatPanelInterfaceInteraction {
     public let activatePinnedListPreview: (ASDisplayNode, ContextGesture) -> Void
     public let editMessageMedia: (MessageId, Bool) -> Void
     public let presentInviteMembers: () -> Void
-    public let updateShowCommands: ((Bool) -> Bool) -> Void
     public let updateShowSendAsPeers: ((Bool) -> Bool) -> Void
     public let openInviteRequests: () -> Void
     public let openSendAsPeer: (ASDisplayNode, ContextGesture?) -> Void
@@ -253,7 +252,6 @@ public final class ChatPanelInterfaceInteraction {
         activatePinnedListPreview: @escaping (ASDisplayNode, ContextGesture) -> Void,
         presentInviteMembers: @escaping () -> Void,
         editMessageMedia: @escaping (MessageId, Bool) -> Void,
-        updateShowCommands: @escaping ((Bool) -> Bool) -> Void,
         updateShowSendAsPeers: @escaping ((Bool) -> Bool) -> Void,
         openInviteRequests: @escaping () -> Void,
         openSendAsPeer: @escaping (ASDisplayNode, ContextGesture?) -> Void,
@@ -359,7 +357,6 @@ public final class ChatPanelInterfaceInteraction {
         self.activatePinnedListPreview = activatePinnedListPreview
         self.editMessageMedia = editMessageMedia
         self.presentInviteMembers = presentInviteMembers
-        self.updateShowCommands = updateShowCommands
         self.updateShowSendAsPeers = updateShowSendAsPeers
         self.openInviteRequests = openInviteRequests
         self.openSendAsPeer = openSendAsPeer
@@ -473,7 +470,6 @@ public final class ChatPanelInterfaceInteraction {
         }, activatePinnedListPreview: { _, _ in
         }, presentInviteMembers: {
         }, editMessageMedia: { _, _ in
-        }, updateShowCommands: { _ in
         }, updateShowSendAsPeers: { _ in
         }, openInviteRequests: {
         }, openSendAsPeer:  { _, _ in

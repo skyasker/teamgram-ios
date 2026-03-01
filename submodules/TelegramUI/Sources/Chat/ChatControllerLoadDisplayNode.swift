@@ -1169,7 +1169,6 @@ extension ChatControllerImpl {
                     strongSelf.chatDisplayNode.historyNode.scrollToEndOfHistory()
                 }
             }
-            strongSelf.updateChatPresentationInterfaceState(interactive: true, { $0.updatedShowCommands(false) })
         }
         
         if case let .customChatContents(customChatContents) = self.subject {
@@ -1622,7 +1621,7 @@ extension ChatControllerImpl {
                                     messageId: message.id,
                                     quote: nil
                                 ))
-                            }).updatedReplyMessage(message).updatedSearch(nil).updatedShowCommands(false) }, completion: { t in
+                            }).updatedReplyMessage(message).updatedSearch(nil) }, completion: { t in
                                 completion(t, {})
                             })
                             strongSelf.updateItemNodesSearchTextHighlightStates()
@@ -1709,7 +1708,6 @@ extension ChatControllerImpl {
                             updated = updated.updatedInputMode({ _ in
                                 return .text
                             })
-                            updated = updated.updatedShowCommands(false)
                             
                             return updated
                         }, completion: completion)
@@ -1721,7 +1719,7 @@ extension ChatControllerImpl {
         }, beginMessageSelection: { [weak self] messageIds, completion in
             if let strongSelf = self, strongSelf.isNodeLoaded {
                 let _ = strongSelf.presentVoiceMessageDiscardAlert(action: {
-                    strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: true, { $0.updatedInterfaceState { $0.withUpdatedSelectedMessages(messageIds) }.updatedShowCommands(false) }, completion: completion)
+                    strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: true, { $0.updatedInterfaceState { $0.withUpdatedSelectedMessages(messageIds) } }, completion: completion)
                     
                     if let selectionState = strongSelf.presentationInterfaceState.interfaceState.selectionState {
                         let count = selectionState.selectedIds.count
@@ -3525,12 +3523,6 @@ extension ChatControllerImpl {
         }, editMessageMedia: { [weak self] messageId, draw in
             if let strongSelf = self {
                 strongSelf.controllerInteraction?.editMessageMedia(messageId, draw)
-            }
-        }, updateShowCommands: { [weak self] f in
-            if let strongSelf = self {
-                strongSelf.updateChatPresentationInterfaceState(interactive: true, {
-                    return $0.updatedShowCommands(f($0.showCommands))
-                })
             }
         }, updateShowSendAsPeers: { [weak self] f in
             if let strongSelf = self {

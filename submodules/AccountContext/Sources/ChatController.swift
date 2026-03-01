@@ -794,30 +794,10 @@ public enum ChatControllerPresentationMode: Equatable {
     case inline(NavigationController?)
 }
 
-public enum ChatInputTextCommand: Equatable {
-    case command(PeerCommand)
-    case shortcut(ShortcutMessageList.Item)
-}
-
-public struct ChatInputQueryCommandsResult: Equatable {
-    public var commands: [ChatInputTextCommand]
-    public var accountPeer: EnginePeer?
-    public var hasShortcuts: Bool
-    public var query: String
-    
-    public init(commands: [ChatInputTextCommand], accountPeer: EnginePeer?, hasShortcuts: Bool, query: String) {
-        self.commands = commands
-        self.accountPeer = accountPeer
-        self.hasShortcuts = hasShortcuts
-        self.query = query
-    }
-}
-
 public enum ChatPresentationInputQueryResult: Equatable {
     case stickers([FoundStickerItem])
     case hashtags([String], String)
     case mentions([EnginePeer])
-    case commands(ChatInputQueryCommandsResult)
     case emojis([(String, TelegramMediaFile?, String)], NSRange)
     case contextRequestResult(EnginePeer?, ChatContextResultCollection?)
     
@@ -838,15 +818,6 @@ public enum ChatPresentationInputQueryResult: Equatable {
         case let .mentions(lhsPeers):
             if case let .mentions(rhsPeers) = rhs {
                 if lhsPeers != rhsPeers {
-                    return false
-                }
-                return true
-            } else {
-                return false
-            }
-        case let .commands(lhsCommands):
-            if case let .commands(rhsCommands) = rhs {
-                if lhsCommands != rhsCommands {
                     return false
                 }
                 return true

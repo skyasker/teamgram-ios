@@ -26,8 +26,6 @@ func inputContextQueries(_ inputState: TextFieldComponent.InputState) -> [ChatPr
 //                types.insert(.contextBots)
 //            }
             result.append(.mention(query: query, types: types))
-        } else if possibleTypes == [.command] {
-            result.append(.command(query))
         } else if possibleTypes == [.contextRequest], let additionalStringRange = additionalStringRange {
             let additionalString = inputString.substring(with: additionalStringRange)
             result.append(.contextRequest(addressName: query, query: additionalString))

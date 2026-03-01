@@ -127,7 +127,6 @@ extension ChatControllerImpl {
             updated = updated.updatedInputMode({ _ in
                 return .none
             })
-            updated = updated.updatedShowCommands(false)
             return updated
         })
         

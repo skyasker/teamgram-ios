@@ -2706,7 +2706,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
 
                     if canSendMessagesToChat(strongSelf.presentationInterfaceState) {
                         let _ = strongSelf.presentVoiceMessageDiscardAlert(action: {
-                            strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: true, { $0.updatedInterfaceState({ $0.withUpdatedReplyMessageSubject(replySubject) }).updatedSearch(nil).updatedShowCommands(false) }, completion: completion)
+                            strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: true, { $0.updatedInterfaceState({ $0.withUpdatedReplyMessageSubject(replySubject) }).updatedSearch(nil) }, completion: completion)
                             strongSelf.updateItemNodesSearchTextHighlightStates()
                             strongSelf.chatDisplayNode.ensureInputViewFocused()
                         }, alertAction: {
@@ -4085,8 +4085,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         }
 
                         var hasBots: Bool = false
-                        var hasBotCommands: Bool = false
-                        var botMenuButton: BotMenuButton = .commands
                         var currentSendAsPeerId: PeerId?
                         var autoremoveTimeout: Int32?
                         var copyProtectionEnabled: Bool = false
@@ -4195,8 +4193,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         }
 
                         hasBots = false
-                        hasBotCommands = false
-                        botMenuButton = .commands
 
                         strongSelf.updateChatPresentationInterfaceState(animated: animated, interactive: false, {
                             return $0.updatedPeer { _ in
@@ -4204,8 +4200,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                             }.updatedIsNotAccessible(isNotAccessible)
                              .updatedContactStatus(contactStatus)
                              .updatedHasBots(hasBots)
-                             .updatedHasBotCommands(hasBotCommands)
-                             .updatedBotMenuButton(botMenuButton)
                              .updatedIsArchived(isArchived)
                              .updatedPeerIsMuted(peerIsMuted)
                              .updatedPeerDiscussionId(peerDiscussionId)
@@ -6979,7 +6973,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
 
                 donateSendMessageIntent(account: self.context.account, sharedContext: self.context.sharedContext, intentContext: .chat, peerIds: [peerId])
 
-                self.updateChatPresentationInterfaceState(interactive: true, { $0.updatedShowCommands(false) })
+
 
                 if !isScheduledMessages && shouldOpenScheduledMessages {
                     if let layoutActionOnViewTransitionAction = self.layoutActionOnViewTransitionAction {

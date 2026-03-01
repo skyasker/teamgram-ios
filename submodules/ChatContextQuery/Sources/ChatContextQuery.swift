@@ -18,7 +18,6 @@ public struct PossibleContextQueryTypes: OptionSet {
     public static let emoji = PossibleContextQueryTypes(rawValue: (1 << 0))
     public static let hashtag = PossibleContextQueryTypes(rawValue: (1 << 1))
     public static let mention = PossibleContextQueryTypes(rawValue: (1 << 2))
-    public static let command = PossibleContextQueryTypes(rawValue: (1 << 3))
     public static let contextRequest = PossibleContextQueryTypes(rawValue: (1 << 4))
     public static let emojiSearch = PossibleContextQueryTypes(rawValue: (1 << 5))
 }
@@ -122,7 +121,7 @@ public func textInputStateContextQueryRangeAndType(inputText: NSAttributedString
             }*/
         }
         
-        var possibleTypes = PossibleContextQueryTypes([.command, .mention, .hashtag, .emojiSearch])
+        var possibleTypes = PossibleContextQueryTypes([.mention, .hashtag, .emojiSearch])
         var definedType = false
         
         while true {
@@ -144,14 +143,6 @@ public func textInputStateContextQueryRangeAndType(inputText: NSAttributedString
                 } else if c == atScalar {
                     if scalarCanPrependQueryControl(previousC) {
                         possibleTypes = possibleTypes.intersection([.mention])
-                        definedType = true
-                        index += 1
-                        possibleQueryRange = NSRange(location: index, length: maxIndex - index)
-                    }
-                    break
-                    } else if c == slashScalar {
-                        if scalarCanPrependQueryControl(previousC) {
-                        possibleTypes = possibleTypes.intersection([.command])
                         definedType = true
                         index += 1
                         possibleQueryRange = NSRange(location: index, length: maxIndex - index)
@@ -187,7 +178,6 @@ public enum ChatPresentationInputQueryKind: Int32 {
     case emoji
     case hashtag
     case mention
-    case command
     case contextRequest
     case emojiSearch
 }
@@ -208,7 +198,6 @@ public enum ChatPresentationInputQuery: Hashable, Equatable {
     case emoji(String)
     case hashtag(String)
     case mention(query: String, types: ChatInputQueryMentionTypes)
-    case command(String)
     case emojiSearch(query: String, languageCode: String, range: NSRange)
     case contextRequest(addressName: String, query: String)
     
@@ -220,8 +209,6 @@ public enum ChatPresentationInputQuery: Hashable, Equatable {
                 return .hashtag
             case .mention:
                 return .mention
-            case .command:
-                return .command
             case .contextRequest:
                 return .contextRequest
             case .emojiSearch:

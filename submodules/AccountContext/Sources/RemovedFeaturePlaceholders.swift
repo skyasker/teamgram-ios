@@ -235,10 +235,6 @@ public extension UpdateMessageReaction {
     }
 }
 
-public enum BotMenuButton: Equatable {
-    case commands
-}
-
 public enum MessageActionCallbackResult: Equatable {
     case none
     case alert(String)

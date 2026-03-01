@@ -14,8 +14,6 @@ private func inputQueryResultPriority(_ result: ChatPresentationInputQueryResult
             return (1, !items.isEmpty)
         case let .mentions(items):
             return (2, !items.isEmpty)
-        case let .commands(items):
-            return (3, !items.commands.isEmpty || items.hasShortcuts)
         case let .contextRequestResult(_, result):
             var nonEmpty = false
             if let result = result, !result.results.isEmpty {
@@ -28,16 +26,6 @@ private func inputQueryResultPriority(_ result: ChatPresentationInputQueryResult
 }
 
 func inputContextPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState: ChatPresentationInterfaceState, context: AccountContext, currentPanel: ChatInputContextPanelNode?, controllerInteraction: ChatControllerInteraction, interfaceInteraction: ChatPanelInterfaceInteraction?, chatPresentationContext: ChatPresentationContext) -> ChatInputContextPanelNode? {
-    if chatPresentationInterfaceState.showCommands, let renderedPeer = chatPresentationInterfaceState.renderedPeer {
-        if let currentPanel = currentPanel as? CommandMenuChatInputContextPanelNode {
-            return currentPanel
-        } else {
-            let panel = CommandMenuChatInputContextPanelNode(context: context, theme: chatPresentationInterfaceState.theme, strings: chatPresentationInterfaceState.strings, fontSize: chatPresentationInterfaceState.fontSize, peerId: renderedPeer.peerId, chatPresentationContext: chatPresentationContext)
-            panel.interfaceInteraction = interfaceInteraction
-            return panel
-        }
-    }
-    
     guard let inputQueryResult = chatPresentationInterfaceState.inputQueryResults.values.sorted(by: { lhs, rhs in
         let (lhsP, lhsHasItems) = inputQueryResultPriority(lhs)
         let (rhsP, rhsHasItems) = inputQueryResultPriority(rhs)
@@ -133,20 +121,6 @@ func inputContextPanelForChatPresentationIntefaceState(_ chatPresentationInterfa
                     let panel = MentionChatInputContextPanelNode(context: context, theme: chatPresentationInterfaceState.theme, strings: chatPresentationInterfaceState.strings, fontSize: chatPresentationInterfaceState.fontSize, mode: .input, chatPresentationContext: chatPresentationContext)
                     panel.interfaceInteraction = interfaceInteraction
                     panel.updateResults(peers)
-                    return panel
-                }
-            } else {
-                return nil
-            }
-        case let .commands(commands):
-            if !commands.commands.isEmpty || commands.hasShortcuts {
-                if let currentPanel = currentPanel as? CommandChatInputContextPanelNode {
-                    currentPanel.updateResults(commands.commands, accountPeer: commands.accountPeer, hasShortcuts: commands.hasShortcuts, query: commands.query)
-                    return currentPanel
-                } else {
-                    let panel = CommandChatInputContextPanelNode(context: context, theme: chatPresentationInterfaceState.theme, strings: chatPresentationInterfaceState.strings, fontSize: chatPresentationInterfaceState.fontSize, chatPresentationContext: controllerInteraction.presentationContext)
-                    panel.interfaceInteraction = interfaceInteraction
-                    panel.updateResults(commands.commands, accountPeer: commands.accountPeer, hasShortcuts: commands.hasShortcuts, query: commands.query)
                     return panel
                 }
             } else {
