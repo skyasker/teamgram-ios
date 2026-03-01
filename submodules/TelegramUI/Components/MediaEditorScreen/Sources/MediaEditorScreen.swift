@@ -1898,7 +1898,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
             case generic
             case addingToPack
             case editing
-            case businessIntro
         }
         
         case stickerEditor(mode: StickerEditorMode)
@@ -5666,7 +5665,7 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
         var file = stickerFile(resource: resource, thumbnailResource: thumbnailResource, size: Int64(0), dimensions: PixelDimensions(image.size), duration: self.preferredStickerDuration(), isVideo: isVideo)
         
         var menuItems: [ContextMenuItem] = []
-        var hasEmojiSelection = true
+        let hasEmojiSelection = true
         if case let .stickerEditor(mode) = self.mode {
             switch mode {
             case .generic:
@@ -5821,24 +5820,6 @@ public final class MediaEditorScreenImpl: ViewController, MediaEditorScreen, UID
                 })))
             case .addingToPack:
                 menuItems.append(.action(ContextMenuActionItem(text: presentationData.strings.MediaEditor_AddToStickerPack, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/AddSticker"), color: theme.contextMenu.primaryColor) }, action: { [weak self] c, f in
-                    guard let self else {
-                        return
-                    }
-                    f(.default)
-                    
-                    let _ = (imagesReady.get()
-                    |> filter { $0 }
-                    |> take(1)
-                    |> deliverOnMainQueue).start(next: { [weak self] _ in
-                        guard let self else {
-                            return
-                        }
-                        self.uploadSticker(file, action: .upload)
-                    })
-                })))
-            case .businessIntro:
-                hasEmojiSelection = false
-                menuItems.append(.action(ContextMenuActionItem(text: presentationData.strings.MediaEditor_SetAsIntroSticker, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Sticker"), color: theme.contextMenu.primaryColor) }, action: { [weak self] c, f in
                     guard let self else {
                         return
                     }

@@ -25,7 +25,6 @@ import UndoUI
 import ICloudResources
 import PhoneNumberFormat
 import ChatEntityKeyboardInputNode
-import AutomaticBusinessMessageSetupScreen
 import MediaEditorScreen
 import CameraScreen
 import ShareController
@@ -428,14 +427,12 @@ extension ChatControllerImpl {
                             return
                         }
                         
-                        let controller = QuickReplySetupScreen(context: strongSelf.context, initialData: initialData as! QuickReplySetupScreen.InitialData, mode: .select(completion: { [weak strongSelf] shortcutId in
-                            guard let strongSelf else {
-                                return
-                            }
-                            strongSelf.attachmentController?.dismiss(animated: true)
-                            strongSelf.interfaceInteraction?.sendShortcut(shortcutId)
-                        }))
-                        completion(controller, controller.mediaPickerContext)
+                        let controller = strongSelf.context.sharedContext.makeQuickReplySetupScreen(context: strongSelf.context, initialData: initialData)
+                        if let controller = controller as? AttachmentContainable {
+                            completion(controller, nil)
+                        } else {
+                            completion(nil, nil)
+                        }
                         strongSelf.controllerNavigationDisposable.set(nil)
                     })
                 default:
@@ -545,7 +542,7 @@ extension ChatControllerImpl {
             let controller = legacyAttachmentMenu(
                 context: strongSelf.context,
                 peer: strongSelf.presentationInterfaceState.renderedPeer?.peer,
-                threadTitle: strongSelf.threadInfo?.title, chatLocation: strongSelf.chatLocation,
+                threadTitle: nil, chatLocation: strongSelf.chatLocation,
                 editMediaOptions: menuEditMediaOptions,
                 addingMedia: editMediaOptions == nil,
                 saveEditedPhotos: settings.storeEditedPhotos,
@@ -881,7 +878,7 @@ extension ChatControllerImpl {
             context: self.context,
             updatedPresentationData: self.updatedPresentationData,
             peer: (self.presentationInterfaceState.renderedPeer?.peer).flatMap(EnginePeer.init),
-            threadTitle: self.threadInfo?.title,
+            threadTitle: nil,
             chatLocation: self.chatLocation,
             isScheduledMessages: isScheduledMessages, 
             bannedSendPhotos: bannedSendPhotos,
@@ -965,7 +962,7 @@ extension ChatControllerImpl {
                 slowModeEnabled = true
             }
             
-            let _ = legacyAssetPicker(context: strongSelf.context, presentationData: strongSelf.presentationData, editingMedia: editingMedia, fileMode: fileMode, peer: peer, threadTitle: strongSelf.threadInfo?.title, saveEditedPhotos: settings.storeEditedPhotos, allowGrouping: true, selectionLimit: selectionLimit).startStandalone(next: { generator in
+            let _ = legacyAssetPicker(context: strongSelf.context, presentationData: strongSelf.presentationData, editingMedia: editingMedia, fileMode: fileMode, peer: peer, threadTitle: nil, saveEditedPhotos: settings.storeEditedPhotos, allowGrouping: true, selectionLimit: selectionLimit).startStandalone(next: { generator in
                 if let strongSelf = self {
                     let legacyController = LegacyController(presentation: fileMode ? .navigation : .custom, theme: strongSelf.presentationData.theme, initialLayout: strongSelf.validLayout)
                     legacyController.navigationPresentation = .modal

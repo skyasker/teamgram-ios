@@ -1099,7 +1099,6 @@ public enum ChatQuickReplyShortcutType {
 
 public enum ChatCustomContentsKind: Equatable {
     case quickReplyMessageInput(shortcut: String, shortcutType: ChatQuickReplyShortcutType)
-    case businessLinkSetup(link: TelegramBusinessChatLinks.Link)
     case hashTagSearch(publicPosts: Bool)
 }
 
@@ -1113,7 +1112,6 @@ public protocol ChatCustomContentsProtocol: AnyObject {
     func editMessage(id: EngineMessage.Id, text: String, media: RequestEditMessageMedia, entities: TextEntitiesMessageAttribute?, webpagePreviewAttribute: WebpagePreviewMessageAttribute?, disableUrlPreview: Bool)
     
     func quickReplyUpdateShortcut(value: String)
-    func businessLinkUpdate(message: String, entities: [MessageTextEntity], title: String?)
     
     func loadMore()
     

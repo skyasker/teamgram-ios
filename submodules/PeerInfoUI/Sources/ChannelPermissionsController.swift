@@ -626,8 +626,6 @@ public func channelPermissionsController(context: AccountContext, updatedPresent
     peerView.set(sourcePeerId.get()
     |> mapToSignal(context.account.viewTracker.peerView))
     
-    var upgradedToSupergroupImpl: ((EnginePeer.Id, @escaping () -> Void) -> Void)?
-    
     let arguments = ChannelPermissionsControllerArguments(context: context, updatePermission: { rights, value in
         let _ = (peerView.get()
         |> take(1)
@@ -729,9 +727,7 @@ public func channelPermissionsController(context: AccountContext, updatedPresent
                 let _ = (context.account.postbox.loadedPeerWithId(peerId)
                 |> deliverOnMainQueue).start(next: { channel in
                     dismissController?()
-                        presentControllerImpl?(channelBannedMemberController(context: context, peerId: peerId, memberId: peer.id, initialParticipant: participant?.participant, updated: { _ in
-                    }, upgradedToSupergroup: { upgradedPeerId, f in
-                        upgradedToSupergroupImpl?(upgradedPeerId, f)
+                    presentControllerImpl?(channelBannedMemberController(context: context, peerId: peerId, memberId: peer.id, initialParticipant: participant?.participant, updated: { _ in
                     }), ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
                 })
             })
@@ -765,8 +761,6 @@ public func channelPermissionsController(context: AccountContext, updatedPresent
         |> take(1)
         |> deliverOnMainQueue).start(next: { peerId, _ in
             presentControllerImpl?(channelBannedMemberController(context: context, peerId: peerId, memberId: participant.peerId, initialParticipant: participant, updated: { _ in
-            }, upgradedToSupergroup: { upgradedPeerId, f in
-                upgradedToSupergroupImpl?(upgradedPeerId, f)
             }), ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
         })
     }, openPeerInfo: { peer in
@@ -896,8 +890,6 @@ public func channelPermissionsController(context: AccountContext, updatedPresent
                         return state
                     }
                     presentControllerImpl?(channelBannedMemberController(context: context, peerId: view.peerId, memberId: participant.peerId, initialParticipant: participant, updated: { _ in
-                    }, upgradedToSupergroup: { upgradedPeerId, f in
-                        upgradedToSupergroupImpl?(upgradedPeerId, f)
                     }), ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
                 }
             }, pushController: { c in
@@ -937,14 +929,6 @@ public func channelPermissionsController(context: AccountContext, updatedPresent
     dismissInputImpl = { [weak controller] in
         controller?.view.endEditing(true)
     }
-    upgradedToSupergroupImpl = { [weak controller] upgradedPeerId, f in
-        guard let controller = controller, let navigationController = controller.navigationController as? NavigationController else {
-            return
-        }
-        sourcePeerId.set(.single((upgradedPeerId, true)))
-        rebuildControllerStackAfterSupergroupUpgrade(controller: controller, navigationController: navigationController)
-    }
-    
     controller.visibleBottomContentOffsetChanged = { offset in
         if case let .known(value) = offset, value < 40.0 {
             if let control = loadMoreControl.with({ $0 }) {

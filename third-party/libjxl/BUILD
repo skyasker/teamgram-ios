@@ -68,7 +68,7 @@ genrule(
     CMAKE_DIR="$$(pwd)/$$BUILD_DIR/cmake"
     rm -rf "$$CMAKE_DIR"
     mkdir -p "$$CMAKE_DIR"
-    tar -xzf "$(location @cmake_tar_gz//file)" -C "$$CMAKE_DIR"
+    COPYFILE_DISABLE=1 tar -xzf "$(location @cmake_tar_gz//file)" -C "$$CMAKE_DIR" --strip-components=2 --no-mac-metadata --no-xattrs --no-acls --no-fflags
 
     cp $(location :build-libjxl-bazel.sh) "$$BUILD_DIR/"
 
@@ -78,7 +78,7 @@ genrule(
 
     mkdir -p "$$BUILD_DIR/Public/jxl"
 
-    PATH="$$CMAKE_DIR/cmake-4.1.2-macos-universal/CMake.app/Contents/bin:$$PATH" sh $$BUILD_DIR/build-libjxl-bazel.sh $$BUILD_ARCH "$$BUILD_DIR/libjxl" "$$BUILD_DIR"
+    PATH="$$CMAKE_DIR/Contents/bin:$$PATH" sh $$BUILD_DIR/build-libjxl-bazel.sh $$BUILD_ARCH "$$BUILD_DIR/libjxl" "$$BUILD_DIR"
     """ +
     "\n".join([
         "cp -f \"$$BUILD_DIR/build/lib/include/{}\" \"$(location Public/{})\"".format(header, header) for header in headers

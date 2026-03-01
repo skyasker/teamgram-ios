@@ -46,19 +46,14 @@ import PeerInfoScreen
 import ChatQrCodeScreen
 import UndoUI
 import ChatMessageNotificationItem
-import BusinessLocationSetupScreen
-import BusinessHoursSetupScreen
-import AutomaticBusinessMessageSetupScreen
 import CollectibleItemInfoScreen
 import StickerPickerScreen
 import MediaEditor
 import MediaEditorScreen
-import BusinessIntroSetupScreen
 import TelegramNotices
 import CameraScreen
 import BirthdayPickerScreen
 import ContentReportScreen
-import AffiliateProgramSetupScreen
 import GalleryUI
 import ShareController
 
@@ -66,6 +61,9 @@ private final class EmptyMiniAppListScreenInitialData: MiniAppListScreenInitialD
 }
 
 private final class EmptyChatbotSetupScreenInitialData: ChatbotSetupScreenInitialData {
+}
+
+private final class EmptyQuickReplySetupScreenInitialData: QuickReplySetupScreenInitialData {
 }
 
 private final class EmptyRecentSessionsController: ViewController, RecentSessionsController {
@@ -1547,9 +1545,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         return unsupportedFeatureController(context: context)
     }
 
-    public func makeBusinessSetupScreen(context: AccountContext) -> ViewController {
-        return unsupportedFeatureController(context: context)
-    }
 
     public func makeChatbotSetupScreen(context: AccountContext, initialData: ChatbotSetupScreenInitialData) -> ViewController {
         let _ = initialData
@@ -1561,45 +1556,23 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         return .single(EmptyChatbotSetupScreenInitialData())
     }
 
-    public func makeBusinessLocationSetupScreen(context: AccountContext, initialValue: TelegramBusinessLocation?, completion: @escaping (TelegramBusinessLocation?) -> Void) -> ViewController {
-        return BusinessLocationSetupScreen(context: context, initialValue: initialValue, completion: completion)
-    }
 
-    public func makeBusinessHoursSetupScreen(context: AccountContext, initialValue: TelegramBusinessHours?, completion: @escaping (TelegramBusinessHours?) -> Void) -> ViewController {
-        return BusinessHoursSetupScreen(context: context, initialValue: initialValue, completion: completion)
-    }
 
-    public func makeAutomaticBusinessMessageSetupScreen(context: AccountContext, initialData: AutomaticBusinessMessageSetupScreenInitialData, isAwayMode: Bool) -> ViewController {
-        return AutomaticBusinessMessageSetupScreen(context: context, initialData: initialData as! AutomaticBusinessMessageSetupScreen.InitialData, mode: isAwayMode ? .away : .greeting)
-    }
 
-    public func makeAutomaticBusinessMessageSetupScreenInitialData(context: AccountContext) -> Signal<AutomaticBusinessMessageSetupScreenInitialData, NoError> {
-        return AutomaticBusinessMessageSetupScreen.initialData(context: context)
-    }
 
     public func makeQuickReplySetupScreen(context: AccountContext, initialData: QuickReplySetupScreenInitialData) -> ViewController {
-        return QuickReplySetupScreen(context: context, initialData: initialData as! QuickReplySetupScreen.InitialData, mode: .manage)
+        let _ = initialData
+        return unsupportedFeatureController(context: context)
     }
 
     public func makeQuickReplySetupScreenInitialData(context: AccountContext) -> Signal<QuickReplySetupScreenInitialData, NoError> {
-        return QuickReplySetupScreen.initialData(context: context)
+        let _ = context
+        return .single(EmptyQuickReplySetupScreenInitialData())
     }
 
-    public func makeBusinessIntroSetupScreen(context: AccountContext, initialData: BusinessIntroSetupScreenInitialData) -> ViewController {
-        return BusinessIntroSetupScreen(context: context, initialData: initialData as! BusinessIntroSetupScreen.InitialData)
-    }
 
-    public func makeBusinessIntroSetupScreenInitialData(context: AccountContext) -> Signal<BusinessIntroSetupScreenInitialData, NoError> {
-        return BusinessIntroSetupScreen.initialData(context: context)
-    }
 
-    public func makeBusinessLinksSetupScreen(context: AccountContext, initialData: BusinessLinksSetupScreenInitialData) -> ViewController {
-        return BusinessLinksSetupScreen(context: context, initialData: initialData as! BusinessLinksSetupScreen.InitialData)
-    }
 
-    public func makeBusinessLinksSetupScreenInitialData(context: AccountContext) -> Signal<BusinessLinksSetupScreenInitialData, NoError> {
-        return BusinessLinksSetupScreen.makeInitialData(context: context)
-    }
 
     public func makeCollectibleItemInfoScreen(context: AccountContext, initialData: CollectibleItemInfoScreenInitialData) -> ViewController {
         return CollectibleItemInfoScreen(context: context, initialData: initialData as! CollectibleItemInfoScreen.InitialData)
@@ -1653,7 +1626,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         })
     }
 
-    public func makeStickerEditorScreen(context: AccountContext, source: Any?, intro: Bool, transitionArguments: (UIView, CGRect, UIImage?)?, completion: @escaping (TelegramMediaFile, [String], @escaping () -> Void) -> Void, cancelled: @escaping () -> Void) -> ViewController {
+    public func makeStickerEditorScreen(context: AccountContext, source: Any?, transitionArguments: (UIView, CGRect, UIImage?)?, completion: @escaping (TelegramMediaFile, [String], @escaping () -> Void) -> Void, cancelled: @escaping () -> Void) -> ViewController {
         let subject: Signal<MediaEditorScreenImpl.Subject?, NoError>
         var mode: MediaEditorScreenImpl.Mode.StickerEditorMode
         var fromCamera = false
@@ -1683,9 +1656,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         } else {
             subject = .single(.empty(PixelDimensions(width: 1080, height: 1920)))
             mode = .addingToPack
-        }
-        if intro {
-            mode = .businessIntro
         }
         let editorController = MediaEditorScreenImpl(
             context: context,
@@ -1895,18 +1865,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
             TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
         ])
         parentController.present(controller, in: .window(.root))
-    }
-
-    public func makeAffiliateProgramSetupScreenInitialData(context: AccountContext, peerId: EnginePeer.Id, mode: AffiliateProgramSetupScreenMode) -> Signal<AffiliateProgramSetupScreenInitialData, NoError> {
-        return AffiliateProgramSetupScreen.content(context: context, peerId: peerId, mode: mode)
-    }
-
-    public func makeAffiliateProgramSetupScreen(context: AccountContext, initialData: AffiliateProgramSetupScreenInitialData) -> ViewController {
-        return AffiliateProgramSetupScreen(context: context, initialContent: initialData)
-    }
-
-    public func makeAffiliateProgramJoinScreen(context: AccountContext, sourcePeer: EnginePeer, commissionPermille: Int32, programDuration: Int32?, revenuePerUser: Double, mode: JoinAffiliateProgramScreenMode) -> ViewController {
-        return JoinAffiliateProgramScreen(context: context, sourcePeer: sourcePeer, commissionPermille: commissionPermille, programDuration: programDuration, revenuePerUser: revenuePerUser, mode: mode)
     }
 
     public func makeGalleryController(context: AccountContext, source: GalleryControllerItemSource, streamSingleVideo: Bool, isPreview: Bool) -> ViewController {

@@ -55,8 +55,6 @@ func titlePanelForChatPresentationInterfaceState(_ chatPresentationInterfaceStat
             break
         case .quickReplyMessageInput:
             break
-        case .businessLinkSetup:
-            return nil
         }
     default:
         break

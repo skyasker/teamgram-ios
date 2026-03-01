@@ -1190,34 +1190,6 @@ extension ChatControllerImpl {
                 case .quickReplyMessageInput:
                     customChatContents.enqueueMessages(messages: messages)
                     strongSelf.chatDisplayNode.historyNode.scrollToEndOfHistory()
-                case let .businessLinkSetup(link):
-                    if messages.count > 1 {
-                        strongSelf.present(standardTextAlertController(theme: AlertControllerTheme(presentationData: strongSelf.presentationData), title: nil, text: strongSelf.presentationData.strings.BusinessLink_AlertTextLimitText, actions: [
-                            TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})
-                        ]), in: .window(.root))
-                        
-                        return
-                    }
-                    
-                    var text: String = ""
-                    var entities: [MessageTextEntity] = []
-                    if let message = messages.first {
-                        if case let .message(textValue, attributes, _, _, _, _, _, _, _) = message {
-                            text = textValue
-                            for attribute in attributes {
-                                if let attribute = attribute as? TextEntitiesMessageAttribute {
-                                    entities = attribute.entities
-                                }
-                            }
-                        }
-                    }
-                    
-                    let _ = strongSelf.context.engine.accountData.editBusinessChatLink(url: link.url, message: text, entities: entities, title: link.title).start()
-                    if case let .customChatContents(customChatContents) = strongSelf.subject {
-                        customChatContents.businessLinkUpdate(message: text, entities: entities, title: link.title)
-                    }
-                    
-                    strongSelf.present(UndoOverlayController(presentationData: strongSelf.presentationData, content: .succeed(text: strongSelf.presentationData.strings.Business_Links_EditLinkToastSaved, timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
                 }
             }
             strongSelf.updateChatPresentationInterfaceState(interactive: true, { $0.updatedShowCommands(false) })

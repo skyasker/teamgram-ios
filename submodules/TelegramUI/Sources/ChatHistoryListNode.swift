@@ -741,8 +741,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
     
     var frozenMessageForScrollingReset: EngineMessage.Id?
     
-    private var hasDisplayedBusinessBotMessageTooltip: Bool = false
-    
     private let _isReady = ValuePromise<Bool>(false, ignoreRepeated: true)
     public var isReady: Signal<Bool, NoError> {
         return self._isReady.get()
@@ -2242,8 +2240,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             var messageIdsWithUnseenReactions: [MessageId] = []
             let messageIdsWithInactiveExtendedMedia = Set<MessageId>()
             var downloadableResourceIds: [(messageId: MessageId, resourceId: String)] = []
-            let visibleBusinessBotMessageId: EngineMessage.Id? = nil
-            
             if indexRange.0 <= indexRange.1 {
                 for i in (indexRange.0 ... indexRange.1) {
                     switch historyView.filteredEntries[i] {
@@ -2525,10 +2521,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                 }
             }
             
-            if let visibleBusinessBotMessageId, !self.hasDisplayedBusinessBotMessageTooltip {
-                let _ = visibleBusinessBotMessageId
-                self.hasDisplayedBusinessBotMessageTooltip = true
-            }
         }
         
         

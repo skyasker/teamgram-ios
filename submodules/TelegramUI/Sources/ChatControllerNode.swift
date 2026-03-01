@@ -4041,11 +4041,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                     if text.length != 0 {
                         var attributes: [MessageAttribute] = []
                         let entities: [MessageTextEntity]
-                        if case let .customChatContents(customChatContents) = self.chatPresentationInterfaceState.subject, case .businessLinkSetup = customChatContents.kind {
-                            entities = generateChatInputTextEntities(text, generateLinks: false)
-                        } else {
-                            entities = generateTextEntities(text.string, enabledTypes: .all, currentEntities: generateChatInputTextEntities(text, maxAnimatedEmojisInText: 0))
-                        }
+                        entities = generateTextEntities(text.string, enabledTypes: .all, currentEntities: generateChatInputTextEntities(text, maxAnimatedEmojisInText: 0))
                         if !entities.isEmpty {
                             attributes.append(TextEntitiesMessageAttribute(entities: entities))
                         }
@@ -4091,17 +4087,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                         self.controllerInteraction.displaySwipeToReplyHint()
                     }
                 
-                var postEmptyMessages = false
-                if case let .customChatContents(customChatContents) = self.chatPresentationInterfaceState.subject {
-                    switch customChatContents.kind {
-                    case .hashTagSearch:
-                        break
-                    case .quickReplyMessageInput:
-                        break
-                    case .businessLinkSetup:
-                        postEmptyMessages = true
-                    }
-                }
+                let postEmptyMessages = false
                 
                 if !messages.isEmpty, let messageEffect {
                     messages[0] = messages[0].withUpdatedAttributes { attributes in

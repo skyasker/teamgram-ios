@@ -182,9 +182,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     let animationCache: AnimationCache
     let animationRenderer: MultiAnimationRenderer
     
-    var emojiStatusPackDisposable = MetaDisposable()
-    var emojiStatusFileAndPackTitle = Promise<(TelegramMediaFile, LoadedStickerPack)?>()
-    
     var customNavigationContentNode: PeerInfoPanelNodeNavigationContentNode?
     private var appliedCustomNavigationContentNode: PeerInfoPanelNodeNavigationContentNode?
     
@@ -379,10 +376,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         }
     }
     
-    deinit {
-        self.emojiStatusPackDisposable.dispose()
-    }
-    
     override func didLoad() {
         super.didLoad()
         
@@ -474,7 +467,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         case verified
         case fake
         case scam
-        case emojiStatus(PeerEmojiStatus)
+        case customEmoji(Int64)
     }
     
     private var currentCredibilityIcon: CredibilityIcon?
@@ -555,7 +548,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 credibilityIcon = .verified
             }
             if let verificationIconFileId = peer.verificationIconFileId {
-                verifiedIcon = .emojiStatus(PeerEmojiStatus(content: .emoji(fileId: verificationIconFileId), expirationDate: nil))
+                verifiedIcon = .customEmoji(verificationIconFileId)
             }
         }
         
@@ -783,7 +776,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             self.currentCredibilityIcon = credibilityIcon
             
             var emojiStatusSize: CGSize?
-            var currentEmojiStatus: PeerEmojiStatus?
             let emojiRegularStatusContent: EmojiStatusComponent.Content
             let emojiExpandedStatusContent: EmojiStatusComponent.Content
             switch credibilityIcon {
@@ -803,10 +795,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             case .scam:
                 emojiRegularStatusContent = .text(color: presentationData.theme.chat.message.incoming.scamColor, string: presentationData.strings.Message_ScamAccount.uppercased())
                 emojiExpandedStatusContent = emojiRegularStatusContent
-            case let .emojiStatus(emojiStatus):
-                currentEmojiStatus = emojiStatus
-                emojiRegularStatusContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 80.0, height: 80.0), placeholderColor: presentationData.theme.list.mediaPlaceholderColor, themeColor: navigationContentsAccentColor, loopMode: .forever)
-                emojiExpandedStatusContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 80.0, height: 80.0), placeholderColor: navigationContentsAccentColor, themeColor: navigationContentsAccentColor, loopMode: .forever)
+            case let .customEmoji(fileId):
+                emojiRegularStatusContent = .animation(content: .customEmoji(fileId: fileId), size: CGSize(width: 80.0, height: 80.0), placeholderColor: presentationData.theme.list.mediaPlaceholderColor, themeColor: navigationContentsAccentColor, loopMode: .forever)
+                emojiExpandedStatusContent = .animation(content: .customEmoji(fileId: fileId), size: CGSize(width: 80.0, height: 80.0), placeholderColor: navigationContentsAccentColor, themeColor: navigationContentsAccentColor, loopMode: .forever)
             }
             
             let iconSize = self.titleCredibilityIconView.update(
@@ -824,7 +815,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                             return
                         }
                         if case .premium = strongSelf.currentCredibilityIcon {
-                            strongSelf.displayPremiumIntro?(strongSelf.titleCredibilityIconView, currentEmojiStatus, strongSelf.emojiStatusFileAndPackTitle.get(), false)
+                            strongSelf.displayPremiumIntro?(strongSelf.titleCredibilityIconView, nil, .never(), false)
                         }
                     }
                 )),
@@ -846,7 +837,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                             return
                         }
                         if case .premium = strongSelf.currentCredibilityIcon {
-                            strongSelf.displayPremiumIntro?(strongSelf.titleExpandedCredibilityIconView, currentEmojiStatus, strongSelf.emojiStatusFileAndPackTitle.get(), true)
+                            strongSelf.displayPremiumIntro?(strongSelf.titleExpandedCredibilityIconView, nil, .never(), true)
                         }
                     }
                 )),
@@ -860,93 +851,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         
         do {
             self.currentStatusIcon = statusIcon
-            
-            let currentEmojiStatus: PeerEmojiStatus? = nil
-            let particleColor: UIColor? = nil
-            
-            let emojiRegularStatusContent: EmojiStatusComponent.Content = .none
-            let emojiExpandedStatusContent: EmojiStatusComponent.Content = .none
-            
-            let iconSize = self.titleStatusIconView.update(
-                transition: ComponentTransition(navigationTransition),
-                component: AnyComponent(EmojiStatusComponent(
-                    context: self.context,
-                    animationCache: self.animationCache,
-                    animationRenderer: self.animationRenderer,
-                    content: emojiRegularStatusContent,
-                    particleColor: particleColor,
-                    isVisibleForAnimations: true,
-                    useSharedAnimation: true,
-                    action: { [weak self] in
-                        guard let self else {
-                            return
-                        }
-                        self.displayPremiumIntro?(self.titleStatusIconView, currentEmojiStatus, self.emojiStatusFileAndPackTitle.get(), false)
-                    },
-                    emojiFileUpdated: { [weak self] emojiFile in
-                        guard let strongSelf = self else {
-                            return
-                        }
-                        
-                        if let emojiFile = emojiFile {
-                            strongSelf.emojiStatusFileAndPackTitle.set(.never())
-                            
-                            for attribute in emojiFile.attributes {
-                                if case let .CustomEmoji(_, _, _, packReference) = attribute, let packReference = packReference {
-                                    strongSelf.emojiStatusPackDisposable.set((strongSelf.context.engine.stickers.loadedStickerPack(reference: packReference, forceActualized: false)
-                                    |> filter { result in
-                                        if case .result = result {
-                                            return true
-                                        } else {
-                                            return false
-                                        }
-                                    }
-                                    |> mapToSignal { result -> Signal<(TelegramMediaFile, LoadedStickerPack)?, NoError> in
-                                        if case let .result(_, items, _) = result {
-                                            return .single(items.first.flatMap { ($0.file._parse(), result) })
-                                        } else {
-                                            return .complete()
-                                        }
-                                    }).startStrict(next: { fileAndPackTitle in
-                                        guard let strongSelf = self else {
-                                            return
-                                        }
-                                        strongSelf.emojiStatusFileAndPackTitle.set(.single(fileAndPackTitle))
-                                    }))
-                                    break
-                                }
-                            }
-                        } else {
-                            strongSelf.emojiStatusFileAndPackTitle.set(.never())
-                        }
-                    }
-                )),
-                environment: {},
-                containerSize: CGSize(width: 26.0, height: 26.0)
-            )
-            let expandedIconSize = self.titleExpandedStatusIconView.update(
-                transition: ComponentTransition(navigationTransition),
-                component: AnyComponent(EmojiStatusComponent(
-                    context: self.context,
-                    animationCache: self.animationCache,
-                    animationRenderer: self.animationRenderer,
-                    content: emojiExpandedStatusContent,
-                    particleColor: particleColor,
-                    isVisibleForAnimations: true,
-                    useSharedAnimation: true,
-                    action: { [weak self] in
-                        guard let self else {
-                            return
-                        }
-                        self.displayPremiumIntro?(self.titleExpandedStatusIconView, currentEmojiStatus, self.emojiStatusFileAndPackTitle.get(), true)
-                    }
-                )),
-                environment: {},
-                containerSize: CGSize(width: 26.0, height: 26.0)
-            )
-            
-            self.statusIconSize = iconSize
-            self.titleExpandedStatusIconSize = expandedIconSize
+            self.statusIconSize = nil
+            self.titleExpandedStatusIconSize = nil
         }
         
         do {
@@ -958,9 +864,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             case .verified:
                 emojiRegularStatusContent = .verified(fillColor: presentationData.theme.list.itemCheckColors.fillColor, foregroundColor: presentationData.theme.list.itemCheckColors.foregroundColor, sizeType: .large)
                 emojiExpandedStatusContent = .verified(fillColor: navigationContentsAccentColor, foregroundColor: .clear, sizeType: .large)
-            case let .emojiStatus(emojiStatus):
-                emojiRegularStatusContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 80.0, height: 80.0), placeholderColor: presentationData.theme.list.mediaPlaceholderColor, themeColor: navigationContentsAccentColor, loopMode: .forever)
-                emojiExpandedStatusContent = .animation(content: .customEmoji(fileId: emojiStatus.fileId), size: CGSize(width: 80.0, height: 80.0), placeholderColor: navigationContentsAccentColor, themeColor: navigationContentsAccentColor, loopMode: .forever)
+            case let .customEmoji(fileId):
+                emojiRegularStatusContent = .animation(content: .customEmoji(fileId: fileId), size: CGSize(width: 80.0, height: 80.0), placeholderColor: presentationData.theme.list.mediaPlaceholderColor, themeColor: navigationContentsAccentColor, loopMode: .forever)
+                emojiExpandedStatusContent = .animation(content: .customEmoji(fileId: fileId), size: CGSize(width: 80.0, height: 80.0), placeholderColor: navigationContentsAccentColor, themeColor: navigationContentsAccentColor, loopMode: .forever)
             default:
                 emojiRegularStatusContent = .none
                 emojiExpandedStatusContent = .none
@@ -2209,9 +2115,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 self.backgroundBannerView.addSubview(backgroundCoverView)
             }
             if additive {
-                transition.updateFrameAdditive(view: backgroundCoverView, frame: CGRect(origin: CGPoint(x: -bannerInset, y: bannerFrame.height - backgroundCoverSize.height - bannerInset), size: backgroundCoverSize))
+                transition.updateFrameAdditive(view: backgroundCoverView, frame: CGRect(origin: CGPoint(x: -bannerInset, y: bannerFrame.height - backgroundCoverSize.height), size: backgroundCoverSize))
             } else {
-                transition.updateFrame(view: backgroundCoverView, frame: CGRect(origin: CGPoint(x: -bannerInset, y: bannerFrame.height - backgroundCoverSize.height - bannerInset), size: backgroundCoverSize))
+                transition.updateFrame(view: backgroundCoverView, frame: CGRect(origin: CGPoint(x: -bannerInset, y: bannerFrame.height - backgroundCoverSize.height), size: backgroundCoverSize))
             }
         }
         
@@ -2296,7 +2202,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 break
             }
             switch self.currentStatusIcon {
-            case .emojiStatus:
+            case .customEmoji:
                 let iconFrame = self.titleStatusIconView.convert(self.titleStatusIconView.bounds, to: self.view)
                 let expandedIconFrame = self.titleExpandedStatusIconView.convert(self.titleExpandedStatusIconView.bounds, to: self.view)
                 if expandedIconFrame.contains(point) && self.isAvatarExpanded {

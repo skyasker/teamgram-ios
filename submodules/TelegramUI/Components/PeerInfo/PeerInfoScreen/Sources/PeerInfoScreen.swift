@@ -478,8 +478,6 @@ private enum PeerInfoContextSubject {
     case bio
     case phone(String)
     case link(customLink: String?)
-    case businessHours(String)
-    case businessLocation(String)
     case birthday
 }
 
@@ -508,7 +506,6 @@ private enum PeerInfoSettingsSection {
     case logout
     case rememberPassword
     case powerSaving
-    case businessSetup
     case profile
     case premiumManagement
     case stars
@@ -577,8 +574,6 @@ private final class PeerInfoInteraction {
     let editingOpenPersonalChannel: () -> Void
     let openUsernameContextMenu: (ASDisplayNode, ContextGesture?) -> Void
     let openBioContextMenu: (ASDisplayNode, ContextGesture?) -> Void
-    let openWorkingHoursContextMenu: (ASDisplayNode, ContextGesture?) -> Void
-    let openBusinessLocationContextMenu: (ASDisplayNode, ContextGesture?) -> Void
     let openBirthdayContextMenu: (ASDisplayNode, ContextGesture?) -> Void
     let getController: () -> ViewController?
     
@@ -639,8 +634,6 @@ private final class PeerInfoInteraction {
         editingOpenPersonalChannel: @escaping () -> Void,
         openUsernameContextMenu: @escaping (ASDisplayNode, ContextGesture?) -> Void,
         openBioContextMenu: @escaping (ASDisplayNode, ContextGesture?) -> Void,
-        openWorkingHoursContextMenu: @escaping (ASDisplayNode, ContextGesture?) -> Void,
-        openBusinessLocationContextMenu: @escaping (ASDisplayNode, ContextGesture?) -> Void,
         openBirthdayContextMenu: @escaping (ASDisplayNode, ContextGesture?) -> Void,
         getController: @escaping () -> ViewController?
     ) {
@@ -700,8 +693,6 @@ private final class PeerInfoInteraction {
         self.editingOpenPersonalChannel = editingOpenPersonalChannel
         self.openUsernameContextMenu = openUsernameContextMenu
         self.openBioContextMenu = openBioContextMenu
-        self.openWorkingHoursContextMenu = openWorkingHoursContextMenu
-        self.openBusinessLocationContextMenu = openBusinessLocationContextMenu
         self.openBirthdayContextMenu = openBirthdayContextMenu
         self.getController = getController
     }
@@ -1077,7 +1068,6 @@ private enum InfoSection: Int, CaseIterable {
     case peerInfoTrailing
     case peerSettings
     case peerMembers
-    case botAffiliateProgram
 }
 
 private func infoItems(data: PeerInfoScreenData?, context: AccountContext, presentationData: PresentationData, interaction: PeerInfoInteraction, nearbyPeerDistance: Int32?, reactionSourceMessageId: MessageId?, chatLocation: ChatLocation, isOpenedFromChat: Bool, isMyProfile: Bool) -> [(AnyHashable, [PeerInfoScreenItem])] {
@@ -1097,12 +1087,6 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
     }
     let bioLinkAction: (TextLinkItemActionType, TextLinkItem, ASDisplayNode, CGRect?, Promise<Bool>?) -> Void = { action, item, _, _, _ in
         interaction.performBioLinkAction(action, item)
-    }
-    let workingHoursContextAction: (ASDisplayNode, ContextGesture?, CGPoint?) -> Void = { node, gesture, _ in
-        interaction.openWorkingHoursContextMenu(node, gesture)
-    }
-    let businessLocationContextAction: (ASDisplayNode, ContextGesture?, CGPoint?) -> Void = { node, gesture, _ in
-        interaction.openBusinessLocationContextMenu(node, gesture)
     }
     let birthdayContextAction: (ASDisplayNode, ContextGesture?, CGPoint?) -> Void = { node, gesture, _ in
         interaction.openBirthdayContextMenu(node, gesture)
@@ -1243,37 +1227,6 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
                     currentPeerInfoSection = .peerInfoTrailing
                 }
                 
-            }
-            
-            if let businessHours = cachedData.businessHours {
-                items[currentPeerInfoSection]!.append(PeerInfoScreenBusinessHoursItem(id: 300, label: presentationData.strings.PeerInfo_BusinessHours_Label, businessHours: businessHours, requestLayout: { animated in
-                    interaction.requestLayout(animated)
-                }, longTapAction: nil, contextAction: workingHoursContextAction))
-            }
-            
-            if let businessLocation = cachedData.businessLocation {
-                if let coordinates = businessLocation.coordinates {
-                    let imageSignal = chatMapSnapshotImage(engine: context.engine, resource: MapSnapshotMediaResource(latitude: coordinates.latitude, longitude: coordinates.longitude, width: 90, height: 90))
-                    items[currentPeerInfoSection]!.append(PeerInfoScreenAddressItem(
-                        id: 301,
-                        label: presentationData.strings.PeerInfo_Location_Label,
-                        text: businessLocation.address,
-                        imageSignal: imageSignal,
-                        action: {
-                            interaction.openLocation()
-                        },
-                        contextAction: businessLocationContextAction
-                    ))
-                } else {
-                    items[currentPeerInfoSection]!.append(PeerInfoScreenAddressItem(
-                        id: 301,
-                        label: presentationData.strings.PeerInfo_Location_Label,
-                        text: businessLocation.address,
-                        imageSignal: nil,
-                        action: nil,
-                        contextAction: businessLocationContextAction
-                    ))
-                }
             }
         }
         
@@ -2208,16 +2161,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                     return
                 }
                 self.openBioContextMenu(node: node, gesture: gesture)
-            }, openWorkingHoursContextMenu: { [weak self] node, gesture in
-                guard let self else {
-                    return
-                }
-                self.openWorkingHoursContextMenu(node: node, gesture: gesture)
-            }, openBusinessLocationContextMenu: { [weak self] node, gesture in
-                guard let self else {
-                    return
-                }
-                self.openBusinessLocationContextMenu(node: node, gesture: gesture)
             }, openBirthdayContextMenu: { [weak self] node, gesture in
                 guard let self else {
                     return
@@ -3653,12 +3596,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             var previousIsBlocked: Bool?
             var currentIsBlocked: Bool?
             
-            var previousBusinessHours: TelegramBusinessHours?
-            var currentBusinessHours: TelegramBusinessHours?
-            
-            var previousBusinessLocation: TelegramBusinessLocation?
-            var currentBusinessLocation: TelegramBusinessLocation?
-            
             var previousPhotoIsPersonal: Bool?
             var currentPhotoIsPersonal: Bool?
             if let previousUser = previousData?.peer as? TelegramUser {
@@ -3676,10 +3613,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 currentAbout = cachedData.about
                 previousIsBlocked = previousCachedData.isBlocked
                 currentIsBlocked = cachedData.isBlocked
-                previousBusinessHours = previousCachedData.businessHours
-                currentBusinessHours = cachedData.businessHours
-                previousBusinessLocation = previousCachedData.businessLocation
-                currentBusinessLocation = cachedData.businessLocation
             }
             
             if self.isSettings {
@@ -3698,15 +3631,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             }
             if let previousIsBlocked, let currentIsBlocked, previousIsBlocked != currentIsBlocked {
                 infoUpdated = true
-            }
-            
-            if previousData != nil {
-                if (previousBusinessHours == nil) != (currentBusinessHours != nil) {
-                    infoUpdated = true
-                }
-                if (previousBusinessLocation == nil) != (currentBusinessLocation != nil) {
-                    infoUpdated = true
-                }
             }
             
             self.containerLayoutUpdated(layout: layout, navigationHeight: navigationHeight, transition: self.didSetReady && (membersUpdated || infoUpdated) ? .animated(duration: 0.3, curve: .spring) : .immediate)
@@ -5299,176 +5223,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         })
     }
     
-    private func openWorkingHoursContextMenu(node: ASDisplayNode, gesture: ContextGesture?) {
-        guard let sourceNode = node as? ContextExtractedContentContainingNode else {
-            return
-        }
-        guard let cachedData = self.data?.cachedData else {
-            return
-        }
-        
-        var businessHours: TelegramBusinessHours?
-        if let cachedData = cachedData as? CachedUserData {
-            businessHours = cachedData.businessHours
-        }
-        
-        guard let businessHours else {
-            return
-        }
-        
-        let copyAction = { [weak self] in
-            guard let self else {
-                return
-            }
-            UIPasteboard.general.string = businessHoursTextToCopy(businessHours: businessHours, presentationData: self.presentationData, displayLocalTimezone: false)
-            
-            self.controller?.present(UndoOverlayController(presentationData: self.presentationData, content: .copy(text: self.presentationData.strings.MyProfile_ToastHoursCopied), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
-        }
-        
-        var items: [ContextMenuItem] = []
-        
-        if self.isMyProfile {
-            items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.MyProfile_HoursActionEdit, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Edit"), color: theme.contextMenu.primaryColor) }, action: { [weak self] c, _ in
-                c?.dismiss {
-                    guard let self else {
-                        return
-                    }
-                    let businessHoursSetupScreen = self.context.sharedContext.makeBusinessHoursSetupScreen(context: self.context, initialValue: businessHours, completion: { _ in })
-                    self.controller?.push(businessHoursSetupScreen)
-                }
-            })))
-        }
-        
-        items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.MyProfile_HoursActionCopy, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.contextMenu.primaryColor) }, action: { c, _ in
-            c?.dismiss {
-                copyAction()
-            }
-        })))
-        
-        if self.isMyProfile {
-            items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.MyProfile_HoursActionRemove, textColor: .destructive, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.destructiveColor) }, action: { [weak self] c, _
-                in
-                guard let self else {
-                    return
-                }
-                
-                var subItems: [ContextMenuItem] = []
-                let noAction: ((ContextMenuActionItem.Action) -> Void)? = nil
-                subItems.append(.action(ContextMenuActionItem(
-                    text: self.presentationData.strings.MyProfile_HoursRemoveConfirmation_Title,
-                    textLayout: .multiline,
-                    textFont: .small,
-                    icon: { _ in nil },
-                    action: noAction
-                )))
-                subItems.append(.action(ContextMenuActionItem(text: self.presentationData.strings.MyProfile_HoursRemoveConfirmation_Action, textColor: .destructive, icon: { _ in nil }, action: { [weak self] c, _ in
-                    c?.dismiss {
-                        guard let self else {
-                            return
-                        }
-                        let _ = self.context.engine.accountData.updateAccountBusinessHours(businessHours: nil).startStandalone()
-                    }
-                })))
-                c?.pushItems(items: .single(ContextController.Items(content: .list(subItems))))
-            })))
-        }
-        
-        let actions = ContextController.Items(content: .list(items))
-        
-        let contextController = ContextController(presentationData: self.presentationData, source: .extracted(PeerInfoContextExtractedContentSource(sourceNode: sourceNode)), items: .single(actions), gesture: gesture)
-        self.controller?.present(contextController, in: .window(.root))
-    }
-    
-    private func openBusinessLocationContextMenu(node: ASDisplayNode, gesture: ContextGesture?) {
-        guard let sourceNode = node as? ContextExtractedContentContainingNode else {
-            return
-        }
-        guard let cachedData = self.data?.cachedData else {
-            return
-        }
-        
-        var businessLocation: TelegramBusinessLocation?
-        if let cachedData = cachedData as? CachedUserData {
-            businessLocation = cachedData.businessLocation
-        }
-        
-        guard let businessLocation else {
-            return
-        }
-        
-        let copyAction = { [weak self] in
-            guard let self else {
-                return
-            }
-            UIPasteboard.general.string = businessLocation.address
-            
-            self.controller?.present(UndoOverlayController(presentationData: self.presentationData, content: .copy(text: self.presentationData.strings.MyProfile_ToastLocationCopied), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
-        }
-        
-        var items: [ContextMenuItem] = []
-        
-        if businessLocation.coordinates != nil {
-            items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.MyProfile_LocationActionOpen, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Media Editor/LocationSmall"), color: theme.contextMenu.primaryColor) }, action: { [weak self] c, _ in
-                c?.dismiss(completion: {
-                    guard let self else {
-                        return
-                    }
-                    self.interaction.openLocation()
-                })
-            })))
-        }
-        
-        if !businessLocation.address.isEmpty {
-            items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.MyProfile_LocationActionCopy, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.contextMenu.primaryColor) }, action: { c, _ in
-                c?.dismiss {
-                    copyAction()
-                }
-            })))
-        }
-        
-        if self.isMyProfile {
-            items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.MyProfile_LocationActionEdit, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Edit"), color: theme.contextMenu.primaryColor) }, action: { [weak self] c, _ in
-                c?.dismiss {
-                    guard let self else {
-                        return
-                    }
-                    let businessLocationSetupScreen = self.context.sharedContext.makeBusinessLocationSetupScreen(context: self.context, initialValue: businessLocation, completion: { _ in })
-                    self.controller?.push(businessLocationSetupScreen)
-                }
-            })))
-            
-            items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.MyProfile_LocationActionRemove, textColor: .destructive, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.destructiveColor) }, action: { [weak self] c, _ in
-                guard let self else {
-                    return
-                }
-                
-                var subItems: [ContextMenuItem] = []
-                let noAction: ((ContextMenuActionItem.Action) -> Void)? = nil
-                subItems.append(.action(ContextMenuActionItem(
-                    text: self.presentationData.strings.MyProfile_LocationRemoveConfirmation_Title,
-                    textLayout: .multiline,
-                    textFont: .small,
-                    icon: { _ in nil },
-                    action: noAction
-                )))
-                subItems.append(.action(ContextMenuActionItem(text: self.presentationData.strings.MyProfile_LocationRemoveConfirmation_Action, textColor: .destructive, icon: { _ in nil }, action: { [weak self] c, _ in
-                    c?.dismiss {
-                        guard let self else {
-                            return
-                        }
-                        let _ = self.context.engine.accountData.updateAccountBusinessLocation(businessLocation: nil).startStandalone()
-                    }
-                })))
-                c?.pushItems(items: .single(ContextController.Items(content: .list(subItems))))
-            })))
-        }
-        
-        let actions = ContextController.Items(content: .list(items))
-        
-        let contextController = ContextController(presentationData: self.presentationData, source: .extracted(PeerInfoContextExtractedContentSource(sourceNode: sourceNode)), items: .single(actions), gesture: gesture)
-        self.controller?.present(contextController, in: .window(.root))
-    }
-    
     private func openBirthdayContextMenu(node: ASDisplayNode, gesture: ContextGesture?) {
         guard let sourceNode = node as? ContextExtractedContentContainingNode else {
             return
@@ -6136,18 +5890,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
     }
     
     private func editingOpenPublicLinkSetup() {
-        var upgradedToSupergroupImpl: (() -> Void)?
-        let controller = channelVisibilityController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: self.peerId, mode: .generic, upgradedToSupergroup: { _, f in
-            upgradedToSupergroupImpl?()
-            f()
-        })
+        let controller = channelVisibilityController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: self.peerId, mode: .generic)
         self.controller?.push(controller)
-        
-        upgradedToSupergroupImpl = { [weak controller] in
-            if let controller = controller, let navigationController = controller.navigationController as? NavigationController {
-                rebuildControllerStackAfterSupergroupUpgrade(controller: controller, navigationController: navigationController)
-            }
-        }
     }
     
     private func editingOpenNameColorSetup() {
@@ -6242,18 +5986,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         guard let data = self.data, let peer = data.peer else {
             return
         }
-        var upgradedToSupergroupImpl: (() -> Void)?
-        let controller = groupPreHistorySetupController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: peer.id, upgradedToSupergroup: { _, f in
-            upgradedToSupergroupImpl?()
-            f()
-        })
+        let controller = groupPreHistorySetupController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: peer.id)
         self.controller?.push(controller)
-        
-        upgradedToSupergroupImpl = { [weak controller] in
-            if let controller = controller, let navigationController = controller.navigationController as? NavigationController {
-                rebuildControllerStackAfterSupergroupUpgrade(controller: controller, navigationController: navigationController)
-            }
-        }
     }
     
     private func editingOpenAutoremoveMesages() {
@@ -6287,8 +6021,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         var location: PeerGeoLocation?
         if let cachedData = data.cachedData as? CachedChannelData, let locationValue = cachedData.peerGeoLocation {
             location = locationValue
-        } else if let cachedData = data.cachedData as? CachedUserData, let businessLocation = cachedData.businessLocation, let coordinates = businessLocation.coordinates {
-            location = PeerGeoLocation(latitude: coordinates.latitude, longitude: coordinates.longitude, address: businessLocation.address)
         }
         
         guard let location else {
@@ -6372,21 +6104,10 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             }
         case .restrict:
             if case let .channelMember(channelMember) = member {
-                var upgradedToSupergroupImpl: (() -> Void)?
-                
                 let controller = channelBannedMemberController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, peerId: peer.id, memberId: member.id, initialParticipant: channelMember.participant, updated: { _ in
-                }, upgradedToSupergroup: { _, f in
-                    upgradedToSupergroupImpl?()
-                    f()
                 })
                 
                 self.controller?.push(controller)
-                
-                upgradedToSupergroupImpl = { [weak controller] in
-                    if let controller = controller, let navigationController = controller.navigationController as? NavigationController {
-                        rebuildControllerStackAfterSupergroupUpgrade(controller: controller, navigationController: navigationController)
-                    }
-                }
             }
         case .remove:
             data.members?.membersContext.removeMember(memberId: member.id)
@@ -6520,27 +6241,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 let presentationData = context.sharedContext.currentPresentationData.with { $0 }
                 self?.controller?.present(UndoOverlayController(presentationData: presentationData, content: content, elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
             })])
-            controller.present(contextMenuController, in: .window(.root), with: ContextMenuControllerPresentationArguments(sourceNodeAndRect: { [weak self, weak sourceNode] in
-                if let controller = self?.controller, let sourceNode = sourceNode {
-                    var rect = sourceNode.bounds.insetBy(dx: 0.0, dy: 2.0)
-                    if let sourceRect = sourceRect {
-                        rect = sourceRect.insetBy(dx: 0.0, dy: 2.0)
-                    }
-                    return (sourceNode, rect, controller.displayNode, controller.view.bounds)
-                } else {
-                    return nil
-                }
-            }))
-        case .businessHours(let text), .businessLocation(let text):
-            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                
-            let actions: [ContextMenuAction] = [ContextMenuAction(content: .text(title: presentationData.strings.Conversation_ContextMenuCopy, accessibilityLabel: presentationData.strings.Conversation_ContextMenuCopy), action: { [weak self] in
-                UIPasteboard.general.string = text
-                
-                self?.controller?.present(UndoOverlayController(presentationData: presentationData, content: .copy(text: presentationData.strings.Conversation_TextCopied), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
-            })]
-            
-            let contextMenuController = makeContextMenuController(actions: actions)
             controller.present(contextMenuController, in: .window(.root), with: ContextMenuControllerPresentationArguments(sourceNodeAndRect: { [weak self, weak sourceNode] in
                 if let controller = self?.controller, let sourceNode = sourceNode {
                     var rect = sourceNode.bounds.insetBy(dx: 0.0, dy: 2.0)
@@ -7092,8 +6792,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             push(controller)
         case .powerSaving:
             push(energySavingSettingsScreen(context: self.context))
-        case .businessSetup:
-            push(self.context.sharedContext.makeBusinessSetupScreen(context: self.context))
         case .premiumManagement:
             break
         case .stars:

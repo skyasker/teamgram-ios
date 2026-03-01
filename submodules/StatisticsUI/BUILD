@@ -4,7 +4,7 @@ swift_library(
     name = "StatisticsUI",
     module_name = "StatisticsUI",
     srcs = [
-        "SourcesStub/StatisticsUIStub.swift",
+        "Sources/StatisticsUICompat.swift",
     ],
     copts = [
         "-warnings-as-errors",
@@ -18,6 +18,7 @@ swift_library(
         "//submodules/TelegramCore",
         "//submodules/TelegramPresentationData",
         "//submodules/TelegramUIPreferences",
+        "//submodules/AppBundle",
         "//submodules/AccountContext",
         "//submodules/ItemListUI",
         "//submodules/AvatarNode",
@@ -28,6 +29,7 @@ swift_library(
         "//submodules/PhotoResources",
         "//submodules/GraphCore",
         "//submodules/GraphUI",
+        "//submodules/ActivityIndicator",
         "//submodules/AnimatedStickerNode",
         "//submodules/TelegramAnimatedStickerNode",
         "//submodules/ItemListPeerItem",

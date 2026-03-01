@@ -438,7 +438,7 @@ private final class TimeSelectionControlComponent: Component {
             
             let titleSize = self.titleView.update(
                 transition: transition,
-                component: AnyComponent(Text(text: component.strings.EmojiStatusSetup_SetUntil, font: Font.semibold(17.0), color: component.theme.list.itemPrimaryTextColor)),
+                component: AnyComponent(Text(text: component.strings.Common_Done, font: Font.semibold(17.0), color: component.theme.list.itemPrimaryTextColor)),
                 environment: {},
                 containerSize: CGSize(width: availableSize.width, height: 100.0)
             )
@@ -474,7 +474,7 @@ private final class TimeSelectionControlComponent: Component {
             let actionButtonSize = self.actionButtonView.update(
                 transition: transition,
                 component: AnyComponent(SolidRoundedButtonComponent(
-                    title: component.strings.EmojiStatusSetup_SetUntil,
+                    title: component.strings.Common_Done,
                     icon: nil,
                     theme: SolidRoundedButtonComponent.Theme(theme: component.theme),
                     font: .bold,
@@ -650,32 +650,14 @@ final class EmojiStatusPreviewScreenComponent: Component {
             )
             
             var menuItems: [AnyComponentWithIdentity<ContextMenuActionItemEnvironment>] = []
-            let delayDurations: [Int] = [
-                1 * 60 * 60,
-                2 * 60 * 60,
-                8 * 60 * 60,
-                2 * 24 * 60 * 60
-            ]
-            for duration in delayDurations {
-                menuItems.append(AnyComponentWithIdentity(id: duration, component: AnyComponent(ContextMenuActionItem(
-                    title: setTimeoutForIntervalString(strings: component.strings, value: Int32(duration)),
-                    action: { [weak self] in
-                        guard let strongSelf = self, let component = strongSelf.component else {
-                            return .none
-                        }
-                        guard let itemComponentView = strongSelf.itemView.view else {
-                            return .none
-                        }
-                        component.dismiss(StatusResult(timestamp: Int32(Date().timeIntervalSince1970) + Int32(duration), sourceView: itemComponentView))
+            menuItems.append(AnyComponentWithIdentity(id: "Done", component: AnyComponent(ContextMenuActionItem(
+                title: component.strings.Common_Done,
+                action: { [weak self] in
+                    guard let strongSelf = self, let component = strongSelf.component else {
                         return .none
                     }
-                ))))
-            }
-            menuItems.append(AnyComponentWithIdentity(id: "Other", component: AnyComponent(ContextMenuActionItem(
-                title: component.strings.EmojiStatusSetup_TimerOther,
-                action: { [weak self] in
-                    self?.toggleState()
-                    return .clearHighlight
+                    component.dismiss(nil)
+                    return .none
                 }
             ))))
             

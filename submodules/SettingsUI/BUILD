@@ -5,8 +5,6 @@ swift_library(
     module_name = "SettingsUI",
     srcs = glob([
         "Sources/**/*.swift",
-    ], exclude = [
-        "SourcesStub/**/*.swift",
     ]),
     copts = [
         "-warnings-as-errors",

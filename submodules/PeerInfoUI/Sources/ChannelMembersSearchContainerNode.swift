@@ -402,7 +402,7 @@ public final class ChannelMembersSearchContainerNode: SearchDisplayControllerCon
                 return state
             }
             pushController(channelBannedMemberController(context: context, peerId: peerId, memberId: participant.peer.id, initialParticipant: participant.participant, updated: { _ in
-            }, upgradedToSupergroup: { _, f in f() }))
+            }))
         }, removePeer: { memberId in
             updateState { state in
                 var state = state

@@ -5,8 +5,6 @@ swift_library(
     module_name = "PeerInfoScreen",
     srcs = glob([
         "Sources/**/*.swift",
-    ], exclude = [
-        "SourcesStub/**/*.swift",
     ]),
     copts = [
         "-warnings-as-errors",
@@ -120,7 +118,6 @@ swift_library(
         "//submodules/TelegramUI/Components/AvatarEditorScreen",
         "//submodules/TelegramUI/Components/ChatListHeaderComponent",
         "//submodules/TelegramUI/Components/ChatTitleView",
-        "//submodules/TelegramUI/Components/EmojiStatusSelectionComponent",
         "//submodules/TelegramUI/Components/PeerAllowedReactionsScreen",
         "//submodules/TelegramUI/Components/Settings/PeerNameColorScreen",
         "//submodules/TelegramUI/Components/StorageUsageScreen",

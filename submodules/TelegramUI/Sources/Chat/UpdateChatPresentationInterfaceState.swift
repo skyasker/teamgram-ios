@@ -192,17 +192,7 @@ func updateChatPresentationInterfaceStateImpl(
         }
     }
     
-    var canHaveUrlPreview = true
-    if case let .customChatContents(customChatContents) = updatedChatPresentationInterfaceState.subject {
-        switch customChatContents.kind {
-        case .hashTagSearch:
-            break
-        case .quickReplyMessageInput:
-            break
-        case .businessLinkSetup:
-            canHaveUrlPreview = false
-        }
-    }
+    let canHaveUrlPreview = true
     
     if canHaveUrlPreview, let (updatedUrlPreviewState, updatedUrlPreviewSignal) = urlPreviewStateForInputText(updatedChatPresentationInterfaceState.interfaceState.composeInputState.inputText, context: selfController.context, currentQuery: selfController.urlPreviewQueryState?.0, forPeerId: selfController.chatLocation.peerId) {
         selfController.urlPreviewQueryState?.1.dispose()

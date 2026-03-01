@@ -56,7 +56,7 @@ func leftNavigationButtonForChatInterfaceState(_ presentationInterfaceState: Cha
         switch customChatContents.kind {
         case .hashTagSearch:
             break
-        case .quickReplyMessageInput, .businessLinkSetup:
+        case .quickReplyMessageInput:
             if let currentButton = currentButton, currentButton.action == .dismiss {
                 return currentButton
             } else {
@@ -127,14 +127,6 @@ func rightNavigationButtonForChatInterfaceState(context: AccountContext, present
                 }
             case .greeting, .away:
                 return nil
-            }
-        case .businessLinkSetup:
-            if let currentButton = currentButton, currentButton.action == .edit {
-                return currentButton
-            } else {
-                let buttonItem = UIBarButtonItem(title: strings.Common_Edit, style: .plain, target: target, action: selector)
-                buttonItem.accessibilityLabel = strings.Common_Done
-                return ChatNavigationButton(action: .edit, buttonItem: buttonItem)
             }
         }
     }

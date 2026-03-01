@@ -1374,24 +1374,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             }
         }
         
-        var displayMediaButton = true
-        if case let .customChatContents(customChatContents) = interfaceState.subject {
-            switch customChatContents.kind {
-            case .hashTagSearch:
-                break
-            case .quickReplyMessageInput:
-                break
-            case .businessLinkSetup:
-                displayMediaButton = false
-            }
-        }
-        
-        let attachmentButtonAlpha: CGFloat
-        if displayMediaButton {
-            attachmentButtonAlpha = isMediaEnabled ? 1.0 : 0.4
-        } else {
-            attachmentButtonAlpha = 0.0
-        }
+        let attachmentButtonAlpha: CGFloat = isMediaEnabled ? 1.0 : 0.4
         transition.updateAlpha(layer: self.attachmentButton.layer, alpha: attachmentButtonAlpha)
         self.attachmentButton.isEnabled = isMediaEnabled && !isRecording
         self.attachmentButton.accessibilityTraits = (!isSlowmodeActive || isMediaEnabled) ? [.button] : [.button, .notEnabled]
@@ -1625,8 +1608,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                         case .away:
                             placeholder = interfaceState.strings.Chat_Placeholder_AwayMessage
                         }
-                    case .businessLinkSetup:
-                        placeholder = interfaceState.strings.Chat_Placeholder_BusinessLinkPreset
                     }
                 }
 
@@ -1644,7 +1625,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                 self.actionButtons.sendButtonLongPressEnabled = !isScheduledMessages
             }
             
-            var sendButtonHasApplyIcon = interfaceState.interfaceState.editMessage != nil
+            let sendButtonHasApplyIcon = interfaceState.interfaceState.editMessage != nil
             if let interfaceState = self.presentationInterfaceState {
                 if case let .customChatContents(customChatContents) = interfaceState.subject {
                     switch customChatContents.kind {
@@ -1652,8 +1633,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                         break
                     case .quickReplyMessageInput:
                         break
-                    case .businessLinkSetup:
-                        sendButtonHasApplyIcon = true
                     }
                 }
             }
@@ -1773,13 +1752,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         var leftInset = leftInset
         
         var textInputBackgroundWidthOffset: CGFloat = 0.0
-        var attachmentButtonX: CGFloat = hideOffset.x + leftInset + leftMenuInset + 2.0 - UIScreenPixel
-        if !displayMediaButton {
-            attachmentButtonX = -40.0
-            let inputFieldAdditionalWidth = 40.0 - 4.0
-            leftInset -= inputFieldAdditionalWidth
-            textInputBackgroundWidthOffset += inputFieldAdditionalWidth
-        }
+        let attachmentButtonX: CGFloat = hideOffset.x + leftInset + leftMenuInset + 2.0 - UIScreenPixel
         
         let baseWidth = width - leftInset - leftMenuInset - rightInset - rightSlowModeInset
         let (accessoryButtonsWidth, textFieldHeight) = self.calculateTextFieldMetrics(width: baseWidth, maxHeight: maxHeight, metrics: metrics)
@@ -3072,8 +3045,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         if let presentationInterfaceState = self.presentationInterfaceState {
             if let editMessage = presentationInterfaceState.interfaceState.editMessage, let inputTextMaxLengthValue = editMessage.inputTextMaxLength {
                 inputTextMaxLength = inputTextMaxLengthValue
-            } else if case let .customChatContents(customChatContents) = presentationInterfaceState.subject, case .businessLinkSetup = customChatContents.kind {
-                inputTextMaxLength = 4096
             }
         }
         
@@ -3329,7 +3300,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         var hideMicButton = hideMicButton
         
         var mediaInputIsActive = false
-        var keepSendButtonEnabled = self.keepSendButtonEnabled
+            let keepSendButtonEnabled = self.keepSendButtonEnabled
         if let presentationInterfaceState = self.presentationInterfaceState {
             if let mediaRecordingState = presentationInterfaceState.inputTextPanelState.mediaRecordingState {
                 if case .video(.editing, false) = mediaRecordingState {
@@ -3346,8 +3317,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                     break
                 case .quickReplyMessageInput:
                     break
-                case .businessLinkSetup:
-                    keepSendButtonEnabled = true
                 }
             }
         }
@@ -3466,8 +3435,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                     break
                 case .quickReplyMessageInput:
                     break
-                case .businessLinkSetup:
-                    hideMicButton = true
                 }
             }
         }
@@ -3564,15 +3531,13 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
     
     private func applyUpdateSendButtonIcon() {
         if let interfaceState = self.presentationInterfaceState {
-            var sendButtonHasApplyIcon = interfaceState.interfaceState.editMessage != nil
+            let sendButtonHasApplyIcon = interfaceState.interfaceState.editMessage != nil
             if case let .customChatContents(customChatContents) = interfaceState.subject {
                 switch customChatContents.kind {
                 case .hashTagSearch:
                     break
                 case .quickReplyMessageInput:
                     break
-                case .businessLinkSetup:
-                    sendButtonHasApplyIcon = true
                 }
             }
             

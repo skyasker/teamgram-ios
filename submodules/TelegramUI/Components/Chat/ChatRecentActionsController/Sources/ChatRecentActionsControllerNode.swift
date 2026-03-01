@@ -1057,7 +1057,7 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
                             strongSelf.banDisposables.set((strongSelf.context.engine.peers.fetchChannelParticipant(peerId: strongSelf.peer.id, participantId: author.id)
                             |> deliverOnMainQueue).startStrict(next: { participant in
                                 if let strongSelf = self {
-                                    strongSelf.presentController(channelBannedMemberController(context: strongSelf.context, peerId: strongSelf.peer.id, memberId: author.id, initialParticipant: participant, updated: { _ in }, upgradedToSupergroup: { _, f in f() }), .window(.root), ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
+                                    strongSelf.presentController(channelBannedMemberController(context: strongSelf.context, peerId: strongSelf.peer.id, memberId: author.id, initialParticipant: participant, updated: { _ in }), .window(.root), ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
                                 }
                             }), forKey: author.id)
                         }

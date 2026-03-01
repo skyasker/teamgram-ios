@@ -61,8 +61,6 @@ func inputContextQueriesForChatPresentationIntefaceState(_ chatPresentationInter
             return []
         case .quickReplyMessageInput:
             break
-        case .businessLinkSetup:
-            return []
         }
     }
     
@@ -152,15 +150,13 @@ func inputTextPanelStateForChatPresentationInterfaceState(_ chatPresentationInte
                 }
                 
                 if case let .customChatContents(customChatContents) = chatPresentationInterfaceState.subject {
-                    switch customChatContents.kind {
-                    case .hashTagSearch:
-                        break
-                    case .quickReplyMessageInput:
-                        break
-                    case .businessLinkSetup:
-                        stickersEnabled = false
-                    }
+                switch customChatContents.kind {
+                case .hashTagSearch:
+                    break
+                case .quickReplyMessageInput:
+                    break
                 }
+            }
                 
                 if !canSendTextMessages {
                     if stickersEnabled && !stickersAreEmoji && !hasForward {

@@ -12581,7 +12581,6 @@ Sorry for the inconvenience.";
 
 "StarsTransaction.TitleCommission" = "%@% Commission";
 "StarsTransaction.StarRefReason.Title" = "Reason";
-"StarsTransaction.StarRefReason.Program" = "Affiliate Program";
 "StarsTransaction.StarRefReason.Referred" = "Referred User";
 "StarsTransaction.StarRefReason.Commission" = "Commission";
 

@@ -526,9 +526,6 @@ public func channelAdminsController(context: AccountContext, updatedPresentation
     let addAdminDisposable = MetaDisposable()
     actionsDisposable.add(addAdminDisposable)
     
-    let upgradeDisposable = MetaDisposable()
-    actionsDisposable.add(upgradeDisposable)
-    
     let updateAntiSpamDisposable = MetaDisposable()
     actionsDisposable.add(updateAntiSpamDisposable)
     
