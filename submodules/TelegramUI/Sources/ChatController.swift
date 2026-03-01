@@ -8619,13 +8619,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         self.chatDisplayNode.historyNode.offerNextChannelToRead = self.offerNextChannelToRead && self.presentationInterfaceState.interfaceState.selectionState == nil
     }
 
-    func displayGiveawayStatusInfo(messageId: EngineMessage.Id, giveawayInfo: PremiumGiveawayInfo) {
-        let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
-            TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
-        ])
-        self.present(controller, in: .window(.root))
-    }
-
     public func transferScrollingVelocity(_ velocity: CGFloat) {
         self.chatDisplayNode.historyNode.transferVelocity(velocity)
     }

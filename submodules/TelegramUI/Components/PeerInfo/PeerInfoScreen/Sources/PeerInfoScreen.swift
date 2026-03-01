@@ -9564,10 +9564,6 @@ public func presentAddMembersImpl(context: AccountContext, updatedPresentationDa
     })
 }
 
-public func peerInfoScreenPresentAddMembersImpl(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)?, parentController: ViewController, groupPeer: Peer, selectAddMemberDisposable: MetaDisposable, addMemberDisposable: MetaDisposable) {
-    presentAddMembersImpl(context: context, updatedPresentationData: updatedPresentationData, parentController: parentController, groupPeer: groupPeer, selectAddMemberDisposable: selectAddMemberDisposable, addMemberDisposable: addMemberDisposable)
-}
-
 struct ClearPeerHistory {
     enum ClearType {
         case savedMessages
