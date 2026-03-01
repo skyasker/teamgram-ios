@@ -67,9 +67,6 @@ func parseTelegramChatPeer(chat: Api.Chat) -> Peer? {
         if (flags & Int32(1 << 25)) != 0 {
             channelFlags.insert(.isFake)
         }
-        if (flags & Int32(1 << 26)) != 0 {
-            channelFlags.insert(.isGigagroup)
-        }
         if (flags & Int32(1 << 27)) != 0 {
             channelFlags.insert(.copyProtectionEnabled)
         }
@@ -217,9 +214,6 @@ func mergeChannel(lhs: TelegramChannel?, rhs: TelegramChannel) -> TelegramChanne
     }
     
     var channelFlags = lhs.flags
-    if rhs.flags.contains(.isGigagroup) {
-        channelFlags.insert(.isGigagroup)
-    }
     if rhs.flags.contains(.isVerified) {
         channelFlags.insert(.isVerified)
     } else {

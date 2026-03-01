@@ -152,6 +152,8 @@ public enum TelegramChannelInfo: Equatable {
 public struct TelegramChannelFlags: OptionSet {
     public var rawValue: Int32
     
+    private static let removedBusinessFlagsMask: Int32 = 1 << 7
+    
     public init() {
         self.rawValue = 0
     }
@@ -167,11 +169,14 @@ public struct TelegramChannelFlags: OptionSet {
     public static let hasVoiceChat = TelegramChannelFlags(rawValue: 1 << 4)
     public static let hasActiveVoiceChat = TelegramChannelFlags(rawValue: 1 << 5)
     public static let isFake = TelegramChannelFlags(rawValue: 1 << 6)
-    public static let isGigagroup = TelegramChannelFlags(rawValue: 1 << 7)
     public static let copyProtectionEnabled = TelegramChannelFlags(rawValue: 1 << 8)
     public static let joinToSend = TelegramChannelFlags(rawValue: 1 << 9)
     public static let requestToJoin = TelegramChannelFlags(rawValue: 1 << 10)
     public static let isForum = TelegramChannelFlags(rawValue: 1 << 11)
+    
+    var cleanedForRemovedBusinessFlags: TelegramChannelFlags {
+        return TelegramChannelFlags(rawValue: self.rawValue & ~TelegramChannelFlags.removedBusinessFlagsMask)
+    }
 }
 
 public final class TelegramChannel: Peer, Equatable {
@@ -278,7 +283,7 @@ public final class TelegramChannel: Peer, Equatable {
         self.version = version
         self.participationStatus = participationStatus
         self.info = info
-        self.flags = flags
+        self.flags = flags.cleanedForRemovedBusinessFlags
         self.restrictionInfo = restrictionInfo
         self.adminRights = adminRights
         self.bannedRights = bannedRights
@@ -315,7 +320,7 @@ public final class TelegramChannel: Peer, Equatable {
         self.version = decoder.decodeInt32ForKey("v", orElse: 0)
         self.participationStatus = TelegramChannelParticipationStatus(rawValue: decoder.decodeInt32ForKey("ps", orElse: 0))
         self.info = TelegramChannelInfo.decode(decoder: decoder)
-        self.flags = TelegramChannelFlags(rawValue: decoder.decodeInt32ForKey("fl", orElse: 0))
+        self.flags = TelegramChannelFlags(rawValue: decoder.decodeInt32ForKey("fl", orElse: 0)).cleanedForRemovedBusinessFlags
         self.restrictionInfo = decoder.decodeObjectForKey("ri") as? PeerAccessRestrictionInfo
         self.adminRights = decoder.decodeObjectForKey("ar", decoder: { TelegramChatAdminRights(decoder: $0) }) as? TelegramChatAdminRights
         self.bannedRights = decoder.decodeObjectForKey("br", decoder: { TelegramChatBannedRights(decoder: $0) }) as? TelegramChatBannedRights
@@ -578,7 +583,7 @@ public final class TelegramChannel: Peer, Equatable {
         }
         self.info = try TelegramChannelInfo(flatBuffersObject: infoObj)
         
-        self.flags = TelegramChannelFlags(rawValue: flatBuffersObject.flags)
+        self.flags = TelegramChannelFlags(rawValue: flatBuffersObject.flags).cleanedForRemovedBusinessFlags
         self.restrictionInfo = try flatBuffersObject.restrictionInfo.flatMap { try PeerAccessRestrictionInfo(flatBuffersObject: $0) }
         self.adminRights = try flatBuffersObject.adminRights.flatMap { try TelegramChatAdminRights(flatBuffersObject: $0) }
         self.bannedRights = try flatBuffersObject.bannedRights.flatMap { try TelegramChatBannedRights(flatBuffersObject: $0) }
