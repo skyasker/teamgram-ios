@@ -58,12 +58,12 @@ final class PeerInfoEditingAvatarNode: ASDisplayNode {
     }
     
     var removedPhotoResourceIds = Set<String>()
-    func update(peer: Peer?, threadData: MessageHistoryThreadData?, chatLocation: ChatLocation, item: PeerInfoAvatarListItem?, updatingAvatar: PeerInfoUpdatingAvatar?, uploadProgress: AvatarUploadProgress?, theme: PresentationTheme, avatarSize: CGFloat, isEditing: Bool) {
+    func update(peer: Peer?, chatLocation: ChatLocation, item: PeerInfoAvatarListItem?, updatingAvatar: PeerInfoUpdatingAvatar?, uploadProgress: AvatarUploadProgress?, theme: PresentationTheme, avatarSize: CGFloat, isEditing: Bool) {
         guard let peer = peer else {
             return
         }
         
-        let canEdit = canEditPeerInfo(context: self.context, peer: peer, chatLocation: chatLocation, threadData: threadData)
+        let canEdit = canEditPeerInfo(context: self.context, peer: peer, chatLocation: chatLocation)
 
         let previousItem = self.item
         var item = item
@@ -149,7 +149,7 @@ final class PeerInfoEditingAvatarNode: ASDisplayNode {
                 }
                 markupNode.update(markup: markup, size: CGSize(width: 320.0, height: 320.0))
                 markupNode.updateVisibility(true)
-            } else if threadData == nil, let video = videoRepresentations.last, let peerReference = PeerReference(peer) {
+            } else if let video = videoRepresentations.last, let peerReference = PeerReference(peer) {
                 if let markupNode = self.markupNode {
                     self.markupNode = nil
                     markupNode.removeFromSupernode()

@@ -314,7 +314,6 @@ final class PeerInfoScreenData {
     let cachedData: CachedPeerData?
     let status: PeerInfoStatusData?
     let peerNotificationSettings: TelegramPeerNotificationSettings?
-    let threadNotificationSettings: TelegramPeerNotificationSettings?
     let globalNotificationSettings: EngineGlobalNotificationSettings?
     let availablePanes: [PeerInfoPaneKey]
     let groupsInCommon: GroupsInCommonContext?
@@ -323,7 +322,6 @@ final class PeerInfoScreenData {
     let invitations: PeerExportedInvitationsState?
     let requests: PeerInvitationImportersState?
     let requestsContext: PeerInvitationImportersContext?
-    let threadData: MessageHistoryThreadData?
     let appConfiguration: AppConfiguration?
     let isPowerSavingEnabled: Bool?
     let hasSavedMessageTags: Bool
@@ -349,7 +347,6 @@ final class PeerInfoScreenData {
         cachedData: CachedPeerData?,
         status: PeerInfoStatusData?,
         peerNotificationSettings: TelegramPeerNotificationSettings?,
-        threadNotificationSettings: TelegramPeerNotificationSettings?,
         globalNotificationSettings: EngineGlobalNotificationSettings?,
         isContact: Bool,
         availablePanes: [PeerInfoPaneKey],
@@ -359,7 +356,6 @@ final class PeerInfoScreenData {
         invitations: PeerExportedInvitationsState?,
         requests: PeerInvitationImportersState?,
         requestsContext: PeerInvitationImportersContext?,
-        threadData: MessageHistoryThreadData?,
         appConfiguration: AppConfiguration?,
         isPowerSavingEnabled: Bool?,
         hasSavedMessageTags: Bool,
@@ -373,7 +369,6 @@ final class PeerInfoScreenData {
         self.cachedData = cachedData
         self.status = status
         self.peerNotificationSettings = peerNotificationSettings
-        self.threadNotificationSettings = threadNotificationSettings
         self.globalNotificationSettings = globalNotificationSettings
         self._isContact = isContact
         self.availablePanes = availablePanes
@@ -383,7 +378,6 @@ final class PeerInfoScreenData {
         self.invitations = invitations
         self.requests = requests
         self.requestsContext = requestsContext
-        self.threadData = threadData
         self.appConfiguration = appConfiguration
         self.isPowerSavingEnabled = isPowerSavingEnabled
         self.hasSavedMessageTags = hasSavedMessageTags
@@ -758,7 +752,6 @@ func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePeer.Id, 
             cachedData: peerView.cachedData,
             status: nil,
             peerNotificationSettings: nil,
-            threadNotificationSettings: nil,
             globalNotificationSettings: nil,
             isContact: false,
             availablePanes: [],
@@ -768,7 +761,6 @@ func peerInfoScreenSettingsData(context: AccountContext, peerId: EnginePeer.Id, 
             invitations: nil,
             requests: nil,
             requestsContext: nil,
-            threadData: nil,
             appConfiguration: appConfiguration,
             isPowerSavingEnabled: isPowerSavingEnabled,
             hasSavedMessageTags: false,
@@ -791,7 +783,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 cachedData: nil,
                 status: nil,
                 peerNotificationSettings: nil,
-                threadNotificationSettings: nil,
                 globalNotificationSettings: nil,
                 isContact: false,
                 availablePanes: [],
@@ -801,7 +792,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 invitations: nil,
                 requests: nil,
                 requestsContext: nil,
-                threadData: nil,
                 appConfiguration: nil,
                 isPowerSavingEnabled: nil,
                 hasSavedMessageTags: false,
@@ -1058,7 +1048,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     cachedData: peerView.cachedData,
                     status: status,
                     peerNotificationSettings: peerView.notificationSettings as? TelegramPeerNotificationSettings,
-                    threadNotificationSettings: nil,
                     globalNotificationSettings: globalNotificationSettings,
                     isContact: peerView.peerIsContact,
                     availablePanes: availablePanes ?? [],
@@ -1068,7 +1057,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     invitations: nil,
                     requests: nil,
                     requestsContext: nil,
-                    threadData: nil,
                     appConfiguration: nil,
                     isPowerSavingEnabled: nil,
                     hasSavedMessageTags: hasSavedMessageTags,
@@ -1211,7 +1199,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     cachedData: peerView.cachedData,
                     status: status,
                     peerNotificationSettings: peerView.notificationSettings as? TelegramPeerNotificationSettings,
-                    threadNotificationSettings: nil,
                     globalNotificationSettings: globalNotificationSettings,
                     isContact: peerView.peerIsContact,
                     availablePanes: availablePanes ?? [],
@@ -1221,7 +1208,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     invitations: invitations,
                     requests: requests,
                     requestsContext: currentRequestsContext,
-                    threadData: nil,
                     appConfiguration: nil,
                     isPowerSavingEnabled: nil,
                     hasSavedMessageTags: hasSavedMessageTags,
@@ -1324,8 +1310,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
 //                hasStories = .single(false)
 //            }
 //            
-            let threadData: Signal<MessageHistoryThreadData?, NoError> = .single(nil)
-            
             let hasSavedMessages: Signal<Bool, NoError>
             let hasSavedMessagesChats: Signal<Bool, NoError>
             if case .peer = chatLocation {
@@ -1371,13 +1355,12 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 invitationsStatePromise.get(),
                 requestsContextPromise.get(),
                 requestsStatePromise.get(),
-                threadData,
                 context.account.postbox.preferencesView(keys: [PreferencesKeys.appConfiguration]),
                 hasSavedMessages,
                 hasSavedMessagesChats,
                 hasSavedMessageTags
             )
-            |> mapToSignal { peerView, availablePanes, globalNotificationSettings, status, membersData, currentInvitationsContext, invitations, currentRequestsContext, requests, threadData, preferencesView, hasSavedMessages, hasSavedMessagesChats, hasSavedMessageTags -> Signal<PeerInfoScreenData, NoError> in
+            |> mapToSignal { peerView, availablePanes, globalNotificationSettings, status, membersData, currentInvitationsContext, invitations, currentRequestsContext, requests, preferencesView, hasSavedMessages, hasSavedMessagesChats, hasSavedMessageTags -> Signal<PeerInfoScreenData, NoError> in
                 var availablePanes = availablePanes
                 if let membersData = membersData, case .longList = membersData {
                     if availablePanes != nil {
@@ -1419,7 +1402,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                 }
                 
                 let peerNotificationSettings = peerView.notificationSettings as? TelegramPeerNotificationSettings
-                let threadNotificationSettings = threadData?.notificationSettings
                 
                 let appConfiguration: AppConfiguration = preferencesView.values[PreferencesKeys.appConfiguration]?.get(AppConfiguration.self) ?? .defaultValue
               
@@ -1430,7 +1412,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     cachedData: peerView.cachedData,
                     status: status,
                     peerNotificationSettings: peerNotificationSettings,
-                    threadNotificationSettings: threadNotificationSettings,
                     globalNotificationSettings: globalNotificationSettings,
                     isContact: peerView.peerIsContact,
                     availablePanes: availablePanes ?? [],
@@ -1440,7 +1421,6 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
                     invitations: invitations,
                     requests: requests,
                     requestsContext: currentRequestsContext,
-                    threadData: threadData,
                     appConfiguration: appConfiguration,
                     isPowerSavingEnabled: nil,
                     hasSavedMessageTags: hasSavedMessageTags,
@@ -1453,19 +1433,13 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
     }
 }
 
-func canEditPeerInfo(context: AccountContext, peer: Peer?, chatLocation: ChatLocation, threadData: MessageHistoryThreadData?) -> Bool {
+func canEditPeerInfo(context: AccountContext, peer: Peer?, chatLocation: ChatLocation) -> Bool {
     if context.account.peerId == peer?.id {
         return true
     }
     if let channel = peer as? TelegramChannel {
-        if let threadData = threadData {
-            if threadData.author == context.account.peerId {
-                return true
-            }
-        } else {
-            if channel.hasPermission(.changeInfo) {
-                return true
-            }
+        if channel.hasPermission(.changeInfo) {
+            return true
         }
     }
     return false
@@ -1559,7 +1533,7 @@ func peerInfoHeaderActionButtons(peer: Peer?, isContact: Bool) -> [PeerInfoHeade
     return result
 }
 
-func peerInfoHeaderButtons(peer: Peer?, cachedData: CachedPeerData?, isOpenedFromChat: Bool, isExpanded: Bool, isContact: Bool, threadInfo: EngineMessageHistoryThread.Info?) -> [PeerInfoHeaderButtonKey] {
+func peerInfoHeaderButtons(peer: Peer?, cachedData: CachedPeerData?, isOpenedFromChat: Bool, isExpanded: Bool, isContact: Bool) -> [PeerInfoHeaderButtonKey] {
     var result: [PeerInfoHeaderButtonKey] = []
     if let user = peer as? TelegramUser {
         if !isOpenedFromChat {
@@ -1576,50 +1550,45 @@ func peerInfoHeaderButtons(peer: Peer?, cachedData: CachedPeerData?, isOpenedFro
             result.append(.more)
         }
     } else if let channel = peer as? TelegramChannel {
-        if let _ = threadInfo {
-            result.append(.mute)
-            result.append(.search)
+        let canManage = channel.flags.contains(.isCreator) || channel.adminRights != nil
+        
+        let canLeave: Bool
+        switch channel.participationStatus {
+        case .member:
+            canLeave = true
+        default:
+            canLeave = false
+        }
+        
+        let canViewStats: Bool
+        if let cachedChannelData = cachedData as? CachedChannelData {
+            canViewStats = cachedChannelData.flags.contains(.canViewStats)
         } else {
-            let canManage = channel.flags.contains(.isCreator) || channel.adminRights != nil
-            
-            let canLeave: Bool
-            switch channel.participationStatus {
-            case .member:
-                canLeave = true
-            default:
-                canLeave = false
-            }
-            
-            let canViewStats: Bool
-            if let cachedChannelData = cachedData as? CachedChannelData {
-                canViewStats = cachedChannelData.flags.contains(.canViewStats)
-            } else {
-                canViewStats = false
-            }
-            
-            result.append(.mute)
-            result.append(.search)
-            if canLeave {
-                result.append(.leave)
-            }
-            
-            var canReport = true
-            if channel.adminRights != nil || channel.flags.contains(.isCreator)  {
-                canReport = false
-            }
-            
-            var hasMore = false
-            if canReport || canViewStats {
+            canViewStats = false
+        }
+        
+        result.append(.mute)
+        result.append(.search)
+        if canLeave {
+            result.append(.leave)
+        }
+        
+        var canReport = true
+        if channel.adminRights != nil || channel.flags.contains(.isCreator)  {
+            canReport = false
+        }
+        
+        var hasMore = false
+        if canReport || canViewStats {
+            hasMore = true
+            result.append(.more)
+        }
+        
+        if canLeave && isExpanded && (canManage || result.count >= 5) {
+            result.removeAll(where: { $0 == .leave })
+            if !hasMore {
                 hasMore = true
                 result.append(.more)
-            }
-            
-            if canLeave && isExpanded && (canManage || result.count >= 5) {
-                result.removeAll(where: { $0 == .leave })
-                if !hasMore {
-                    hasMore = true
-                    result.append(.more)
-                }
             }
         }
     }
@@ -1627,7 +1596,7 @@ func peerInfoHeaderButtons(peer: Peer?, cachedData: CachedPeerData?, isOpenedFro
     return result
 }
 
-func peerInfoCanEdit(peer: Peer?, chatLocation: ChatLocation, threadData: MessageHistoryThreadData?, cachedData: CachedPeerData?, isContact: Bool?) -> Bool {
+func peerInfoCanEdit(peer: Peer?, chatLocation: ChatLocation, cachedData: CachedPeerData?, isContact: Bool?) -> Bool {
     if let user = peer as? TelegramUser {
         if user.isDeleted {
             return false
@@ -1637,57 +1606,33 @@ func peerInfoCanEdit(peer: Peer?, chatLocation: ChatLocation, threadData: Messag
         }
         return true
     } else if let peer = peer as? TelegramChannel {
-        if let threadData = threadData {
-            if peer.flags.contains(.isCreator) {
-                return true
-            } else if threadData.isOwnedByMe {
-                return true
-            } else {
-                return false
-            }
-        } else {
-            if peer.flags.contains(.isCreator) {
-                return true
-            } else if peer.hasPermission(.changeInfo) {
-                return true
-            } else if let _ = peer.adminRights {
-                return true
-            }
-            return false
+        if peer.flags.contains(.isCreator) {
+            return true
+        } else if peer.hasPermission(.changeInfo) {
+            return true
+        } else if let _ = peer.adminRights {
+            return true
         }
+        return false
     }
     return false
 }
 
-func peerInfoIsChatMuted(peer: Peer?, peerNotificationSettings: TelegramPeerNotificationSettings?, threadNotificationSettings: TelegramPeerNotificationSettings?, globalNotificationSettings: EngineGlobalNotificationSettings?) -> Bool {
-    func isPeerMuted(peer: Peer?, peerNotificationSettings: TelegramPeerNotificationSettings?, globalNotificationSettings: EngineGlobalNotificationSettings?) -> Bool {
-        var peerIsMuted = false
-        if let peerNotificationSettings {
-            if case .muted = peerNotificationSettings.muteState {
-                peerIsMuted = true
-            } else if case .default = peerNotificationSettings.muteState, let globalNotificationSettings {
-                if let peer {
-                    if peer is TelegramUser {
-                        peerIsMuted = !globalNotificationSettings.privateChats.enabled
-                    } else if let channel = peer as? TelegramChannel {
-                        let _ = channel
-                        peerIsMuted = !globalNotificationSettings.groupChats.enabled
-                    }
+func peerInfoIsChatMuted(peer: Peer?, peerNotificationSettings: TelegramPeerNotificationSettings?, globalNotificationSettings: EngineGlobalNotificationSettings?) -> Bool {
+    var peerIsMuted = false
+    if let peerNotificationSettings {
+        if case .muted = peerNotificationSettings.muteState {
+            peerIsMuted = true
+        } else if case .default = peerNotificationSettings.muteState, let globalNotificationSettings {
+            if let peer {
+                if peer is TelegramUser {
+                    peerIsMuted = !globalNotificationSettings.privateChats.enabled
+                } else if let channel = peer as? TelegramChannel {
+                    let _ = channel
+                    peerIsMuted = !globalNotificationSettings.groupChats.enabled
                 }
             }
         }
-        return peerIsMuted
     }
-    
-    var chatIsMuted = false
-    if let threadNotificationSettings {
-        if case .muted = threadNotificationSettings.muteState {
-            chatIsMuted = true
-        } else if let peerNotificationSettings {
-            chatIsMuted = isPeerMuted(peer: peer, peerNotificationSettings: peerNotificationSettings, globalNotificationSettings: globalNotificationSettings)
-        }
-    } else {
-        chatIsMuted = isPeerMuted(peer: peer, peerNotificationSettings: peerNotificationSettings, globalNotificationSettings: globalNotificationSettings)
-    }
-    return chatIsMuted
+    return peerIsMuted
 }
