@@ -292,8 +292,6 @@ public enum ResolvedUrl {
     case groupBotStart(peerId: PeerId, payload: String, adminRights: ResolvedBotAdminRights?)
     case gameStart(peerId: PeerId, game: String)
     case channelMessage(peer: Peer, messageId: MessageId, timecode: Double?)
-    case replyThreadMessage(replyThreadMessage: ChatReplyThreadMessage, messageId: MessageId)
-    case replyThread(messageId: MessageId)
     case stickerPack(name: String, type: StickerPackUrlType)
     case instantView(TelegramMediaWebpage, String?)
     case proxy(host: String, port: Int32, username: String?, password: String?, secret: Data?)
@@ -399,19 +397,7 @@ public enum ChatSearchDomain: Equatable {
 
 public enum ChatLocation: Equatable {
     case peer(id: PeerId)
-    case replyThread(message: ChatReplyThreadMessage)
     case customChatContents
-}
-
-public extension ChatLocation {
-    var normalized: ChatLocation {
-        switch self {
-        case .peer, .customChatContents:
-            return self
-        case let .replyThread(message):
-            return .replyThread(message: message)
-        }
-    }
 }
 
 public enum ChatControllerActivateInput {
@@ -432,14 +418,11 @@ public struct ChatNavigationStackItem: Hashable {
 public final class NavigateToChatControllerParams {
     public enum Location {
         case peer(EnginePeer)
-        case replyThread(ChatReplyThreadMessage)
         
         public var peerId: EnginePeer.Id {
             switch self {
             case let .peer(peer):
                 return peer.id
-            case let .replyThread(message):
-                return message.peerId
             }
         }
         
@@ -447,8 +430,6 @@ public final class NavigateToChatControllerParams {
             switch self {
             case .peer:
                 return nil
-            case let .replyThread(message):
-                return message.threadId
             }
         }
         
@@ -456,8 +437,6 @@ public final class NavigateToChatControllerParams {
             switch self {
             case let .peer(peer):
                 return .peer(id: peer.id)
-            case let .replyThread(message):
-                return .replyThread(message: message)
             }
         }
     }

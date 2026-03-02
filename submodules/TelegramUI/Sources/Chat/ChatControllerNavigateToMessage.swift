@@ -18,12 +18,7 @@ extension ChatControllerImpl {
         id: MessageId,
         params: NavigateToMessageParams
     ) {
-        var id = id
-        if case let .replyThread(message) = self.chatLocation, let effectiveMessageId = message.effectiveMessageId {
-            if let channelMessageId = message.channelMessageId, id == channelMessageId {
-                id = effectiveMessageId
-            }
-        }
+        let id = id
         
         let continueNavigation: () -> Void = { [weak self] in
             guard let self else {
@@ -179,11 +174,7 @@ extension ChatControllerImpl {
                 let searchLocation: ChatHistoryInitialSearchLocation
                 switch messageLocation {
                 case let .id(id, _):
-                    if case let .replyThread(message) = chatLocation, id == message.effectiveMessageId {
-                        searchLocation = .index(.absoluteLowerBound())
-                    } else {
-                        searchLocation = .id(id)
-                    }
+                    searchLocation = .id(id)
                 case let .index(index):
                     searchLocation = .index(index)
                 case .upperBound:
@@ -371,11 +362,7 @@ extension ChatControllerImpl {
                     let searchLocation: ChatHistoryInitialSearchLocation
                     switch messageLocation {
                     case let .id(id, _):
-                        if case let .replyThread(message) = self.chatLocation, id == message.effectiveMessageId {
-                            searchLocation = .index(.absoluteLowerBound())
-                        } else {
-                            searchLocation = .id(id)
-                        }
+                        searchLocation = .id(id)
                     case let .index(index):
                         searchLocation = .index(index)
                     case .upperBound:

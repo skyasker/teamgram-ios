@@ -1253,10 +1253,7 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
                 mainUsername = "c/\(channel.id.id._internalGetInt64Value())"
             }
 
-            var threadId: Int64 = 0
-            if case let .replyThread(message) = chatLocation {
-                threadId = message.threadId
-            }
+            let threadId: Int64 = 0
 
             let linkText = "https://teamgram.me/\(mainUsername)/\(threadId)"
 
@@ -2129,12 +2126,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                         if message.threadId != nil {
                             strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: .peer(EnginePeer(currentPeer)), subject: .message(id: .id(message.id), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: nil, setupReply: false), keepStack: .default))
                         } else {
-                                let targetLocation: NavigateToChatControllerParams.Location
-                                if case let .replyThread(message) = strongSelf.chatLocation {
-                                    targetLocation = .replyThread(message)
-                                } else {
-                                    targetLocation = .peer(EnginePeer(currentPeer))
-                                }
+                                let targetLocation: NavigateToChatControllerParams.Location = .peer(EnginePeer(currentPeer))
 
                                 let currentPeerId = strongSelf.peerId
                                 strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: targetLocation, subject: .message(id: .id(message.id), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: nil, setupReply: false), keepStack: .always, useExisting: false, purposefulAction: {
@@ -2286,12 +2278,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                                     if message.threadId != nil {
                                         strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: .peer(EnginePeer(currentPeer)), subject: .message(id: .id(message.id), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: nil, setupReply: false), keepStack: .default))
                                     } else {
-                                        let targetLocation: NavigateToChatControllerParams.Location
-                                        if case let .replyThread(message) = strongSelf.chatLocation {
-                                            targetLocation = .replyThread(message)
-                                        } else {
-                                            targetLocation = .peer(EnginePeer(currentPeer))
-                                        }
+                                        let targetLocation: NavigateToChatControllerParams.Location = .peer(EnginePeer(currentPeer))
 
                                         let currentPeerId = strongSelf.peerId
                                         strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: targetLocation, subject: .message(id: .id(message.id), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: nil, setupReply: false), keepStack: .always, useExisting: false, purposefulAction: {
@@ -2906,10 +2893,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             case .back:
                 strongSelf.controller?.dismiss()
             case .edit:
-                if case let .replyThread(message) = strongSelf.chatLocation {
-                    let _ = message
-                } else {
-                    (strongSelf.controller?.parent as? TabBarController)?.updateIsTabBarHidden(true, transition: .animated(duration: 0.3, curve: .linear))
+                (strongSelf.controller?.parent as? TabBarController)?.updateIsTabBarHidden(true, transition: .animated(duration: 0.3, curve: .linear))
                     strongSelf.state = strongSelf.state.withIsEditing(true)
                     var updateOnCompletion = false
                     if strongSelf.headerNode.isAvatarExpanded {
@@ -2938,7 +2922,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                             }
                         }
                     })
-                }
             case .done, .cancel:
                 strongSelf.view.endEditing(true)
                 if case .done = key {
@@ -4612,19 +4595,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
 
     private func openChatWithMessageSearch() {
         if let navigationController = (self.controller?.navigationController as? NavigationController) {
-            if case let .replyThread(currentMessage) = self.chatLocation, let current = navigationController.viewControllers.first(where: { controller in
-                if let controller = controller as? ChatController, case let .replyThread(message) = controller.chatLocation, message.peerId == currentMessage.peerId, message.threadId == currentMessage.threadId {
-                    return true
-                }
-                return false
-            }) as? ChatController {
-                var viewControllers = navigationController.viewControllers
-                if let index = viewControllers.firstIndex(of: current) {
-                    viewControllers.removeSubrange(index + 1 ..< viewControllers.count)
-                }
-                navigationController.setViewControllers(viewControllers, animated: true)
-                current.activateSearch(domain: .everything, query: "")
-            } else if let peer = self.data?.chatPeer {
+            if let peer = self.data?.chatPeer {
                 self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: self.context, chatLocation: .peer(EnginePeer(peer)), keepStack: self.nearbyPeerDistance != nil ? .always : .default, activateMessageSearch: (.everything, ""), peerNearbyData: self.nearbyPeerDistance.flatMap({ ChatPeerNearbyData(distance: $0) }), completion: { [weak self] _ in
                     if let strongSelf = self, strongSelf.nearbyPeerDistance != nil {
                         var viewControllers = navigationController.viewControllers
@@ -6099,31 +6070,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             mixin.stickersContext = LegacyPaintStickersContext(context: strongSelf.context)
             let _ = strongSelf.currentAvatarMixin.swap(mixin)
             let isFromEditor = !"".isEmpty
-//            mixin.requestAvatarEditor = { [weak self, weak parentController] imageCompletion, videoCompletion in
-//                guard let strongSelf = self, let imageCompletion, let videoCompletion else {
-//                    return
-//                }
-//                let peerType: AvatarEditorScreen.PeerType
-//                if mode == .suggest {
-//                    peerType = .suggest
-//                } else if peer.id.namespace == Namespaces.Peer.CloudChannel {
-//                    peerType = .group
-//                } else if case let .channel(channel) = peer {
-//                    if case .group = channel.info {
-//                        peerType = .group
-//                    } else {
-//                        peerType = .channel
-//                    }
-//                } else {
-//                    peerType = .user
-//                }
-//                let controller = AvatarEditorScreen(context: strongSelf.context, inputData: keyboardInputData.get(), peerType: peerType, markup: emojiMarkup)
-//                controller.imageCompletion = imageCompletion
-//                controller.videoCompletion = videoCompletion
-//                parentController?.push(controller)
-//                isFromEditor = true
-//            }
-
             if let confirmationTextPhoto, let confirmationAction {
                 mixin.willFinishWithImage = { [weak self, weak parentController] image, commit in
                     if let strongSelf = self, let image {
@@ -6150,12 +6096,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                     self?.controller?.updateProfilePhoto(image, mode: mode, uploadStatus: nil)
                 }
             }
-//            mixin.didFinishWithVideo = { [weak self] image, asset, adjustments, _ in
-//                if let image = image, let asset = asset {
-//                    completion(image)
-//                    self?.controller?.updateProfileVideo(image, asset: asset, adjustments: adjustments, mode: mode)
-//                }
-//            }
             mixin.didFinishWithDelete = {
                 guard let strongSelf = self else {
                     return
@@ -6192,10 +6132,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             return
         }
 
-        var threadId: Int64?
-        if case let .replyThread(message) = self.chatLocation {
-            threadId = message.threadId
-        }
+        let threadId: Int64? = nil
 
         var temporary = false
         if (self.isSettings || self.isMyProfile) && self.data?.globalSettings?.privacySettings?.phoneDiscoveryEnabled == false && (self.data?.peer?.addressName ?? "").isEmpty {
@@ -6865,19 +6802,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(
                     navigationController: navigationController,
                     context: self.context,
-                    chatLocation: .replyThread(ChatReplyThreadMessage(
-                        peerId: self.context.account.peerId,
-                        threadId: peer.id.toInt64(),
-                        channelMessageId: nil,
-                        isChannelPost: false,
-                        maxMessage: nil,
-                        maxReadIncomingMessageId: nil,
-                        maxReadOutgoingMessageId: nil,
-                        unreadCount: 0,
-                        initialFilledHoles: IndexSet(),
-                        initialAnchor: .automatic,
-                        isNotAvailable: false
-                    )),
+                    chatLocation: .peer(peer),
                     subject: nil,
                     keepStack: .always
                 ))
@@ -6893,19 +6818,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(
                     navigationController: navigationController,
                     context: self.context,
-                    chatLocation: .replyThread(ChatReplyThreadMessage(
-                        peerId: self.context.account.peerId,
-                        threadId: peer.id.toInt64(),
-                        channelMessageId: nil,
-                        isChannelPost: false,
-                        maxMessage: nil,
-                        maxReadIncomingMessageId: nil,
-                        maxReadOutgoingMessageId: nil,
-                        unreadCount: 0,
-                        initialFilledHoles: IndexSet(),
-                        initialAnchor: .automatic,
-                        isNotAvailable: false
-                    )),
+                    chatLocation: .peer(peer),
                     subject: nil,
                     keepStack: .always
                 ))
@@ -8247,11 +8160,7 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
         self.requestsContext = requestsContext
         self.switchToGroupsInCommon = switchToGroupsInCommon
 
-        if let threadMessage = threadMessage {
-            self.chatLocation = .replyThread(message: threadMessage)
-        } else {
-            self.chatLocation = .peer(id: peerId)
-        }
+        self.chatLocation = .peer(id: peerId)
 
         self.presentationData = updatedPresentationData?.0 ?? context.sharedContext.currentPresentationData.with { $0 }
 
@@ -8762,14 +8671,7 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
                         updatedChatNavigationStack.removeSubrange(0 ..< (index + 1))
                     }
 
-                    let navigateChatLocation: NavigateToChatControllerParams.Location
-                    if let threadId = item.threadId {
-                        navigateChatLocation = .replyThread(ChatReplyThreadMessage(
-                            peerId: item.peerId, threadId: threadId, channelMessageId: nil, isChannelPost: false, maxMessage: nil, maxReadIncomingMessageId: nil, maxReadOutgoingMessageId: nil, unreadCount: 0, initialFilledHoles: IndexSet(), initialAnchor: .automatic, isNotAvailable: false
-                        ))
-                    } else {
-                        navigateChatLocation = .peer(itemPeer)
-                    }
+                    let navigateChatLocation: NavigateToChatControllerParams.Location = .peer(itemPeer)
 
                     context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: navigateChatLocation, useBackAnimation: true, animated: true, chatNavigationStack: updatedChatNavigationStack, completion: { _ in
                     }))

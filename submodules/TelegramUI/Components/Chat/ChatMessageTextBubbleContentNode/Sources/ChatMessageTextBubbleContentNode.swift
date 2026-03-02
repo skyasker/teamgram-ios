@@ -590,10 +590,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
             
                 var statusSuggestedWidthAndContinue: (CGFloat, (CGFloat) -> (CGSize, (ListViewItemUpdateAnimation) -> ChatMessageDateAndStatusNode))?
                 if let statusType = statusType {
-                    var isReplyThread = false
-                    if case .replyThread = item.chatLocation {
-                        isReplyThread = true
-                    }
+                    let isReplyThread = false
                     
                     let trailingWidthToMeasure: CGFloat
                     if let lastSegment = textLayout.segments.last, lastSegment.hasRTL {

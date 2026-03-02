@@ -184,10 +184,6 @@ public func navigateToChatControllerImpl(_ params: NavigateToChatControllerParam
                                 if message.id.peerId == peer.id {
                                     return true
                                 }
-                            case let .replyThread(replyThreadMessage):
-                                if message.id.peerId == replyThreadMessage.peerId {
-                                    return true
-                                }
                             }
                         }
                     }

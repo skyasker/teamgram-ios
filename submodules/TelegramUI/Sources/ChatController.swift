@@ -666,12 +666,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             return value + 1
         }
 
-        let resolvedChatLocation: ChatLocation
-        if case let .replyThread(replyThreadMessage) = chatLocation, replyThreadMessage.peerId != context.account.peerId {
-            resolvedChatLocation = .peer(id: replyThreadMessage.peerId)
-        } else {
-            resolvedChatLocation = chatLocation
-        }
+        let resolvedChatLocation: ChatLocation = chatLocation
 
         self.context = context
         self.chatLocation = resolvedChatLocation
@@ -703,9 +698,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         case let .peer(peerId):
             locationBroadcastPanelSource = .peer(peerId)
             self.chatLocationInfoData = .peer(Promise())
-        case .replyThread:
-            locationBroadcastPanelSource = .none
-            self.chatLocationInfoData = .replyThread
         case .customChatContents:
             locationBroadcastPanelSource = .none
             self.chatLocationInfoData = .customChatContents
@@ -2175,11 +2167,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 }
             }
             if let strongSelf = self {
-                if case let .replyThread(replyThreadMessage) = strongSelf.chatLocation, replyThreadMessage.peerId == strongSelf.context.account.peerId {
-                    if replyThreadMessage.threadId != strongSelf.context.account.peerId.toInt64() {
-                        return .none
-                    }
-                }
                 if canReplyInChat(strongSelf.presentationInterfaceState, accountPeerId: strongSelf.context.account.peerId) {
                     return .reply
                 }
@@ -2201,9 +2188,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 } else {
                     strongSelf.navigateToMessage(from: nil, to: .index(MessageIndex(id: MessageId(peerId: peerId, namespace: 0, id: 0), timestamp: timestamp - Int32(NSTimeZone.local.secondsFromGMT()))), scrollPosition: .bottom(0.0), rememberInStack: false, animated: true, completion: nil)
                 }
-            case let .replyThread(replyThreadMessage):
-                let peerId = replyThreadMessage.peerId
-                strongSelf.navigateToMessage(from: nil, to: .index(MessageIndex(id: MessageId(peerId: peerId, namespace: 0, id: 0), timestamp: timestamp - Int32(NSTimeZone.local.secondsFromGMT()))), scrollPosition: .bottom(0.0), rememberInStack: false, forceInCurrentChat: true, animated: true, completion: nil)
             case .customChatContents:
                 break
             }
@@ -3517,8 +3501,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         let chatInfoButtonItem: UIBarButtonItem
         switch chatLocation {
         case .peer:
-            fallthrough
-        case .replyThread where chatLocation.peerId == context.account.peerId:
             let avatarNode = ChatAvatarNavigationNode()
             avatarNode.contextAction = { [weak self] node, gesture in
                 guard let strongSelf = self, strongSelf.presentationInterfaceState.renderedPeer?.chatMainPeer != nil else {
@@ -3569,7 +3551,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
 
             chatInfoButtonItem = UIBarButtonItem(customDisplayNode: avatarNode)!
             self.avatarNode = avatarNode
-        case .replyThread, .customChatContents:
+        case .customChatContents:
             chatInfoButtonItem = UIBarButtonItem(title: "", style: .plain, target: nil, action: nil)
         }
         chatInfoButtonItem.target = self
@@ -4271,12 +4253,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
 
                 let peerView = context.account.viewTracker.peerView(peerId)
 
-                let savedMessagesPeerId: PeerId?
-                if case let .replyThread(replyThreadMessage) = chatLocation, replyThreadMessage.peerId == context.account.peerId {
-                    savedMessagesPeerId = PeerId(replyThreadMessage.threadId)
-                } else {
-                    savedMessagesPeerId = nil
-                }
+                let savedMessagesPeerId: PeerId? = nil
 
                 let savedMessagesPeer: Signal<(peer: EnginePeer?, messageCount: Int)?, NoError>
                 if let savedMessagesPeerId {
@@ -4315,20 +4292,12 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         if let peer = peerViewMainPeer(view) as? TelegramChannel, !peer.hasPermission(.sendSomething) {
                             return .single(false)
                         } else {
-                            if case let .replyThread(message) = chatLocation, message.peerId == context.account.peerId {
-                                return context.account.viewTracker.scheduledMessagesViewForLocation(context.chatLocationInput(for: .peer(id: context.account.peerId), contextHolder: Atomic(value: nil)))
-                                |> map { view, _, _ in
-                                    return !view.entries.isEmpty
-                                }
-                                |> distinctUntilChanged
-                            } else {
                                 return context.account.viewTracker.scheduledMessagesViewForLocation(context.chatLocationInput(for: chatLocation, contextHolder: chatLocationContextHolder))
                                 |> map { view, _, _ in
                                     return !view.entries.isEmpty
                                 }
                                 |> distinctUntilChanged
                             }
-                        }
                     }
                 }
 
@@ -4806,12 +4775,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         switch self.chatLocation {
         case let .peer(peerId):
             activitySpace = PeerActivitySpace(peerId: peerId, category: .global)
-        case let .replyThread(replyThreadMessage):
-            if replyThreadMessage.peerId == self.context.account.peerId {
-                activitySpace = PeerActivitySpace(peerId: replyThreadMessage.peerId, category: .global)
-            } else {
-                activitySpace = nil
-            }
         case .customChatContents:
             activitySpace = nil
         }
@@ -6177,27 +6140,13 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             return
         }
 
-        var includeScrollState = includeScrollState
+        let includeScrollState = includeScrollState
 
         var peerId: PeerId
-        var threadId: Int64?
+        let threadId: Int64? = nil
         switch self.chatLocation {
         case let .peer(peerIdValue):
             peerId = peerIdValue
-        case let .replyThread(replyThreadMessage):
-            if replyThreadMessage.peerId == self.context.account.peerId && replyThreadMessage.threadId == self.context.account.peerId.toInt64() {
-                peerId = replyThreadMessage.peerId
-                threadId = nil
-                includeScrollState = true
-
-                let scrollState = self.chatDisplayNode.historyNode.immediateScrollState()
-                let _ = ChatInterfaceState.update(engine: self.context.engine, peerId: peerId, threadId: replyThreadMessage.threadId, { current in
-                    return current.withUpdatedHistoryScrollState(scrollState)
-                }).startStandalone()
-            } else {
-                peerId = replyThreadMessage.peerId
-                threadId = replyThreadMessage.threadId
-            }
         case .customChatContents:
             return
         }
@@ -6877,16 +6826,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
 
     func transformEnqueueMessages(_ messages: [EnqueueMessage], silentPosting: Bool, scheduleTime: Int32? = nil, postpone: Bool = false) -> [EnqueueMessage] {
         return messages.map { message in
-            var message = message
-
-            if case let .replyThread(replyThreadMessage) = self.chatLocation, replyThreadMessage.peerId == self.context.account.peerId {
-                switch message {
-                case let .message(text, attributes, inlineStickers, mediaReference, threadId, replyToMessageId, localGroupingKey, correlationId, bubbleUpEmojiOrStickersets):
-                    message = .message(text: text, attributes: attributes, inlineStickers: inlineStickers, mediaReference: mediaReference, threadId: threadId ?? replyThreadMessage.threadId, replyToMessageId: replyToMessageId, localGroupingKey: localGroupingKey, correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)
-                case .forward:
-                    break
-                }
-            }
 
             return message.withUpdatedAttributes { attributes in
                 var attributes = attributes
@@ -8190,10 +8129,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             return
         }
 
-        var mappedChatLocation = self.chatLocation
-        if case let .replyThread(message) = self.chatLocation, message.peerId == self.context.account.peerId {
-            mappedChatLocation = .peer(id: self.context.account.peerId)
-        }
+        let mappedChatLocation = self.chatLocation
 
         let controller = ChatControllerImpl(context: self.context, chatLocation: mappedChatLocation, subject: .scheduledMessages)
         controller.navigationPresentation = .modal

@@ -343,11 +343,7 @@ extension ChatControllerImpl {
                         }
                     }))
                 case .replyThread:
-                    if let peer = self.presentationInterfaceState.renderedPeer?.peer, case let .replyThread(replyThreadMessage) = self.chatLocation, replyThreadMessage.peerId == self.context.account.peerId {
-                        if let infoController = self.context.sharedContext.makePeerInfoController(context: self.context, updatedPresentationData: self.updatedPresentationData, peer: peer, mode: .generic, avatarInitiallyExpanded: false, fromChat: true, requestsContext: nil) {
-                            self.effectiveNavigationController?.pushViewController(infoController)
-                        }
-                    }
+                    break
                 case .customChatContents:
                     break
                 }

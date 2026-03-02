@@ -294,12 +294,7 @@ final class ChatPinnedMessageTitlePanelNode: ChatTitleAccessoryPanelNode {
             })
         }
         
-        let isReplyThread: Bool
-        if case .replyThread = interfaceState.chatLocation {
-            isReplyThread = true
-        } else {
-            isReplyThread = false
-        }
+        let isReplyThread = false
         self.isReplyThread = isReplyThread
         
         self.contextContainer.isGestureEnabled = !isReplyThread

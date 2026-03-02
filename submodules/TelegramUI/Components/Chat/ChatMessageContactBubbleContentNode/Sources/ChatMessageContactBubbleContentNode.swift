@@ -273,10 +273,7 @@ public class ChatMessageContactBubbleContentNode: ChatMessageBubbleContentNode {
                 var statusSuggestedWidthAndContinue: (CGFloat, (CGFloat) -> (CGSize, (ListViewItemUpdateAnimation) -> Void))?
                 let messageEffect = item.message.messageEffect(availableMessageEffects: item.associatedData.availableMessageEffects)
                 if let statusType = statusType {
-                    var isReplyThread = false
-                    if case .replyThread = item.chatLocation {
-                        isReplyThread = true
-                    }
+                    let isReplyThread = false
                     
                     statusSuggestedWidthAndContinue = statusLayout(ChatMessageDateAndStatusNode.Arguments(
                         context: item.context,

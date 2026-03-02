@@ -85,13 +85,7 @@ public enum ChatTitleContent: Equatable {
         }
     }
     
-    public enum ReplyThreadType {
-        case comments
-        case replies
-    }
-    
     case peer(peerView: PeerData, customTitle: String?, onlineMemberCount: (total: Int32?, recent: Int32?), isScheduledMessages: Bool, isMuted: Bool?, customMessageCount: Int?, isEnabled: Bool)
-    case replyThread(type: ReplyThreadType, count: Int)
     case custom(String, String?, Bool)
     
     public static func ==(lhs: ChatTitleContent, rhs: ChatTitleContent) -> Bool {
@@ -119,12 +113,6 @@ public enum ChatTitleContent: Equatable {
                 if isEnabled != rhsIsEnabled {
                     return false
                 }
-                return true
-            } else {
-                return false
-            }
-        case let .replyThread(type, count):
-            if case .replyThread(type, count) = rhs {
                 return true
             } else {
                 return false
@@ -298,78 +286,6 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                                 isEnabled = isEnabledValue
                             }
                         }
-                    case let .replyThread(type, count):
-                        let textFont = titleFont
-                        let textColor = titleTheme.rootController.navigationBar.primaryTextColor
-                        
-                        if count > 0 {
-                            var commentsPart: String
-                            switch type {
-                            case .comments:
-                                commentsPart = self.strings.Conversation_TitleComments(Int32(count))
-                            case .replies:
-                                commentsPart = self.strings.Conversation_TitleReplies(Int32(count))
-                            }
-                            
-                            if commentsPart.contains("[") && commentsPart.contains("]") {
-                                if let startIndex = commentsPart.firstIndex(of: "["), let endIndex = commentsPart.firstIndex(of: "]") {
-                                    commentsPart.removeSubrange(startIndex ... endIndex)
-                                }
-                            } else {
-                                commentsPart = commentsPart.trimmingCharacters(in: CharacterSet(charactersIn: "0123456789-,."))
-                            }
-                            
-                            let rawTextAndRanges: PresentationStrings.FormattedString
-                            switch type {
-                            case .comments:
-                                rawTextAndRanges = self.strings.Conversation_TitleCommentsFormat("\(count)", commentsPart)
-                            case .replies:
-                                rawTextAndRanges = self.strings.Conversation_TitleRepliesFormat("\(count)", commentsPart)
-                            }
-
-                            let rawText = rawTextAndRanges.string
-
-                            var textIndex = 0
-                            var latestIndex = 0
-                            for indexAndRange in rawTextAndRanges.ranges {
-                                let index = indexAndRange.index
-                                let range = indexAndRange.range
-
-                                var lowerSegmentIndex = range.lowerBound
-                                if index != 0 {
-                                    lowerSegmentIndex = min(lowerSegmentIndex, latestIndex)
-                                } else {
-                                    if latestIndex < range.lowerBound {
-                                        let part = String(rawText[rawText.index(rawText.startIndex, offsetBy: latestIndex) ..< rawText.index(rawText.startIndex, offsetBy: range.lowerBound)])
-                                        segments.append(.text(textIndex, NSAttributedString(string: part, font: textFont, textColor: textColor)))
-                                        textIndex += 1
-                                    }
-                                }
-                                latestIndex = range.upperBound
-                                
-                                let part = String(rawText[rawText.index(rawText.startIndex, offsetBy: lowerSegmentIndex) ..< rawText.index(rawText.startIndex, offsetBy: min(rawText.count, range.upperBound))])
-                                if index == 0 {
-                                    segments.append(.number(count, NSAttributedString(string: part, font: textFont, textColor: textColor)))
-                                } else {
-                                    segments.append(.text(textIndex, NSAttributedString(string: part, font: textFont, textColor: textColor)))
-                                    textIndex += 1
-                                }
-                            }
-                            if latestIndex < rawText.count {
-                                let part = String(rawText[rawText.index(rawText.startIndex, offsetBy: latestIndex)...])
-                                segments.append(.text(textIndex, NSAttributedString(string: part, font: textFont, textColor: textColor)))
-                                textIndex += 1
-                            }
-                        } else {
-                            switch type {
-                            case .comments:
-                                segments = [.text(0, NSAttributedString(string: strings.Conversation_TitleCommentsEmpty, font: textFont, textColor: textColor))]
-                            case .replies:
-                                segments = [.text(0, NSAttributedString(string: strings.Conversation_TitleRepliesEmpty, font: textFont, textColor: textColor))]
-                            }
-                        }
-                        
-                        isEnabled = false
                     case let .custom(text, _, enabled):
                         segments = [.text(0, NSAttributedString(string: text, font: titleFont, textColor: titleTheme.rootController.navigationBar.primaryTextColor))]
                         isEnabled = enabled
@@ -431,9 +347,7 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                         inputActivitiesAllowed = false
                     }
                 }
-            case .replyThread:
-                inputActivitiesAllowed = true
-            default:
+            case .custom:
                 inputActivitiesAllowed = false
             }
         }

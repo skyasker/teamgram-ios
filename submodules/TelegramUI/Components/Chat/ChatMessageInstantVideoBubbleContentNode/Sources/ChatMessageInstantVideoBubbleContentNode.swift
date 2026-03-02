@@ -249,10 +249,7 @@ public class ChatMessageInstantVideoBubbleContentNode: ChatMessageBubbleContentN
                 controllerInteraction: item.controllerInteraction
             ))
             
-            var isReplyThread = false
-            if case .replyThread = item.chatLocation {
-                isReplyThread = true
-            }
+            let isReplyThread = false
                         
             var isExpanded = false
             if case .expanded = audioTranscriptionState {

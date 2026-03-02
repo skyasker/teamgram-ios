@@ -34,8 +34,6 @@ public enum PeerMessagesPlaylistLocation: Equatable, SharedMediaPlaylistLocation
                 switch chatLocation {
                 case let .peer(peerId):
                     return .peer(peerId)
-                case let .replyThread(replyThreaMessage):
-                    return .peer(replyThreaMessage.peerId)
                 case .customChatContents:
                     return .custom
                 }

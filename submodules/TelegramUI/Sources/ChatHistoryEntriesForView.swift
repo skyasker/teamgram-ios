@@ -287,53 +287,6 @@ func chatHistoryEntriesForView(
         }
     }
     
-    var addedThreadHead = false
-    if case let .replyThread(replyThreadMessage) = location, view.earlierId == nil, !view.holeEarlier, !view.isLoading {
-        loop: for entry in view.additionalData {
-            switch entry {
-            case let .message(id, messages) where id == replyThreadMessage.effectiveTopId:
-                if !messages.isEmpty {
-                    let selection: ChatHistoryMessageSelection = .none
-                    
-                    let topMessage = messages[0]
-                    
-                    var adminRank: CachedChannelAdminRank?
-                    if let author = topMessage.author {
-                        adminRank = adminRanks[author.id]
-                    }
-                    
-                    var contentTypeHint: ChatMessageEntryContentType = .generic
-                    if presentationData.largeEmoji, topMessage.media.isEmpty {
-                        if messageIsEligibleForLargeCustomEmoji(topMessage) {
-                            contentTypeHint = .animatedEmoji
-                        } else if stickersEnabled && topMessage.text.count == 1, let _ = associatedData.animatedEmojiStickers[topMessage.text.basicEmoji.0] {
-                            contentTypeHint = .animatedEmoji
-                        } else if messageIsEligibleForLargeEmoji(topMessage) {
-                            contentTypeHint = .animatedEmoji
-                        }
-                    }
-                    
-                    addedThreadHead = true
-                    if messages.count > 1, let groupingKey = messages[0].groupingKey {
-                        var groupMessages: [(Message, Bool, ChatHistoryMessageSelection, ChatMessageEntryAttributes, MessageHistoryEntryLocation?)] = []
-                        for message in messages {
-                            groupMessages.append((message, false, .none, ChatMessageEntryAttributes(rank: adminRank, isContact: false, contentTypeHint: contentTypeHint, updatingMedia: updatingMedia[message.id], isPlaying: false, isCentered: false), nil))
-                        }
-                        entries.insert(.MessageGroupEntry(groupingKey, groupMessages, presentationData), at: 0)
-                    } else {
-                        entries.insert(.MessageEntry(messages[0], presentationData, false, nil, selection, ChatMessageEntryAttributes(rank: adminRank, isContact: false, contentTypeHint: contentTypeHint, updatingMedia: updatingMedia[messages[0].id], isPlaying: false, isCentered: false)), at: 0)
-                    }
-                    
-                    let replyCount = view.entries.isEmpty ? 0 : 1
-                    entries.insert(.ReplyCountEntry(messages[0].index, replyThreadMessage.isChannelPost, replyCount, presentationData), at: 1)
-                }
-                break loop
-            default:
-                break
-            }
-        }
-    }
-    
     if includeChatInfoEntry {
         if view.earlierId == nil, !view.isLoading {
             var chatPeer: Peer?
@@ -465,9 +418,6 @@ func chatHistoryEntriesForView(
                         }
                     }
                 } else {
-                    isEmpty = false
-                }
-                if addedThreadHead {
                     isEmpty = false
                 }
                 if isEmpty {

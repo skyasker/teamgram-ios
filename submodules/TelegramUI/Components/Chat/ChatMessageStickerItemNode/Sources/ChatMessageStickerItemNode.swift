@@ -253,10 +253,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                     return false
                 }
                 
-                if case let .replyThread(replyThreadMessage) = item.chatLocation, replyThreadMessage.isChannelPost, replyThreadMessage.peerId != item.content.firstMessage.id.peerId {
-                    return false
-                }
-                
                 let action = item.controllerInteraction.canSetupReply(item.message)
                 strongSelf.currentSwipeAction = action
                 if case .none = action {
@@ -458,14 +454,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                 } else if incoming {
                     hasAvatar = true
                 }
-            case let .replyThread(replyThreadMessage):
-                if replyThreadMessage.peerId != item.context.account.peerId {
-                    if replyThreadMessage.peerId.isGroupOrChannel && item.message.author != nil {
-                        hasAvatar = true
-                    }
-                } else if incoming {
-                    hasAvatar = true
-                }
             case .customChatContents:
                 hasAvatar = false
             }
@@ -577,10 +565,7 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
             }
             let dateText = stringForMessageTimestampStatus(accountPeerId: item.context.account.peerId, message: item.message, dateTimeFormat: item.presentationData.dateTimeFormat, nameDisplayOrder: item.presentationData.nameDisplayOrder, strings: item.presentationData.strings, format: dateFormat, associatedData: item.associatedData)
             
-            var isReplyThread = false
-            if case .replyThread = item.chatLocation {
-                isReplyThread = true
-            }
+            let isReplyThread = false
             
             let statusSuggestedWidthAndContinue = makeDateAndStatusLayout(ChatMessageDateAndStatusNode.Arguments(
                 context: item.context,
@@ -657,10 +642,7 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
                 
               
                 if let replyAttribute = attribute as? ReplyMessageAttribute {
-                    if case let .replyThread(replyThreadMessage) = item.chatLocation, Int32(clamping: replyThreadMessage.threadId) == replyAttribute.messageId.id {
-                    } else {
-                        replyMessage = item.message.associatedMessages[replyAttribute.messageId]
-                    }
+                    replyMessage = item.message.associatedMessages[replyAttribute.messageId]
                     replyQuote = replyAttribute.quote.flatMap { ($0, replyAttribute.isQuote) }
                 } else if let attribute = attribute as? QuotedReplyMessageAttribute {
                     replyForward = attribute
@@ -1570,10 +1552,6 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
     
     override public func updateSelectionState(animated: Bool) {
         guard let item = self.item else {
-            return
-        }
-        
-        if case let .replyThread(replyThreadMessage) = item.chatLocation, replyThreadMessage.effectiveTopId == item.message.id {
             return
         }
         

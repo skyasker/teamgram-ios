@@ -16,9 +16,6 @@ func leftNavigationButtonForChatInterfaceState(_ presentationInterfaceState: Cha
         if let _ = presentationInterfaceState.reportReason {
             return ChatNavigationButton(action: .spacer, buttonItem: UIBarButtonItem(title: " ", style: .plain, target: nil, action: nil))
         }
-        if case .replyThread = presentationInterfaceState.chatLocation {
-            return nil
-        }
         if let currentButton = currentButton, currentButton.action == .clearHistory {
             return currentButton
         } else if let peer = presentationInterfaceState.renderedPeer?.peer {
@@ -84,18 +81,6 @@ func rightNavigationButtonForChatInterfaceState(context: AccountContext, present
         }
     }
     
-    if case let .replyThread(message) = presentationInterfaceState.chatLocation, message.peerId == context.account.peerId {
-        let isTags = presentationInterfaceState.hasSearchTags
-        
-        if case .search(isTags) = currentButton?.action {
-            return currentButton
-        } else {
-            let buttonItem = UIBarButtonItem(image: isTags ? PresentationResourcesRootController.navigationCompactTagsSearchIcon(presentationInterfaceState.theme) : PresentationResourcesRootController.navigationCompactSearchIcon(presentationInterfaceState.theme), style: .plain, target: target, action: selector)
-            buttonItem.accessibilityLabel = strings.Conversation_Search
-            return ChatNavigationButton(action: .search(hasTags: isTags), buttonItem: buttonItem)
-        }
-    }
-    
     var hasMessages = false
     if let chatHistoryState = presentationInterfaceState.chatHistoryState {
         if case .loaded(false, _) = chatHistoryState {
@@ -131,23 +116,6 @@ func rightNavigationButtonForChatInterfaceState(context: AccountContext, present
         }
     }
     
-    if case .replyThread = presentationInterfaceState.chatLocation {
-        if hasMessages {
-            if case .search = currentButton?.action {
-                return currentButton
-            } else {
-                let buttonItem = UIBarButtonItem(image: PresentationResourcesRootController.navigationCompactSearchIcon(presentationInterfaceState.theme), style: .plain, target: target, action: selector)
-                buttonItem.accessibilityLabel = strings.Conversation_Search
-                return ChatNavigationButton(action: .search(hasTags: false), buttonItem: buttonItem)
-            }
-        } else {
-            if case .spacer = currentButton?.action {
-                return currentButton
-            } else {
-                return ChatNavigationButton(action: .spacer, buttonItem: UIBarButtonItem(title: "", style: .plain, target: target, action: selector))
-            }
-        }
-    }
     if case let .peer(peerId) = presentationInterfaceState.chatLocation {
         if peerId.isRepliesOrVerificationCodes {
             if hasMessages {
@@ -177,10 +145,6 @@ func rightNavigationButtonForChatInterfaceState(context: AccountContext, present
     } else if let peerId = presentationInterfaceState.chatLocation.peerId {
         if presentationInterfaceState.accountPeerId == peerId {
             var displaySearchButton = false
-            
-            if case .replyThread = presentationInterfaceState.chatLocation {
-                displaySearchButton = true
-            }
             
             if case .scheduledMessages = presentationInterfaceState.subject {
                 return chatInfoNavigationButton

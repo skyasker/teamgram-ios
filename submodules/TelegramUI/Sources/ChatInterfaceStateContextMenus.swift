@@ -254,12 +254,6 @@ func canReplyInChat(_ chatPresentationInterfaceState: ChatPresentationInterfaceS
     default:
         break
     }
-    if case let .replyThread(replyThreadMessage) = chatPresentationInterfaceState.chatLocation, replyThreadMessage.peerId == accountPeerId {
-        if replyThreadMessage.threadId != accountPeerId.toInt64() {
-            return false
-        }
-    }
-
     var canReply = false
     switch chatPresentationInterfaceState.chatLocation {
     case .peer:
@@ -273,8 +267,6 @@ func canReplyInChat(_ chatPresentationInterfaceState: ChatPresentationInterfaceS
         } else {
             canReply = false
         }
-    case .replyThread:
-        canReply = true
     case .customChatContents:
         canReply = true
     }
@@ -439,7 +431,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         canPin = false
     } else if messages[0].flags.intersection([.Failed, .Unsent]).isEmpty {
         switch chatPresentationInterfaceState.chatLocation {
-        case .peer, .replyThread, .customChatContents:
+        case .peer, .customChatContents:
             if let channel = messages[0].peers[messages[0].id.peerId] as? TelegramChannel {
                 if !isAction {
                     canPin = channel.hasPermission(.pinMessages)
@@ -683,10 +675,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             resourceAvailable = false
         }
 
-        var isReplyThreadHead = false
-        if case let .replyThread(replyThreadMessage) = chatPresentationInterfaceState.chatLocation {
-            isReplyThreadHead = messages[0].id == replyThreadMessage.effectiveTopId
-        }
+        let isReplyThreadHead = false
 
         if !isPinnedMessages, !isReplyThreadHead, data.canReply {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuReply, icon: { theme in
@@ -1006,9 +995,6 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         }
 
     var canPin = data.canPin
-    if case .replyThread = chatPresentationInterfaceState.chatLocation {
-        canPin = false
-    }
         if isMigrated {
             canPin = false
         }
@@ -1081,10 +1067,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuCopyLink, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Link"), color: theme.actionSheet.primaryTextColor)
             }, action: { _, f in
-                var threadMessageId: MessageId?
-                if case let .replyThread(replyThreadMessage) = chatPresentationInterfaceState.chatLocation {
-                    threadMessageId = replyThreadMessage.effectiveMessageId
-                }
+                let threadMessageId: MessageId? = nil
                 let _ = (context.engine.messages.exportMessageLink(peerId: message.id.peerId, messageId: message.id, isThread: threadMessageId != nil)
                 |> map { result -> String? in
                     return result
@@ -1251,22 +1234,6 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                     })
                 })))
             }
-        }
-
-        if isReplyThreadHead {
-            actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ViewInChannel, icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/GoToMessage"), color: theme.actionSheet.primaryTextColor)
-            }, action: { c, _ in
-                c?.dismiss(completion: {
-                    guard let navigationController = controllerInteraction.navigationController() else {
-                        return
-                    }
-                    guard let peer = messages[0].peers[messages[0].id.peerId] else {
-                        return
-                    }
-                    context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: context, chatLocation: .peer(EnginePeer(peer)), subject: .message(id: .id(messages[0].id), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: nil, setupReply: false), useExisting: true))
-                })
-            })))
         }
 
         if !isReplyThreadHead, (!data.messageActions.options.intersection([.deleteLocally, .deleteGlobally]).isEmpty || clearCacheAsDelete) {

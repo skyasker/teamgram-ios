@@ -15,8 +15,6 @@ public extension ChatLocation {
         switch self {
         case let .peer(peerId):
             return peerId
-        case let .replyThread(replyThreadMessage):
-            return replyThreadMessage.peerId
         case .customChatContents:
             return nil
         }
@@ -26,8 +24,6 @@ public extension ChatLocation {
         switch self {
         case .peer:
             return nil
-        case let .replyThread(replyThreadMessage):
-            return replyThreadMessage.threadId
         case .customChatContents:
             return nil
         }

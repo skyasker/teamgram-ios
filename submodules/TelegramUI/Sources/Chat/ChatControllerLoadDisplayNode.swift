@@ -253,8 +253,6 @@ extension ChatControllerImpl {
                             self.updateChatPresentationInterfaceState(animated: true, interactive: false, { state in
                                 return state.updatedSearch(nil).updatedHistoryFilter(nil)
                             })
-                        } else if case .replyThread = self.chatLocation {
-                            self.dismiss()
                         }
                     } else {
                         self.dismiss()
@@ -354,10 +352,6 @@ extension ChatControllerImpl {
                             interfaceState = interfaceState.withUpdatedMediaRecordingMode(.audio)
                         }
                     }
-                }
-                
-                if case let .replyThread(replyThreadMessageId) = strongSelf.chatLocation {
-                    pinnedMessageId = replyThreadMessageId.effectiveTopId
                 }
                 
                 var pinnedMessage: ChatPinnedMessage?
@@ -563,7 +557,7 @@ extension ChatControllerImpl {
                 customEmojiAvailable |> debug_measureTimeToFirstEvent(label: "cachedData_customEmojiAvailable")
             ).startStrict(next: { [weak self] cachedDataAndMessages, hasPendingMessages, isTopReplyThreadMessageShown, topPinnedMessage, customEmojiAvailable in
                 if let strongSelf = self {
-                    let (cachedData, messages) = cachedDataAndMessages
+                    let (cachedData, _) = cachedDataAndMessages
                     
                     if cachedData != nil {
                         var themeEmoticon: String? = nil
@@ -605,17 +599,6 @@ extension ChatControllerImpl {
                     
                     var pinnedMessage: ChatPinnedMessage?
                     switch strongSelf.chatLocation {
-                    case let .replyThread(replyThreadMessage):
-                        if isTopReplyThreadMessageShown {
-                            pinnedMessageId = nil
-                        } else {
-                            pinnedMessageId = replyThreadMessage.effectiveTopId
-                        }
-                        if let pinnedMessageId = pinnedMessageId {
-                            if let message = messages?[pinnedMessageId] {
-                                pinnedMessage = ChatPinnedMessage(message: message, index: 0, totalCount: 1, topMessageId: message.id)
-                            }
-                        }
                     case .peer:
                         pinnedMessageId = topPinnedMessage?.message.id
                         pinnedMessage = topPinnedMessage
@@ -781,12 +764,7 @@ extension ChatControllerImpl {
             }
         })
         
-        let effectiveCachedDataReady: Signal<Bool, NoError>
-        if case .replyThread = self.chatLocation {
-            effectiveCachedDataReady = self.cachedDataReady.get()
-        } else {
-            effectiveCachedDataReady = self.cachedDataReady.get()
-        }
+        let effectiveCachedDataReady: Signal<Bool, NoError> = self.cachedDataReady.get()
         var measure_isFirstTime = true
         let initTimestamp = self.initTimestamp
         
@@ -868,12 +846,7 @@ extension ChatControllerImpl {
                         strongSelf.present(UndoOverlayController(presentationData: strongSelf.presentationData, content: .info(title: nil, text: strongSelf.presentationData.strings.Conversation_MessageDoesntExist, timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return true }), in: .current)
                     }
                 } else if let controllerInteraction = strongSelf.controllerInteraction {
-                    var mappedId = index.id
-                    if index.timestamp == 0 {
-                        if case let .replyThread(message) = strongSelf.chatLocation, let channelMessageId = message.channelMessageId {
-                            mappedId = channelMessageId
-                        }
-                    }
+                    let mappedId = index.id
                     
                     if let message = strongSelf.chatDisplayNode.historyNode.messageInCurrentHistoryView(mappedId) {
                         if toSubject.setupReply {
@@ -1355,8 +1328,6 @@ extension ChatControllerImpl {
                     if case .known = self.chatDisplayNode.historyNode.visibleContentOffset() {
                         self.chatDisplayNode.historyNode.scrollToEndOfHistory()
                     } else if case .peer = self.chatLocation {
-                        self.scrollToEndOfHistory()
-                    } else if case .replyThread = self.chatLocation {
                         self.scrollToEndOfHistory()
                     } else {
                         self.chatDisplayNode.historyNode.scrollToEndOfHistory()
@@ -2249,7 +2220,7 @@ extension ChatControllerImpl {
                 strongSelf.updateItemNodesSearchTextHighlightStates()
                 if let navigateIndex = navigateIndex {
                     switch strongSelf.chatLocation {
-                    case .peer, .replyThread, .customChatContents:
+                    case .peer, .customChatContents:
                         strongSelf.navigateToMessage(from: nil, to: .index(navigateIndex), forceInCurrentChat: true)
                     }
                 }
@@ -3918,8 +3889,6 @@ extension ChatControllerImpl {
                 switch self.chatLocation {
                 case let .peer(peerId):
                     activitySpace = PeerActivitySpace(peerId: peerId, category: .global)
-                case let .replyThread(replyThreadMessage):
-                    activitySpace = PeerActivitySpace(peerId: replyThreadMessage.peerId, category: .thread(replyThreadMessage.threadId))
                 case .customChatContents:
                     activitySpace = nil
                 }

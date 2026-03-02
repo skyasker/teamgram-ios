@@ -1137,12 +1137,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         
         var resetScrollingMessageId: (index: MessageIndex, offset: CGFloat)?
         
-        let useRootInterfaceStateForThread: Bool
-        if case let .replyThread(message) = self.chatLocation, message.peerId == self.context.account.peerId, message.threadId == self.context.account.peerId.toInt64() {
-            useRootInterfaceStateForThread = true
-        } else {
-            useRootInterfaceStateForThread = false
-        }
+        let useRootInterfaceStateForThread: Bool = false
         
         var resetScrolling = resetScrolling
         if resetScrolling {
@@ -1187,10 +1182,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         if let subject = self.subject, case .scheduledMessages = subject {
             isScheduledMessages = true
         }
-        var isAuxiliaryChat = isScheduledMessages
-        if case .replyThread = self.chatLocation {
-            isAuxiliaryChat = true
-        }
+        let isAuxiliaryChat = isScheduledMessages
         
         var additionalData: [AdditionalMessageHistoryViewData] = []
         if case let .peer(peerId) = self.chatLocation {
@@ -1207,16 +1199,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         }
         if !isAuxiliaryChat {
             additionalData.append(.totalUnreadState)
-        }
-        if case let .replyThread(replyThreadMessage) = self.chatLocation {
-            additionalData.append(.cachedPeerData(replyThreadMessage.peerId))
-            additionalData.append(.peerNotificationSettings(replyThreadMessage.peerId))
-            if replyThreadMessage.peerId.namespace == Namespaces.Peer.CloudChannel {
-                additionalData.append(.cacheEntry(cachedChannelAdminRanksEntryId(peerId: replyThreadMessage.peerId)))
-                additionalData.append(.peer(replyThreadMessage.peerId))
-            }
-            
-            additionalData.append(.message(replyThreadMessage.effectiveTopId))
         }
 
         let currentViewVersion = self.currentViewVersion
@@ -1387,12 +1369,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         
         let customChannelDiscussionReadState: Signal<MessageId?, NoError> = .single(nil)
         
-        let customThreadOutgoingReadState: Signal<MessageId?, NoError>
-        if case .replyThread = chatLocation {
-            customThreadOutgoingReadState = context.chatLocationOutgoingReadState(for: chatLocation, contextHolder: chatLocationContextHolder)
-        } else {
-            customThreadOutgoingReadState = .single(nil)
-        }
+        let customThreadOutgoingReadState: Signal<MessageId?, NoError> = .single(nil)
         
         let availableReactions: Signal<AvailableReactions?, NoError> = (context as! AccountContextImpl).availableReactions
         let availableMessageEffects: Signal<AvailableMessageEffects?, NoError> = (context as! AccountContextImpl).availableMessageEffects
@@ -1711,10 +1688,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                 
                 let associatedData = extractAssociatedData(chatLocation: chatLocation, view: view, automaticDownloadNetworkType: networkType, animatedEmojiStickers: animatedEmojiStickers, additionalAnimatedEmojiStickers: additionalAnimatedEmojiStickers, subject: subject, currentlyPlayingMessageId: currentlyPlayingMessageIdAndType?.0, isCopyProtectionEnabled: isCopyProtectionEnabled, availableReactions: availableReactions, availableMessageEffects: availableMessageEffects, savedMessageTags: savedMessageTags, defaultReaction: defaultReaction, isPremium: isPremium, alwaysDisplayTranscribeButton: alwaysDisplayTranscribeButton, accountPeer: accountPeer, hasBots: chatHasBots, translateToLanguage: translateToLanguage?.toLang, audioTranscriptionTrial: audioTranscriptionTrial, chatThemes: chatThemes, deviceContactsNumbers: deviceContactsNumbers, isInline: !rotated, showSensitiveContent: contentSettings.ignoreContentRestrictionReasons.contains("sensitive"))
                 
-                var includeEmbeddedSavedChatInfo = false
-                if case let .replyThread(message) = chatLocation, message.peerId == context.account.peerId, !rotated {
-                    includeEmbeddedSavedChatInfo = true
-                }
+                let includeEmbeddedSavedChatInfo = false
                 
                 let previousChatHistoryEntriesForViewState = chatHistoryEntriesForViewState.with({ $0 })
                 
@@ -1921,7 +1895,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             }
             if apply {
                 switch strongSelf.chatLocation {
-                case .peer, .replyThread:
+                case .peer:
                     if !strongSelf.context.sharedContext.immediateExperimentalUISettings.skipReadHistory && !strongSelf.context.account.isSupportUser {
                         strongSelf.context.applyMaxReadIndex(for: strongSelf.chatLocation, contextHolder: strongSelf.chatLocationContextHolder, messageIndex: messageIndex)
                     }
@@ -2157,7 +2131,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
 
     private func processDisplayedItemRangeChanged(displayedRange: ListViewDisplayedItemRange, transactionState: ChatHistoryTransactionOpaqueState) {
         let historyView = transactionState.historyView
-        var isTopReplyThreadMessageShownValue = false
+        let isTopReplyThreadMessageShownValue = false
         var topVisibleMessageRange: ChatTopVisibleMessageRange?
         let isLoading = historyView.originalView.isLoading
         let translateToLanguage = transactionState.historyView.associatedData.translateToLanguage
@@ -2296,9 +2270,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                             messageIdsToFactCheck.append(message.id)
                         }
                         
-                        if case let .replyThread(replyThreadMessage) = self.chatLocation, replyThreadMessage.effectiveTopId == message.id {
-                            isTopReplyThreadMessageShownValue = true
-                        }
                         if let topVisibleMessageRangeValue = topVisibleMessageRange {
                             topVisibleMessageRange = ChatTopVisibleMessageRange(lowerBound: topVisibleMessageRangeValue.lowerBound, upperBound: message.index, isLast: i == historyView.filteredEntries.count - 1, isLoading: isLoading)
                         } else {
@@ -2347,9 +2318,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                             }
                             if factCheckRequired {
                                 messageIdsToFactCheck.append(message.id)
-                            }
-                            if case let .replyThread(replyThreadMessage) = self.chatLocation, replyThreadMessage.effectiveTopId == message.id {
-                                isTopReplyThreadMessageShownValue = true
                             }
                             if let topVisibleMessageRangeValue = topVisibleMessageRange {
                                 topVisibleMessageRange = ChatTopVisibleMessageRange(lowerBound: topVisibleMessageRangeValue.lowerBound, upperBound: message.index, isLast: i == historyView.filteredEntries.count - 1, isLoading: isLoading)
@@ -2499,7 +2467,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                 switch self.chatLocation {
                 case .peer:
                     messageIndex = maxIncomingIndex
-                case .replyThread, .customChatContents:
+                case .customChatContents:
                     messageIndex = maxOverallIndex
                 }
                 
@@ -3271,7 +3239,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                             switch strongSelf.chatLocation {
                             case .peer:
                                 messageIndex = incomingIndex
-                            case .replyThread, .customChatContents:
+                            case .customChatContents:
                                 messageIndex = overallIndex
                             }
                             

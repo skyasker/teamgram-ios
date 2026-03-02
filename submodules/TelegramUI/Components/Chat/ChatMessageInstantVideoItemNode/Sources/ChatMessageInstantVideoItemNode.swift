@@ -221,10 +221,6 @@ public class ChatMessageInstantVideoItemNode: ChatMessageItemView, ASGestureReco
                     return false
                 }
                 
-                if case let .replyThread(replyThreadMessage) = item.chatLocation, replyThreadMessage.isChannelPost, replyThreadMessage.peerId != item.content.firstMessage.id.peerId {
-                    return false
-                }
-                
                 let action = item.controllerInteraction.canSetupReply(item.message)
                 strongSelf.currentSwipeAction = action
                 if case .none = action {
@@ -401,10 +397,7 @@ public class ChatMessageInstantVideoItemNode: ChatMessageItemView, ASGestureReco
                 }
             }
             
-            var isReplyThread = false
-            if case .replyThread = item.chatLocation {
-                isReplyThread = true
-            }
+            let isReplyThread = false
             
             let (videoLayout, videoApply) = makeVideoLayout(ChatMessageBubbleContentItem(context: item.context, controllerInteraction: item.controllerInteraction, message: item.message, topMessage: item.content.firstMessage, content: item.content, read: item.read, chatLocation: item.chatLocation, presentationData: item.presentationData, associatedData: item.associatedData, attributes: item.content.firstMessageAttributes, isItemPinned: item.message.tags.contains(.pinned) && !isReplyThread, isItemEdited: false), params.width - params.leftInset - params.rightInset - avatarInset, displaySize, maximumDisplaySize, isPlaying ? 1.0 : 0.0, .free, automaticDownload, 0.0)
             
@@ -477,10 +470,7 @@ public class ChatMessageInstantVideoItemNode: ChatMessageItemView, ASGestureReco
                 }
                 
                 if let replyAttribute = attribute as? ReplyMessageAttribute {
-                    if case let .replyThread(replyThreadMessage) = item.chatLocation, Int32(clamping: replyThreadMessage.threadId) == replyAttribute.messageId.id {
-                    } else {
-                        replyMessage = item.message.associatedMessages[replyAttribute.messageId]
-                    }
+                    replyMessage = item.message.associatedMessages[replyAttribute.messageId]
                     replyQuote = replyAttribute.quote.flatMap { ($0, replyAttribute.isQuote) }
                 } else if let attribute = attribute as? QuotedReplyMessageAttribute {
                     replyForward = attribute
@@ -1165,10 +1155,6 @@ public class ChatMessageInstantVideoItemNode: ChatMessageItemView, ASGestureReco
             return
         }
         
-        if case let .replyThread(replyThreadMessage) = item.chatLocation, replyThreadMessage.effectiveTopId == item.message.id {
-            return
-        }
-        
         if let selectionState = item.controllerInteraction.selectionState {
             var selected = false
             var incoming = true
@@ -1288,10 +1274,7 @@ public class ChatMessageInstantVideoItemNode: ChatMessageItemView, ASGestureReco
         let layoutConstants = chatMessageItemLayoutConstants(self.layoutConstants, params: params, presentationData: item.presentationData)
         let incoming = item.message.effectivelyIncoming(item.context.account.peerId)
         
-        var isReplyThread = false
-        if case .replyThread = item.chatLocation {
-            isReplyThread = true
-        }
+        let isReplyThread = false
         
         var isPlaying = false
         var displaySize = layoutConstants.instantVideo.dimensions

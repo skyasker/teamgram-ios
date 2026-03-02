@@ -677,13 +677,10 @@ public class GalleryController: ViewController, StandalonePresentableController,
         switch source {
             case let .peerMessagesAtId(messageId, chatLocation, customTag, _):
                 var peerIdValue: PeerId?
-                var threadIdValue: Int64?
+                let threadIdValue: Int64? = nil
                 switch chatLocation {
                 case let .peer(peerId):
                     peerIdValue = peerId
-                case let .replyThread(message):
-                    peerIdValue = message.peerId
-                    threadIdValue = message.threadId
                 case .customChatContents:
                     break
                 }

@@ -223,10 +223,7 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
             
             let isAd = message.adAttribute != nil
             
-            var isReplyThread = false
-            if case .replyThread = chatLocation {
-                isReplyThread = true
-            }
+            let isReplyThread = false
             
             let messageTheme = incoming ? presentationData.theme.theme.chat.message.incoming : presentationData.theme.theme.chat.message.outgoing
             

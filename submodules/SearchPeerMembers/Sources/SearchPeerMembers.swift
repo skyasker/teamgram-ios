@@ -66,21 +66,6 @@ public func searchPeerMembers(context: AccountContext, peerId: EnginePeer.Id, ch
                     return ActionDisposable {
                         disposable.dispose()
                     }
-                case let .replyThread(replyThreadMessage):
-                    let (disposable, _) = context.peerChannelMemberCategoriesContextsManager.mentions(engine: context.engine, postbox: context.account.postbox, network: context.account.network, accountPeerId: context.account.peerId, peerId: peerId, threadMessageId: EngineMessage.Id(peerId: replyThreadMessage.peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: replyThreadMessage.threadId)), searchQuery: normalizedQuery.isEmpty ? nil : normalizedQuery, updated: { state in
-                        if case .ready = state.loadingState {
-                            subscriber.putNext((state.list.compactMap { participant in
-                                if participant.peer.isDeleted {
-                                    return nil
-                                }
-                                return EnginePeer(participant.peer)
-                            }, true))
-                        }
-                    })
-                    
-                    return ActionDisposable {
-                        disposable.dispose()
-                    }
                 case .customChatContents:
                     subscriber.putNext(([], true))
                     

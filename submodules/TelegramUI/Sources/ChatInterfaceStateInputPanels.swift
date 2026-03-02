@@ -125,31 +125,6 @@ func inputPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState
             }
         }
         
-        if case let .replyThread(message) = chatPresentationInterfaceState.chatLocation, message.peerId == context.account.peerId {
-            if EnginePeer.Id(message.threadId).isAnonymousSavedMessages {
-                if let currentPanel = (currentPanel as? ChatRestrictedInputPanelNode) ?? (currentSecondaryPanel as? ChatRestrictedInputPanelNode) {
-                    return (currentPanel, nil)
-                } else {
-                    let panel = ChatRestrictedInputPanelNode()
-                    panel.context = context
-                    panel.interfaceInteraction = interfaceInteraction
-                    return (panel, nil)
-                }
-            } else {
-                if message.threadId == context.account.peerId.toInt64() {
-                } else {
-                    if let currentPanel = (currentPanel as? ChatChannelSubscriberInputPanelNode) ?? (currentSecondaryPanel as? ChatChannelSubscriberInputPanelNode) {
-                        return (currentPanel, nil)
-                    } else {
-                        let panel = ChatChannelSubscriberInputPanelNode()
-                        panel.interfaceInteraction = interfaceInteraction
-                        panel.context = context
-                        return (panel, nil)
-                    }
-                }
-            }
-        }
-        
         if let channel = peer as? TelegramChannel {
             var isMember: Bool = false
             switch channel.participationStatus {
@@ -165,11 +140,7 @@ func inputPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState
             case .member:
                 isMember = true
             case .left:
-                if case .replyThread = chatPresentationInterfaceState.chatLocation {
-                    if !channel.flags.contains(.joinToSend) {
-                        isMember = true
-                    }
-                }
+                break
             }
             
             

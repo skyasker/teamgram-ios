@@ -1247,10 +1247,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     }
                 }
                 
-                if case let .replyThread(replyThreadMessage) = item.chatLocation, replyThreadMessage.isChannelPost, replyThreadMessage.peerId != item.content.firstMessage.id.peerId {
-                    return false
-                }
-                
                 let action = item.controllerInteraction.canSetupReply(item.message)
                 strongSelf.currentSwipeAction = action
                 if case .none = action {
@@ -1395,7 +1391,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         var avatarInset: CGFloat
         var hasAvatar = false
         
-        var allowFullWidth = false
         let chatLocationPeerId: PeerId = item.chatLocation.peerId ?? item.content.firstMessage.id.peerId
                 
         do {
@@ -1507,9 +1502,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     break
                 }
             }
-        } else if case let .replyThread(replyThreadMessage) = item.chatLocation, replyThreadMessage.effectiveTopId == item.message.id {
-            needsShareButton = false
-            allowFullWidth = true
         } else if isFailed || Namespaces.Message.allNonRegular.contains(item.message.id.namespace) {
             needsShareButton = false
         } else if item.message.id.peerId == item.context.account.peerId {
@@ -1584,18 +1576,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         }
                 
         var tmpWidth: CGFloat
-        if allowFullWidth {
-            tmpWidth = baseWidth
-            if needsShareButton || isAd {
-                tmpWidth -= 45.0
-            } else {
-                tmpWidth -= 4.0
-            }
-        } else {
-            tmpWidth = layoutConstants.bubble.maximumWidthFill.widthFor(baseWidth)
-            if (needsShareButton || isAd) && tmpWidth + 32.0 > baseWidth {
-                tmpWidth = baseWidth - 32.0
-            }
+        tmpWidth = layoutConstants.bubble.maximumWidthFill.widthFor(baseWidth)
+        if (needsShareButton || isAd) && tmpWidth + 32.0 > baseWidth {
+            tmpWidth = baseWidth - 32.0
         }
         
         var deliveryFailedInset: CGFloat = 0.0
@@ -1694,10 +1677,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     inlineBotNameString = attribute.title
                 }
             } else if let attribute = attribute as? ReplyMessageAttribute {
-                if case let .replyThread(replyThreadMessage) = item.chatLocation, Int32(clamping: replyThreadMessage.threadId) == attribute.messageId.id {
-                } else {
-                    replyMessage = firstMessage.associatedMessages[attribute.messageId]
-                }
+                replyMessage = firstMessage.associatedMessages[attribute.messageId]
                 replyQuote = attribute.quote.flatMap { ($0, attribute.isQuote) }
             } else if let attribute = attribute as? QuotedReplyMessageAttribute {
                 replyForward = attribute
@@ -1775,10 +1755,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                         }
                     }
                 }
-        }
-        
-        if case .replyThread = item.chatLocation {
-            isItemPinned = false
         }
         
         var mosaicStartIndex: Int?
@@ -2088,10 +2064,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     }
                 }
                 
-                var isReplyThread = false
-                if case .replyThread = item.chatLocation {
-                    isReplyThread = true
-                }
+                let isReplyThread = false
                 
                 let statusSuggestedWidthAndContinue = mosaicStatusLayout(ChatMessageDateAndStatusNode.Arguments(
                     context: item.context,
@@ -4947,10 +4920,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             default:
                 break
         }
-        if case let .replyThread(replyThreadMessage) = item.chatLocation, replyThreadMessage.effectiveTopId == item.message.id {
-            canHaveSelection = false
-        }
-        
         if let selectionState = item.controllerInteraction.selectionState, canHaveSelection {
             var selected = false
             let incoming = item.content.effectivelyIncoming(item.context.account.peerId, associatedData: item.associatedData)

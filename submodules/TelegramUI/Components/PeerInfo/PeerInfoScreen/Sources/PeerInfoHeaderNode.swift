@@ -477,11 +477,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             transition.updateFrame(node: customNavigationContentNode, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: width, height: navigationHeight)))
         }
         
-        var threadData = threadData
-        if case let .replyThread(replyThreadMessage) = self.chatLocation, replyThreadMessage.peerId == self.context.account.peerId {
-            threadData = nil
-        }
-        
         self.state = state
         self.peer = peer
         self.threadData = threadData
@@ -853,12 +848,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         if let peer = peer {
             var title: String
             if peer.id == self.context.account.peerId && !self.isSettings && !self.isMyProfile {
-                if case .replyThread = self.chatLocation {
-                    title = presentationData.strings.Conversation_MyNotes
-                } else {
-                    displayStandardTitle = true
-                    title = presentationData.strings.Conversation_SavedMessages
-                }
+                displayStandardTitle = true
+                title = presentationData.strings.Conversation_SavedMessages
             } else if peer.id.isAnonymousSavedMessages {
                 title = presentationData.strings.ChatList_AuthorHidden
             } else if let threadData = threadData {
@@ -1565,9 +1556,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             if self.isSettings || self.isMyProfile {
                 expandablePart += 20.0
             } else {
-                if case let .replyThread(replyThreadMessage) = self.chatLocation, replyThreadMessage.peerId == self.context.account.peerId {
-                    expandablePart = 0.0
-                } else if peer?.id == self.context.account.peerId && !self.isMyProfile {
+                if peer?.id == self.context.account.peerId && !self.isMyProfile {
                     expandablePart = 0.0
                 } else {
                     expandablePart += 99.0

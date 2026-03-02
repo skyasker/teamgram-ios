@@ -98,12 +98,9 @@ func chatHistoryViewForLocation(
                 let signal: Signal<(MessageHistoryView, ViewUpdateType, InitialMessageHistoryData?), NoError>
             
                 var requestAroundId = false
-                var preFixedReadState: MessageHistoryViewReadState?
+                let preFixedReadState: MessageHistoryViewReadState? = nil
                 if tag != nil {
                     requestAroundId = true
-                }
-                if case let .replyThread(message) = chatLocation, message.peerId == context.account.peerId {
-                    preFixedReadState = .peer([:])
                 }
             
                 if requestAroundId {
@@ -127,18 +124,7 @@ func chatHistoryViewForLocation(
                         }
                         var scrollPosition: ChatHistoryViewScrollPosition?
                         
-                        let canScrollToRead: Bool
-                        if case let .replyThread(message) = chatLocation {
-                            if message.peerId == context.account.peerId {
-                                canScrollToRead = false
-                            } else {
-                                canScrollToRead = true
-                            }
-                        } else if view.isAddedToChatList {
-                            canScrollToRead = true
-                        } else {
-                            canScrollToRead = false
-                        }
+                        let canScrollToRead: Bool = view.isAddedToChatList
                         
                         if let maxReadIndex = view.maxReadIndex, tag == nil, canScrollToRead {
                             let aroundIndex = maxReadIndex
@@ -343,7 +329,7 @@ private func extractAdditionalData(view: MessageHistoryView, chatLocation: ChatL
                         readStateData[peerId] = ChatHistoryCombinedInitialReadStateData(unreadCount: readState.count, totalState: totalUnreadState, notificationSettings: notificationSettings)
                     }
                 }
-            case .replyThread, .customChatContents:
+            case .customChatContents:
                 break
                 }
             default:
@@ -352,111 +338,4 @@ private func extractAdditionalData(view: MessageHistoryView, chatLocation: ChatL
     }
         
     return (cachedData, cachedDataMessages, readStateData)
-}
-
-struct ReplyThreadInfo {
-    var message: ChatReplyThreadMessage
-    var isChannelPost: Bool
-    var isEmpty: Bool
-    var scrollToLowerBoundMessage: MessageIndex?
-    var contextHolder: Atomic<ChatLocationContextHolder?>
-}
-
-enum ReplyThreadSubject {
-    case channelPost(MessageId)
-    case groupMessage(MessageId)
-}
-
-func fetchAndPreloadReplyThreadInfo(context: AccountContext, subject: ReplyThreadSubject, atMessageId: MessageId?, preload: Bool) -> Signal<ReplyThreadInfo, FetchChannelReplyThreadMessageError> {
-    let message: Signal<ChatReplyThreadMessage, FetchChannelReplyThreadMessageError>
-    switch subject {
-    case .channelPost(let messageId), .groupMessage(let messageId):
-        message = context.engine.messages.fetchChannelReplyThreadMessage(messageId: messageId, atMessageId: atMessageId)
-    }
-    
-    return message
-    |> mapToSignal { replyThreadMessage -> Signal<ReplyThreadInfo, FetchChannelReplyThreadMessageError> in
-        let chatLocationContextHolder = Atomic<ChatLocationContextHolder?>(value: nil)
-        
-        let input: ChatHistoryLocationInput
-        var scrollToLowerBoundMessage: MessageIndex?
-        switch replyThreadMessage.initialAnchor {
-        case .automatic:
-            if let atMessageId = atMessageId {
-                input = ChatHistoryLocationInput(
-                    content: .InitialSearch(subject: MessageHistoryInitialSearchSubject(location: .id(atMessageId), quote: nil), count: 40, highlight: true, setupReply: false),
-                    id: 0
-                )
-            } else {
-                input = ChatHistoryLocationInput(
-                    content: .Initial(count: 40),
-                    id: 0
-                )
-            }
-        case let .lowerBoundMessage(index):
-            input = ChatHistoryLocationInput(
-                content: .Navigation(index: .message(index), anchorIndex: .message(index), count: 40, highlight: false),
-                id: 0
-            )
-            scrollToLowerBoundMessage = index
-        }
-        
-        if replyThreadMessage.isNotAvailable {
-            return .single(ReplyThreadInfo(
-                message: replyThreadMessage,
-                isChannelPost: replyThreadMessage.isChannelPost,
-                isEmpty: false,
-                scrollToLowerBoundMessage: nil,
-                contextHolder: chatLocationContextHolder
-            ))
-        }
-        
-        if preload {
-            let preloadSignal = preloadedChatHistoryViewForLocation(
-                input,
-                context: context,
-                chatLocation: .replyThread(message: replyThreadMessage),
-                subject: nil,
-                chatLocationContextHolder: chatLocationContextHolder,
-                fixedCombinedReadStates: nil,
-                tag: nil,
-                additionalData: []
-            )
-            return preloadSignal
-            |> map { historyView -> Bool? in
-                switch historyView {
-                case .Loading:
-                    return nil
-                case let .HistoryView(view, _, _, _, _, _, _):
-                    return view.entries.isEmpty
-                }
-            }
-            |> mapToSignal { value -> Signal<Bool, NoError> in
-                if let value = value {
-                    return .single(value)
-                } else {
-                    return .complete()
-                }
-            }
-            |> take(1)
-            |> map { isEmpty -> ReplyThreadInfo in
-                return ReplyThreadInfo(
-                    message: replyThreadMessage,
-                    isChannelPost: replyThreadMessage.isChannelPost,
-                    isEmpty: isEmpty,
-                    scrollToLowerBoundMessage: scrollToLowerBoundMessage,
-                    contextHolder: chatLocationContextHolder
-                )
-            }
-            |> castError(FetchChannelReplyThreadMessageError.self)
-        } else {
-            return .single(ReplyThreadInfo(
-                message: replyThreadMessage,
-                isChannelPost: replyThreadMessage.isChannelPost,
-                isEmpty: false,
-                scrollToLowerBoundMessage: scrollToLowerBoundMessage,
-                contextHolder: chatLocationContextHolder
-            ))
-        }
-    }
 }

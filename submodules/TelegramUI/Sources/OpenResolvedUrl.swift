@@ -100,13 +100,6 @@ func openResolvedUrlImpl(
             showUnsupported()
         case let .channelMessage(peer, messageId, timecode):
             openPeer(EnginePeer(peer), .chat(textInputState: nil, subject: .message(id: .id(messageId), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: timecode, setupReply: false), peekData: nil))
-        case let .replyThreadMessage(replyThreadMessage, messageId):
-            let _ = (replyThreadMessage, messageId)
-            dismissInput()
-            showUnsupported()
-        case .replyThread:
-            dismissInput()
-            showUnsupported()
         case let .stickerPack(name, _):
             dismissInput()
 

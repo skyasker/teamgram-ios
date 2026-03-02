@@ -56,9 +56,6 @@ extension ChatControllerImpl {
                 case let .peer(peerIdValue):
                     peerId = peerIdValue
                     threadId = nil
-                case let .replyThread(replyThreadMessage):
-                    peerId = replyThreadMessage.peerId
-                    threadId = replyThreadMessage.threadId
                 case .customChatContents:
                     return
                 }
@@ -93,9 +90,6 @@ extension ChatControllerImpl {
                     case let .peer(peerIdValue):
                         peerId = peerIdValue
                         threadId = nil
-                    case let .replyThread(replyThreadMessage):
-                        peerId = replyThreadMessage.peerId
-                        threadId = replyThreadMessage.threadId
                     case .customChatContents:
                         return
                     }

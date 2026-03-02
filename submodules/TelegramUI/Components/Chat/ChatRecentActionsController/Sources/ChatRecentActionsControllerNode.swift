@@ -1162,12 +1162,6 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
                         if let navigationController = strongSelf.getNavigationController() {
                             strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: .peer(EnginePeer(peer)), subject: .message(id: .id(messageId), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: timecode, setupReply: false)))
                         }
-                   case let .replyThreadMessage(replyThreadMessage, messageId):
-                        if let navigationController = strongSelf.getNavigationController() {
-                            strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: .replyThread(replyThreadMessage), subject: .message(id: .id(messageId), highlight: ChatControllerSubject.MessageHighlight(quote: nil), timecode: nil, setupReply: false)))
-                        }
-                    case let .replyThread(messageId):
-                        strongSelf.context.sharedContext.navigateToChat(accountId: strongSelf.context.account.id, peerId: messageId.peerId, messageId: nil)
                     case let .stickerPack(name, type):
                         let _ = type
                         let packReference: StickerPackReference = .name(name)

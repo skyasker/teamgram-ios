@@ -257,10 +257,7 @@ public class ChatMessageMapBubbleContentNode: ChatMessageBubbleContentNode {
                 var statusApply: ((ListViewItemUpdateAnimation) -> Void)?
                 
                 if let statusType = statusType {
-                    var isReplyThread = false
-                    if case .replyThread = item.chatLocation {
-                        isReplyThread = true
-                    }
+                    let isReplyThread = false
                     
                     let statusSuggestedWidthAndContinue = statusLayout(ChatMessageDateAndStatusNode.Arguments(
                         context: item.context,

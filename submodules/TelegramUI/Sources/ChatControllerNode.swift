@@ -303,10 +303,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     private var isLoadingValue: Bool = false
     private var isLoadingEarlier: Bool = false
     private func updateIsLoading(isLoading: Bool, earlier: Bool, animated: Bool) {
-        var useLoadingPlaceholder = self.chatLocation.peerId?.namespace != Namespaces.Peer.CloudUser
-        if case let .replyThread(message) = self.chatLocation, message.peerId == self.context.account.peerId {
-            useLoadingPlaceholder = true
-        }
+        let useLoadingPlaceholder = self.chatLocation.peerId?.namespace != Namespaces.Peer.CloudUser
         
         let updated = isLoading != self.isLoadingValue || (isLoading && earlier && !self.isLoadingEarlier)
         
@@ -2676,19 +2673,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                         self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(
                             navigationController: navigationController,
                             context: self.context,
-                            chatLocation: .replyThread(ChatReplyThreadMessage(
-                                peerId: self.context.account.peerId,
-                                threadId: peer.id.toInt64(),
-                                channelMessageId: nil,
-                                isChannelPost: false,
-                                maxMessage: nil,
-                                maxReadIncomingMessageId: nil,
-                                maxReadOutgoingMessageId: nil,
-                                unreadCount: 0,
-                                initialFilledHoles: IndexSet(),
-                                initialAnchor: .automatic,
-                                isNotAvailable: false
-                            )),
+                            chatLocation: .peer(peer),
                             subject: nil,
                             keepStack: .always
                         ))
@@ -2806,7 +2791,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                                 })
                                 if let navigateIndex = navigateIndex {
                                     switch controller.chatLocation {
-                                    case .peer, .replyThread, .customChatContents:
+                                    case .peer, .customChatContents:
                                         controller.navigateToMessage(from: nil, to: .index(navigateIndex), forceInCurrentChat: true)
                                     }
                                 }
@@ -3083,11 +3068,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             if let peer = chatPresentationInterfaceState.renderedPeer?.peer, let restrictionTextValue = peer.restrictionText(platform: "ios", contentSettings: self.context.currentContentSettings.with { $0 }), !restrictionTextValue.isEmpty {
                 restrictionText = restrictionTextValue
             } else if chatPresentationInterfaceState.isNotAccessible {
-                if case .replyThread = self.chatLocation {
-                    restrictionText = chatPresentationInterfaceState.strings.CommentsGroup_ErrorAccessDenied
-                } else {
-                    restrictionText = chatPresentationInterfaceState.strings.Group_ErrorAccessDenied
-                }
+                restrictionText = chatPresentationInterfaceState.strings.Group_ErrorAccessDenied
             }
             
             if let restrictionText = restrictionText {
@@ -4034,10 +4015,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                         var attributes: [MessageAttribute] = []
                         attributes.append(ForwardOptionsMessageAttribute(hideNames: self.chatPresentationInterfaceState.interfaceState.forwardOptionsState?.hideNames == true, hideCaptions: self.chatPresentationInterfaceState.interfaceState.forwardOptionsState?.hideCaptions == true))
 
-                        var replyThreadId: Int64?
-                        if case let .replyThread(replyThreadMessage) = self.chatPresentationInterfaceState.chatLocation {
-                            replyThreadId = replyThreadMessage.threadId
-                        }
+                        let replyThreadId: Int64? = nil
                         
                         for id in forwardMessageIds.sorted() {
                             messages.append(.forward(source: id, threadId: replyThreadId, grouping: .auto, attributes: attributes, correlationId: nil))

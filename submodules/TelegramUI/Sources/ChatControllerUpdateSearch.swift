@@ -27,15 +27,7 @@ extension ChatControllerImpl {
                 }
                 return nil
             }
-            var threadId: Int64?
-            switch self.chatLocation {
-            case .peer:
-                break
-            case let .replyThread(replyThreadMessage):
-                threadId = replyThreadMessage.threadId
-            case .customChatContents:
-                break
-            }
+            let threadId: Int64? = nil
             
             var reactions: [MessageReaction.Reaction]?
             if !search.query.isEmpty, let historyFilter = interfaceState.historyFilter {
@@ -127,7 +119,7 @@ extension ChatControllerImpl {
                             })
                             if let navigateIndex = navigateIndex {
                                 switch strongSelf.chatLocation {
-                                case .peer, .replyThread, .customChatContents:
+                                case .peer, .customChatContents:
                                     strongSelf.navigateToMessage(from: nil, to: .index(navigateIndex), forceInCurrentChat: true)
                                 }
                             }

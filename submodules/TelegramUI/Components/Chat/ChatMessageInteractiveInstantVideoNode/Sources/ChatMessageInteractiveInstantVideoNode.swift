@@ -375,10 +375,7 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                     }
                     
                     if let replyAttribute = attribute as? ReplyMessageAttribute {
-                        if case let .replyThread(replyThreadMessage) = item.chatLocation, Int32(clamping: replyThreadMessage.threadId) == replyAttribute.messageId.id {
-                        } else {
-                            replyMessage = item.message.associatedMessages[replyAttribute.messageId]
-                        }
+                        replyMessage = item.message.associatedMessages[replyAttribute.messageId]
                         replyQuote = replyAttribute.quote.flatMap { ($0, replyAttribute.isQuote) }
                     } else if let attribute = attribute as? QuotedReplyMessageAttribute {
                         replyForward = attribute
@@ -386,9 +383,7 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                 }
                 
                 if replyMessage != nil || replyForward != nil {
-                    if case let .replyThread(replyThreadMessage) = item.chatLocation, Int32(clamping: replyThreadMessage.threadId) == replyMessage?.id.id {
-                    } else {
-                        replyInfoApply = makeReplyInfoLayout(ChatMessageReplyInfoNode.Arguments(
+                    replyInfoApply = makeReplyInfoLayout(ChatMessageReplyInfoNode.Arguments(
                             presentationData: item.presentationData,
                             strings: item.presentationData.strings,
                             context: item.context,
@@ -402,7 +397,6 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                             animationRenderer: item.controllerInteraction.presentationContext.animationRenderer,
                             associatedData: item.associatedData
                         ))
-                    }
                 }
             }
             
@@ -549,10 +543,7 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                 }
             }
             
-            var isReplyThread = false
-            if case .replyThread = item.chatLocation {
-                isReplyThread = true
-            }
+            let isReplyThread = false
             
             let messageEffect = item.topMessage.messageEffect(availableMessageEffects: item.associatedData.availableMessageEffects)
             

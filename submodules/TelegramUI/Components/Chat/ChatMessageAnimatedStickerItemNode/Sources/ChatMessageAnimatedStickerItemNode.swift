@@ -294,10 +294,6 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                     return false
                 }
                 
-                if case let .replyThread(replyThreadMessage) = item.chatLocation, replyThreadMessage.isChannelPost, replyThreadMessage.peerId != item.content.firstMessage.id.peerId {
-                    return false
-                }
-                
                 let action = item.controllerInteraction.canSetupReply(item.message)
                 strongSelf.currentSwipeAction = action
                 if case .none = action {
@@ -786,14 +782,6 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                 } else if incoming {
                     hasAvatar = true
                 }
-            case let .replyThread(replyThreadMessage):
-                if replyThreadMessage.peerId != item.context.account.peerId {
-                    if replyThreadMessage.peerId.isGroupOrChannel && item.message.author != nil {
-                        hasAvatar = true
-                    }
-                } else if incoming {
-                    hasAvatar = true
-                }
             case .customChatContents:
                 hasAvatar = false
             }
@@ -962,10 +950,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
             
             let dateText = stringForMessageTimestampStatus(accountPeerId: item.context.account.peerId, message: item.message, dateTimeFormat: item.presentationData.dateTimeFormat, nameDisplayOrder: item.presentationData.nameDisplayOrder, strings: item.presentationData.strings, format: .regular, associatedData: item.associatedData)
             
-            var isReplyThread = false
-            if case .replyThread = item.chatLocation {
-                isReplyThread = true
-            }
+            let isReplyThread = false
             
             let messageEffect = item.message.messageEffect(availableMessageEffects: item.associatedData.availableMessageEffects)
             
@@ -1040,10 +1025,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                 }
                                 
                 if let replyAttribute = attribute as? ReplyMessageAttribute {
-                    if case let .replyThread(replyThreadMessage) = item.chatLocation, Int32(clamping: replyThreadMessage.threadId) == replyAttribute.messageId.id {
-                    } else {
-                        replyMessage = item.message.associatedMessages[replyAttribute.messageId]
-                    }
+                    replyMessage = item.message.associatedMessages[replyAttribute.messageId]
                     replyQuote = replyAttribute.quote.flatMap { ($0, replyAttribute.isQuote) }
                 } else if let quoteReplyAttribute = attribute as? QuotedReplyMessageAttribute {
                     replyForward = quoteReplyAttribute
@@ -2392,10 +2374,6 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
             return
         }
         
-        if case let .replyThread(replyThreadMessage) = item.chatLocation, replyThreadMessage.effectiveTopId == item.message.id {
-            return
-        }
-
         let transition: ContainedViewLayoutTransition = animated ? .animated(duration: 0.2, curve: .easeInOut) : .immediate
         let panelsAlpha: CGFloat = item.controllerInteraction.selectionState == nil ? 1.0 : 0.0
         if let replyInfoNode = self.replyInfoNode {

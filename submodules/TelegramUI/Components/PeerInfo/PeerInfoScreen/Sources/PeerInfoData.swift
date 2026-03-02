@@ -905,12 +905,7 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
             }
             |> distinctUntilChanged
             
-            let savedMessagesPeer: Signal<EnginePeer?, NoError>
-            if peerId == context.account.peerId, case let .replyThread(replyThreadMessage) = chatLocation {
-                savedMessagesPeer = context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: PeerId(replyThreadMessage.threadId)))
-            } else {
-                savedMessagesPeer = .single(nil)
-            }
+            let savedMessagesPeer: Signal<EnginePeer?, NoError> = .single(nil)
             
             let hasSavedMessages: Signal<Bool, NoError>
             let hasSavedMessagesChats: Signal<Bool, NoError>
@@ -1324,20 +1319,7 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
 //                hasStories = .single(false)
 //            }
 //            
-            let threadData: Signal<MessageHistoryThreadData?, NoError>
-            if case let .replyThread(message) = chatLocation {
-                let threadId = message.threadId
-                let viewKey: PostboxViewKey = .messageHistoryThreadInfo(peerId: peerId, threadId: threadId)
-                threadData = context.account.postbox.combinedView(keys: [viewKey])
-                |> map { views -> MessageHistoryThreadData? in
-                    guard let view = views.views[viewKey] as? MessageHistoryThreadInfoView else {
-                        return nil
-                    }
-                    return view.info?.data.get(MessageHistoryThreadData.self)
-                }
-            } else {
-                threadData = .single(nil)
-            }
+            let threadData: Signal<MessageHistoryThreadData?, NoError> = .single(nil)
             
             let hasSavedMessages: Signal<Bool, NoError>
             let hasSavedMessagesChats: Signal<Bool, NoError>

@@ -56,7 +56,7 @@ private final class ChatEmptyNodeRegularChatContent: ASDisplayNode, ChatEmptyNod
                 text = interfaceState.strings.ChatList_StartMessaging
             } else {
                 switch interfaceState.chatLocation {
-                case .peer, .replyThread, .customChatContents:
+                case .peer, .customChatContents:
                     if case .scheduledMessages = interfaceState.subject {
                         text = interfaceState.strings.ScheduledMessages_EmptyPlaceholder
                     } else {
@@ -1324,8 +1324,6 @@ public final class ChatEmptyNode: ASDisplayNode {
                 contentType = .greeting
             } else if case .customChatContents = interfaceState.subject {
                 contentType = .cloud
-            } else if case .replyThread = interfaceState.chatLocation {
-                contentType = .regular
             } else if let peer = interfaceState.renderedPeer?.peer, !isScheduledMessages {
                  if peer.id == self.context.account.peerId {
                     contentType = .cloud

@@ -280,10 +280,7 @@ public class ChatMessageMediaBubbleContentNode: ChatMessageBubbleContentNode {
                 }
             }
 
-            var isReplyThread = false
-            if case .replyThread = item.chatLocation {
-                isReplyThread = true
-            }
+            let isReplyThread = false
 
             let dateAndStatus = statusType.flatMap { statusType -> ChatMessageDateAndStatus in
                 ChatMessageDateAndStatus(

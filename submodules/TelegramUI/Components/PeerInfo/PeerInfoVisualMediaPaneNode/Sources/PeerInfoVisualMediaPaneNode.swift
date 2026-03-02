@@ -1227,10 +1227,7 @@ public final class PeerInfoVisualMediaPaneNode: ASDisplayNode, PeerInfoPaneNode,
             captureProtected: captureProtected
         )
         
-        var threadId: Int64?
-        if case let .replyThread(message) = chatLocation {
-            threadId = message.threadId
-        }
+        let threadId: Int64? = nil
 
         self.listSource = self.context.engine.messages.sparseMessageList(peerId: self.peerId, threadId: threadId, tag: tagMaskForType(self.contentType))
         if threadId == nil {
@@ -1693,10 +1690,7 @@ public final class PeerInfoVisualMediaPaneNode: ASDisplayNode, PeerInfoPaneNode,
 
         self.itemGrid.hideScrollingArea()
         
-        var threadId: Int64?
-        if case let .replyThread(message) = chatLocation {
-            threadId = message.threadId
-        }
+        let threadId: Int64? = nil
 
         self.listSource = self.context.engine.messages.sparseMessageList(peerId: self.peerId, threadId: threadId, tag: tagMaskForType(self.contentType))
         self.isRequestingView = false

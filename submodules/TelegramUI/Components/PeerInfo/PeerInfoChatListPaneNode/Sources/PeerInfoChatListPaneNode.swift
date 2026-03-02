@@ -202,19 +202,7 @@ public final class PeerInfoChatListPaneNode: ASDisplayNode, PeerInfoPaneNode, AS
             self.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(
                 navigationController: navigationController,
                 context: self.context,
-                chatLocation: .replyThread(ChatReplyThreadMessage(
-                    peerId: self.context.account.peerId,
-                    threadId: peer.id.toInt64(),
-                    channelMessageId: nil,
-                    isChannelPost: false,
-                    maxMessage: nil,
-                    maxReadIncomingMessageId: nil,
-                    maxReadOutgoingMessageId: nil,
-                    unreadCount: 0,
-                    initialFilledHoles: IndexSet(),
-                    initialAnchor: .automatic,
-                    isNotAvailable: false
-                )),
+                chatLocation: .peer(peer),
                 subject: nil,
                 keepStack: .always
             ))
@@ -373,9 +361,7 @@ public final class PeerInfoChatListPaneNode: ASDisplayNode, PeerInfoPaneNode, AS
             
             if case let .peer(peerData) = item.content {
                 let threadId = peerData.peer.peerId.toInt64()
-                let chatController = self.context.sharedContext.makeChatController(context: self.context, chatLocation: .replyThread(message: ChatReplyThreadMessage(
-                    peerId: self.context.account.peerId, threadId: threadId, channelMessageId: nil, isChannelPost: false, maxMessage: nil, maxReadIncomingMessageId: nil, maxReadOutgoingMessageId: nil, unreadCount: 0, initialFilledHoles: IndexSet(), initialAnchor: .automatic, isNotAvailable: false
-                )), subject: nil, botStart: nil, mode: .standard(.previewing), params: nil)
+                let chatController = self.context.sharedContext.makeChatController(context: self.context, chatLocation: .peer(id: self.context.account.peerId), subject: nil, botStart: nil, mode: .standard(.previewing), params: nil)
                 chatController.canReadHistory.set(false)
                 let source: ContextContentSource = .controller(ContextControllerContentSourceImpl(controller: chatController, sourceNode: node, navigationController: parentController.navigationController as? NavigationController))
                 

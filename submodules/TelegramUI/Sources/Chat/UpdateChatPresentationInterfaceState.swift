@@ -440,9 +440,6 @@ func updateChatPresentationInterfaceStateImpl(
             if let currentButton = selfController.rightNavigationButton?.action, currentButton == button.action {
                 buttonsAnimated = false
             }
-            if case .replyThread = selfController.chatLocation {
-                buttonsAnimated = false
-            }
             selfController.rightNavigationButton = button
         }
     } else if let _ = selfController.rightNavigationButton {
@@ -452,9 +449,6 @@ func updateChatPresentationInterfaceStateImpl(
     if let button = secondaryRightNavigationButtonForChatInterfaceState(context: selfController.context, presentationInterfaceState: updatedChatPresentationInterfaceState, strings: updatedChatPresentationInterfaceState.strings, currentButton: selfController.secondaryRightNavigationButton, target: selfController, selector: #selector(selfController.secondaryRightNavigationButtonAction), chatInfoNavigationButton: selfController.chatInfoNavigationButton, moreInfoNavigationButton: selfController.moreInfoNavigationButton) {
         if selfController.secondaryRightNavigationButton != button {
             if let currentButton = selfController.secondaryRightNavigationButton?.action, currentButton == button.action {
-                buttonsAnimated = false
-            }
-            if case .replyThread = selfController.chatLocation {
                 buttonsAnimated = false
             }
             selfController.secondaryRightNavigationButton = button

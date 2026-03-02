@@ -63,9 +63,7 @@ final class ChatRestrictedInputPanelNode: ChatInputPanelNode {
         
         let isUserInteractionEnabled = false
         
-        if case let .replyThread(message) = interfaceState.chatLocation, message.peerId == self.context?.account.peerId {
-            self.textNode.attributedText = NSAttributedString(string: interfaceState.strings.Chat_PanelStatusAuthorHidden, font: Font.regular(13.0), textColor: interfaceState.theme.chat.inputPanel.secondaryTextColor)
-        } else if let (untilDate, personal) = bannedPermission {
+        if let (untilDate, personal) = bannedPermission {
             if personal && untilDate != 0 && untilDate != Int32.max {
                 self.textNode.attributedText = NSAttributedString(string: interfaceState.strings.Conversation_RestrictedTextTimed(stringForFullDate(timestamp: untilDate, strings: interfaceState.strings, dateTimeFormat: interfaceState.dateTimeFormat)).string, font: Font.regular(13.0), textColor: interfaceState.theme.chat.inputPanel.secondaryTextColor)
             } else if personal {

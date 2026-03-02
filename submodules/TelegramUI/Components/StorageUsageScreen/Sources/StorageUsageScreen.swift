@@ -2563,10 +2563,7 @@ final class StorageUsageScreenComponent: Component {
                             return
                         }
                         
-                        var chatLocation: NavigateToChatControllerParams.Location = .peer(peer)
-                        if let threadId = message.threadId {
-                            chatLocation = .replyThread(ChatReplyThreadMessage(peerId: peer.id, threadId: threadId, channelMessageId: nil, isChannelPost: false, maxMessage: nil, maxReadIncomingMessageId: nil, maxReadOutgoingMessageId: nil, unreadCount: 0, initialFilledHoles: IndexSet(), initialAnchor: .automatic, isNotAvailable: false))
-                        }
+                        let chatLocation: NavigateToChatControllerParams.Location = .peer(peer)
                         
                         component.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(
                             navigationController: navigationController,
@@ -2578,7 +2575,7 @@ final class StorageUsageScreenComponent: Component {
                     })
                 })))
                     
-                items.append(.action(ContextMenuActionItem(text: strings.Conversation_ContextMenuSelect, icon: { theme in
+                items.append(.action(ContextMenuActionItem(text: presentationData.strings.Conversation_ContextMenuSelect, icon: { theme in
                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Select"), color: theme.actionSheet.primaryTextColor)
                 }, action: { [weak self] c, _ in
                     c?.dismiss(completion: {
@@ -2666,10 +2663,7 @@ final class StorageUsageScreenComponent: Component {
                             return
                         }
                         
-                        var chatLocation: NavigateToChatControllerParams.Location = .peer(peer)
-                        if let threadId = message.threadId {
-                            chatLocation = .replyThread(ChatReplyThreadMessage(peerId: peer.id, threadId: threadId, channelMessageId: nil, isChannelPost: false, maxMessage: nil, maxReadIncomingMessageId: nil, maxReadOutgoingMessageId: nil, unreadCount: 0, initialFilledHoles: IndexSet(), initialAnchor: .automatic, isNotAvailable: false))
-                        }
+                        let chatLocation: NavigateToChatControllerParams.Location = .peer(peer)
                         
                         component.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(
                             navigationController: navigationController,

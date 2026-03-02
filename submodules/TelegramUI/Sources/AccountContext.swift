@@ -462,13 +462,6 @@ public final class AccountContextImpl: AccountContext {
         switch location {
         case let .peer(peerId):
             return .peer(peerId: peerId, threadId: nil)
-        case let .replyThread(data):
-            if data.peerId.namespace != Namespaces.Peer.CloudChannel {
-                return .peer(peerId: data.peerId, threadId: data.threadId)
-            } else {
-                let context = chatLocationContext(holder: contextHolder, account: self.account, data: data)
-                return .thread(peerId: data.peerId, threadId: data.threadId, data: context.state)
-            }
         case .customChatContents:
             preconditionFailure()
         }
@@ -478,13 +471,6 @@ public final class AccountContextImpl: AccountContext {
         switch location {
         case .peer:
             return .single(nil)
-        case let .replyThread(data):
-            if data.peerId.namespace == Namespaces.Peer.CloudChannel {
-                let context = chatLocationContext(holder: contextHolder, account: self.account, data: data)
-                return context.maxReadOutgoingMessageId
-            } else {
-                return .single(nil)
-            }
         case .customChatContents:
             return .single(nil)
         }
@@ -506,13 +492,6 @@ public final class AccountContextImpl: AccountContext {
                 
                 return Int(unreadCount)
             }
-        case let .replyThread(data):
-            if data.peerId.namespace != Namespaces.Peer.CloudChannel {
-                return .single(0)
-            } else {
-                let context = chatLocationContext(holder: contextHolder, account: self.account, data: data)
-                return context.unreadCount
-            }
         case .customChatContents:
             return .single(0)
         }
@@ -522,33 +501,11 @@ public final class AccountContextImpl: AccountContext {
         switch location {
         case .peer:
             let _ = self.engine.messages.applyMaxReadIndexInteractively(index: messageIndex).start()
-        case let .replyThread(data):
-            let context = chatLocationContext(holder: contextHolder, account: self.account, data: data)
-            context.applyMaxReadIndex(messageIndex: messageIndex)
         case .customChatContents:
             break
         }
     }
     
-}
-
-private func chatLocationContext(holder: Atomic<ChatLocationContextHolder?>, account: Account, data: ChatReplyThreadMessage) -> ReplyThreadHistoryContext {
-    let holder = holder.modify { current in
-        if let current = current as? ChatLocationReplyContextHolderImpl {
-            return current
-        } else {
-            return ChatLocationReplyContextHolderImpl(account: account, data: data)
-        }
-    } as! ChatLocationReplyContextHolderImpl
-    return holder.context
-}
-
-private final class ChatLocationReplyContextHolderImpl: ChatLocationContextHolder {
-    let context: ReplyThreadHistoryContext
-    
-    init(account: Account, data: ChatReplyThreadMessage) {
-        self.context = ReplyThreadHistoryContext(account: account, peerId: data.peerId, data: data)
-    }
 }
 
 func getAppConfiguration(postbox: Postbox) -> Signal<AppConfiguration, NoError> {

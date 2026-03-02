@@ -50,9 +50,7 @@ private func titleAndColorForAction(_ action: SubscriberAction, theme: Presentat
 }
 
 private func actionForPeer(context: AccountContext, peer: Peer, interfaceState: ChatPresentationInterfaceState, isMuted: Bool) -> SubscriberAction? {
-    if case let .replyThread(message) = interfaceState.chatLocation, message.peerId == context.account.peerId {
-        return .openChat
-    } else if case .pinnedMessages = interfaceState.subject {
+    if case .pinnedMessages = interfaceState.subject {
         var canManagePin = false
         if let channel = peer as? TelegramChannel {
             canManagePin = channel.hasPermission(.pinMessages)
