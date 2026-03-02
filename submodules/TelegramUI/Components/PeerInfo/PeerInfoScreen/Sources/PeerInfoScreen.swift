@@ -2684,16 +2684,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             strongSelf.openMediaCalendar()
         }
 
-        self.paneContainerNode.openAddStory = { [weak self] in
-            guard let self else {
-                return
-            }
-            let controller = textAlertController(context: self.context, updatedPresentationData: self.controller?.updatedPresentationData, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
-                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
-            ])
-            self.controller?.present(controller, in: .window(.root))
-        }
-
         self.paneContainerNode.paneDidScroll = { [weak self] in
             guard let strongSelf = self else {
                 return

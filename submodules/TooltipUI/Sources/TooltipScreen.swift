@@ -402,7 +402,7 @@ private final class TooltipScreenNode: ViewControllerTracingNode {
             self.animatedStickerNode.dynamicColor = animationTintColor
         case .downArrows:
             self.downArrowsNode = DownArrowsIconNode()
-        case let .peer(peer, _):
+        case let .peer(peer):
             self.avatarNode = AvatarNode(font: avatarPlaceholderFont(size: 15.0))
             if let context {
                 self.avatarNode?.setPeer(context: context, theme: defaultDarkPresentationTheme, peer: peer)
@@ -1022,7 +1022,7 @@ public final class TooltipScreen: ViewController {
     
     public enum Icon {
         case animation(name: String, delay: Double, tintColor: UIColor?)
-        case peer(peer: EnginePeer, isStory: Bool)
+        case peer(peer: EnginePeer)
         case downArrows
     }
     

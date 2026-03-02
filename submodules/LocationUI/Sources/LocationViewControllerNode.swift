@@ -269,7 +269,6 @@ final class LocationViewControllerNode: ViewControllerTracingNode, CLLocationMan
     private var subject: EngineMessage
     private let interaction: LocationViewInteraction
     private let locationManager: LocationManager
-    private let isStoryLocation: Bool
     
     private let listNode: ListView
     let headerNode: LocationMapHeaderNode
@@ -297,14 +296,13 @@ final class LocationViewControllerNode: ViewControllerTracingNode, CLLocationMan
     }
     private let travelTimesPromise = Promise<[EngineMessage.Id: (Double, ExpectedTravelTime, ExpectedTravelTime, ExpectedTravelTime)]>([:])
 
-    init(context: AccountContext, presentationData: PresentationData, subject: EngineMessage, interaction: LocationViewInteraction, locationManager: LocationManager, isStoryLocation: Bool) {
+    init(context: AccountContext, presentationData: PresentationData, subject: EngineMessage, interaction: LocationViewInteraction, locationManager: LocationManager) {
         self.context = context
         self.presentationData = presentationData
         self.presentationDataPromise = Promise(presentationData)
         self.subject = subject
         self.interaction = interaction
         self.locationManager = locationManager
-        self.isStoryLocation = isStoryLocation
         
         self.state = LocationViewState()
         self.statePromise = Promise(self.state)
@@ -423,7 +421,7 @@ final class LocationViewControllerNode: ViewControllerTracingNode, CLLocationMan
                     let subjectLocation = CLLocation(latitude: location.latitude, longitude: location.longitude)
                     let distance = userLocation.flatMap { subjectLocation.distance(from: $0) }
                     
-                    entries.append(.info(presentationData.theme, location, address, distance, eta.0, eta.1, eta.2, !isStoryLocation))
+                    entries.append(.info(presentationData.theme, location, address, distance, eta.0, eta.1, eta.2, true))
                     
                     annotations.append(LocationPinAnnotation(context: context, theme: presentationData.theme, location: location, queryId: nil, resultId: nil, forcedSelection: true))
                 } else {
@@ -926,9 +924,7 @@ final class LocationViewControllerNode: ViewControllerTracingNode, CLLocationMan
         
         let overlap: CGFloat = 6.0
         var topInset: CGFloat = layout.size.height - layout.intrinsicInsets.bottom - overlap
-        if !self.isStoryLocation {
-            topInset -= 100.0
-        }
+        topInset -= 100.0
         if let location = getLocation(from: self.subject), location.liveBroadcastingTimeout != nil {
             topInset += 66.0
         }

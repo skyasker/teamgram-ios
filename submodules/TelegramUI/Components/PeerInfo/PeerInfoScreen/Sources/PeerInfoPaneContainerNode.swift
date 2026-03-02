@@ -462,7 +462,6 @@ private final class PeerInfoPendingPane {
         hasBecomeReady: @escaping (PeerInfoPaneKey) -> Void,
         parentController: ViewController?,
         openMediaCalendar: @escaping () -> Void,
-        openAddStory: @escaping () -> Void,
         paneDidScroll: @escaping () -> Void,
         ensureRectVisible: @escaping (UIView, CGRect) -> Void,
         externalDataUpdated: @escaping (ContainedViewLayoutTransition) -> Void
@@ -586,7 +585,6 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
     var requestUpdate: ((ContainedViewLayoutTransition) -> Void)?
 
     var openMediaCalendar: (() -> Void)?
-    var openAddStory: (() -> Void)?
     var paneDidScroll: (() -> Void)?
     
     var ensurePaneRectVisible: ((UIView, CGRect) -> Void)?
@@ -819,11 +817,6 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
         }
     }
     
-    func updateSelectedStoryIds(_ selectedStoryIds: Set<Int32>?, animated: Bool) {
-        let _ = selectedStoryIds
-        let _ = animated
-    }
-    
     func updatePaneIsReordering(isReordering: Bool, animated: Bool) {
         let _ = isReordering
         let _ = animated
@@ -956,9 +949,6 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
                     parentController: self.parentController,
                     openMediaCalendar: { [weak self] in
                         self?.openMediaCalendar?()
-                    },
-                    openAddStory: { [weak self] in
-                        self?.openAddStory?()
                     },
                     paneDidScroll: { [weak self] in
                         self?.paneDidScroll?()

@@ -7,7 +7,6 @@ import AccountContext
 import AvatarNode
 import UniversalMediaPlayer
 import Display
-import ComponentFlow
 import UniversalMediaPlayer
 import AvatarVideoNode
 import SwiftSignalKit
@@ -24,7 +23,6 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
     let containerNode: ContextControllerSourceNode
     
     let avatarNode: AvatarNode
-    private(set) var avatarStoryView: ComponentView<Empty>?
     var videoNode: UniversalVideoNode?
     var markupNode: AvatarVideoNode?
     private var videoContent: NativeVideoContent?

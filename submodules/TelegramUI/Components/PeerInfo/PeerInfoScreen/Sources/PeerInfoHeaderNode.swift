@@ -1307,10 +1307,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             transition.updateSublayerTransformScale(node: self.avatarOverlayNode, scale: avatarScale)
         }
         
-        if let avatarStoryView = self.avatarListNode.avatarContainerNode.avatarStoryView?.view {
-            transition.updateAlpha(layer: avatarStoryView.layer, alpha: 1.0 - transitionFraction)
-        }
-        
         var apparentAvatarFrame: CGRect
         var apparentAvatarListFrame: CGRect
         let controlsClippingFrame: CGRect
@@ -1801,7 +1797,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         
         navigationTransition.updateAlpha(node: self.buttonsContainerNode, alpha: backgroundBannerAlpha)
         
-        let bannerInset: CGFloat = 3.0
+        let bannerInset: CGFloat = 0.0
         let bannerFrame = CGRect(origin: CGPoint(x: -bannerInset, y: -2000.0 + apparentBackgroundHeight), size: CGSize(width: width + bannerInset * 2.0, height: 2000.0))
         
         if additive {
