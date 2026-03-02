@@ -241,8 +241,7 @@ private class AdMessagesHistoryContextImpl {
                 profileBackgroundEmojiId: nil,
                 emojiStatus: nil,
                 approximateBoostLevel: nil,
-                subscriptionUntilDate: nil,
-                verificationIconFileId: nil
+                subscriptionUntilDate: nil
             )
             messagePeers[author.id] = author
             

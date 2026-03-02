@@ -116,11 +116,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     let titleExpandedCredibilityIconView: ComponentHostView<Empty>
     var titleExpandedCredibilityIconSize: CGSize?
     
-    let titleVerifiedIconView: ComponentHostView<Empty>
-    var verifiedIconSize: CGSize?
-    let titleExpandedVerifiedIconView: ComponentHostView<Empty>
-    var titleExpandedVerifiedIconSize: CGSize?
-    
     let titleStatusIconView: ComponentHostView<Empty>
     var statusIconSize: CGSize?
     let titleExpandedStatusIconView: ComponentHostView<Empty>
@@ -204,12 +199,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         
         self.titleExpandedCredibilityIconView = ComponentHostView<Empty>()
         self.titleNode.stateNode(forKey: TitleNodeStateExpanded)?.view.addSubview(self.titleExpandedCredibilityIconView)
-        
-        self.titleVerifiedIconView = ComponentHostView<Empty>()
-        self.titleNode.stateNode(forKey: TitleNodeStateRegular)?.view.addSubview(self.titleVerifiedIconView)
-        
-        self.titleExpandedVerifiedIconView = ComponentHostView<Empty>()
-        self.titleNode.stateNode(forKey: TitleNodeStateExpanded)?.view.addSubview(self.titleExpandedVerifiedIconView)
         
         self.titleStatusIconView = ComponentHostView<Empty>()
         self.titleNode.stateNode(forKey: TitleNodeStateRegular)?.view.addSubview(self.titleStatusIconView)
@@ -447,11 +436,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         case verified
         case fake
         case scam
-        case customEmoji(Int64)
     }
     
     private var currentCredibilityIcon: CredibilityIcon?
-    private var currentVerifiedIcon: CredibilityIcon?
     private var currentStatusIcon: CredibilityIcon?
     
     private var currentPanelStatusData: PeerInfoStatusData?
@@ -503,7 +490,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         self.presentationData = presentationData
         
         var credibilityIcon: CredibilityIcon = .none
-        var verifiedIcon: CredibilityIcon = .none
         let statusIcon: CredibilityIcon = .none
         if let peer {
             if peer.id == self.context.account.peerId && !self.isSettings && !self.isMyProfile {
@@ -517,9 +503,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             }
             if peer.isVerified {
                 credibilityIcon = .verified
-            }
-            if let verificationIconFileId = peer.verificationIconFileId {
-                verifiedIcon = .customEmoji(verificationIconFileId)
             }
         }
         
@@ -750,12 +733,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             self.currentStatusIcon = statusIcon
             self.statusIconSize = nil
             self.titleExpandedStatusIconSize = nil
-        }
-        
-        do {
-            self.currentVerifiedIcon = verifiedIcon
-            self.verifiedIconSize = nil
-            self.titleExpandedVerifiedIconSize = nil
         }
         
         self.navigationButtonContainer.updateContentsColor(backgroundContentColor: headerButtonBackgroundColor, contentsColor: navigationContentsAccentColor, canBeExpanded: navigationContentsCanBeExpanded, transition: navigationTransition)
@@ -1026,7 +1003,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         }
         
         var titleHorizontalOffset: CGFloat = 0.0
-        var titleExpandedHorizontalOffset: CGFloat = 0.0
+        let titleExpandedHorizontalOffset: CGFloat = 0.0
         var nextIconX: CGFloat = titleSize.width
         var nextExpandedIconX: CGFloat = titleExpandedSize.width
         
@@ -1066,36 +1043,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             
             nextIconX += 4.0 + credibilityIconSize.width
             nextExpandedIconX += 4.0 + titleExpandedCredibilityIconSize.width
-        }
-                
-        if let verifiedIconSize = self.verifiedIconSize, let titleExpandedVerifiedIconSize = self.titleExpandedVerifiedIconSize, verifiedIconSize.width > 0.0 {
-            let leftOffset: CGFloat
-            let leftExpandedOffset: CGFloat
-            if case .verified = verifiedIcon {
-                titleHorizontalOffset -= (verifiedIconSize.width + 4.0) / 2.0
-                
-                leftOffset = nextIconX + 4.0
-                leftExpandedOffset = nextExpandedIconX + 4.0
-            } else {
-                titleHorizontalOffset += (verifiedIconSize.width + 4.0) / 2.0
-                titleExpandedHorizontalOffset += titleExpandedVerifiedIconSize.width - 2.0
-                
-                leftOffset = -verifiedIconSize.width - 4.0
-                leftExpandedOffset = -titleExpandedVerifiedIconSize.width - 4.0
-            }
-           
-            var collapsedTransitionOffset: CGFloat = 0.0
-            if let navigationTransition = self.navigationTransition {
-                collapsedTransitionOffset = -10.0 * navigationTransition.fraction
-            }
-            
-            transition.updateFrame(view: self.titleVerifiedIconView, frame: CGRect(origin: CGPoint(x: leftOffset + collapsedTransitionOffset, y: floor((titleSize.height - verifiedIconSize.height) / 2.0)), size: verifiedIconSize))
-            transition.updateFrame(view: self.titleExpandedVerifiedIconView, frame: CGRect(origin: CGPoint(x: leftExpandedOffset, y: floor((titleExpandedSize.height - titleExpandedVerifiedIconSize.height) / 2.0) + 1.0), size: titleExpandedVerifiedIconSize))
-            
-            if case .verified = verifiedIcon {
-                nextIconX += 4.0 + verifiedIconSize.width
-                nextExpandedIconX += 4.0 + titleExpandedVerifiedIconSize.width
-            }
         }
         
         var titleFrame: CGRect
@@ -1909,20 +1856,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             return self.avatarListNode.listContainerNode.setByYouNode.view
         }
         
-        if !(self.state?.isEditing ?? false) {
-            switch self.currentStatusIcon {
-            case .customEmoji:
-                let iconFrame = self.titleStatusIconView.convert(self.titleStatusIconView.bounds, to: self.view)
-                let expandedIconFrame = self.titleExpandedStatusIconView.convert(self.titleExpandedStatusIconView.bounds, to: self.view)
-                if expandedIconFrame.contains(point) && self.isAvatarExpanded {
-                    return self.titleExpandedStatusIconView.hitTest(self.view.convert(point, to: self.titleExpandedStatusIconView), with: event)
-                } else if iconFrame.contains(point) {
-                    return self.titleStatusIconView.hitTest(self.view.convert(point, to: self.titleStatusIconView), with: event)
-                }
-            default:
-                break
-            }
-        }
+
         
         if let subtitleBackgroundButton = self.subtitleBackgroundButton, subtitleBackgroundButton.view.convert(subtitleBackgroundButton.bounds, to: self.view).contains(point) {
             if let result = subtitleBackgroundButton.view.hitTest(self.view.convert(point, to: subtitleBackgroundButton.view), with: event) {

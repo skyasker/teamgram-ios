@@ -1004,8 +1004,7 @@ public class SendInviteLinkScreen: ViewControllerComponentContainer {
                         backgroundEmojiId: user.backgroundEmojiId,
                         profileColor: user.profileColor,
                         profileBackgroundEmojiId: user.profileBackgroundEmojiId,
-                        subscriberCount: user.subscriberCount,
-                        verificationIconFileId: user.verificationIconFileId
+                        subscriberCount: user.subscriberCount
                     )),
                     canInviteWithPremium: canInviteWithPremium,
                     premiumRequiredToContact: premiumRequiredToContact

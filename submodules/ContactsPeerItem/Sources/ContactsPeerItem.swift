@@ -444,8 +444,6 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
     public let titleNode: TextNode
     private var credibilityIconView: ComponentHostView<Empty>?
     private var credibilityIconComponent: EmojiStatusComponent?
-    private var verifiedIconView: ComponentHostView<Empty>?
-    private var verifiedIconComponent: EmojiStatusComponent?
     public let statusNode: TextNodeWithEntities
     private var statusIconNode: ASImageNode?
     private var badgeBackgroundNode: ASImageNode?
@@ -510,14 +508,6 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                         component: AnyComponent(credibilityIconComponent.withVisibleForAnimations(self.visibilityStatus)),
                         environment: {},
                         containerSize: credibilityIconView.bounds.size
-                    )
-                }
-                if let verifiedIconView = self.verifiedIconView, let verifiedIconComponent = self.verifiedIconComponent {
-                    let _ = verifiedIconView.update(
-                        transition: .immediate,
-                        component: AnyComponent(verifiedIconComponent.withVisibleForAnimations(self.visibilityStatus)),
-                        environment: {},
-                        containerSize: verifiedIconView.bounds.size
                     )
                 }
                 if let avatarIconView = self.avatarIconView, let avatarIconComponent = self.avatarIconComponent {
@@ -785,7 +775,6 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
 
             var credibilityIcon: EmojiStatusComponent.Content?
             var credibilityParticleColor: UIColor?
-            var verifiedIcon: EmojiStatusComponent.Content?
             switch item.peer {
             case let .peer(peer, _):
                 if let peer = peer, (peer.id != item.context.account.peerId || item.peerMode == .memberList || item.aliasHandling == .standard) {
@@ -802,9 +791,6 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                     
                     if peer.isVerified {
                         credibilityIcon = .verified(fillColor: item.presentationData.theme.list.itemCheckColors.fillColor, foregroundColor: item.presentationData.theme.list.itemCheckColors.foregroundColor, sizeType: .compact)
-                    }
-                    if let verificationIconFileId = peer.verificationIconFileId {
-                        verifiedIcon = .animation(content: .customEmoji(fileId: verificationIconFileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(0))
                     }
                 }
             case .deviceContact:
@@ -1018,17 +1004,6 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
             }
             
             var additionalTitleInset: CGFloat = 0.0
-            if let verifiedIcon {
-                additionalTitleInset += 3.0
-                switch verifiedIcon {
-                case let .text(_, string):
-                    let textString = NSAttributedString(string: string, font: Font.bold(10.0), textColor: .black, paragraphAlignment: .center)
-                    let stringRect = textString.boundingRect(with: CGSize(width: 100.0, height: 16.0), options: .usesLineFragmentOrigin, context: nil)
-                    additionalTitleInset += floor(stringRect.width) + 11.0
-                default:
-                    additionalTitleInset += 16.0
-                }
-            }
             if let credibilityIcon {
                 additionalTitleInset += 3.0
                 switch credibilityIcon {
@@ -1322,51 +1297,9 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                             
                             let _ = titleApply()
                             
-                            var titleLeftOffset: CGFloat = 0.0
                             var nextIconX: CGFloat = titleFrame.maxX
-                            if let verifiedIcon {
-                                let animationCache = item.context.animationCache
-                                let animationRenderer = item.context.animationRenderer
-                                
-                                let verifiedIconView: ComponentHostView<Empty>
-                                if let current = strongSelf.verifiedIconView {
-                                    verifiedIconView = current
-                                } else {
-                                    verifiedIconView = ComponentHostView<Empty>()
-                                    strongSelf.offsetContainerNode.view.addSubview(verifiedIconView)
-                                    strongSelf.verifiedIconView = verifiedIconView
-                                }
-                                
-                                let verifiedIconComponent = EmojiStatusComponent(
-                                    context: item.context,
-                                    animationCache: animationCache,
-                                    animationRenderer: animationRenderer,
-                                    content: verifiedIcon,
-                                    isVisibleForAnimations: strongSelf.visibilityStatus,
-                                    action: nil,
-                                    emojiFileUpdated: nil
-                                )
-                                strongSelf.verifiedIconComponent = verifiedIconComponent
-                                                                
-                                let containerSize = CGSize(width: 16.0, height: 16.0)
-                                
-                                let iconSize = verifiedIconView.update(
-                                    transition: .immediate,
-                                    component: AnyComponent(verifiedIconComponent),
-                                    environment: {},
-                                    containerSize: containerSize
-                                )
-                                
-                                transition.updateFrame(view: verifiedIconView, frame: CGRect(origin: CGPoint(x: titleFrame.minX, y: floorToScreenPixels(titleFrame.midY - iconSize.height / 2.0)), size: iconSize))
-                                
-                                titleLeftOffset += iconSize.width + 4.0
-                                nextIconX += iconSize.width + 4.0
-                            } else if let verifiedIconView = strongSelf.verifiedIconView {
-                                strongSelf.verifiedIconView = nil
-                                verifiedIconView.removeFromSuperview()
-                            }
                             
-                            let titleFrame = titleFrame.offsetBy(dx: revealOffset + titleLeftOffset, dy: 0.0)
+                            let titleFrame = titleFrame.offsetBy(dx: revealOffset, dy: 0.0)
                             transition.updateFrame(node: strongSelf.titleNode, frame: titleFrame)
                             
                             strongSelf.titleNode.alpha = item.enabled ? 1.0 : 0.4

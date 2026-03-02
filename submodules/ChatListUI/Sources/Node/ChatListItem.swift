@@ -826,8 +826,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
     var avatarTimerBadge: AvatarBadgeView?
     let pinnedIconNode: ASImageNode
     var secretIconNode: ASImageNode?
-    var verifiedIconView: ComponentHostView<Empty>?
-    var verifiedIconComponent: EmojiStatusComponent?
     var credibilityIconView: ComponentHostView<Empty>?
     var credibilityIconComponent: EmojiStatusComponent?
     var statusIconView: ComponentHostView<Empty>?
@@ -980,14 +978,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 
                 self.textNode.visibilityRect = self.visibilityStatus ? CGRect.infinite : nil
                 
-                if let verifiedIconView = self.verifiedIconView, let verifiedIconComponent = self.verifiedIconComponent {
-                    let _ = verifiedIconView.update(
-                        transition: .immediate,
-                        component: AnyComponent(verifiedIconComponent.withVisibleForAnimations(self.visibilityStatus)),
-                        environment: {},
-                        containerSize: verifiedIconView.bounds.size
-                    )
-                }
                 if let credibilityIconView = self.credibilityIconView, let credibilityIconComponent = self.credibilityIconComponent {
                     let _ = credibilityIconView.update(
                         transition: .immediate,
@@ -1475,7 +1465,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             var currentPinnedIconImage: UIImage?
             var currentMutedIconImage: UIImage?
             var currentCredibilityIconContent: EmojiStatusComponent.Content?
-            var currentVerifiedIconContent: EmojiStatusComponent.Content?
             let currentStatusIconContent: EmojiStatusComponent.Content? = nil
             let currentStatusIconParticleColor: UIColor? = nil
             let currentSecretIconImage: UIImage? = nil
@@ -1670,14 +1659,14 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         if let forwardInfo = message.forwardInfo {
                             effectiveAuthor = forwardInfo.author
                             if effectiveAuthor == nil, let authorSignature = forwardInfo.authorSignature  {
-                                effectiveAuthor = TelegramUser(id: PeerId(namespace: Namespaces.Peer.Empty, id: PeerId.Id._internalFromInt64Value(Int64(authorSignature.persistentHashValue % 32))), accessHash: nil, firstName: authorSignature, lastName: nil, username: nil, phone: nil, photo: [], botInfo: nil, restrictionInfo: nil, flags: [], emojiStatus: nil, usernames: [], storiesHidden: nil, nameColor: nil, backgroundEmojiId: nil, profileColor: nil, profileBackgroundEmojiId: nil, subscriberCount: nil, verificationIconFileId: nil)
+                                effectiveAuthor = TelegramUser(id: PeerId(namespace: Namespaces.Peer.Empty, id: PeerId.Id._internalFromInt64Value(Int64(authorSignature.persistentHashValue % 32))), accessHash: nil, firstName: authorSignature, lastName: nil, username: nil, phone: nil, photo: [], botInfo: nil, restrictionInfo: nil, flags: [], emojiStatus: nil, usernames: [], storiesHidden: nil, nameColor: nil, backgroundEmojiId: nil, profileColor: nil, profileBackgroundEmojiId: nil, subscriberCount: nil)
                             }
                         }
                         if let sourceAuthorInfo = message._asMessage().sourceAuthorInfo {
                             if let originalAuthor = sourceAuthorInfo.originalAuthor, let peer = message.peers[originalAuthor] {
                                 effectiveAuthor = peer
                             } else if let authorSignature = sourceAuthorInfo.originalAuthorName {
-                                effectiveAuthor = TelegramUser(id: PeerId(namespace: Namespaces.Peer.Empty, id: PeerId.Id._internalFromInt64Value(Int64(authorSignature.persistentHashValue % 32))), accessHash: nil, firstName: authorSignature, lastName: nil, username: nil, phone: nil, photo: [], botInfo: nil, restrictionInfo: nil, flags: [], emojiStatus: nil, usernames: [], storiesHidden: nil, nameColor: nil, backgroundEmojiId: nil, profileColor: nil, profileBackgroundEmojiId: nil, subscriberCount: nil, verificationIconFileId: nil)
+                                effectiveAuthor = TelegramUser(id: PeerId(namespace: Namespaces.Peer.Empty, id: PeerId.Id._internalFromInt64Value(Int64(authorSignature.persistentHashValue % 32))), accessHash: nil, firstName: authorSignature, lastName: nil, username: nil, phone: nil, photo: [], botInfo: nil, restrictionInfo: nil, flags: [], emojiStatus: nil, usernames: [], storiesHidden: nil, nameColor: nil, backgroundEmojiId: nil, profileColor: nil, profileBackgroundEmojiId: nil, subscriberCount: nil)
                             }
                         }
                         
@@ -2249,9 +2238,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             if peer.isVerified {
                                 currentCredibilityIconContent = .verified(fillColor: item.presentationData.theme.list.itemCheckColors.fillColor, foregroundColor: item.presentationData.theme.list.itemCheckColors.foregroundColor, sizeType: .compact)
                             }
-                            if let verificationIconFileId = peer.verificationIconFileId {
-                                currentVerifiedIconContent = .animation(content: .customEmoji(fileId: verificationIconFileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(0))
-                            }
                         }
                     default:
                         break
@@ -2270,35 +2256,13 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     if peer.isVerified {
                         currentCredibilityIconContent = .verified(fillColor: item.presentationData.theme.list.itemCheckColors.fillColor, foregroundColor: item.presentationData.theme.list.itemCheckColors.foregroundColor, sizeType: .compact)
                     }
-                    if let verificationIconFileId = peer.verificationIconFileId {
-                        currentVerifiedIconContent = .animation(content: .customEmoji(fileId: verificationIconFileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(0))
-                    }
                 }
             }
             if let currentSecretIconImage = currentSecretIconImage {
                 titleIconsWidth += currentSecretIconImage.size.width + 2.0
             }
             
-            var titleLeftOffset: CGFloat = 0.0
-            if let currentVerifiedIconContent {
-                if titleLeftOffset.isZero, case .animation = currentVerifiedIconContent {
-                    titleLeftOffset += 19.0
-                }
-                
-                if titleIconsWidth.isZero {
-                    titleIconsWidth += 4.0
-                } else {
-                    titleIconsWidth += 2.0
-                }
-                switch currentVerifiedIconContent {
-                case let .text(_, string):
-                    let textString = NSAttributedString(string: string, font: Font.bold(10.0), textColor: .black, paragraphAlignment: .center)
-                    let stringRect = textString.boundingRect(with: CGSize(width: 100.0, height: 16.0), options: .usesLineFragmentOrigin, context: nil)
-                    titleIconsWidth += floor(stringRect.width) + 11.0
-                default:
-                    titleIconsWidth += 8.0
-                }
-            }
+            let titleLeftOffset: CGFloat = 0.0
             
             if let currentCredibilityIconContent {
                 if titleIconsWidth.isZero {
@@ -3389,46 +3353,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     } else if let credibilityIconView = strongSelf.credibilityIconView {
                         strongSelf.credibilityIconView = nil
                         credibilityIconView.removeFromSuperview()
-                    }
-                    
-                    if let currentVerifiedIconContent {
-                        let verifiedIconView: ComponentHostView<Empty>
-                        if let current = strongSelf.verifiedIconView {
-                            verifiedIconView = current
-                        } else {
-                            verifiedIconView = ComponentHostView<Empty>()
-                            strongSelf.verifiedIconView = verifiedIconView
-                            strongSelf.mainContentContainerNode.view.addSubview(verifiedIconView)
-                        }
-                        
-                        let verifiedIconComponent = EmojiStatusComponent(
-                            context: item.context,
-                            animationCache: item.interaction.animationCache,
-                            animationRenderer: item.interaction.animationRenderer,
-                            content: currentVerifiedIconContent,
-                            isVisibleForAnimations: strongSelf.visibilityStatus && item.context.sharedContext.energyUsageSettings.loopEmoji,
-                            action: nil
-                        )
-                        strongSelf.verifiedIconComponent = verifiedIconComponent
-                        
-                        let iconOrigin: CGFloat
-                        if case .animation = currentVerifiedIconContent {
-                            iconOrigin = contentRect.origin.x
-                        } else {
-                            iconOrigin = nextTitleIconOrigin
-                        }
-                        let containerSize = CGSize(width: 16.0, height: 16.0)
-                        
-                        let iconSize = verifiedIconView.update(
-                            transition: .immediate,
-                            component: AnyComponent(verifiedIconComponent),
-                            environment: {},
-                            containerSize: containerSize
-                        )
-                        transition.updateFrame(view: verifiedIconView, frame: CGRect(origin: CGPoint(x: iconOrigin, y: floorToScreenPixels(titleFrame.maxY - lastLineRect.height * 0.5 - iconSize.height / 2.0) - UIScreenPixel), size: iconSize))
-                    } else if let verifiedIconView = strongSelf.verifiedIconView {
-                        strongSelf.verifiedIconView = nil
-                        verifiedIconView.removeFromSuperview()
                     }
                     
                     if let currentMutedIconImage = currentMutedIconImage {

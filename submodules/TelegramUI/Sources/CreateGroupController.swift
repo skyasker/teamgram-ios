@@ -408,8 +408,7 @@ private func createGroupEntries(presentationData: PresentationData, state: Creat
         profileBackgroundEmojiId: nil,
         emojiStatus: nil,
         approximateBoostLevel: nil,
-        subscriptionUntilDate: nil,
-        verificationIconFileId: nil
+        subscriptionUntilDate: nil
     )
     
     entries.append(.groupInfo(presentationData.theme, presentationData.strings, presentationData.dateTimeFormat, peer, groupInfoState, state.avatar))

@@ -188,8 +188,7 @@ final class JoinLinkPreviewPeerContentNode: ASDisplayNode, ShareContentContainer
             profileBackgroundEmojiId: nil,
             emojiStatus: nil,
             approximateBoostLevel: nil,
-            subscriptionUntilDate: nil,
-            verificationIconFileId: nil
+            subscriptionUntilDate: nil
         )
         
         self.addSubnode(self.avatarNode)
