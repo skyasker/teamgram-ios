@@ -8144,7 +8144,6 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
         isMyProfile: Bool = false,
         hintGroupInCommon: PeerId? = nil,
         requestsContext: PeerInvitationImportersContext? = nil,
-        threadMessage: ChatReplyThreadMessage? = nil,
         switchToGroupsInCommon: Bool = false
     ) {
         self.context = context

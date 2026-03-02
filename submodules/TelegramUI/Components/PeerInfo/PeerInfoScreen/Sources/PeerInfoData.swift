@@ -1004,6 +1004,11 @@ func peerInfoScreenData(context: AccountContext, peerId: PeerId, strings: Presen
             )
             |> map { peerView, availablePanes, globalNotificationSettings, status, savedMessagesPeer, hasSavedMessagesChats, hasSavedMessages, hasSavedMessageTags, personalChannel, privacySettings, revenueContextAndState -> PeerInfoScreenData in
                 var availablePanes = availablePanes
+                if availablePanes != nil, groupsInCommon != nil, let cachedData = peerView.cachedData as? CachedUserData {
+                    if cachedData.commonGroupCount != 0 {
+                        availablePanes?.append(.groupsInCommon)
+                    }
+                }
                 if case .peer = chatLocation {
                     if peerId == context.account.peerId {
                         if hasSavedMessagesChats {
