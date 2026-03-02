@@ -93,17 +93,12 @@ final class TabBarControllerNode: ASDisplayNode {
     var tabBarHidden = false
     
     func containerLayoutUpdated(_ layout: ContainerViewLayout, toolbar: Toolbar?, transition: ContainedViewLayoutTransition) {
-        var tabBarHeight: CGFloat
         var options: ContainerViewLayoutInsetOptions = []
         if layout.metrics.widthClass == .regular {
             options.insert(.input)
         }
         let bottomInset: CGFloat = layout.insets(options: options).bottom
-        if !layout.safeInsets.left.isZero {
-            tabBarHeight = 34.0 + bottomInset
-        } else {
-            tabBarHeight = 49.0 + bottomInset
-        }
+        let tabBarHeight = self.theme.tabBarHeight(layout: layout)
         
         let tabBarFrame = CGRect(origin: CGPoint(x: 0.0, y: layout.size.height - (self.tabBarHidden ? 0.0 : tabBarHeight)), size: CGSize(width: layout.size.width, height: tabBarHeight))
         

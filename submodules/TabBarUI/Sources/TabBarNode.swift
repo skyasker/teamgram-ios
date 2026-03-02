@@ -14,6 +14,11 @@ private extension CGRect {
 }
 
 private let separatorHeight: CGFloat = 1.0 / UIScreen.main.scale
+private let floatingIslandHorizontalInset: CGFloat = 60.0
+private let floatingIslandInternalHorizontalInset: CGFloat = 4.0
+private let floatingIslandHeight: CGFloat = 56.0
+private let floatingIslandBottomInsetWithSafeArea: CGFloat = -13.0
+private let floatingIslandBottomInsetWithoutSafeArea: CGFloat = 0.0
 private func tabBarItemImage(_ image: UIImage?, title: String, backgroundColor: UIColor, tintColor: UIColor, horizontal: Bool, imageMode: Bool, centered: Bool = false) -> (UIImage, CGFloat) {
     let font = horizontal ? Font.regular(13.0) : Font.medium(10.0)
     let titleSize = (title as NSString).boundingRect(with: CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude), options: [.usesLineFragmentOrigin], attributes: [NSAttributedString.Key.font: font], context: nil).size
@@ -355,6 +360,7 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
     private var tabBarNodeContainers: [TabBarNodeContainer] = []
     
     private var tapRecognizer: TapLongTapOrDoubleTapGestureRecognizer?
+    private var floatingHitTestFrame: CGRect?
     
     init(theme: TabBarControllerTheme, itemSelected: @escaping (Int, Bool, [ASDisplayNode]) -> Void, contextAction: @escaping (Int, ContextExtractedContentContainingNode, ContextGesture) -> Void, swipeAction: @escaping (Int, TabBarItemSwipeDirection) -> Void) {
         self.itemSelected = itemSelected
@@ -415,6 +421,14 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
         default:
             break
         }
+    }
+    
+    private func isFloatingIslandLayout(horizontal: Bool) -> Bool {
+        return !horizontal && self.theme.tabBarStyle == .floatingIsland
+    }
+    
+    private func floatingIslandBottomInset(bottomInset: CGFloat) -> CGFloat {
+        return bottomInset > 0.0 ? floatingIslandBottomInsetWithSafeArea : floatingIslandBottomInsetWithoutSafeArea
     }
     
     func updateTheme(_ theme: TabBarControllerTheme) {
@@ -668,11 +682,6 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
     
     func updateLayout(size: CGSize, leftInset: CGFloat, rightInset: CGFloat, additionalSideInsets: UIEdgeInsets, bottomInset: CGFloat, transition: ContainedViewLayoutTransition) {
         self.validLayout = (size, leftInset, rightInset, additionalSideInsets, bottomInset)
-
-        transition.updateFrame(node: self.backgroundNode, frame: CGRect(origin: CGPoint(), size: size))
-        self.backgroundNode.update(size: size, transition: transition)
-        
-        transition.updateFrame(node: self.separatorNode, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: size.width, height: separatorHeight)))
         
         let horizontal = !leftInset.isZero
         if self.horizontal != horizontal {
@@ -682,34 +691,90 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
             }
         }
         
-        if self.tabBarNodeContainers.count != 0 {
-            var tabBarNodeContainers = self.tabBarNodeContainers
-            var width = size.width
+        var tabBarNodeContainers = self.tabBarNodeContainers
+        var width = size.width
+        
+        var callsTabBarNodeContainer: TabBarNodeContainer?
+        if tabBarNodeContainers.count == 4 {
+            callsTabBarNodeContainer = tabBarNodeContainers[1]
+        }
+        
+        if additionalSideInsets.right > 0.0 {
+            width -= additionalSideInsets.right
             
-            var callsTabBarNodeContainer: TabBarNodeContainer?
-            if tabBarNodeContainers.count == 4 {
-                callsTabBarNodeContainer = tabBarNodeContainers[1]
+            if let callsTabBarNodeContainer = callsTabBarNodeContainer {
+                tabBarNodeContainers.remove(at: 1)
+                transition.updateAlpha(node: callsTabBarNodeContainer.imageNode, alpha: 0.0)
+                callsTabBarNodeContainer.imageNode.isUserInteractionEnabled = false
             }
+        } else if let callsTabBarNodeContainer = callsTabBarNodeContainer {
+            transition.updateAlpha(node: callsTabBarNodeContainer.imageNode, alpha: 1.0)
+            callsTabBarNodeContainer.imageNode.isUserInteractionEnabled = true
+        }
+        
+        let isFloatingIsland = self.isFloatingIslandLayout(horizontal: horizontal)
+        var floatingIslandFrame: CGRect?
+        
+        if isFloatingIsland {
+            let floatingBottomInset = self.floatingIslandBottomInset(bottomInset: bottomInset)
+            let tabBarHeight = floatingIslandHeight + bottomInset + floatingBottomInset
+            let islandWidth = max(120.0, width - floatingIslandHorizontalInset * 2.0)
+            let islandFrame = CGRect(
+                x: floor((width - islandWidth) * 0.5),
+                y: floor(tabBarHeight - bottomInset - floatingBottomInset - floatingIslandHeight),
+                width: islandWidth,
+                height: floatingIslandHeight
+            )
+            floatingIslandFrame = islandFrame
             
-            if additionalSideInsets.right > 0.0 {
-                width -= additionalSideInsets.right
-                
-                if let callsTabBarNodeContainer = callsTabBarNodeContainer {
-                    tabBarNodeContainers.remove(at: 1)
-                    transition.updateAlpha(node: callsTabBarNodeContainer.imageNode, alpha: 0.0)
-                    callsTabBarNodeContainer.imageNode.isUserInteractionEnabled = false
-                }
+            let blurColor = self.theme.tabBarBackgroundColor.withAlphaComponent(0.7)
+            self.backgroundNode.updateColor(color: blurColor, enableBlur: true, forceKeepBlur: true, transition: .immediate)
+            
+            transition.updateFrame(node: self.backgroundNode, frame: islandFrame)
+            self.backgroundNode.update(size: islandFrame.size, cornerRadius: islandFrame.height * 0.5, transition: transition)
+            transition.updateAlpha(node: self.separatorNode, alpha: 0.0)
+            
+            self.backgroundNode.layer.shadowColor = UIColor(white: 0.0, alpha: 1.0).cgColor
+            self.backgroundNode.layer.shadowOpacity = 0.3
+            self.backgroundNode.layer.shadowRadius = 24.0
+            self.backgroundNode.layer.shadowOffset = CGSize(width: 0.0, height: 10.0)
+            self.backgroundNode.layer.shadowPath = UIBezierPath(roundedRect: CGRect(origin: .zero, size: islandFrame.size), cornerRadius: islandFrame.height * 0.5).cgPath
+            
+            self.floatingHitTestFrame = islandFrame.insetBy(dx: -10.0, dy: -6.0)
+        } else {
+            self.backgroundNode.updateColor(color: self.theme.tabBarBackgroundColor, transition: .immediate)
+            
+            transition.updateFrame(node: self.backgroundNode, frame: CGRect(origin: CGPoint(), size: size))
+            self.backgroundNode.update(size: size, transition: transition)
+            
+            transition.updateFrame(node: self.separatorNode, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: size.width, height: separatorHeight)))
+            transition.updateAlpha(node: self.separatorNode, alpha: 1.0)
+            
+            self.backgroundNode.layer.shadowOpacity = 0.0
+            self.backgroundNode.layer.shadowRadius = 0.0
+            self.backgroundNode.layer.shadowOffset = CGSize()
+            self.backgroundNode.layer.shadowPath = nil
+            
+            self.floatingHitTestFrame = nil
+        }
+        
+        if tabBarNodeContainers.count != 0 {
+            let layoutOriginX: CGFloat
+            let layoutWidth: CGFloat
+            let itemOriginY: CGFloat
+            if let floatingIslandFrame {
+                layoutOriginX = floatingIslandFrame.minX + floatingIslandInternalHorizontalInset
+                layoutWidth = max(1.0, floatingIslandFrame.width - floatingIslandInternalHorizontalInset * 2.0)
+                itemOriginY = floatingIslandFrame.minY + 4.0
             } else {
-                if let callsTabBarNodeContainer = callsTabBarNodeContainer {
-                    transition.updateAlpha(node: callsTabBarNodeContainer.imageNode, alpha: 1.0)
-                    callsTabBarNodeContainer.imageNode.isUserInteractionEnabled = true
-                }
+                layoutOriginX = 0.0
+                layoutWidth = width
+                itemOriginY = 3.0
             }
             
-            let distanceBetweenNodes = width / CGFloat(tabBarNodeContainers.count)
-            
+            let distanceBetweenNodes = layoutWidth / CGFloat(tabBarNodeContainers.count)
             let internalWidth = distanceBetweenNodes * CGFloat(tabBarNodeContainers.count - 1)
-            let leftNodeOriginX = (width - internalWidth) / 2.0
+            let leftNodeOriginX = layoutOriginX + (layoutWidth - internalWidth) / 2.0
             
             for i in 0 ..< tabBarNodeContainers.count {
                 let container = tabBarNodeContainers[i]
@@ -717,8 +782,8 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 let nodeSize = node.textImageNode.image?.size ?? CGSize()
                 
                 let originX = floor(leftNodeOriginX + CGFloat(i) * distanceBetweenNodes - nodeSize.width / 2.0)
-                let horizontalHitTestInset = distanceBetweenNodes / 2.0 - nodeSize.width / 2.0
-                let nodeFrame = CGRect(origin: CGPoint(x: originX, y: 3.0), size: nodeSize)
+                let horizontalHitTestInset = max(0.0, distanceBetweenNodes / 2.0 - nodeSize.width / 2.0)
+                let nodeFrame = CGRect(origin: CGPoint(x: originX, y: itemOriginY), size: nodeSize)
                 transition.updateFrame(node: node, frame: nodeFrame)
                 node.extractedContainerNode.frame = CGRect(origin: CGPoint(), size: nodeFrame.size)
                 node.extractedContainerNode.contentNode.frame = node.extractedContainerNode.bounds
@@ -793,6 +858,9 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
     
     private func tapped(at location: CGPoint, longTap: Bool) {
         if let bottomInset = self.validLayout?.4 {
+            if let floatingHitTestFrame = self.floatingHitTestFrame, !floatingHitTestFrame.contains(location) {
+                return
+            }
             if location.y > self.bounds.size.height - bottomInset {
                 return
             }
