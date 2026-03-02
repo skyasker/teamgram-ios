@@ -2441,7 +2441,6 @@ public final class EntityInputView: UIInputView, AttachmentTextInputPanelInputVi
             greetingData: nil,
             pendingUnpinnedAllMessages: false,
             importState: nil,
-            threadData: nil,
             replyMessage: nil,
             accountPeerColor: nil,
             businessIntro: nil,

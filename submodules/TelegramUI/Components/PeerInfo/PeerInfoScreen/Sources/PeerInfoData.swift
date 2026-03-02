@@ -1459,9 +1459,6 @@ func canEditPeerInfo(context: AccountContext, peer: Peer?, chatLocation: ChatLoc
     }
     if let channel = peer as? TelegramChannel {
         if let threadData = threadData {
-            if chatLocation.threadId == 1 {
-                return false
-            }
             if threadData.author == context.account.peerId {
                 return true
             }

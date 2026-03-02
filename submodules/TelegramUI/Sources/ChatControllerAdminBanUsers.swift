@@ -127,7 +127,7 @@ extension ChatControllerImpl {
         
         var deleteAllMessageCount: Signal<Int?, NoError> = .single(nil)
         if authors.count == 1 {
-            deleteAllMessageCount = self.context.engine.messages.searchMessages(location: .peer(peerId: peerId, fromId: authors[0].id, tags: nil, reactions: nil, threadId: self.chatLocation.threadId, minDate: nil, maxDate: nil), query: "", state: nil)
+            deleteAllMessageCount = self.context.engine.messages.searchMessages(location: .peer(peerId: peerId, fromId: authors[0].id, tags: nil, reactions: nil, threadId: nil, minDate: nil, maxDate: nil), query: "", state: nil)
             |> map { result, _ -> Int? in
                 return Int(result.totalCount)
             }
@@ -270,7 +270,7 @@ extension ChatControllerImpl {
         
         var deleteAllMessageCount: Signal<Int?, NoError> = .single(nil)
         do {
-            deleteAllMessageCount = self.context.engine.messages.getSearchMessageCount(location: .peer(peerId: peerId, fromId: author.id, tags: nil, reactions: nil, threadId: self.chatLocation.threadId, minDate: nil, maxDate: nil), query: "")
+            deleteAllMessageCount = self.context.engine.messages.getSearchMessageCount(location: .peer(peerId: peerId, fromId: author.id, tags: nil, reactions: nil, threadId: nil, minDate: nil, maxDate: nil), query: "")
             |> map { result -> Int? in
                 return result
             }

@@ -45,7 +45,7 @@ public func navigateToChatControllerImpl(_ params: NavigateToChatControllerParam
                     isFirst = false
                     continue
                 }
-                if controller.chatLocation.peerId == params.chatLocation.asChatLocation.peerId && controller.chatLocation.threadId == params.chatLocation.asChatLocation.threadId && (controller.subject != .scheduledMessages || controller.subject == params.subject) {
+                if controller.chatLocation.peerId == params.chatLocation.asChatLocation.peerId && (controller.subject != .scheduledMessages || controller.subject == params.subject) {
                     if let updateTextInputState = params.updateTextInputState {
                         controller.updateTextInputState(updateTextInputState)
                     }
@@ -102,7 +102,7 @@ public func navigateToChatControllerImpl(_ params: NavigateToChatControllerParam
                 controller = ChatControllerImpl(context: params.context, chatLocation: params.chatLocation.asChatLocation, chatLocationContextHolder: params.chatLocationContextHolder, subject: params.subject, botStart: nil, peekData: params.peekData, peerNearbyData: params.peerNearbyData, chatNavigationStack: params.chatNavigationStack, customChatNavigationStack: params.customChatNavigationStack)
             }
             
-            if controller.chatLocation.peerId == params.chatLocation.asChatLocation.peerId && controller.chatLocation.threadId == params.chatLocation.asChatLocation.threadId && (controller.subject != .scheduledMessages || controller.subject == params.subject) {
+            if controller.chatLocation.peerId == params.chatLocation.asChatLocation.peerId && (controller.subject != .scheduledMessages || controller.subject == params.subject) {
                 if let updateTextInputState = params.updateTextInputState {
                     Queue.mainQueue().after(0.1) {
                         controller.updateTextInputState(updateTextInputState)

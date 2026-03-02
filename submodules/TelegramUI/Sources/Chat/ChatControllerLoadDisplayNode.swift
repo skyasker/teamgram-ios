@@ -1347,7 +1347,7 @@ extension ChatControllerImpl {
         
         self.chatDisplayNode.navigateButtons.mentionsPressed = { [weak self] in
             if let strongSelf = self, strongSelf.isNodeLoaded, let peerId = strongSelf.chatLocation.peerId {
-                let signal = strongSelf.context.engine.messages.earliestUnseenPersonalMentionMessage(peerId: peerId, threadId: strongSelf.chatLocation.threadId)
+                let signal = strongSelf.context.engine.messages.earliestUnseenPersonalMentionMessage(peerId: peerId, threadId: nil)
                 strongSelf.navigationActionDisposable.set((signal |> deliverOnMainQueue).startStrict(next: { result in
                     if let strongSelf = self {
                         switch result {
@@ -1386,7 +1386,7 @@ extension ChatControllerImpl {
                     guard let strongSelf = self, let peerId = strongSelf.chatLocation.peerId else {
                         return
                     }
-                    let _ = clearPeerUnseenPersonalMessagesInteractively(account: strongSelf.context.account, peerId: peerId, threadId: strongSelf.chatLocation.threadId).startStandalone()
+                    let _ = clearPeerUnseenPersonalMessagesInteractively(account: strongSelf.context.account, peerId: peerId, threadId: nil).startStandalone()
                 }
             )))
             let items = ContextController.Items(content: .list(menuItems))
@@ -1404,7 +1404,7 @@ extension ChatControllerImpl {
         
         self.chatDisplayNode.navigateButtons.reactionsPressed = { [weak self] in
             if let strongSelf = self, strongSelf.isNodeLoaded, let peerId = strongSelf.chatLocation.peerId {
-                let signal = strongSelf.context.engine.messages.earliestUnseenPersonalReactionMessage(peerId: peerId, threadId: strongSelf.chatLocation.threadId)
+                let signal = strongSelf.context.engine.messages.earliestUnseenPersonalReactionMessage(peerId: peerId, threadId: nil)
                 strongSelf.navigationActionDisposable.set((signal |> deliverOnMainQueue).startStrict(next: { result in
                     if let strongSelf = self {
                         switch result {
@@ -1554,7 +1554,7 @@ extension ChatControllerImpl {
                     guard let strongSelf = self, let peerId = strongSelf.chatLocation.peerId else {
                         return
                     }
-                    let _ = clearPeerUnseenReactionsInteractively(account: strongSelf.context.account, peerId: peerId, threadId: strongSelf.chatLocation.threadId).startStandalone()
+                    let _ = clearPeerUnseenReactionsInteractively(account: strongSelf.context.account, peerId: peerId, threadId: nil).startStandalone()
                 }
             )))
             let items = ContextController.Items(content: .list(menuItems))
@@ -1615,7 +1615,7 @@ extension ChatControllerImpl {
                         }
                         if intrinsicCanSendMessagesHere {
                             if let peerId = self.chatLocation.peerId {
-                                moveReplyToChat(selfController: self, peerId: peerId, threadId: self.chatLocation.threadId, replySubject: replySubject, completion: {})
+                                moveReplyToChat(selfController: self, peerId: peerId, threadId: nil, replySubject: replySubject, completion: {})
                             }
                         } else {
                             moveReplyMessageToAnotherChat(selfController: self, replySubject: replySubject)
@@ -2280,7 +2280,7 @@ extension ChatControllerImpl {
             self?.navigationButtonAction(.openChatInfo(expandAvatar: false, section: nil))
         }, togglePeerNotifications: { [weak self] in
             if let strongSelf = self, let peerId = strongSelf.chatLocation.peerId {
-                let _ = strongSelf.context.engine.peers.togglePeerMuted(peerId: peerId, threadId: strongSelf.chatLocation.threadId).startStandalone()
+                let _ = strongSelf.context.engine.peers.togglePeerMuted(peerId: peerId, threadId: nil).startStandalone()
             }
         }, sendContextResult: { [weak self] _, _, _, _ in
             guard let self else {
@@ -2336,7 +2336,7 @@ extension ChatControllerImpl {
                     attributes: attributes,
                     inlineStickers: [:],
                     mediaReference: message.media.first.flatMap { AnyMediaReference.standalone(media: $0) },
-                    threadId: self.chatLocation.threadId,
+                    threadId: nil,
                     replyToMessageId: nil,
                     localGroupingKey: nil,
                     correlationId: nil,
@@ -3469,12 +3469,7 @@ extension ChatControllerImpl {
                 })))
             }
             
-            let chatLocation: ChatLocation
-            if let _ = strongSelf.chatLocation.threadId {
-                chatLocation = strongSelf.chatLocation
-            } else {
-                chatLocation = .peer(id: peerId)
-            }
+            let chatLocation: ChatLocation = .peer(id: peerId)
             
             let chatController = strongSelf.context.sharedContext.makeChatController(context: strongSelf.context, chatLocation: chatLocation, subject: .pinnedMessages(id: pinnedMessage.message.id), botStart: nil, mode: .standard(.previewing), params: nil)
             chatController.canReadHistory.set(false)
@@ -3767,7 +3762,7 @@ extension ChatControllerImpl {
                 let tag = updatedFilter.customTag
                 
                 let _ = (self.context.engine.data.get(
-                    TelegramEngine.EngineData.Item.Messages.ReactionTagMessageCount(peerId: self.context.account.peerId, threadId: self.chatLocation.threadId, reaction: reaction)
+                    TelegramEngine.EngineData.Item.Messages.ReactionTagMessageCount(peerId: self.context.account.peerId, threadId: nil, reaction: reaction)
                 )
                 |> deliverOnMainQueue).start(next: { [weak self] count in
                     guard let self else {
@@ -3858,18 +3853,6 @@ extension ChatControllerImpl {
                     })
                 
                     self.chatUnreadMentionCountDisposable = (self.context.account.viewTracker.unseenPersonalMessagesAndReactionCount(peerId: peerId, threadId: nil) |> deliverOnMainQueue).startStrict(next: { [weak self] mentionCount, reactionCount in
-                        if let strongSelf = self {
-                            if case .standard(.previewing) = strongSelf.presentationInterfaceState.mode {
-                                strongSelf.chatDisplayNode.navigateButtons.mentionCount = 0
-                                strongSelf.chatDisplayNode.navigateButtons.reactionsCount = 0
-                            } else {
-                                strongSelf.chatDisplayNode.navigateButtons.mentionCount = mentionCount
-                                strongSelf.chatDisplayNode.navigateButtons.reactionsCount = reactionCount
-                            }
-                        }
-                    })
-                } else if let peerId = self.chatLocation.peerId, let threadId = self.chatLocation.threadId {
-                    self.chatUnreadMentionCountDisposable = (self.context.account.viewTracker.unseenPersonalMessagesAndReactionCount(peerId: peerId, threadId: threadId) |> deliverOnMainQueue).startStrict(next: { [weak self] mentionCount, reactionCount in
                         if let strongSelf = self {
                             if case .standard(.previewing) = strongSelf.presentationInterfaceState.mode {
                                 strongSelf.chatDisplayNode.navigateButtons.mentionCount = 0
@@ -4196,7 +4179,7 @@ extension ChatControllerImpl {
                 var updatedChatNavigationStack = strongSelf.chatNavigationStack
                 updatedChatNavigationStack.removeAll(where: { $0 == ChatNavigationStackItem(peerId: peer.id, threadId: threadData?.id) })
                 if let peerId = strongSelf.chatLocation.peerId {
-                    updatedChatNavigationStack.insert(ChatNavigationStackItem(peerId: peerId, threadId: strongSelf.chatLocation.threadId), at: 0)
+                    updatedChatNavigationStack.insert(ChatNavigationStackItem(peerId: peerId, threadId: nil), at: 0)
                 }
                 
                 let chatLocation: NavigateToChatControllerParams.Location = .peer(peer)

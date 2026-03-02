@@ -1875,17 +1875,16 @@ private func peerInfoControllerImpl(context: AccountContext, updatedPresentation
         default:
             break
         }
-        return PeerInfoScreenImpl(context: context, updatedPresentationData: updatedPresentationData, peerId: peer.id, avatarInitiallyExpanded: avatarInitiallyExpanded, isOpenedFromChat: isOpenedFromChat, nearbyPeerDistance: nil, reactionSourceMessageId: nil, switchToGroupsInCommon: switchToGroupsInCommon)
+        return PeerInfoScreenImpl(context: context, updatedPresentationData: updatedPresentationData, peerId: peer.id, avatarInitiallyExpanded: avatarInitiallyExpanded, isOpenedFromChat: isOpenedFromChat, reactionSourceMessageId: nil, switchToGroupsInCommon: switchToGroupsInCommon)
     } else if peer is TelegramUser {
-        var nearbyPeerDistance: Int32?
         var reactionSourceMessageId: MessageId?
         var hintGroupInCommon: PeerId?
         var isMyProfile = false
         var switchToGroupsInCommon = false
 
         switch mode {
-        case let .nearbyPeer(distance):
-            nearbyPeerDistance = distance
+        case .nearbyPeer:
+            break
         case .generic:
             break
         case let .group(id):
@@ -1903,7 +1902,7 @@ private func peerInfoControllerImpl(context: AccountContext, updatedPresentation
         default:
             break
         }
-        return PeerInfoScreenImpl(context: context, updatedPresentationData: updatedPresentationData, peerId: peer.id, avatarInitiallyExpanded: avatarInitiallyExpanded, isOpenedFromChat: isOpenedFromChat, nearbyPeerDistance: nearbyPeerDistance, reactionSourceMessageId: reactionSourceMessageId, isMyProfile: isMyProfile, hintGroupInCommon: hintGroupInCommon, switchToGroupsInCommon: switchToGroupsInCommon)
+        return PeerInfoScreenImpl(context: context, updatedPresentationData: updatedPresentationData, peerId: peer.id, avatarInitiallyExpanded: avatarInitiallyExpanded, isOpenedFromChat: isOpenedFromChat, reactionSourceMessageId: reactionSourceMessageId, isMyProfile: isMyProfile, hintGroupInCommon: hintGroupInCommon, switchToGroupsInCommon: switchToGroupsInCommon)
     }
     return nil
 }

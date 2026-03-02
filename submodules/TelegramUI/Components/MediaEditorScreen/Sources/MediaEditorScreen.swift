@@ -1180,7 +1180,6 @@ final class MediaEditorScreenComponent: Component {
                     greetingData: nil,
                     pendingUnpinnedAllMessages: false,
                     importState: nil,
-                    threadData: nil,
                     replyMessage: nil,
                     accountPeerColor: nil,
                     businessIntro: nil,
