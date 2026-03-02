@@ -116,11 +116,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     let titleExpandedCredibilityIconView: ComponentHostView<Empty>
     var titleExpandedCredibilityIconSize: CGSize?
     
-    let titleStatusIconView: ComponentHostView<Empty>
-    var statusIconSize: CGSize?
-    let titleExpandedStatusIconView: ComponentHostView<Empty>
-    var titleExpandedStatusIconSize: CGSize?
-    
     let subtitleNodeContainer: ASDisplayNode
     let subtitleNodeRawContainer: ASDisplayNode
     let subtitleNode: MultiScaleTextNode
@@ -199,12 +194,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         
         self.titleExpandedCredibilityIconView = ComponentHostView<Empty>()
         self.titleNode.stateNode(forKey: TitleNodeStateExpanded)?.view.addSubview(self.titleExpandedCredibilityIconView)
-        
-        self.titleStatusIconView = ComponentHostView<Empty>()
-        self.titleNode.stateNode(forKey: TitleNodeStateRegular)?.view.addSubview(self.titleStatusIconView)
-        
-        self.titleExpandedStatusIconView = ComponentHostView<Empty>()
-        self.titleNode.stateNode(forKey: TitleNodeStateExpanded)?.view.addSubview(self.titleExpandedStatusIconView)
         
         self.subtitleNodeContainer = ASDisplayNode()
         self.subtitleNodeRawContainer = ASDisplayNode()
@@ -439,7 +428,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     }
     
     private var currentCredibilityIcon: CredibilityIcon?
-    private var currentStatusIcon: CredibilityIcon?
     
     private var currentPanelStatusData: PeerInfoStatusData?
     func update(width: CGFloat, containerHeight: CGFloat, containerInset: CGFloat, statusBarHeight: CGFloat, navigationHeight: CGFloat, isModalOverlay: Bool, isMediaOnly: Bool, contentOffset: CGFloat, paneContainerY: CGFloat, presentationData: PresentationData, peer: Peer?, cachedData: CachedPeerData?, peerNotificationSettings: TelegramPeerNotificationSettings?, globalNotificationSettings: EngineGlobalNotificationSettings?, statusData: PeerInfoStatusData?, panelStatusData: (PeerInfoStatusData?, PeerInfoStatusData?, CGFloat?), isContact: Bool, isSettings: Bool, state: PeerInfoState, metrics: LayoutMetrics, deviceMetrics: DeviceMetrics, transition: ContainedViewLayoutTransition, additive: Bool, animateHeader: Bool) -> CGFloat {
@@ -490,7 +478,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         self.presentationData = presentationData
         
         var credibilityIcon: CredibilityIcon = .none
-        let statusIcon: CredibilityIcon = .none
         if let peer {
             if peer.id == self.context.account.peerId && !self.isSettings && !self.isMyProfile {
                 credibilityIcon = .none
@@ -727,12 +714,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             self.currentCredibilityIcon = credibilityIcon
             self.credibilityIconSize = nil
             self.titleExpandedCredibilityIconSize = nil
-        }
-        
-        do {
-            self.currentStatusIcon = statusIcon
-            self.statusIconSize = nil
-            self.titleExpandedStatusIconSize = nil
         }
         
         self.navigationButtonContainer.updateContentsColor(backgroundContentColor: headerButtonBackgroundColor, contentsColor: navigationContentsAccentColor, canBeExpanded: navigationContentsCanBeExpanded, transition: navigationTransition)
@@ -1006,25 +987,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         let titleExpandedHorizontalOffset: CGFloat = 0.0
         var nextIconX: CGFloat = titleSize.width
         var nextExpandedIconX: CGFloat = titleExpandedSize.width
-        
-        if let statusIconSize = self.statusIconSize, let titleExpandedStatusIconSize = self.titleExpandedStatusIconSize, statusIconSize.width > 0.0 {
-            let offset = (statusIconSize.width + 4.0) / 2.0
-           
-            let leftOffset: CGFloat = nextIconX + 4.0
-            let leftExpandedOffset: CGFloat = nextExpandedIconX + 4.0
-            titleHorizontalOffset -= offset
-            
-            var collapsedTransitionOffset: CGFloat = 0.0
-            if let navigationTransition = self.navigationTransition {
-                collapsedTransitionOffset = -10.0 * navigationTransition.fraction
-            }
-            
-            transition.updateFrame(view: self.titleStatusIconView, frame: CGRect(origin: CGPoint(x: leftOffset + collapsedTransitionOffset, y: floor((titleSize.height - statusIconSize.height) / 2.0)), size: statusIconSize))
-            transition.updateFrame(view: self.titleExpandedStatusIconView, frame: CGRect(origin: CGPoint(x: leftExpandedOffset, y: floor((titleExpandedSize.height - titleExpandedStatusIconSize.height) / 2.0) + 1.0), size: titleExpandedStatusIconSize))
-            
-            nextIconX += 4.0 + statusIconSize.width
-            nextExpandedIconX += 4.0 + titleExpandedStatusIconSize.width
-        }
         
         if let credibilityIconSize = self.credibilityIconSize, let titleExpandedCredibilityIconSize = self.titleExpandedCredibilityIconSize, credibilityIconSize.width > 0.0 {
             let offset = (credibilityIconSize.width + 4.0) / 2.0
