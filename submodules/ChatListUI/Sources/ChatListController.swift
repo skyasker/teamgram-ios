@@ -175,7 +175,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         // TelegramBaseController的属性
         self.accessoryPanelContainer = ASDisplayNode()
         
-        self.tabBarItemContextActionType = .none
+        self.tabBarItemContextActionType = .always
         self.automaticallyControlPresentationContextLayout = false
         self.statusBar.statusBarStyle = self.presentationData.theme.rootController.statusBarStyle.style
         
@@ -2534,6 +2534,25 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         let _ = amount
     }
     
+    override public func tabBarItemContextAction(sourceNode: ContextExtractedContentContainingNode, gesture: ContextGesture) {
+        var items: [ContextMenuItem] = []
+        items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.Compose_NewMessage, icon: { theme in
+            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Edit"), color: theme.contextMenu.primaryColor)
+        }, action: { [weak self] c, f in
+            c?.dismiss(completion: { [weak self] in
+                guard let strongSelf = self else {
+                    return
+                }
+                if let navigationController = strongSelf.context.sharedContext.mainWindow?.viewController as? NavigationController {
+                    let controller = strongSelf.context.sharedContext.makeComposeController(context: strongSelf.context)
+                    navigationController.pushViewController(controller)
+                }
+            })
+        })))
+        
+        let controller = ContextController(presentationData: self.presentationData, source: .extracted(ChatListTabBarContextExtractedContentSource(controller: self, sourceNode: sourceNode)), items: .single(ContextController.Items(content: .list(items))), recognizer: nil, gesture: gesture)
+        self.context.sharedContext.mainWindow?.presentInGlobalOverlay(controller)
+    }
 }
 
 private final class ChatListTabBarContextExtractedContentSource: ContextExtractedContentSource {

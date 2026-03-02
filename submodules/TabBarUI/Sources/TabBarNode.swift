@@ -735,9 +735,9 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
             transition.updateAlpha(node: self.separatorNode, alpha: 0.0)
             
             self.backgroundNode.layer.shadowColor = UIColor(white: 0.0, alpha: 1.0).cgColor
-            self.backgroundNode.layer.shadowOpacity = 0.3
-            self.backgroundNode.layer.shadowRadius = 24.0
-            self.backgroundNode.layer.shadowOffset = CGSize(width: 0.0, height: 10.0)
+            self.backgroundNode.layer.shadowOpacity = 0.2
+            self.backgroundNode.layer.shadowRadius = 20.0
+            self.backgroundNode.layer.shadowOffset = CGSize(width: 0.0, height: 0.0)
             self.backgroundNode.layer.shadowPath = UIBezierPath(roundedRect: CGRect(origin: .zero, size: islandFrame.size), cornerRadius: islandFrame.height * 0.5).cgPath
             
             self.floatingHitTestFrame = islandFrame.insetBy(dx: -10.0, dy: -6.0)
