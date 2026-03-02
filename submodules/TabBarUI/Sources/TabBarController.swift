@@ -61,7 +61,7 @@ public final class TabBarControllerTheme {
         case .classic:
             return 49.0 + bottomInset
         case .floatingIsland:
-            let floatingBottomInset: CGFloat = bottomInset > 0.0 ? -13.0 : 0.0
+            let floatingBottomInset: CGFloat = bottomInset > 0.0 ? -13.0 : 8.0
             return 56.0 + bottomInset + floatingBottomInset
         }
     }
