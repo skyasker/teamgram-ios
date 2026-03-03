@@ -234,7 +234,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     let context: AccountContext
     public let chatLocation: ChatLocation
     public let subject: ChatControllerSubject?
-    var botStart: ChatControllerInitialBotStart?
     let mode: ChatControllerPresentationMode
 
     let peerDisposable = MetaDisposable()
@@ -316,7 +315,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     var nameColorDisposable: Disposable?
 
     let editingMessage = ValuePromise<Float?>(nil, ignoreRepeated: true)
-    let startingBot = ValuePromise<Bool>(false, ignoreRepeated: true)
     let unblockingPeer = ValuePromise<Bool>(false, ignoreRepeated: true)
     public let searching = ValuePromise<Bool>(false, ignoreRepeated: true)
     public let searchResultsCount = ValuePromise<Int32>(0, ignoreRepeated: true)
@@ -652,7 +650,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         chatLocation: ChatLocation,
         chatLocationContextHolder: Atomic<ChatLocationContextHolder?> = Atomic<ChatLocationContextHolder?>(value: nil),
         subject: ChatControllerSubject? = nil,
-        botStart: ChatControllerInitialBotStart? = nil,
         mode: ChatControllerPresentationMode = .standard(.default),
         peekData: ChatPeekTimeout? = nil,
         peerNearbyData: ChatPeerNearbyData? = nil,
@@ -672,7 +669,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         self.chatLocation = resolvedChatLocation
         self.chatLocationContextHolder = chatLocationContextHolder
         self.subject = subject
-        self.botStart = botStart
         self.mode = mode
         self.peekData = peekData
         self.chatNavigationStack = chatNavigationStack
@@ -1984,24 +1980,15 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 strongSelf.present(textAlertController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, title: nil, text: strongSelf.presentationData.strings.ScheduledMessages_PollUnavailable, actions: [TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})]), in: .window(.root))
                 return
             }
-            if let botStart = strongSelf.botStart, case let .automatic(returnToPeerId, scheduled) = botStart.behavior {
-                let _ = (strongSelf.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: returnToPeerId))
+            if let peerId = peerId {
+                let _ = (strongSelf.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
                 |> deliverOnMainQueue).startStandalone(next: { peer in
                     if let strongSelf = self, let peer = peer {
-                        strongSelf.openPeer(peer: peer, navigation: .chat(textInputState: ChatTextInputState(inputText: NSAttributedString(string: inputString)), subject: scheduled ? .scheduledMessages : nil, peekData: nil), fromMessage: nil)
+                        strongSelf.openPeer(peer: peer, navigation: .chat(textInputState: ChatTextInputState(inputText: NSAttributedString(string: inputString)), subject: nil, peekData: nil), fromMessage: nil)
                     }
                 })
             } else {
-                if let peerId = peerId {
-                    let _ = (strongSelf.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
-                    |> deliverOnMainQueue).startStandalone(next: { peer in
-                        if let strongSelf = self, let peer = peer {
-                            strongSelf.openPeer(peer: peer, navigation: .chat(textInputState: ChatTextInputState(inputText: NSAttributedString(string: inputString)), subject: nil, peekData: nil), fromMessage: nil)
-                        }
-                    })
-                } else {
-                    strongSelf.openPeer(peer: nil, navigation: .chat(textInputState: ChatTextInputState(inputText: NSAttributedString(string: inputString)), subject: nil, peekData: nil), fromMessage: nil, peerTypes: peerTypes)
-                }
+                strongSelf.openPeer(peer: nil, navigation: .chat(textInputState: ChatTextInputState(inputText: NSAttributedString(string: inputString)), subject: nil, peekData: nil), fromMessage: nil, peerTypes: peerTypes)
             }
         }, openUrl: { [weak self] urlData in
             guard let strongSelf = self else {
@@ -3579,14 +3566,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             self?.navigationButtonAction(.openChatInfo(expandAvatar: false, section: nil))
         }
 
-        self.updateChatPresentationInterfaceState(animated: false, interactive: false, { state in
-            if let botStart = botStart, case .interactive = botStart.behavior {
-                return state.updatedBotStartPayload(botStart.payload)
-            } else {
-                return state
-            }
-        })
-
         let chatLocationPeerId: PeerId? = chatLocation.peerId
 
         self.accountPeerDisposable = (context.account.postbox.peerView(id: context.account.peerId)
@@ -4766,10 +4745,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 }
             }
         })
-
-        if let botStart = botStart, case .automatic = botStart.behavior {
-            self.startBot(botStart.payload)
-        }
 
         let activitySpace: PeerActivitySpace?
         switch self.chatLocation {
@@ -7454,21 +7429,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         self.effectiveNavigationController?.popToRoot(animated: true)
 
         let _ = self.context.engine.privacy.requestUpdatePeerIsBlocked(peerId: peerId, isBlocked: true).startStandalone()
-    }
-
-    func startBot(_ payload: String?) {
-        guard case let .peer(peerId) = self.chatLocation else {
-            return
-        }
-
-        let startingBot = self.startingBot
-        startingBot.set(false)
-        let _ = peerId
-        let _ = payload
-        let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
-            TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
-        ])
-        self.present(controller, in: .window(.root))
     }
 
     func openResolved(result: ResolvedUrl, sourceMessageId: MessageId?, progress: Promise<Bool>? = nil, forceExternal: Bool = false, concealed: Bool = false, commit: @escaping () -> Void = {}) {

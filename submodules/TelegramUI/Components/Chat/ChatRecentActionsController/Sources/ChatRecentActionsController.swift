@@ -92,7 +92,6 @@ public final class ChatRecentActionsController: TelegramBaseController {
         }, sendBotCommand: { _, _ in
         }, sendShortcut: { _ in
         }, openEditShortcuts: {
-        }, sendBotStart: { _ in
         }, botSwitchChatWithPayload: { _, _ in
         }, beginMediaRecording: { _ in
         }, finishMediaRecording: { _ in

@@ -16,53 +16,7 @@ private let baseTelegraPhPaths = [
     "teamgram.net/tour/"
 ]
 
-extension ResolvedBotAdminRights {
-    init?(_ string: String) {
-        var rawValue: UInt32 = 0
-        
-        let components = string.lowercased().components(separatedBy: "+")
-        if components.contains("change_info") {
-            rawValue |= ResolvedBotAdminRights.changeInfo.rawValue
-        }
-        if components.contains("post_messages") {
-            rawValue |= ResolvedBotAdminRights.postMessages.rawValue
-        }
-        if components.contains("delete_messages") {
-            rawValue |= ResolvedBotAdminRights.deleteMessages.rawValue
-        }
-        if components.contains("restrict_members") {
-            rawValue |= ResolvedBotAdminRights.restrictMembers.rawValue
-        }
-        if components.contains("invite_users") {
-            rawValue |= ResolvedBotAdminRights.inviteUsers.rawValue
-        }
-        if components.contains("pin_messages") {
-            rawValue |= ResolvedBotAdminRights.pinMessages.rawValue
-        }
-        if components.contains("promote_members") {
-            rawValue |= ResolvedBotAdminRights.promoteMembers.rawValue
-        }
-        if components.contains("manage_video_chats") {
-            rawValue |= ResolvedBotAdminRights.manageVideoChats.rawValue
-        }
-        if components.contains("manage_chat") {
-            rawValue |= ResolvedBotAdminRights.manageChat.rawValue
-        }
-        if components.contains("anonymous") {
-            rawValue |= ResolvedBotAdminRights.canBeAnonymous.rawValue
-        }
-                
-        if rawValue != 0 {
-            self.init(rawValue: rawValue)
-        } else {
-            return nil
-        }
-    }
-}
-
 public enum ParsedInternalPeerUrlParameter {
-    case botStart(String)
-    case groupBotStart(String, ResolvedBotAdminRights?)
     case gameStart(String)
     case channelMessage(Int32, Double?)
     case replyThread(Int32, Int32)
@@ -260,17 +214,10 @@ public func parseInternalUrl(sharedContext: SharedAccountContext, context: Accou
                                         let referrer = String(value[value.index(value.startIndex, offsetBy: linkRefPrefix.count)...])
                                         return .peer(.name(peerName), .referrer(referrer))
                                     } else {
-                                        return .peer(.name(peerName), .botStart(value))
+                                        return .peer(.name(peerName), .text(""))
                                     }
                                 } else if queryItem.name == "startgroup" {
-                                    var botAdminRights: ResolvedBotAdminRights?
-                                    for queryItem in queryItems {
-                                        if queryItem.name == "admin", let value = queryItem.value {
-                                            botAdminRights = ResolvedBotAdminRights(value)
-                                            break
-                                        }
-                                    }
-                                    return .peer(.name(peerName), .groupBotStart(value, botAdminRights))
+                                    return .peer(.name(peerName), .text(""))
                                 } else if queryItem.name == "game" {
                                     return .peer(.name(peerName), .gameStart(value))
                                 } else if ["voicechat", "videochat", "livestream"].contains(queryItem.name) {
@@ -319,14 +266,7 @@ public func parseInternalUrl(sharedContext: SharedAccountContext, context: Accou
                                 }
                                 return .startAttach(peerName, nil, choose)
                             } else if queryItem.name == "startgroup" || queryItem.name == "startchannel" {
-                                var botAdminRights: ResolvedBotAdminRights?
-                                for queryItem in queryItems {
-                                    if queryItem.name == "admin", let value = queryItem.value {
-                                        botAdminRights = ResolvedBotAdminRights(value)
-                                        break
-                                    }
-                                }
-                                return .peer(.name(peerName), .groupBotStart("", botAdminRights))
+                                return .peer(.name(peerName), .text(""))
                             } else if queryItem.name == "profile" {
                                 return .peer(.name(peerName), .profile)
                             } else if queryItem.name == "startapp" {
@@ -693,10 +633,6 @@ private func resolveInternalUrl(context: AccountContext, url: ParsedInternalUrl)
                                     textInputState = ChatTextInputState(inputText: NSAttributedString(string: text))
                                 }
                                 return .single(.result(.peer(peer._asPeer(), .chat(textInputState: textInputState, subject: nil, peekData: nil))))
-                            case let .botStart(payload):
-                                return .single(.result(.botStart(peer: peer._asPeer(), payload: payload)))
-                            case let .groupBotStart(payload, adminRights):
-                                return .single(.result(.groupBotStart(peerId: peer.id, payload: payload, adminRights: adminRights)))
                             case let .gameStart(game):
                                 return .single(.result(.gameStart(peerId: peer.id, game: game)))
                             case .appStart:

@@ -1499,7 +1499,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
                                     }
                                 }
 
-                                proceed(strongSelf.context.sharedContext.makeChatController(context: strongSelf.context, chatLocation: .peer(id: peerId), subject: nil, botStart: nil, mode: .standard(.default), params: nil))
+                                proceed(strongSelf.context.sharedContext.makeChatController(context: strongSelf.context, chatLocation: .peer(id: peerId), subject: nil, mode: .standard(.default), params: nil))
 
                                 strongSelf.updateState { state in
                                     return state.withUpdatedSelectedMessageIds(nil)

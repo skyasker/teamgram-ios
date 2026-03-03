@@ -207,71 +207,6 @@ public struct ResolvedBotChoosePeerTypes: OptionSet {
     public static let channels = ResolvedBotChoosePeerTypes(rawValue: 16)
 }
 
-public struct ResolvedBotAdminRights: OptionSet {
-    public var rawValue: UInt32
-    
-    public init(rawValue: UInt32) {
-        self.rawValue = rawValue
-    }
-    
-    public init() {
-        self.rawValue = 0
-    }
-    
-    public static let changeInfo = ResolvedBotAdminRights(rawValue: 1)
-    public static let postMessages = ResolvedBotAdminRights(rawValue: 2)
-    public static let editMessages = ResolvedBotAdminRights(rawValue: 4)
-    public static let deleteMessages = ResolvedBotAdminRights(rawValue: 16)
-    public static let restrictMembers = ResolvedBotAdminRights(rawValue: 32)
-    public static let inviteUsers = ResolvedBotAdminRights(rawValue: 64)
-    public static let pinMessages = ResolvedBotAdminRights(rawValue: 128)
-    public static let promoteMembers = ResolvedBotAdminRights(rawValue: 256)
-    public static let manageVideoChats = ResolvedBotAdminRights(rawValue: 512)
-    public static let canBeAnonymous = ResolvedBotAdminRights(rawValue: 1024)
-    public static let manageChat = ResolvedBotAdminRights(rawValue: 2048)
-    
-    public var chatAdminRights: TelegramChatAdminRightsFlags? {
-        var flags = TelegramChatAdminRightsFlags()
-        
-        if self.contains(ResolvedBotAdminRights.changeInfo) {
-            flags.insert(.canChangeInfo)
-        }
-        if self.contains(ResolvedBotAdminRights.postMessages) {
-            flags.insert(.canPostMessages)
-        }
-        if self.contains(ResolvedBotAdminRights.editMessages) {
-            flags.insert(.canEditMessages)
-        }
-        if self.contains(ResolvedBotAdminRights.deleteMessages) {
-            flags.insert(.canDeleteMessages)
-        }
-        if self.contains(ResolvedBotAdminRights.restrictMembers) {
-            flags.insert(.canBanUsers)
-        }
-        if self.contains(ResolvedBotAdminRights.inviteUsers) {
-            flags.insert(.canInviteUsers)
-        }
-        if self.contains(ResolvedBotAdminRights.pinMessages) {
-            flags.insert(.canPinMessages)
-        }
-        if self.contains(ResolvedBotAdminRights.promoteMembers) {
-            flags.insert(.canAddAdmins)
-        }
-        if self.contains(ResolvedBotAdminRights.manageVideoChats) {
-            flags.insert(.canManageCalls)
-        }
-        if self.contains(ResolvedBotAdminRights.canBeAnonymous) {
-            flags.insert(.canBeAnonymous)
-        }
-        
-        if flags.isEmpty && !self.contains(ResolvedBotAdminRights.manageChat) {
-            return nil
-        }
-        
-        return flags
-    }
-}
-
 public enum StickerPackUrlType {
     case stickers
     case emoji
@@ -288,8 +223,6 @@ public enum ResolvedUrl {
     case urlAuth(String)
     case peer(Peer?, ChatControllerInteractionNavigateToPeer)
     case inaccessiblePeer
-    case botStart(peer: Peer, payload: String)
-    case groupBotStart(peerId: PeerId, payload: String, adminRights: ResolvedBotAdminRights?)
     case gameStart(peerId: PeerId, game: String)
     case channelMessage(peer: Peer, messageId: MessageId, timecode: Double?)
     case stickerPack(name: String, type: StickerPackUrlType)
@@ -459,7 +392,6 @@ public final class NavigateToChatControllerParams {
     public let chatLocation: Location
     public let chatLocationContextHolder: Atomic<ChatLocationContextHolder?>
     public let subject: ChatControllerSubject?
-    public let botStart: ChatControllerInitialBotStart?
     public let updateTextInputState: ChatTextInputState?
     public let activateInput: ChatControllerActivateInput?
     public let keepStack: NavigateToChatKeepStack
@@ -484,14 +416,13 @@ public final class NavigateToChatControllerParams {
     public let forceOpenChat: Bool
     public let customChatNavigationStack: [EnginePeer.Id]?
     
-    public init(navigationController: NavigationController, chatController: ChatController? = nil, context: AccountContext, chatLocation: Location, chatLocationContextHolder: Atomic<ChatLocationContextHolder?> = Atomic<ChatLocationContextHolder?>(value: nil), subject: ChatControllerSubject? = nil, botStart: ChatControllerInitialBotStart? = nil, updateTextInputState: ChatTextInputState? = nil, activateInput: ChatControllerActivateInput? = nil, keepStack: NavigateToChatKeepStack = .default, useExisting: Bool = true, useBackAnimation: Bool = false, purposefulAction: (() -> Void)? = nil, scrollToEndIfExists: Bool = false, activateMessageSearch: (ChatSearchDomain, String)? = nil, peekData: ChatPeekTimeout? = nil, peerNearbyData: ChatPeerNearbyData? = nil, reportReason: NavigateToChatControllerParams.ReportReason? = nil, animated: Bool = true, forceAnimatedScroll: Bool = false, options: NavigationAnimationOptions = [], parentGroupId: PeerGroupId? = nil, chatNavigationStack: [ChatNavigationStackItem] = [], changeColors: Bool = false, setupController: @escaping (ChatController) -> Void = { _ in }, pushController: ((ChatController, Bool, @escaping () -> Void) -> Void)? = nil, completion: @escaping (ChatController) -> Void = { _ in }, chatListCompletion: @escaping (ChatListController) -> Void = { _ in }, forceOpenChat: Bool = false, customChatNavigationStack: [EnginePeer.Id]? = nil) {
+    public init(navigationController: NavigationController, chatController: ChatController? = nil, context: AccountContext, chatLocation: Location, chatLocationContextHolder: Atomic<ChatLocationContextHolder?> = Atomic<ChatLocationContextHolder?>(value: nil), subject: ChatControllerSubject? = nil, updateTextInputState: ChatTextInputState? = nil, activateInput: ChatControllerActivateInput? = nil, keepStack: NavigateToChatKeepStack = .default, useExisting: Bool = true, useBackAnimation: Bool = false, purposefulAction: (() -> Void)? = nil, scrollToEndIfExists: Bool = false, activateMessageSearch: (ChatSearchDomain, String)? = nil, peekData: ChatPeekTimeout? = nil, peerNearbyData: ChatPeerNearbyData? = nil, reportReason: NavigateToChatControllerParams.ReportReason? = nil, animated: Bool = true, forceAnimatedScroll: Bool = false, options: NavigationAnimationOptions = [], parentGroupId: PeerGroupId? = nil, chatNavigationStack: [ChatNavigationStackItem] = [], changeColors: Bool = false, setupController: @escaping (ChatController) -> Void = { _ in }, pushController: ((ChatController, Bool, @escaping () -> Void) -> Void)? = nil, completion: @escaping (ChatController) -> Void = { _ in }, chatListCompletion: @escaping (ChatListController) -> Void = { _ in }, forceOpenChat: Bool = false, customChatNavigationStack: [EnginePeer.Id]? = nil) {
         self.navigationController = navigationController
         self.chatController = chatController
         self.chatLocationContextHolder = chatLocationContextHolder
         self.context = context
         self.chatLocation = chatLocation
         self.subject = subject
-        self.botStart = botStart
         self.updateTextInputState = updateTextInputState
         self.activateInput = activateInput
         self.keepStack = keepStack
@@ -804,7 +735,7 @@ public protocol SharedAccountContext: AnyObject {
     func makePeersNearbyController(context: AccountContext) -> ViewController
     func makeComposeController(context: AccountContext) -> ViewController
     func makeChatListController(context: AccountContext, location: ChatListControllerLocation, controlsHistoryPreload: Bool, hideNetworkActivityStatus: Bool, previewing: Bool, enableDebugActions: Bool) -> ChatListController
-    func makeChatController(context: AccountContext, chatLocation: ChatLocation, subject: ChatControllerSubject?, botStart: ChatControllerInitialBotStart?, mode: ChatControllerPresentationMode, params: ChatControllerParams?) -> ChatController
+    func makeChatController(context: AccountContext, chatLocation: ChatLocation, subject: ChatControllerSubject?, mode: ChatControllerPresentationMode, params: ChatControllerParams?) -> ChatController
     func makeChatHistoryListNode(
         context: AccountContext,
         updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>),

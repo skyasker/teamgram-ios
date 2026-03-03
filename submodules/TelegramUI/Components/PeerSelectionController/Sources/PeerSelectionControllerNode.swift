@@ -326,7 +326,7 @@ final class PeerSelectionControllerNode: ASDisplayNode {
                 context: strongSelf.context,
                 chatLocation: .peer(id: strongSelf.context.account.peerId),
                 subject: .messageOptions(peerIds: peerIds, ids: strongSelf.presentationInterfaceState.interfaceState.forwardMessageIds ?? [], info: .forward(ChatControllerSubject.MessageOptionsInfo.Forward(options: forwardOptions))),
-                botStart: nil,
+               
                 mode: .standard(.previewing),
                 params: nil
             )
@@ -544,7 +544,6 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         }, sendBotCommand: { _, _ in
         }, sendShortcut: { _ in
         }, openEditShortcuts: {
-        }, sendBotStart: { _ in
         }, botSwitchChatWithPayload: { _, _ in
         }, beginMediaRecording: { _ in
         }, finishMediaRecording: { _ in

@@ -89,12 +89,6 @@ func openResolvedUrlImpl(
             }
         case .inaccessiblePeer:
             present(standardTextAlertController(theme: AlertControllerTheme(presentationData: presentationData), title: nil, text: presentationData.strings.Conversation_ErrorInaccessibleMessage, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]), nil)
-        case .botStart:
-            dismissInput()
-            showUnsupported()
-        case .groupBotStart:
-            dismissInput()
-            showUnsupported()
         case .gameStart:
             dismissInput()
             showUnsupported()

@@ -143,8 +143,6 @@ extension ChatControllerImpl {
                         } else {
                             self.playShakeAnimation()
                         }
-                    case .withBotStartPayload:
-                        break
                     default:
                         break
                 }
@@ -206,8 +204,6 @@ extension ChatControllerImpl {
                                 } else {
                                     self.effectiveNavigationController?.pushViewController(ChatControllerImpl(context: self.context, chatLocation: .peer(id: peer.id), subject: subject))
                                 }
-                            case .withBotStartPayload:
-                                break
                         }
                     }
                 } else {

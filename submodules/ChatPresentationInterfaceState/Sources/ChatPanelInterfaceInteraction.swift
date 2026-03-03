@@ -23,15 +23,13 @@ public enum ChatFinishMediaRecordingAction {
 
 public final class ChatPanelInterfaceInteractionStatuses {
     public let editingMessage: Signal<Float?, NoError>
-    public let startingBot: Signal<Bool, NoError>
     public let unblockingPeer: Signal<Bool, NoError>
     public let searching: Signal<Bool, NoError>
     public let loadingMessage: Signal<ChatLoadingMessageSubject?, NoError>
     public let inlineSearch: Signal<Bool, NoError>
     
-    public init(editingMessage: Signal<Float?, NoError>, startingBot: Signal<Bool, NoError>, unblockingPeer: Signal<Bool, NoError>, searching: Signal<Bool, NoError>, loadingMessage: Signal<ChatLoadingMessageSubject?, NoError>, inlineSearch: Signal<Bool, NoError>) {
+    public init(editingMessage: Signal<Float?, NoError>, unblockingPeer: Signal<Bool, NoError>, searching: Signal<Bool, NoError>, loadingMessage: Signal<ChatLoadingMessageSubject?, NoError>, inlineSearch: Signal<Bool, NoError>) {
         self.editingMessage = editingMessage
-        self.startingBot = startingBot
         self.unblockingPeer = unblockingPeer
         self.searching = searching
         self.loadingMessage = loadingMessage
@@ -99,7 +97,6 @@ public final class ChatPanelInterfaceInteraction {
     public let sendBotCommand: (Peer, String) -> Void
     public let sendShortcut: (Int32) -> Void
     public let openEditShortcuts: () -> Void
-    public let sendBotStart: (String?) -> Void
     public let botSwitchChatWithPayload: (PeerId, String) -> Void
     public let beginMediaRecording: (Bool) -> Void
     public let finishMediaRecording: (ChatFinishMediaRecordingAction) -> Void
@@ -205,7 +202,6 @@ public final class ChatPanelInterfaceInteraction {
         sendBotCommand: @escaping (Peer, String) -> Void,
         sendShortcut: @escaping (Int32) -> Void,
         openEditShortcuts: @escaping () -> Void,
-        sendBotStart: @escaping (String?) -> Void,
         botSwitchChatWithPayload: @escaping (PeerId, String) -> Void,
         beginMediaRecording: @escaping (Bool) -> Void,
         finishMediaRecording: @escaping (ChatFinishMediaRecordingAction) -> Void,
@@ -310,7 +306,6 @@ public final class ChatPanelInterfaceInteraction {
         self.sendBotCommand = sendBotCommand
         self.sendShortcut = sendShortcut
         self.openEditShortcuts = openEditShortcuts
-        self.sendBotStart = sendBotStart
         self.botSwitchChatWithPayload = botSwitchChatWithPayload
         self.beginMediaRecording = beginMediaRecording
         self.finishMediaRecording = finishMediaRecording
@@ -422,7 +417,6 @@ public final class ChatPanelInterfaceInteraction {
         }, sendBotCommand: { _, _ in
         }, sendShortcut: { _ in
         }, openEditShortcuts: {
-        }, sendBotStart: { _ in
         }, botSwitchChatWithPayload: { _, _ in
         }, beginMediaRecording: { _ in
         }, finishMediaRecording: { _ in

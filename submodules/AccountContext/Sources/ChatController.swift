@@ -247,21 +247,6 @@ public enum ChatHistoryMessageSelection: Equatable {
     }
 }
 
-public enum ChatControllerInitialBotStartBehavior {
-    case interactive
-    case automatic(returnToPeerId: EnginePeer.Id, scheduled: Bool)
-}
-
-public struct ChatControllerInitialBotStart {
-    public let payload: String
-    public let behavior: ChatControllerInitialBotStartBehavior
-    
-    public init(payload: String, behavior: ChatControllerInitialBotStartBehavior) {
-        self.payload = payload
-        self.behavior = behavior
-    }
-}
-
 public enum ChatControllerInteractionNavigateToPeer {
     public struct InfoParams {
         public let switchToGroupsInCommon: Bool
@@ -276,7 +261,6 @@ public enum ChatControllerInteractionNavigateToPeer {
     case `default`
     case chat(textInputState: ChatTextInputState?, subject: ChatControllerSubject?, peekData: ChatPeekTimeout?)
     case info(InfoParams?)
-    case withBotStartPayload(ChatControllerInitialBotStart)
 }
 
 public struct ChatInterfaceForwardOptionsState: Codable, Equatable {
