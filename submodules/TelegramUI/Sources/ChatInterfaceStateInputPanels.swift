@@ -171,15 +171,6 @@ func inputPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState
                 case .member:
                     break
                 }
-            } else {
-                if let currentPanel = (currentPanel as? ChatRestrictedInputPanelNode) ?? (currentSecondaryPanel as? ChatRestrictedInputPanelNode) {
-                    return (currentPanel, nil)
-                } else {
-                    let panel = ChatRestrictedInputPanelNode()
-                    panel.context = context
-                    panel.interfaceInteraction = interfaceInteraction
-                    return (panel, nil)
-                }
             }
             
         }

@@ -76,7 +76,7 @@ private final class AccessoryItemIconButtonNode: HighlightTrackingButtonNode {
         self.addSubnode(self.iconImageNode)
         
         switch item {
-        case .input, .silentPost:
+        case .input:
             self.iconImageNode.isHidden = true
             self.animationView = ComponentView<Empty>()
         default:
@@ -144,12 +144,6 @@ private final class AccessoryItemIconButtonNode: HighlightTrackingButtonNode {
                     case .stickers, .emoji:
                         return (PresentationResourcesChat.chatInputTextFieldStickersImage(theme), nil, strings.VoiceOver_Stickers, isEnabled ? 1.0 : 0.4, UIEdgeInsets())
                 }
-            case let .silentPost(value):
-                if value {
-                    return (PresentationResourcesChat.chatInputTextFieldSilentPostOnImage(theme), nil, strings.VoiceOver_SilentPostOn, 1.0, UIEdgeInsets())
-                } else {
-                    return (PresentationResourcesChat.chatInputTextFieldSilentPostOffImage(theme), nil, strings.VoiceOver_SilentPostOff, 1.0, UIEdgeInsets())
-                }
             case let .messageAutoremoveTimeout(timeout):
                 if let timeout = timeout {
                     return (nil, shortTimeIntervalString(strings: strings, value: timeout), strings.VoiceOver_SelfDestructTimerOn(timeIntervalString(strings: strings, value: timeout)).string, 1.0, UIEdgeInsets())
@@ -165,7 +159,7 @@ private final class AccessoryItemIconButtonNode: HighlightTrackingButtonNode {
     
     private static func calculateWidth(item: ChatTextInputAccessoryItem, image: UIImage?, text: String?, strings: PresentationStrings) -> CGFloat {
         switch item {
-        case .input, .silentPost, .scheduledMessages, .gift:
+        case .input, .scheduledMessages, .gift:
             return 32.0
         case let .messageAutoremoveTimeout(timeout):
             var imageWidth = (image?.size.width ?? 0.0) + CGFloat(8.0)
@@ -200,20 +194,6 @@ private final class AccessoryItemIconButtonNode: HighlightTrackingButtonNode {
                 let animationName: String
                 var animationMode: LottieAnimationComponent.AnimationItem.Mode = .still(position: .end)
                 
-                if case let .silentPost(muted) = item {
-                    if case let .silentPost(previousMuted) = previousItem {
-                        if muted {
-                            animationName = "input_anim_channelMute"
-                        } else {
-                            animationName = "input_anim_channelUnmute"
-                        }
-                        if muted != previousMuted {
-                            animationMode = .animating(loop: false)
-                        }
-                    } else {
-                        animationName = "input_anim_channelMute"
-                    }
-                } else {
                     var previousInputMode: ChatTextInputAccessoryItem.InputMode?
                     var inputMode: ChatTextInputAccessoryItem.InputMode?
                     
@@ -278,7 +258,6 @@ private final class AccessoryItemIconButtonNode: HighlightTrackingButtonNode {
                     } else {
                         animationName = ""
                     }
-                }
                 
                 /*var colors: [String: UIColor] = [:]
                 for colorKey in colorKeys {
@@ -518,11 +497,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
     private let menuButtonClippingNode: ASDisplayNode
     private let menuButtonIconNode: MenuIconNode
     private let menuButtonTextNode: ImmediateTextNode
-    
-    let sendAsAvatarButtonNode: HighlightableButtonNode
-    let sendAsAvatarReferenceNode: ContextReferenceContentNode
-    let sendAsAvatarContainerNode: ContextControllerSourceNode
-    private let sendAsAvatarNode: AvatarNode
     
     let attachmentButton: HighlightableButtonNode
     let attachmentButtonDisabledNode: HighlightableButtonNode
@@ -791,12 +765,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         self.menuButtonIconNode.customColor = presentationInterfaceState.theme.chat.inputPanel.actionControlForegroundColor
         self.menuButtonTextNode = ImmediateTextNode()
         
-        self.sendAsAvatarButtonNode = HighlightableButtonNode()
-        self.sendAsAvatarReferenceNode = ContextReferenceContentNode()
-        self.sendAsAvatarContainerNode = ContextControllerSourceNode()
-        self.sendAsAvatarContainerNode.animateScale = false
-        self.sendAsAvatarNode = AvatarNode(font: avatarPlaceholderFont(size: 16.0))
-        
         self.attachmentButton = HighlightableButtonNode(pointerStyle: .circle(36.0))
         self.attachmentButton.accessibilityLabel = presentationInterfaceState.strings.VoiceOver_AttachMedia
         self.attachmentButton.accessibilityTraits = [.button]
@@ -849,26 +817,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         self.context = context
         
         self.addSubnode(self.clippingNode)
-        
-        self.sendAsAvatarContainerNode.activated = { [weak self] gesture, _ in
-            guard let strongSelf = self else {
-                return
-            }
-            strongSelf.interfaceInteraction?.openSendAsPeer(strongSelf.sendAsAvatarReferenceNode, gesture)
-        }
-        
-        self.sendAsAvatarButtonNode.addTarget(self, action: #selector(self.sendAsAvatarButtonPressed), forControlEvents: .touchUpInside)
-        self.sendAsAvatarButtonNode.highligthedChanged = { [weak self] highlighted in
-            if let strongSelf = self {
-                if highlighted {
-                    let transition: ContainedViewLayoutTransition = .animated(duration: 0.3, curve: .spring)
-                    transition.updateTransformScale(node: strongSelf.sendAsAvatarButtonNode, scale: 0.85)
-                } else {
-                    let transition: ContainedViewLayoutTransition = .animated(duration: 0.5, curve: .spring)
-                    transition.updateTransformScale(node: strongSelf.sendAsAvatarButtonNode, scale: 1.0)
-                }
-            }
-        }
         
         self.menuButton.addTarget(self, action: #selector(self.menuButtonPressed), forControlEvents: .touchUpInside)
         self.menuButton.highligthedChanged = { [weak self] highlighted in
@@ -978,11 +926,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         self.menuButton.addSubnode(self.menuButtonClippingNode)
         self.menuButtonClippingNode.addSubnode(self.menuButtonTextNode)
         self.menuButton.addSubnode(self.menuButtonIconNode)
-        
-        self.sendAsAvatarContainerNode.addSubnode(self.sendAsAvatarReferenceNode)
-        self.sendAsAvatarReferenceNode.addSubnode(self.sendAsAvatarNode)
-        self.sendAsAvatarButtonNode.addSubnode(self.sendAsAvatarContainerNode)
-        self.clippingNode.addSubnode(self.sendAsAvatarButtonNode)
         
         self.clippingNode.addSubnode(self.menuButton)
         self.clippingNode.addSubnode(self.attachmentButton)
@@ -1399,30 +1342,8 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             inputHasText = true
         }
         
-        var hasMenuButton = false
-        var menuButtonExpanded = false
-        var isSendAsButton = false
         
         let mediaRecordingState = interfaceState.inputTextPanelState.mediaRecordingState
-        if let sendAsPeers = interfaceState.sendAsPeers, !sendAsPeers.isEmpty && interfaceState.editMessageState == nil {
-            hasMenuButton = true
-            menuButtonExpanded = false
-            isSendAsButton = true
-            self.sendAsAvatarNode.isHidden = false
-            
-            var currentPeer = sendAsPeers.first(where: { $0.peer.id == interfaceState.currentSendAsPeerId})?.peer
-            if currentPeer == nil {
-                currentPeer = sendAsPeers.first?.peer
-            }
-            if let context = self.context, let peer = currentPeer {
-                self.sendAsAvatarNode.setPeer(context: context, theme: interfaceState.theme, peer: EnginePeer(peer), emptyColor: interfaceState.theme.list.mediaPlaceholderColor)
-            }
-        } else {
-            self.sendAsAvatarNode.isHidden = true
-        }
-        if mediaRecordingState != nil {
-            hasMenuButton = false
-        }
         
         let hideOffset: CGPoint = .zero
         
@@ -1438,10 +1359,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             if themeUpdated {
                 self.menuButtonIconNode.customColor = interfaceState.theme.chat.inputPanel.actionControlForegroundColor
             }
-            if let sendAsPeers = interfaceState.sendAsPeers, !sendAsPeers.isEmpty {
-                self.menuButtonIconNode.enqueueState(.close, animated: false)
-            }
-            
             let buttonTitle = interfaceState.strings.Conversation_InputMenu
             
             buttonTitleUpdated = self.menuButtonTextNode.attributedText != nil && self.menuButtonTextNode.attributedText?.string != buttonTitle
@@ -1567,7 +1484,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                 peerUpdated = true
             }
             
-            if peerUpdated || previousState?.interfaceState.silentPosting != interfaceState.interfaceState.silentPosting || themeUpdated || !self.initializedPlaceholder || previousState?.keyboardButtonsMessage?.id != interfaceState.keyboardButtonsMessage?.id || previousState?.keyboardButtonsMessage?.visibleReplyMarkupPlaceholder != interfaceState.keyboardButtonsMessage?.visibleReplyMarkupPlaceholder || dismissedButtonMessageUpdated || replyMessageUpdated || (previousState?.interfaceState.editMessage == nil) != (interfaceState.interfaceState.editMessage == nil) || previousState?.replyMessage?.id != interfaceState.replyMessage?.id {
+            if peerUpdated || themeUpdated || !self.initializedPlaceholder || previousState?.keyboardButtonsMessage?.id != interfaceState.keyboardButtonsMessage?.id || previousState?.keyboardButtonsMessage?.visibleReplyMarkupPlaceholder != interfaceState.keyboardButtonsMessage?.visibleReplyMarkupPlaceholder || dismissedButtonMessageUpdated || replyMessageUpdated || (previousState?.interfaceState.editMessage == nil) != (interfaceState.interfaceState.editMessage == nil) || previousState?.replyMessage?.id != interfaceState.replyMessage?.id {
                 self.initializedPlaceholder = true
                 
                 var placeholder: String = ""
@@ -1712,20 +1629,10 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             self.accessoryItemButtons = updatedButtons
         }
                         
-        let leftMenuInset: CGFloat
+        let leftMenuInset: CGFloat = 0.0
         let menuButtonHeight: CGFloat = 33.0
-        let menuCollapsedButtonWidth: CGFloat = isSendAsButton ? menuButtonHeight : 38.0
+        let menuCollapsedButtonWidth: CGFloat = 38.0
         let menuButtonWidth = menuTextSize.width + 47.0
-        if hasMenuButton {
-            let menuButtonSpacing: CGFloat = 10.0
-            if menuButtonExpanded {
-                leftMenuInset = menuButtonWidth + menuButtonSpacing
-            } else {
-                leftMenuInset = menuCollapsedButtonWidth + menuButtonSpacing
-            }
-        } else {
-            leftMenuInset = 0.0
-        }
         self.leftMenuInset = leftMenuInset
         
         let rightSlowModeInset: CGFloat = 0.0
@@ -1748,7 +1655,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         
         let menuButtonOriginY = panelHeight - minimalHeight + floorToScreenPixels((minimalHeight - menuButtonHeight) / 2.0)
         
-        let menuButtonFrame = CGRect(x: leftInset + 10.0, y: menuButtonOriginY, width: menuButtonExpanded ? menuButtonWidth : menuCollapsedButtonWidth, height: menuButtonHeight)
+        let menuButtonFrame = CGRect(x: leftInset + 10.0, y: menuButtonOriginY, width: menuCollapsedButtonWidth, height: menuButtonHeight)
         transition.updateFrameAsPositionAndBounds(node: self.menuButton, frame: menuButtonFrame)
         transition.updateFrame(node: self.menuButtonBackgroundNode, frame: CGRect(origin: CGPoint(), size: menuButtonFrame.size))
         transition.updateFrame(node: self.menuButtonClippingNode, frame: CGRect(origin: CGPoint(x: 19.0, y: 0.0), size: CGSize(width: menuButtonWidth - 19.0, height: menuButtonFrame.height)))
@@ -1757,38 +1664,12 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             menuButtonTitleTransition = .immediate
         }
         menuButtonTitleTransition.updateFrame(node: self.menuButtonTextNode, frame: CGRect(origin: CGPoint(x: 16.0, y: 7.0 - UIScreenPixel), size: menuTextSize))
-        transition.updateAlpha(node: self.menuButtonTextNode, alpha: menuButtonExpanded ? 1.0 : 0.0)
-        transition.updateFrame(node: self.menuButtonIconNode, frame: CGRect(x: isSendAsButton ? 1.0 + UIScreenPixel : (4.0 + UIScreenPixel), y: 1.0 + UIScreenPixel, width: 30.0, height: 30.0))
+        transition.updateAlpha(node: self.menuButtonTextNode, alpha: 0.0)
+        transition.updateFrame(node: self.menuButtonIconNode, frame: CGRect(x: (4.0 + UIScreenPixel), y: 1.0 + UIScreenPixel, width: 30.0, height: 30.0))
         
-        transition.updateFrame(node: self.sendAsAvatarButtonNode, frame: menuButtonFrame)
-        transition.updateFrame(node: self.sendAsAvatarContainerNode, frame: CGRect(origin: CGPoint(), size: menuButtonFrame.size))
-        transition.updateFrame(node: self.sendAsAvatarReferenceNode, frame: CGRect(origin: CGPoint(), size: menuButtonFrame.size))
-        transition.updateFrame(node: self.sendAsAvatarNode, frame: CGRect(origin: CGPoint(), size: menuButtonFrame.size))
-        
-        let showMenuButton = hasMenuButton && interfaceState.interfaceState.mediaDraftState == nil
-        if isSendAsButton {
-            if interfaceState.showSendAsPeers {
-                transition.updateTransformScale(node: self.menuButton, scale: 1.0)
-                transition.updateAlpha(node: self.menuButton, alpha: 1.0)
-                
-                transition.updateTransformScale(node: self.sendAsAvatarButtonNode, scale: 0.001)
-                transition.updateAlpha(node: self.sendAsAvatarButtonNode, alpha: 0.0)
-            } else {
-                transition.updateTransformScale(node: self.menuButton, scale: 0.001)
-                transition.updateAlpha(node: self.menuButton, alpha: 0.0)
-                
-                transition.updateTransformScale(node: self.sendAsAvatarButtonNode, scale: showMenuButton ? 1.0 : 0.001)
-                transition.updateAlpha(node: self.sendAsAvatarButtonNode, alpha: showMenuButton ? 1.0 : 0.0)
-            }
-        } else {
-            transition.updateTransformScale(node: self.menuButton, scale: showMenuButton ? 1.0 : 0.001)
-            transition.updateAlpha(node: self.menuButton, alpha: showMenuButton ? 1.0 : 0.0)
-            
-            transition.updateTransformScale(node: self.sendAsAvatarButtonNode, scale: 0.001)
-            transition.updateAlpha(node: self.sendAsAvatarButtonNode, alpha: 0.0)
-        }
-        self.menuButton.isUserInteractionEnabled = hasMenuButton
-        self.sendAsAvatarButtonNode.isUserInteractionEnabled = hasMenuButton && isSendAsButton
+        transition.updateTransformScale(node: self.menuButton, scale: 0.001)
+        transition.updateAlpha(node: self.menuButton, alpha: 0.0)
+        self.menuButton.isUserInteractionEnabled = false
                     
         self.actionButtons.micButton.updateMode(mode: interfaceState.interfaceState.mediaRecordingMode, animated: transition.isAnimated)
         
@@ -2494,17 +2375,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             
             self.actionButtons.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.15, delay: 0, removeOnCompletion: false)
             self.actionButtons.layer.animateScale(from: 0.3, to: 1.0, duration: 0.15, delay: 0, removeOnCompletion: false)
-            
-            if hasMenuButton {
-                if isSendAsButton {
-                    
-                } else {
-                    self.menuButton.alpha = 1.0
-                    self.menuButton.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.15, delay: 0, removeOnCompletion: false)
-                    self.menuButton.transform = CATransform3DIdentity
-                    self.menuButton.layer.animateScale(from: 0.3, to: 1.0, duration: 0.15, delay: 0, removeOnCompletion: false)
-                }
-            }
         }
                 
         var clippingDelta: CGFloat = 0.0
@@ -4057,21 +3927,8 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         self.sendMessage()
     }
     
-    @objc func sendAsAvatarButtonPressed() {
-        self.interfaceInteraction?.openSendAsPeer(self.sendAsAvatarReferenceNode, nil)
-    }
-    
     @objc func menuButtonPressed() {
         self.hapticFeedback.impact(.light)
-        guard let presentationInterfaceState = self.presentationInterfaceState else {
-            return
-        }
-        
-        if let sendAsPeers = presentationInterfaceState.sendAsPeers, !sendAsPeers.isEmpty {
-            self.interfaceInteraction?.updateShowSendAsPeers { value in
-                return !value
-            }
-        }
     }
 
     @objc func attachmentButtonPressed() {
@@ -4186,8 +4043,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                                 self.interfaceInteraction?.displayRestrictedInfo(.stickers, .tooltip)
                             }
                     }
-                case .silentPost:
-                    self.interfaceInteraction?.toggleSilentPost()
                 case .messageAutoremoveTimeout:
                     self.interfaceInteraction?.setupMessageAutoremoveTimeout()
                 case .scheduledMessages:

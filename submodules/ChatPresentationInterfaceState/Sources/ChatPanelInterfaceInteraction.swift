@@ -127,7 +127,6 @@ public final class ChatPanelInterfaceInteraction {
     public let presentGlobalOverlayController: (ViewController, Any?) -> Void
     public let navigateFeed: () -> Void
     public let openGrouping: () -> Void
-    public let toggleSilentPost: () -> Void
     public let requestUnvoteInMessage: (MessageId) -> Void
     public let requestStopPollInMessage: (MessageId) -> Void
     public let updateInputLanguage: (@escaping (String?) -> String?) -> Void
@@ -143,9 +142,7 @@ public final class ChatPanelInterfaceInteraction {
     public let activatePinnedListPreview: (ASDisplayNode, ContextGesture) -> Void
     public let editMessageMedia: (MessageId, Bool) -> Void
     public let presentInviteMembers: () -> Void
-    public let updateShowSendAsPeers: ((Bool) -> Bool) -> Void
     public let openInviteRequests: () -> Void
-    public let openSendAsPeer: (ASDisplayNode, ContextGesture?) -> Void
     public let presentChatRequestAdminInfo: () -> Void
     public let displayCopyProtectionTip: (ASDisplayNode, Bool) -> Void
     public let openWebView: (String, String, Bool, ChatOpenWebViewSource) -> Void
@@ -232,7 +229,6 @@ public final class ChatPanelInterfaceInteraction {
         presentGlobalOverlayController: @escaping (ViewController, Any?) -> Void,
         navigateFeed: @escaping () -> Void,
         openGrouping: @escaping () -> Void,
-        toggleSilentPost: @escaping () -> Void,
         requestUnvoteInMessage: @escaping (MessageId) -> Void,
         requestStopPollInMessage: @escaping (MessageId) -> Void,
         updateInputLanguage: @escaping ((String?) -> String?) -> Void,
@@ -248,9 +244,7 @@ public final class ChatPanelInterfaceInteraction {
         activatePinnedListPreview: @escaping (ASDisplayNode, ContextGesture) -> Void,
         presentInviteMembers: @escaping () -> Void,
         editMessageMedia: @escaping (MessageId, Bool) -> Void,
-        updateShowSendAsPeers: @escaping ((Bool) -> Bool) -> Void,
         openInviteRequests: @escaping () -> Void,
-        openSendAsPeer: @escaping (ASDisplayNode, ContextGesture?) -> Void,
         presentChatRequestAdminInfo: @escaping () -> Void,
         displayCopyProtectionTip: @escaping (ASDisplayNode, Bool) -> Void,
         openWebView: @escaping (String, String, Bool, ChatOpenWebViewSource) -> Void,
@@ -336,7 +330,6 @@ public final class ChatPanelInterfaceInteraction {
         self.presentGlobalOverlayController = presentGlobalOverlayController
         self.navigateFeed = navigateFeed
         self.openGrouping = openGrouping
-        self.toggleSilentPost = toggleSilentPost
         self.requestUnvoteInMessage = requestUnvoteInMessage
         self.requestStopPollInMessage = requestStopPollInMessage
         self.updateInputLanguage = updateInputLanguage
@@ -352,9 +345,7 @@ public final class ChatPanelInterfaceInteraction {
         self.activatePinnedListPreview = activatePinnedListPreview
         self.editMessageMedia = editMessageMedia
         self.presentInviteMembers = presentInviteMembers
-        self.updateShowSendAsPeers = updateShowSendAsPeers
         self.openInviteRequests = openInviteRequests
-        self.openSendAsPeer = openSendAsPeer
         self.presentChatRequestAdminInfo = presentChatRequestAdminInfo
         self.displayCopyProtectionTip = displayCopyProtectionTip
         self.openWebView = openWebView
@@ -449,7 +440,6 @@ public final class ChatPanelInterfaceInteraction {
         }, presentGlobalOverlayController: { _, _ in
         }, navigateFeed: {
         }, openGrouping: {
-        }, toggleSilentPost: {
         }, requestUnvoteInMessage: { _ in
         }, requestStopPollInMessage: { _ in
         }, updateInputLanguage: { _ in
@@ -464,9 +454,7 @@ public final class ChatPanelInterfaceInteraction {
         }, activatePinnedListPreview: { _, _ in
         }, presentInviteMembers: {
         }, editMessageMedia: { _, _ in
-        }, updateShowSendAsPeers: { _ in
         }, openInviteRequests: {
-        }, openSendAsPeer:  { _, _ in
         }, presentChatRequestAdminInfo: {
         }, displayCopyProtectionTip: { _, _ in
         }, openWebView: { _, _, _, _ in

@@ -5,7 +5,6 @@ import SwiftSignalKit
 public enum ChatTextInputAccessoryItem: Equatable {
     public enum Key: Hashable {
         case input
-        case silentPost
         case messageAutoremoveTimeout
         case scheduledMessages
         case gift
@@ -18,7 +17,6 @@ public enum ChatTextInputAccessoryItem: Equatable {
     }
     case input(isEnabled: Bool, inputMode: InputMode)
 
-    case silentPost(Bool)
     case messageAutoremoveTimeout(Int32?)
     case scheduledMessages
     case gift
@@ -27,8 +25,6 @@ public enum ChatTextInputAccessoryItem: Equatable {
         switch self {
         case .input:
             return .input
-        case .silentPost:
-            return .silentPost
         case .messageAutoremoveTimeout:
             return .messageAutoremoveTimeout
         case .scheduledMessages:

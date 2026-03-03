@@ -382,7 +382,6 @@ final class PeerInfoSelectionPanelNode: ASDisplayNode {
         }, presentGlobalOverlayController: { _, _ in
         }, navigateFeed: {
         }, openGrouping: {
-        }, toggleSilentPost: {
         }, requestUnvoteInMessage: { _ in
         }, requestStopPollInMessage: { _ in
         }, updateInputLanguage: { _ in
@@ -398,9 +397,7 @@ final class PeerInfoSelectionPanelNode: ASDisplayNode {
         }, activatePinnedListPreview: { _, _ in
         }, presentInviteMembers: {
         }, editMessageMedia: { _, _ in
-        }, updateShowSendAsPeers: { _ in
         }, openInviteRequests: {
-        }, openSendAsPeer: { _, _ in
         }, presentChatRequestAdminInfo: {
         }, displayCopyProtectionTip: { node, save in
             displayCopyProtectionTip(node, save)

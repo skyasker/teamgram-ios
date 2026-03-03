@@ -307,7 +307,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     var shareStatusDisposable: MetaDisposable?
     var clearCacheDisposable: MetaDisposable?
     var bankCardDisposable: MetaDisposable?
-    var sendAsPeersDisposable: Disposable?
     var preloadAttachBotIconsDisposables: DisposableSet?
     var keepMessageCountersSyncrhonizedDisposable: Disposable?
     var keepSavedMessagesSyncrhonizedDisposable: Disposable?
@@ -462,7 +461,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     var didDisplaySendWhenOnlineTip = false
     let displaySendWhenOnlineTipDisposable = MetaDisposable()
 
-    weak var silentPostTooltipController: TooltipController?
     weak var mediaRecordingModeTooltipController: TooltipController?
     weak var mediaRestrictedTooltipController: TooltipController?
     var mediaRestrictedTooltipControllerMode = true
@@ -4046,7 +4044,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         }
 
                         var hasBots: Bool = false
-                        var currentSendAsPeerId: PeerId?
                         var autoremoveTimeout: Int32?
                         var copyProtectionEnabled: Bool = false
                         var hasBirthdayToday = false
@@ -4061,7 +4058,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                             }
                             copyProtectionEnabled = peer.isCopyProtectionEnabled
                             if let cachedChannelData = peerView.cachedData as? CachedChannelData {
-                                currentSendAsPeerId = cachedChannelData.sendAsPeerId
                                 if let channel = peer as? TelegramChannel, case .group = channel.info {
                                 }
                                 if case let .known(value) = cachedChannelData.autoremoveTimeout {
@@ -4168,7 +4164,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                              .updatedExplicitelyCanPinMessages(explicitelyCanPinMessages)
                              .updatedHasScheduledMessages(hasScheduledMessages)
                              .updatedAutoremoveTimeout(autoremoveTimeout)
-                             .updatedCurrentSendAsPeerId(currentSendAsPeerId)
                              .updatedCopyProtectionEnabled(copyProtectionEnabled)
                              .updatedHasSearchTags(hasSearchTags)
                              .updatedIsPremiumRequiredForMessaging(isPremiumRequiredForMessaging)
@@ -4451,9 +4446,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
 
                             let peerDiscussionId: PeerId? = nil
                             var peerGeoLocation: PeerGeoLocation?
-                            var currentSendAsPeerId: PeerId?
                             if let peer = peerView.peers[peerView.peerId] as? TelegramChannel, let cachedData = peerView.cachedData as? CachedChannelData {
-                                currentSendAsPeerId = cachedData.sendAsPeerId
                                 if case .group = peer.info {
                                     peerGeoLocation = cachedData.peerGeoLocation
                                 }
@@ -4548,7 +4541,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                             strongSelf.updateChatPresentationInterfaceState(animated: animated, interactive: false, {
                                 return $0.updatedPeer { _ in
                                     return renderedPeer
-                                }.updatedIsNotAccessible(isNotAccessible).updatedContactStatus(contactStatus).updatedHasBots(hasBots).updatedIsArchived(isArchived).updatedPeerIsMuted(peerIsMuted).updatedPeerDiscussionId(peerDiscussionId).updatedPeerGeoLocation(peerGeoLocation).updatedExplicitelyCanPinMessages(explicitelyCanPinMessages).updatedHasScheduledMessages(hasScheduledMessages).updatedCurrentSendAsPeerId(currentSendAsPeerId)
+                                }.updatedIsNotAccessible(isNotAccessible).updatedContactStatus(contactStatus).updatedHasBots(hasBots).updatedIsArchived(isArchived).updatedPeerIsMuted(peerIsMuted).updatedPeerDiscussionId(peerDiscussionId).updatedPeerGeoLocation(peerGeoLocation).updatedExplicitelyCanPinMessages(explicitelyCanPinMessages).updatedHasScheduledMessages(hasScheduledMessages)
                                     .updatedCopyProtectionEnabled(copyProtectionEnabled)
                                     .updatedHasSearchTags(hasSearchTags)
                                     .updatedIsPremiumRequiredForMessaging(isPremiumRequiredForMessaging)
@@ -4757,7 +4750,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         if let activitySpace = activitySpace {
             self.inputActivityDisposable = (self.typingActivityPromise.get()
             |> deliverOnMainQueue).startStrict(next: { [weak self] value in
-                if let strongSelf = self, strongSelf.presentationInterfaceState.interfaceState.editMessage == nil && strongSelf.presentationInterfaceState.subject != .scheduledMessages && strongSelf.presentationInterfaceState.currentSendAsPeerId == nil {
+                if let strongSelf = self, strongSelf.presentationInterfaceState.interfaceState.editMessage == nil && strongSelf.presentationInterfaceState.subject != .scheduledMessages {
                     strongSelf.context.account.updateLocalInputActivity(peerId: activitySpace, activity: .typingText, isPresent: value)
                 }
             })
@@ -4771,7 +4764,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 }
             }
             |> deliverOnMainQueue).startStrict(next: { [weak self] value in
-                if let strongSelf = self, strongSelf.presentationInterfaceState.interfaceState.editMessage == nil && strongSelf.presentationInterfaceState.subject != .scheduledMessages && strongSelf.presentationInterfaceState.currentSendAsPeerId == nil {
+                if let strongSelf = self, strongSelf.presentationInterfaceState.interfaceState.editMessage == nil && strongSelf.presentationInterfaceState.subject != .scheduledMessages {
                     if value {
                         strongSelf.context.account.updateLocalInputActivity(peerId: activitySpace, activity: .typingText, isPresent: false)
                     }
@@ -4781,7 +4774,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
 
             self.recordingActivityDisposable = (self.recordingActivityPromise.get()
             |> deliverOnMainQueue).startStrict(next: { [weak self] value in
-                if let strongSelf = self, strongSelf.presentationInterfaceState.interfaceState.editMessage == nil && strongSelf.presentationInterfaceState.subject != .scheduledMessages && strongSelf.presentationInterfaceState.currentSendAsPeerId == nil {
+                if let strongSelf = self, strongSelf.presentationInterfaceState.interfaceState.editMessage == nil && strongSelf.presentationInterfaceState.subject != .scheduledMessages {
                     strongSelf.acquiredRecordingActivityDisposable?.dispose()
                     switch value {
                         case .voice:
@@ -5165,7 +5158,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             self.joinChannelDisposable.dispose()
             self.nextChannelToReadDisposable?.dispose()
             self.inviteRequestsDisposable.dispose()
-            self.sendAsPeersDisposable?.dispose()
             self.preloadAttachBotIconsDisposables?.dispose()
             self.keepMessageCountersSyncrhonizedDisposable?.dispose()
             self.keepSavedMessagesSyncrhonizedDisposable?.dispose()
@@ -6811,11 +6803,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                          attributes.append(OutgoingScheduleInfoMessageAttribute(scheduleTime: scheduleTime))
                     }
                 }
-                if let sendAsPeerId = self.presentationInterfaceState.currentSendAsPeerId {
-                    if attributes.first(where: { $0 is SendAsMessageAttribute }) == nil {
-                        attributes.append(SendAsMessageAttribute(peerId: sendAsPeerId))
-                    }
-                }
                 if let sendMessageEffect = self.presentationInterfaceState.interfaceState.sendMessageEffect {
                     if attributes.first(where: { $0 is EffectMessageAttribute }) == nil {
                         attributes.append(EffectMessageAttribute(id: sendMessageEffect))
@@ -7667,7 +7654,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             }
         }
 
-        self.silentPostTooltipController?.dismiss()
 
         if let tooltipController = self.mediaRecordingModeTooltipController {
             tooltipController.updateContent(.text(text), animated: true, extendTimer: true)
@@ -7929,7 +7915,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         self.searchResultsTooltipController?.dismiss()
         self.messageTooltipController?.dismiss()
         self.videoUnmuteTooltipController?.dismiss()
-        self.silentPostTooltipController?.dismiss()
         self.mediaRecordingModeTooltipController?.dismiss()
         self.mediaRestrictedTooltipController?.dismiss()
         self.checksTooltipController?.dismiss()

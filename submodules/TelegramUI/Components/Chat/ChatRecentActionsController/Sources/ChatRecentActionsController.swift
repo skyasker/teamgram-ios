@@ -124,7 +124,6 @@ public final class ChatRecentActionsController: TelegramBaseController {
         }, presentGlobalOverlayController: { _, _ in
         }, navigateFeed: {
         }, openGrouping: {
-        }, toggleSilentPost: {
         }, requestUnvoteInMessage: { _ in
         }, requestStopPollInMessage: { _ in
         }, updateInputLanguage: { _ in
@@ -140,9 +139,7 @@ public final class ChatRecentActionsController: TelegramBaseController {
         }, activatePinnedListPreview: { _, _ in
         }, presentInviteMembers: {
         }, editMessageMedia: { _, _ in
-        }, updateShowSendAsPeers: { _ in
         }, openInviteRequests: {
-        }, openSendAsPeer: { _, _ in
         }, presentChatRequestAdminInfo: {
         }, displayCopyProtectionTip: { _, _ in
         }, openWebView: { _, _, _, _ in

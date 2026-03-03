@@ -263,57 +263,6 @@ extension ChatControllerImpl {
         
         self.chatDisplayNode.overlayTitle = self.overlayTitle
         
-        let currentAccountPeer = self.context.account.postbox.loadedPeerWithId(self.context.account.peerId)
-        |> map { peer in
-            return SendAsPeer(peer: peer, subscribers: nil, isPremiumRequired: false)
-        }
-        
-        if let peerId = self.chatLocation.peerId, [Namespaces.Peer.CloudChannel].contains(peerId.namespace) {
-            self.sendAsPeersDisposable = (combineLatest(
-                queue: Queue.mainQueue(),
-                currentAccountPeer,
-                self.context.account.postbox.peerView(id: peerId),
-                self.context.engine.peers.sendAsAvailablePeers(peerId: peerId))
-            ).startStrict(next: { [weak self] currentAccountPeer, peerView, peers in
-                guard let strongSelf = self else {
-                    return
-                }
-                
-                var allPeers: [SendAsPeer]?
-                if !peers.isEmpty {
-                    if let channel = peerViewMainPeer(peerView) as? TelegramChannel, case .group = channel.info, channel.hasPermission(.canBeAnonymous) {
-                        allPeers = peers
-                        
-                        var hasAnonymousPeer = false
-                        for peer in peers {
-                            if peer.peer.id == channel.id {
-                                hasAnonymousPeer = true
-                                break
-                            }
-                        }
-                        if !hasAnonymousPeer {
-                            allPeers?.insert(SendAsPeer(peer: channel, subscribers: 0, isPremiumRequired: false), at: 0)
-                        }
-                    } else {
-                        allPeers = peers.filter { $0.peer.id != peerViewMainPeer(peerView)?.id }
-                        allPeers?.insert(currentAccountPeer, at: 0)
-                    }
-                }
-                if allPeers?.count == 1 {
-                    allPeers = nil
-                }
-                
-                var currentSendAsPeerId = strongSelf.presentationInterfaceState.currentSendAsPeerId
-                if let peerId = currentSendAsPeerId, allPeers?.first(where: { $0.peer.id == peerId }) == nil {
-                    currentSendAsPeerId = nil
-                }
-                
-                strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: false, {
-                    return $0.updatedSendAsPeers(allPeers).updatedCurrentSendAsPeerId(currentSendAsPeerId)
-                })
-            })
-        }
-        
         let initialData = self.chatDisplayNode.historyNode.initialData
         |> take(1)
         |> beforeNext { [weak self] combinedInitialData in
@@ -1938,9 +1887,7 @@ extension ChatControllerImpl {
                         }.updatedInputMode({ _ in updatedMode })
                 })
                 
-                if !strongSelf.presentationInterfaceState.interfaceState.effectiveInputState.inputText.string.isEmpty {
-                    strongSelf.silentPostTooltipController?.dismiss()
-                }
+
             }
         }, updateInputModeAndDismissedButtonKeyboardMessageId: { [weak self] f in
             if let strongSelf = self {
@@ -3094,55 +3041,6 @@ extension ChatControllerImpl {
                 strongSelf.chatDisplayNode.historyNode.scrollToNextMessage()
             }
         }, openGrouping: {
-        }, toggleSilentPost: { [weak self] in
-            if let strongSelf = self {
-                var value: Bool = false
-                strongSelf.updateChatPresentationInterfaceState(interactive: true, {
-                    $0.updatedInterfaceState {
-                        value = !$0.silentPosting
-                        return $0.withUpdatedSilentPosting(value)
-                    }
-                })
-                strongSelf.saveInterfaceState()
-                
-                if let navigationController = strongSelf.navigationController as? NavigationController {
-                    for controller in navigationController.globalOverlayControllers {
-                        if controller is VoiceChatOverlayController {
-                            return
-                        }
-                    }
-                }
-                
-                var rect: CGRect? = strongSelf.chatDisplayNode.frameForInputPanelAccessoryButton(.silentPost(true))
-                if rect == nil {
-                    rect = strongSelf.chatDisplayNode.frameForInputPanelAccessoryButton(.silentPost(false))
-                }
-                
-                let text: String
-                if !value {
-                    text = strongSelf.presentationData.strings.Conversation_SilentBroadcastTooltipOn
-                } else {
-                    text = strongSelf.presentationData.strings.Conversation_SilentBroadcastTooltipOff
-                }
-                
-                if let tooltipController = strongSelf.silentPostTooltipController {
-                    tooltipController.updateContent(.text(text), animated: true, extendTimer: true)
-                } else if let rect = rect {
-                    let tooltipController = TooltipController(content: .text(text), baseFontSize: strongSelf.presentationData.listsFontSize.baseDisplaySize)
-                    strongSelf.silentPostTooltipController = tooltipController
-                    tooltipController.dismissed = { [weak tooltipController] _ in
-                        if let strongSelf = self, let tooltipController = tooltipController, strongSelf.silentPostTooltipController === tooltipController {
-                            strongSelf.silentPostTooltipController = nil
-                        }
-                    }
-                    strongSelf.present(tooltipController, in: .window(.root), with: TooltipControllerPresentationArguments(sourceNodeAndRect: {
-                        if let strongSelf = self {
-                            return (strongSelf.chatDisplayNode, rect)
-                        }
-                        return nil
-                    }))
-                }
-            }
         }, requestUnvoteInMessage: { [weak self] id in
             guard let strongSelf = self else {
                 return
@@ -3478,57 +3376,12 @@ extension ChatControllerImpl {
             if let strongSelf = self {
                 strongSelf.controllerInteraction?.editMessageMedia(messageId, draw)
             }
-        }, updateShowSendAsPeers: { [weak self] f in
-            if let strongSelf = self {
-                strongSelf.updateChatPresentationInterfaceState(interactive: true, {
-                    return $0.updatedShowSendAsPeers(f($0.showSendAsPeers))
-                })
-            }
         }, openInviteRequests: { [weak self] in
             if let strongSelf = self, let peer = strongSelf.presentationInterfaceState.renderedPeer?.peer {
                 let controller = inviteRequestsController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, peerId: peer.id, existingContext: strongSelf.inviteRequestsContext)
                 controller.navigationPresentation = .modal
                 strongSelf.push(controller)
             }
-        }, openSendAsPeer: { [weak self] node, gesture in
-            guard let strongSelf = self, let peerId = strongSelf.chatLocation.peerId, let node = node as? ContextReferenceContentNode, let peers = strongSelf.presentationInterfaceState.sendAsPeers, let layout = strongSelf.validLayout else {
-                return
-            }
-            
-            let isPremium = true
-                        
-            let cleanInsets = layout.intrinsicInsets
-            let insets = layout.insets(options: .input)
-            let bottomInset = max(insets.bottom, cleanInsets.bottom) + 43.0
-            
-            let defaultMyPeerId: PeerId
-            if let channel = strongSelf.presentationInterfaceState.renderedPeer?.chatMainPeer as? TelegramChannel, case .group = channel.info, channel.hasPermission(.canBeAnonymous) {
-                defaultMyPeerId = channel.id
-            } else {
-                defaultMyPeerId = strongSelf.context.account.peerId
-            }
-            let myPeerId = strongSelf.presentationInterfaceState.currentSendAsPeerId ?? defaultMyPeerId
-            
-            var items: [ContextMenuItem] = []
-            items.append(.custom(ChatSendAsPeerTitleContextItem(text: strongSelf.presentationInterfaceState.strings.Conversation_SendMesageAs.uppercased()), false))
-            items.append(.custom(ChatSendAsPeerListContextItem(context: strongSelf.context, chatPeerId: peerId, peers: peers, selectedPeerId: myPeerId, isPremium: isPremium, presentToast: { _ in
-            }), false))
-            
-            strongSelf.chatDisplayNode.messageTransitionNode.dismissMessageReactionContexts()
-            
-            let contextController = ContextController(presentationData: strongSelf.presentationData, source: .reference(ChatControllerContextReferenceContentSource(controller: strongSelf, sourceView: node.view, insets: UIEdgeInsets(top: 0.0, left: 0.0, bottom: bottomInset, right: 0.0))), items: .single(ContextController.Items(content: .list(items))), gesture: gesture, workaroundUseLegacyImplementation: true)
-            contextController.dismissed = { [weak self] in
-                if let strongSelf = self {
-                    strongSelf.updateChatPresentationInterfaceState(interactive: true, {
-                        return $0.updatedShowSendAsPeers(false)
-                    })
-                }
-            }
-            strongSelf.presentInGlobalOverlay(contextController)
-            
-            strongSelf.updateChatPresentationInterfaceState(interactive: true, {
-                return $0.updatedShowSendAsPeers(true)
-            })
         }, presentChatRequestAdminInfo: { [weak self] in
             self?.presentChatRequestAdminInfo()
         }, displayCopyProtectionTip: { [weak self] node, save in
