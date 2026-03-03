@@ -45,10 +45,72 @@ func applyMediaResourceChanges(from: Media, to: Media, postbox: Postbox, force: 
         if FileManager.default.fileExists(atPath: videoFirstFrameFromPath) {
             let _ = try? FileManager.default.copyItem(atPath: videoFirstFrameFromPath, toPath: videoFirstFrameToPath)
         }
-        
+
         if (force || fromFile.size == toFile.size || fromFile.resource.size == toFile.resource.size) && fromFile.mimeType == toFile.mimeType {
             copyOrMoveResourceData(from: fromFile.resource, to: toFile.resource, mediaBox: postbox.mediaBox)
         }
+    }
+}
+
+private func sendMediaTraceUpdatesSummary(updates: [Api.Update], targetPeerId: PeerId?) -> String {
+    var parts: [String] = []
+
+    for update in updates {
+        switch update {
+        case let .updateMessageID(id, randomId):
+            parts.append("msgId(\(randomId)->\(id))")
+        case let .updateNewChannelMessage(apiMessage, pts, ptsCount):
+            if let peerId = apiMessage.peerId, targetPeerId == nil || targetPeerId == peerId {
+                let messageId = apiMessage.id()?.id ?? 0
+                parts.append("new(peer:\(peerId),id:\(messageId),pts:\(pts),cnt:\(ptsCount))")
+            }
+        case let .updateEditChannelMessage(apiMessage, pts, ptsCount):
+            if let peerId = apiMessage.peerId, targetPeerId == nil || targetPeerId == peerId {
+                let messageId = apiMessage.id()?.id ?? 0
+                parts.append("edit(peer:\(peerId),id:\(messageId),pts:\(pts),cnt:\(ptsCount))")
+            }
+        case let .updateReadChannelInbox(_, _, channelId, maxId, stillUnreadCount, pts):
+            let peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
+            if targetPeerId == nil || targetPeerId == peerId {
+                parts.append("readIn(peer:\(peerId),max:\(maxId),unread:\(stillUnreadCount),pts:\(pts))")
+            }
+        case let .updateReadChannelOutbox(channelId, maxId):
+            let peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
+            if targetPeerId == nil || targetPeerId == peerId {
+                parts.append("readOut(peer:\(peerId),max:\(maxId))")
+            }
+        default:
+            break
+        }
+    }
+
+    if parts.isEmpty {
+        return "none"
+    }
+
+    if parts.count > 12 {
+        return parts.prefix(12).joined(separator: ";") + ";...(\(parts.count))"
+    } else {
+        return parts.joined(separator: ";")
+    }
+}
+
+private func sendMediaTraceMappingSummary(_ mapping: [(Message, MessageIndex, StoreMessage)]) -> String {
+    if mapping.isEmpty {
+        return "empty"
+    }
+
+    let parts = mapping.prefix(12).compactMap { message, _, updatedMessage -> String? in
+        guard case let .Id(id) = updatedMessage.id else {
+            return nil
+        }
+        return "\(message.id.id)->\(id.id)"
+    }
+
+    if mapping.count > 12 {
+        return parts.joined(separator: ",") + ",...(\(mapping.count))"
+    } else {
+        return parts.joined(separator: ",")
     }
 }
 
@@ -56,9 +118,9 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
     return postbox.transaction { transaction -> Void in
         let messageId: Int32?
         var apiMessage: Api.Message?
-        
+
         var correspondingMessageId: Int32?
-        
+
         for update in result.allUpdates {
             switch update {
             case let .updateMessageID(id, randomId):
@@ -74,7 +136,7 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                 break
             }
         }
-        
+
         for resultMessage in result.messages {
             if let id = resultMessage.id() {
                 if let correspondingMessageId = correspondingMessageId {
@@ -88,13 +150,13 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                 }
             }
         }
-        
+
         if let apiMessage = apiMessage, let id = apiMessage.id() {
             messageId = id.id
         } else {
             messageId = result.rawMessageIds.first
         }
-        
+
         var updatedTimestamp: Int32?
         if let apiMessage = apiMessage {
             switch apiMessage {
@@ -113,32 +175,40 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                     break
             }
         }
-        
+
         let channelPts = result.channelPts
-        
+
+        if message.id.peerId.namespace == Namespaces.Peer.CloudChannel {
+            let localPts = (transaction.getPeerChatState(message.id.peerId) as? ChannelState)?.pts
+            Logger.shared.log(
+                "SendMediaTrace",
+                "single start peer:\(message.id.peerId) localPts:\(String(describing: localPts)) resultChannelPts:\(String(describing: channelPts)) correspondingMessageId:\(String(describing: correspondingMessageId)) updates:[\(sendMediaTraceUpdatesSummary(updates: result.allUpdates, targetPeerId: message.id.peerId))]"
+            )
+        }
+
         var sentStickers: [TelegramMediaFile] = []
         var sentGifs: [TelegramMediaFile] = []
-        
+
         if let updatedTimestamp {
             transaction.offsetPendingMessagesTimestamps(lowerBound: message.id, excludeIds: Set([message.id]), timestamp: updatedTimestamp)
         }
-        
+
         var updatedMessage: StoreMessage?
-        
+
         var bubbleUpEmojiOrStickersets: [ItemCollectionId] = []
-        
+
         transaction.updateMessage(message.id, update: { currentMessage in
             let media: [Media]
             var attributes: [MessageAttribute]
             let text: String
             let forwardInfo: StoreMessageForwardInfo?
             let threadId: Int64?
-            
+
             var namespace = Namespaces.Message.Cloud
             if message.id.namespace == Namespaces.Message.ScheduledLocal {
                 namespace = Namespaces.Message.ScheduledCloud
             }
-            
+
             if let apiMessage = apiMessage, let apiMessagePeerId = apiMessage.peerId, let updatedMessage = StoreMessage(apiMessage: apiMessage, accountPeerId: accountPeerId, peerIsForum: apiMessagePeerIsForum(apiMessage, peer: transaction.getPeer(apiMessagePeerId)), namespace: namespace) {
                 media = updatedMessage.media
                 attributes = updatedMessage.attributes
@@ -152,7 +222,7 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                 } else {
                     media = []
                 }
-                
+
                 var updatedAttributes: [MessageAttribute] = currentMessage.attributes
                 if let entities = entities, !entities.isEmpty {
                     for i in 0 ..< updatedAttributes.count {
@@ -163,7 +233,7 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                     }
                     updatedAttributes.append(TextEntitiesMessageAttribute(entities: messageTextEntitiesFromApiEntities(entities)))
                 }
-                
+
                 updatedAttributes = updatedAttributes.filter({ !($0 is AutoremoveTimeoutMessageAttribute) })
                 if let ttlPeriod = ttlPeriod {
                     updatedAttributes.append(AutoremoveTimeoutMessageAttribute(timeout: ttlPeriod, countdownBeginTime: updatedTimestamp))
@@ -172,7 +242,7 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                 if let hasSpoiler = hasSpoiler, hasSpoiler {
                     updatedAttributes.append(MediaSpoilerMessageAttribute())
                 }
-                
+
                 for i in 0 ..< updatedAttributes.count {
                     if updatedAttributes[i] is OutgoingScheduleInfoMessageAttribute {
                         updatedAttributes.remove(at: i)
@@ -187,10 +257,10 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                         }
                     }
                 }
-                
+
                 attributes = updatedAttributes
                 text = currentMessage.text
-                
+
                 forwardInfo = currentMessage.forwardInfo.flatMap(StoreMessageForwardInfo.init)
                 threadId = currentMessage.threadId
             } else {
@@ -200,7 +270,7 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                 forwardInfo = currentMessage.forwardInfo.flatMap(StoreMessageForwardInfo.init)
                 threadId = currentMessage.threadId
             }
-            
+
             let updatedId: MessageId
             if let messageId = messageId {
                 var namespace: MessageId.Namespace = Namespaces.Message.Cloud
@@ -224,7 +294,7 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
             } else {
                 updatedId = currentMessage.id
             }
-            
+
             for attribute in currentMessage.attributes {
                 if let attribute = attribute as? OutgoingMessageInfoAttribute {
                     bubbleUpEmojiOrStickersets = attribute.bubbleUpEmojiOrStickersets
@@ -234,7 +304,7 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                     }
                 }
             }
-            
+
             if let channelPts = channelPts {
                 for i in 0 ..< attributes.count {
                     if let _ = attributes[i] as? ChannelMessageStateVersionAttribute {
@@ -244,11 +314,11 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                 }
                 attributes.append(ChannelMessageStateVersionAttribute(pts: channelPts))
             }
-            
+
             if let fromMedia = currentMessage.media.first, let toMedia = media.first {
                 applyMediaResourceChanges(from: fromMedia, to: toMedia, postbox: postbox, force: false)
             }
-            
+
             if forwardInfo == nil {
                 inner: for media in media {
                     if let file = media as? TelegramMediaFile {
@@ -270,7 +340,7 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                     }
                 }
             }
-            
+
             var entitiesAttribute: TextEntitiesMessageAttribute?
             for attribute in attributes {
                 if let attribute = attribute as? TextEntitiesMessageAttribute {
@@ -278,9 +348,9 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                     break
                 }
             }
-            
+
             let (tags, globalTags) = tagsForStoreMessage(incoming: currentMessage.flags.contains(.Incoming), attributes: attributes, media: media, textEntities: entitiesAttribute?.entities, isPinned: currentMessage.tags.contains(.pinned))
-            
+
             if currentMessage.id.peerId.namespace == Namespaces.Peer.CloudChannel, !currentMessage.flags.contains(.Incoming), !Namespaces.Message.allNonRegular.contains(currentMessage.id.namespace) {
                 let peerId = currentMessage.id.peerId
                 if let peer = transaction.getPeer(peerId) {
@@ -304,10 +374,10 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                     }
                 }
             }
-            
+
             let updatedMessageValue = StoreMessage(id: updatedId, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: updatedTimestamp ?? currentMessage.timestamp, flags: [], tags: tags, globalTags: globalTags, localTags: currentMessage.localTags, forwardInfo: forwardInfo, authorId: currentMessage.author?.id, text: text, attributes: attributes, media: media)
             updatedMessage = updatedMessageValue
-            
+
             return .update(updatedMessageValue)
         })
         if let updatedMessage = updatedMessage, case let .Id(updatedId) = updatedMessage.id {
@@ -318,7 +388,7 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                     }
                 }
             }
-            
+
             if updatedMessage.id.namespace == Namespaces.Message.Cloud, let cacheReferenceKey = cacheReferenceKey {
                 var storeMedia: Media?
                 var mediaCount = 0
@@ -334,7 +404,7 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                 if mediaCount > 1 {
                     storeMedia = nil
                 }
-                
+
                 if let storeMedia = storeMedia {
                     storeCachedSentMediaReference(transaction: transaction, key: cacheReferenceKey, media: storeMedia)
                 }
@@ -355,10 +425,18 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
         if !bubbleUpEmojiOrStickersets.isEmpty {
             applyBubbleUpEmojiOrStickersets(transaction: transaction, ids: bubbleUpEmojiOrStickersets)
         }
-        
+
+        if message.id.peerId.namespace == Namespaces.Peer.CloudChannel {
+            let localPtsBeforeAddUpdates = (transaction.getPeerChatState(message.id.peerId) as? ChannelState)?.pts
+            Logger.shared.log(
+                "SendMediaTrace",
+                "single beforeAddUpdates peer:\(message.id.peerId) localPts:\(String(describing: localPtsBeforeAddUpdates)) resultChannelPts:\(String(describing: channelPts)) updatedMessageId:\(String(describing: updatedMessage?.id))"
+            )
+        }
+
         stateManager.addUpdates(result)
         stateManager.addUpdateGroups([.ensurePeerHasLocalState(id: message.id.peerId)])
-        
+
         if let updatedMessage, case let .Id(id) = updatedMessage.id {
             pendingMessageEvent(PeerPendingMessageDelivered(
                 id: id,
@@ -379,10 +457,10 @@ func applyUpdateGroupMessages(postbox: Postbox, stateManager: AccountStateManage
     guard !messages.isEmpty else {
         return .single(Void())
     }
-    
+
     return postbox.transaction { transaction -> Void in
         let updatedRawMessageIds = result.updatedRawMessageIds
-        
+
         var namespace = Namespaces.Message.Cloud
         if Namespaces.Message.allQuickReply.contains(messages[0].id.namespace) {
             namespace = Namespaces.Message.QuickReplyCloud
@@ -393,7 +471,7 @@ func applyUpdateGroupMessages(postbox: Postbox, stateManager: AccountStateManage
                 namespace = Namespaces.Message.ScheduledCloud
             }
         }
-        
+
         var resultMessages: [MessageId: StoreMessage] = [:]
         for apiMessage in result.messages {
             let peer = apiMessage.peerId.flatMap({ transaction.getPeer($0) })
@@ -403,7 +481,7 @@ func applyUpdateGroupMessages(postbox: Postbox, stateManager: AccountStateManage
         }
 
         var mapping: [(Message, MessageIndex, StoreMessage)] = []
-        
+
         for message in messages {
             var uniqueId: Int64?
             inner: for attribute in message.attributes {
@@ -424,14 +502,23 @@ func applyUpdateGroupMessages(postbox: Postbox, stateManager: AccountStateManage
                 assertionFailure()
             }
         }
-        
+
         mapping.sort { $0.1 < $1.1 }
-        
+
+        if messages[0].id.peerId.namespace == Namespaces.Peer.CloudChannel {
+            let peerId = messages[0].id.peerId
+            let localPts = (transaction.getPeerChatState(peerId) as? ChannelState)?.pts
+            Logger.shared.log(
+                "SendMediaTrace",
+                "group start peer:\(peerId) count:\(messages.count) localPts:\(String(describing: localPts)) resultChannelPts:\(String(describing: result.channelPts)) mapping:\(sendMediaTraceMappingSummary(mapping)) updates:[\(sendMediaTraceUpdatesSummary(updates: result.allUpdates, targetPeerId: peerId))]"
+            )
+        }
+
         let latestPreviousId = mapping.map({ $0.0.id }).max()
-        
+
         var sentStickers: [TelegramMediaFile] = []
         var sentGifs: [TelegramMediaFile] = []
-        
+
         var updatedGroupingKey: [Int64 : [MessageId]] = [:]
         for (message, _, updatedMessage) in mapping {
             if let groupingKey = updatedMessage.groupingKey {
@@ -440,17 +527,17 @@ func applyUpdateGroupMessages(postbox: Postbox, stateManager: AccountStateManage
                 updatedGroupingKey[groupingKey] = ids
             }
         }
-        
+
         if let latestPreviousId = latestPreviousId, let latestIndex = mapping.last?.1 {
             transaction.offsetPendingMessagesTimestamps(lowerBound: latestPreviousId, excludeIds: Set(mapping.map { $0.0.id }), timestamp: latestIndex.timestamp)
         }
-        
+
         for (key, ids) in updatedGroupingKey {
             transaction.updateMessageGroupingKeysAtomically(ids, groupingKey: key)
         }
-        
+
         var bubbleUpEmojiOrStickersets: [ItemCollectionId] = []
-        
+
         if let (message, _, updatedMessage) = mapping.first {
             for attribute in message.attributes {
                 if let attribute = attribute as? OutgoingQuickReplyMessageAttribute {
@@ -460,7 +547,7 @@ func applyUpdateGroupMessages(postbox: Postbox, stateManager: AccountStateManage
                 }
             }
         }
-        
+
         for (message, _, updatedMessage) in mapping {
             transaction.updateMessage(message.id, update: { currentMessage in
                 let updatedId: MessageId
@@ -469,7 +556,7 @@ func applyUpdateGroupMessages(postbox: Postbox, stateManager: AccountStateManage
                 } else {
                     updatedId = currentMessage.id
                 }
-                
+
                 for attribute in currentMessage.attributes {
                     if let attribute = attribute as? OutgoingMessageInfoAttribute {
                         for id in attribute.bubbleUpEmojiOrStickersets {
@@ -479,24 +566,24 @@ func applyUpdateGroupMessages(postbox: Postbox, stateManager: AccountStateManage
                         }
                     }
                 }
-                
+
                 let media: [Media]
                 let attributes: [MessageAttribute]
                 let text: String
- 
+
                 media = updatedMessage.media
                 attributes = updatedMessage.attributes
                 text = updatedMessage.text
-                
+
                 var storeForwardInfo: StoreMessageForwardInfo?
                 if let forwardInfo = currentMessage.forwardInfo {
                     storeForwardInfo = StoreMessageForwardInfo(authorId: forwardInfo.author?.id, sourceId: forwardInfo.source?.id, sourceMessageId: forwardInfo.sourceMessageId, date: forwardInfo.date, authorSignature: forwardInfo.authorSignature, psaType: forwardInfo.psaType, flags: forwardInfo.flags)
                 }
-                
+
                 if let fromMedia = currentMessage.media.first, let toMedia = media.first {
                     applyMediaResourceChanges(from: fromMedia, to: toMedia, postbox: postbox, force: false)
                 }
-                
+
                 if storeForwardInfo == nil {
                     inner: for media in message.media {
                         if let file = media as? TelegramMediaFile {
@@ -518,7 +605,7 @@ func applyUpdateGroupMessages(postbox: Postbox, stateManager: AccountStateManage
                         }
                     }
                 }
-                
+
                 var entitiesAttribute: TextEntitiesMessageAttribute?
                 for attribute in attributes {
                     if let attribute = attribute as? TextEntitiesMessageAttribute {
@@ -526,13 +613,13 @@ func applyUpdateGroupMessages(postbox: Postbox, stateManager: AccountStateManage
                         break
                     }
                 }
-                
+
                 let (tags, globalTags) = tagsForStoreMessage(incoming: currentMessage.flags.contains(.Incoming), attributes: attributes, media: media, textEntities: entitiesAttribute?.entities, isPinned: currentMessage.tags.contains(.pinned))
-                
+
                 return .update(StoreMessage(id: updatedId, globallyUniqueId: nil, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: updatedMessage.timestamp, flags: [], tags: tags, globalTags: globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: text, attributes: attributes, media: media))
             })
         }
-        
+
         for file in sentStickers {
             if let entry = CodableEntry(RecentMediaItem(file)) {
                 transaction.addOrMoveToFirstPositionOrderedItemListItem(collectionId: Namespaces.OrderedItemList.CloudRecentStickers, item: OrderedItemListEntry(id: RecentMediaItemId(file.fileId).rawValue, contents: entry), removeTailIfCountExceeds: 20)
@@ -548,9 +635,18 @@ func applyUpdateGroupMessages(postbox: Postbox, stateManager: AccountStateManage
         if !bubbleUpEmojiOrStickersets.isEmpty {
             applyBubbleUpEmojiOrStickersets(transaction: transaction, ids: bubbleUpEmojiOrStickersets)
         }
+
+        if messages[0].id.peerId.namespace == Namespaces.Peer.CloudChannel {
+            let peerId = messages[0].id.peerId
+            let localPtsBeforeAddUpdates = (transaction.getPeerChatState(peerId) as? ChannelState)?.pts
+            Logger.shared.log(
+                "SendMediaTrace",
+                "group beforeAddUpdates peer:\(peerId) localPts:\(String(describing: localPtsBeforeAddUpdates)) resultChannelPts:\(String(describing: result.channelPts)) mapping:\(sendMediaTraceMappingSummary(mapping))"
+            )
+        }
         stateManager.addUpdates(result)
         stateManager.addUpdateGroups([.ensurePeerHasLocalState(id: messages[0].id.peerId)])
-        
+
         pendingMessageEvents(mapping.compactMap { message, _, updatedMessage -> PeerPendingMessageDelivered? in
             guard case let .Id(id) = updatedMessage.id else {
                 return nil
@@ -576,7 +672,7 @@ private func applyBubbleUpEmojiOrStickersets(transaction: Transaction, ids: [Ite
         let namespaceIds = ids.filter { $0.namespace == namespace }
         if !namespaceIds.isEmpty {
             let infos = transaction.getItemCollectionsInfos(namespace: namespace)
-            
+
             var packDict: [ItemCollectionId: Int] = [:]
             for i in 0 ..< infos.count {
                 packDict[infos[i].0] = i

@@ -14,11 +14,11 @@ private extension CGRect {
 }
 
 private let separatorHeight: CGFloat = 1.0 / UIScreen.main.scale
-private let floatingIslandHorizontalInset: CGFloat = 60.0
-private let floatingIslandInternalHorizontalInset: CGFloat = 4.0
+private let floatingIslandHorizontalInset: CGFloat = 72.0
+private let floatingIslandInternalHorizontalInset: CGFloat = 0.0
 private let floatingIslandHeight: CGFloat = 56.0
 private let floatingIslandBottomInsetWithSafeArea: CGFloat = -13.0
-private let floatingIslandBottomInsetWithoutSafeArea: CGFloat = 8.0
+private let floatingIslandBottomInsetWithoutSafeArea: CGFloat = 4.0
 private func tabBarItemImage(_ image: UIImage?, title: String, backgroundColor: UIColor, tintColor: UIColor, horizontal: Bool, imageMode: Bool, centered: Bool = false) -> (UIImage, CGFloat) {
     let font = horizontal ? Font.regular(13.0) : Font.medium(10.0)
     let titleSize = (title as NSString).boundingRect(with: CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude), options: [.usesLineFragmentOrigin], attributes: [NSAttributedString.Key.font: font], context: nil).size
@@ -727,23 +727,7 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
             )
             floatingIslandFrame = islandFrame
             
-            let baseColor = self.theme.tabBarBackgroundColor
-            let blurColor: UIColor
-            if #available(iOS 13.0, *) {
-                blurColor = UIColor(dynamicProvider: { traits in
-                    if traits.userInterfaceStyle == .dark {
-                        // 深色模式：向亮面提亮约 15%，不透明度 0.88，拉开与深色内容的对比
-                        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-                        baseColor.getRed(&r, green: &g, blue: &b, alpha: &a)
-                        return UIColor(red: min(r + 0.15, 1.0), green: min(g + 0.15, 1.0), blue: min(b + 0.15, 1.0), alpha: 0.88)
-                    } else {
-                        // 浅色模式：更高不透明度，减少内容穿透
-                        return baseColor.withAlphaComponent(0.93)
-                    }
-                })
-            } else {
-                blurColor = baseColor.withAlphaComponent(0.88)
-            }
+            let blurColor = self.theme.tabBarBackgroundColor.withAlphaComponent(0.8)
             self.backgroundNode.updateColor(color: blurColor, enableBlur: true, forceKeepBlur: true, transition: .immediate)
             
             transition.updateFrame(node: self.backgroundNode, frame: islandFrame)

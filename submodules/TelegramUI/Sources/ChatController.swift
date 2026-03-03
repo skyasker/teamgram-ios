@@ -4865,22 +4865,27 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     presentationData = presentationData.withUpdated(theme: forcedTheme)
                 } else {
                     if let wallpaper = chatWallpaper, case let .emoticon(wallpaperEmoticon) = wallpaper, let theme = chatThemes.first(where: { $0.emoticon?.strippedEmoji == wallpaperEmoticon.strippedEmoji }) {
-                        let themeSettings: TelegramThemeSettings?
-                        if let matching = theme.settings?.first(where: { $0.baseTheme == presentationData.theme.referenceTheme.baseTheme }) {
-                            themeSettings = matching
-                        } else {
-                            themeSettings = theme.settings?.first
-                        }
-                        if let themeWallpaper = themeSettings?.wallpaper {
-                            chatWallpaper = themeWallpaper
-                        }
-                        // When themeEmoticon is not set separately (e.g. group/channel wallpaper set
-                        // via ChannelAppearanceScreen which only writes CachedChannelData.wallpaper),
-                        // we must still apply the full cloud theme so bubble colours / service text
-                        // colours change, matching the behaviour driven by themeEmoticon for DMs.
                         if themeEmoticon == nil {
+                            // No separate themeEmoticon: this is the channel-only path where
+                            // ChannelAppearanceScreen writes only CachedChannelData.wallpaper.
+                            // Apply the day/night preview first, then resolve both the wallpaper
+                            // and the theme using the same dark-flag logic so they always match.
                             if let darkAppearancePreview = darkAppearancePreview {
                                 useDarkAppearance = darkAppearancePreview
+                            }
+                            // Use the same variant-selection logic as makePresentationTheme(cloudTheme:dark:)
+                            // so the resolved wallpaper is always consistent with the applied theme.
+                            // The previous exact match on referenceTheme.baseTheme could return the wrong
+                            // variant (e.g. night wallpaper in day mode) when the base-theme value
+                            // (.classic / .tinted) had no exact entry in the cloud theme settings.
+                            let themeSettings: TelegramThemeSettings?
+                            if let matching = theme.settings?.first(where: { useDarkAppearance ? ($0.baseTheme == .night || $0.baseTheme == .tinted) : ($0.baseTheme == .classic || $0.baseTheme == .day) }) {
+                                themeSettings = matching
+                            } else {
+                                themeSettings = theme.settings?.first
+                            }
+                            if let themeWallpaper = themeSettings?.wallpaper {
+                                chatWallpaper = themeWallpaper
                             }
                             if let builtTheme = makePresentationTheme(cloudTheme: theme, dark: useDarkAppearance) {
                                 builtTheme.forceSync = true
@@ -4889,6 +4894,12 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                                     builtTheme.forceSync = false
                                 })
                             }
+                        } else {
+                            // themeEmoticon is set: the block below handles both theme and wallpaper
+                            // via makePresentationTheme(cloudTheme:dark:).  Clear chatWallpaper so
+                            // the final override at the bottom of this closure does not clobber the
+                            // wallpaper that block sets on presentationData.
+                            chatWallpaper = nil
                         }
                     }
                     if let themeEmoticon = themeEmoticon, let theme = chatThemes.first(where: { $0.emoticon?.strippedEmoji == themeEmoticon.strippedEmoji }) {

@@ -1,5 +1,16 @@
 import Foundation
 
+private func sendMediaTracePostboxHoleOperationSummary(_ operations: [MessageHistoryIndexHoleOperation]) -> String {
+    return operations.map { operation -> String in
+        switch operation {
+        case let .insert(range):
+            return "ins(\(range.lowerBound)...\(range.upperBound))"
+        case let .remove(range):
+            return "rem(\(range.lowerBound)...\(range.upperBound))"
+        }
+    }.joined(separator: ",")
+}
+
 public struct MessageHistoryViewPeerHole: Equatable, Hashable, CustomStringConvertible {
     public let peerId: PeerId
     public let namespace: MessageId.Namespace
@@ -981,10 +992,17 @@ final class MutableMessageHistoryView: MutablePostboxView {
                 space = .everywhere
             }
             
-            for key in transaction.currentPeerHoleOperations.keys {
+            var matchedHoleDetails: [String] = []
+            for (key, operations) in transaction.currentPeerHoleOperations {
                 if holePeerIdsSet.contains(key.peerId) && threadId == key.threadId && key.space == space {
                     hasChanges = true
+                    if matchedHoleDetails.count < 8 {
+                        matchedHoleDetails.append("peer:\(key.peerId) thread:\(String(describing: key.threadId)) ns:\(key.namespace) space:\(key.space) ops:[\(sendMediaTracePostboxHoleOperationSummary(operations))]")
+                    }
                 }
+            }
+            if !matchedHoleDetails.isEmpty {
+                postboxLog("[SendMediaTracePostbox] MessageHistoryView replay hole-match peerIds:\(self.peerIds) tag:\(String(describing: self.tag)) details:\(matchedHoleDetails.joined(separator: ";"))")
             }
         }
         

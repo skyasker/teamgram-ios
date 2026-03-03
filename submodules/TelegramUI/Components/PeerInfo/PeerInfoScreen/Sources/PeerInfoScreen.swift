@@ -7494,18 +7494,18 @@ extension PeerInfoScreenNode {
     fileprivate func updateNavigation(transition: ContainedViewLayoutTransition, additive: Bool, animateHeader: Bool) {
         let offsetY = self.scrollNode.view.contentOffset.y
 
-        if self.isSettings, !(self.controller?.movingInHierarchy == true) {
-            var bottomInset = self.scrollNode.view.contentInset.bottom
-            if let layout = self.validLayout?.0, case .compact = layout.metrics.widthClass {
-                bottomInset = min(83.0, bottomInset)
-            }
-            let bottomOffsetY = max(0.0, self.scrollNode.view.contentSize.height + bottomInset - offsetY - self.scrollNode.frame.height)
-            let backgroundAlpha: CGFloat = min(30.0, bottomOffsetY) / 30.0
-
-            if let tabBarController = self.controller?.parent as? TabBarController {
-                tabBarController.updateBackgroundAlpha(backgroundAlpha, transition: transition)
-            }
-        }
+        // Disabled: fade out floating island background when settings list scrolls to bottom
+        // if self.isSettings, !(self.controller?.movingInHierarchy == true) {
+        //     var bottomInset = self.scrollNode.view.contentInset.bottom
+        //     if let layout = self.validLayout?.0, case .compact = layout.metrics.widthClass {
+        //         bottomInset = min(83.0, bottomInset)
+        //     }
+        //     let bottomOffsetY = max(0.0, self.scrollNode.view.contentSize.height + bottomInset - offsetY - self.scrollNode.frame.height)
+        //     let backgroundAlpha: CGFloat = min(30.0, bottomOffsetY) / 30.0
+        //     if let tabBarController = self.controller?.parent as? TabBarController {
+        //         tabBarController.updateBackgroundAlpha(backgroundAlpha, transition: transition)
+        //     }
+        // }
 
         if self.state.isEditing || offsetY <= 50.0 || self.paneContainerNode.alpha.isZero {
             if !self.scrollNode.view.bounces {
@@ -8360,9 +8360,9 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
     public override func willMove(toParent viewController: UIViewController?) {
         super.willMove(toParent: parent)
 
-        if self.isSettings, viewController == nil, let tabBarController = self.parent as? TabBarController {
+        if self.isSettings, viewController == nil {
             self.movingInHierarchy = true
-            tabBarController.updateBackgroundAlpha(1.0, transition: .immediate)
+            // tabBarController.updateBackgroundAlpha(1.0, transition: .immediate)
         }
     }
 

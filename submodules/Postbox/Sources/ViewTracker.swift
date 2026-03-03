@@ -9,6 +9,17 @@ public enum ViewUpdateType: Equatable {
     case UpdateVisible
 }
 
+private func sendMediaTracePostboxHoleOperationSummary(_ operations: [MessageHistoryIndexHoleOperation]) -> String {
+    return operations.map { operation -> String in
+        switch operation {
+        case let .insert(range):
+            return "ins(\(range.lowerBound)...\(range.upperBound))"
+        case let .remove(range):
+            return "rem(\(range.lowerBound)...\(range.upperBound))"
+        }
+    }.joined(separator: ",")
+}
+
 final class ViewTracker {
     private let queue: Queue
     
@@ -265,6 +276,7 @@ final class ViewTracker {
             var updated = false
             
             let previousPeerIds = mutableView.peerIds
+            var matchedHoleDetails: [String] = []
         
             if mutableView.replay(postbox: postbox, transaction: transaction) {
                 updated = true
@@ -273,10 +285,12 @@ final class ViewTracker {
             var updateType: ViewUpdateType = .Generic
             switch mutableView.peerIds {
                 case let .single(peerId, threadId):
-                    for key in transaction.currentPeerHoleOperations.keys {
+                    for (key, operations) in transaction.currentPeerHoleOperations {
                         if key.peerId == peerId && key.threadId == threadId {
                             updateType = .FillHole
-                            break
+                            if matchedHoleDetails.count < 8 {
+                                matchedHoleDetails.append("peer:\(key.peerId) thread:\(String(describing: key.threadId)) ns:\(key.namespace) space:\(key.space) ops:[\(sendMediaTracePostboxHoleOperationSummary(operations))]")
+                            }
                         }
                     }
                 case .associated:
@@ -292,10 +306,12 @@ final class ViewTracker {
                     }
                     
                     if !ids.isEmpty {
-                        for key in transaction.currentPeerHoleOperations.keys {
+                        for (key, operations) in transaction.currentPeerHoleOperations {
                             if ids.contains(key.peerId) {
                                 updateType = .FillHole
-                                break
+                                if matchedHoleDetails.count < 8 {
+                                    matchedHoleDetails.append("peer:\(key.peerId) thread:\(String(describing: key.threadId)) ns:\(key.namespace) space:\(key.space) ops:[\(sendMediaTracePostboxHoleOperationSummary(operations))]")
+                                }
                             }
                         }
                     }
@@ -313,6 +329,9 @@ final class ViewTracker {
         
             if updated {
                 updateTrackedHoles = true
+                if updateType == .FillHole {
+                    postboxLog("[SendMediaTracePostbox] ViewTracker emit FillHole peerIds:\(mutableView.peerIds) matched:\(matchedHoleDetails.count) details:\(matchedHoleDetails.joined(separator: ";")) updated:\(updated)")
+                }
                 pipe.putNext((MessageHistoryView(mutableView), updateType))
             }
         }

@@ -19,6 +19,32 @@ public protocol StoreOrUpdateMessageAction: AnyObject {
     func addOrUpdate(messages: [StoreMessage], transaction: Transaction)
 }
 
+private func sendMediaTracePostboxHoleOperationSummary(_ operations: [MessageHistoryIndexHoleOperation]) -> String {
+    return operations.map { operation -> String in
+        switch operation {
+        case let .insert(range):
+            return "ins(\(range.lowerBound)...\(range.upperBound))"
+        case let .remove(range):
+            return "rem(\(range.lowerBound)...\(range.upperBound))"
+        }
+    }.joined(separator: ",")
+}
+
+private func sendMediaTracePostboxHoleMapSummary(_ operations: [MessageHistoryIndexHoleOperationKey: [MessageHistoryIndexHoleOperation]], limit: Int = 8) -> String {
+    if operations.isEmpty {
+        return "none"
+    }
+    var entries: [String] = []
+    entries.reserveCapacity(min(limit, operations.count))
+    for (key, value) in operations.prefix(limit) {
+        entries.append("peer:\(key.peerId) thread:\(String(describing: key.threadId)) ns:\(key.namespace) space:\(key.space) ops:[\(sendMediaTracePostboxHoleOperationSummary(value))]")
+    }
+    if operations.count > limit {
+        entries.append("...(\(operations.count - limit) more)")
+    }
+    return entries.joined(separator: ";")
+}
+
 public final class Transaction {
     private let queue: Queue
     private weak var postbox: PostboxImpl?
@@ -1991,7 +2017,14 @@ final class PostboxImpl {
                         }
                     }
                     for (_, id) in earliestByNamespace {
+                        let key = MessageHistoryIndexHoleOperationKey(peerId: id.peerId, namespace: id.namespace, threadId: nil, space: .everywhere)
+                        let previousOperationCount = self.currentPeerHoleOperations[key]?.count ?? 0
                         self.messageHistoryHoleIndexTable.remove(peerId: id.peerId, namespace: id.namespace, space: .everywhere, range: id.id ... (Int32.max - 1), operations: &self.currentPeerHoleOperations)
+                        let updatedOperationCount = self.currentPeerHoleOperations[key]?.count ?? 0
+                        if updatedOperationCount != previousOperationCount {
+                            let keyOperations = self.currentPeerHoleOperations[key] ?? []
+                            postboxLog("[SendMediaTracePostbox] addMessages UpperHistoryBlock removeHole peer:\(id.peerId) thread:nil ns:\(id.namespace) range:\(id.id)...\(Int32.max - 1) keyOps:[\(sendMediaTracePostboxHoleOperationSummary(keyOperations))] totalKeys:\(self.currentPeerHoleOperations.count)")
+                        }
                     }
             }
             
@@ -2022,6 +2055,8 @@ final class PostboxImpl {
     }
     
     fileprivate func addHole(peerId: PeerId, threadId: Int64?, namespace: MessageId.Namespace, space: MessageHistoryHoleOperationSpace, range: ClosedRange<MessageId.Id>) {
+        let key = MessageHistoryIndexHoleOperationKey(peerId: peerId, namespace: namespace, threadId: threadId, space: space)
+        let previousOperationCount = self.currentPeerHoleOperations[key]?.count ?? 0
         switch space {
         case let .customTag(customTag, regularTag):
             if let regularTag {
@@ -2042,9 +2077,16 @@ final class PostboxImpl {
                 self.messageHistoryHoleIndexTable.add(peerId: peerId, namespace: namespace, space: mappedSpace, range: range, operations: &self.currentPeerHoleOperations)
             }
         }
+        let updatedOperationCount = self.currentPeerHoleOperations[key]?.count ?? 0
+        if updatedOperationCount != previousOperationCount {
+            let keyOperations = self.currentPeerHoleOperations[key] ?? []
+            postboxLog("[SendMediaTracePostbox] addHole peer:\(peerId) thread:\(String(describing: threadId)) ns:\(namespace) space:\(space) range:\(range.lowerBound)...\(range.upperBound) keyOps:[\(sendMediaTracePostboxHoleOperationSummary(keyOperations))] totalKeys:\(self.currentPeerHoleOperations.count)")
+        }
     }
     
     fileprivate func removeHole(peerId: PeerId, threadId: Int64?, namespace: MessageId.Namespace, space: MessageHistoryHoleOperationSpace, range: ClosedRange<MessageId.Id>) {
+        let key = MessageHistoryIndexHoleOperationKey(peerId: peerId, namespace: namespace, threadId: threadId, space: space)
+        let previousOperationCount = self.currentPeerHoleOperations[key]?.count ?? 0
         switch space {
         case let .customTag(customTag, regularTag):
             if let regularTag {
@@ -2064,6 +2106,11 @@ final class PostboxImpl {
             } else {
                 self.messageHistoryHoleIndexTable.remove(peerId: peerId, namespace: namespace, space: mappedSpace, range: range, operations: &self.currentPeerHoleOperations)
             }
+        }
+        let updatedOperationCount = self.currentPeerHoleOperations[key]?.count ?? 0
+        if updatedOperationCount != previousOperationCount {
+            let keyOperations = self.currentPeerHoleOperations[key] ?? []
+            postboxLog("[SendMediaTracePostbox] removeHole peer:\(peerId) thread:\(String(describing: threadId)) ns:\(namespace) space:\(space) range:\(range.lowerBound)...\(range.upperBound) keyOps:[\(sendMediaTracePostboxHoleOperationSummary(keyOperations))] totalKeys:\(self.currentPeerHoleOperations.count)")
         }
     }
     
@@ -2298,6 +2345,9 @@ final class PostboxImpl {
         }
         
         let updatedPeerTimeoutAttributes = self.peerTimeoutPropertiesTable.hasUpdates
+        if !self.currentPeerHoleOperations.isEmpty {
+            postboxLog("[SendMediaTracePostbox] transaction pending holeOps keys:\(self.currentPeerHoleOperations.count) summary:\(sendMediaTracePostboxHoleMapSummary(self.currentPeerHoleOperations))")
+        }
         
         let transaction = PostboxTransaction(currentUpdatedState: self.currentUpdatedState, currentPeerHoleOperations: self.currentPeerHoleOperations, currentOperationsByPeerId: self.currentOperationsByPeerId, chatListOperations: self.currentChatListOperations, currentUpdatedChatListInclusions: self.currentUpdatedChatListInclusions, currentUpdatedPeers: self.currentUpdatedPeers, currentUpdatedPeerNotificationSettings: self.currentUpdatedPeerNotificationSettings, currentUpdatedPeerNotificationBehaviorTimestamps: self.currentUpdatedPeerNotificationBehaviorTimestamps, currentUpdatedCachedPeerData: self.currentUpdatedCachedPeerData, currentUpdatedPeerPresences: currentUpdatedPeerPresences, currentUpdatedPeerChatListEmbeddedStates: self.currentUpdatedPeerChatListEmbeddedStates, currentUpdatedTotalUnreadStates: self.currentUpdatedTotalUnreadStates, currentUpdatedTotalUnreadSummaries: self.currentUpdatedGroupTotalUnreadSummaries, alteredInitialPeerCombinedReadStates: alteredInitialPeerCombinedReadStates, currentPeerMergedOperationLogOperations: self.currentPeerMergedOperationLogOperations, currentTimestampBasedMessageAttributesOperations: self.currentTimestampBasedMessageAttributesOperations, unsentMessageOperations: self.currentUnsentOperations, updatedSynchronizePeerReadStateOperations: self.currentUpdatedSynchronizeReadStateOperations, currentUpdatedGroupSummarySynchronizeOperations: self.currentUpdatedGroupSummarySynchronizeOperations, currentPreferencesOperations: self.currentPreferencesOperations, currentOrderedItemListOperations: self.currentOrderedItemListOperations, currentItemCollectionItemsOperations: self.currentItemCollectionItemsOperations, currentItemCollectionInfosOperations: self.currentItemCollectionInfosOperations, currentUpdatedPeerChatStates: self.currentUpdatedPeerChatStates, currentGlobalTagsOperations: self.currentGlobalTagsOperations, currentLocalTagsOperations: self.currentLocalTagsOperations, updatedMedia: self.currentUpdatedMedia, replaceRemoteContactCount: self.currentReplaceRemoteContactCount, replaceContactPeerIds: self.currentReplacedContactPeerIds, currentPendingMessageActionsOperations: self.currentPendingMessageActionsOperations, currentUpdatedMessageActionsSummaries: self.currentUpdatedMessageActionsSummaries, currentUpdatedMessageTagSummaries: self.currentUpdatedMessageTagSummaries, currentInvalidateMessageTagSummaries: self.currentInvalidateMessageTagSummaries, currentUpdatedPendingPeerNotificationSettings: self.currentUpdatedPendingPeerNotificationSettings, replacedAdditionalChatListItems: self.currentReplacedAdditionalChatListItems, updatedNoticeEntryKeys: self.currentUpdatedNoticeEntryKeys, updatedCacheEntryKeys: self.currentUpdatedCacheEntryKeys, currentUpdatedMasterClientId: currentUpdatedMasterClientId, updatedFailedMessagePeerIds: self.messageHistoryFailedTable.updatedPeerIds, updatedFailedMessageIds: self.messageHistoryFailedTable.updatedMessageIds, updatedGlobalNotificationSettings: self.currentNeedsReindexUnreadCounters, updatedPeerTimeoutAttributes: updatedPeerTimeoutAttributes, updatedMessageThreadPeerIds: updatedMessageThreadPeerIds, updatedPeerThreadCombinedStates: self.currentUpdatedPeerThreadCombinedStates, updatedPeerThreadsSummaries: Set(alteredInitialPeerThreadsSummaries.keys), updatedPinnedThreads: self.currentUpdatedPinnedThreads, updatedHiddenPeerIds: self.currentUpdatedHiddenPeerIds)
         var updatedTransactionState: Int64?

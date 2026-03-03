@@ -1483,6 +1483,17 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                         
                         let historyView = (strongSelf.opaqueTransactionState as? ChatHistoryTransactionOpaqueState)?.historyView
                         let displayRange = strongSelf.displayedItemRange
+                        let entryCount = historyView?.filteredEntries.count ?? 0
+                        let visibleCount: Int
+                        if let visibleRange = displayRange.visibleRange {
+                            visibleCount = max(0, visibleRange.lastIndex - visibleRange.firstIndex + 1)
+                        } else {
+                            visibleCount = 0
+                        }
+                        Logger.shared.log(
+                            "SendMediaTraceUI",
+                            "applyHole chatLocation:\(strongSelf.chatLocation) viewVersion:\(update.1) locationId:\(strongSelf.chatHistoryLocationValue?.id ?? -1) entryCount:\(entryCount) visibleCount:\(visibleCount)"
+                        )
                         if let filteredEntries = historyView?.filteredEntries, let visibleRange = displayRange.visibleRange {
                             var anchorIndex: MessageIndex?
                             loop: for index in visibleRange.firstIndex ..< filteredEntries.count {
@@ -1544,6 +1555,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             case let .Loading(combinedInitialData, type):
                 print(">>>>>>>>>ChatHistoryNode - loading \(type)")
                 if case .Generic(.FillHole) = type {
+                    Logger.shared.log("SendMediaTraceUI", "received FillHole in Loading chatLocation:\(String(describing: self?.chatLocation)) viewVersion:\(update.1)")
                     applyHole()
                     return
                 }
@@ -1636,6 +1648,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             case let .HistoryView(view, type, scrollPosition, flashIndicators, originalScrollPosition, data, id):
                 print(">>>>>>>>>ChatHistoryNode - history view")
                 if case .Generic(.FillHole) = type {
+                    Logger.shared.log("SendMediaTraceUI", "received FillHole in HistoryView chatLocation:\(String(describing: self?.chatLocation)) viewVersion:\(update.1)")
                     applyHole()
                     return
                 }
@@ -1765,6 +1778,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                                 case .UpdateVisible:
                                     reason = ChatHistoryViewTransitionReason.Reload
                                 case .FillHole:
+                                    Logger.shared.log("SendMediaTraceUI", "transition reason HoleReload chatLocation:\(chatLocation)")
                                     reason = ChatHistoryViewTransitionReason.HoleReload
                             }
                     }

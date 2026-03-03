@@ -985,6 +985,11 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                     peerIsForum = updatedState.isPeerForum(peerId: peerId)
                 }
                 if let message = StoreMessage(apiMessage: apiMessage, accountPeerId: accountPeerId, peerIsForum: peerIsForum) {
+                    let previousPts = updatedState.channelStates[message.id.peerId]?.pts
+                    Logger.shared.log(
+                        "SendMediaTrace",
+                        "updateNewChannelMessage peer:\(message.id.peerId) messageId:\(message.id) pts:\(pts) ptsCount:\(ptsCount) localPts:\(String(describing: previousPts))"
+                    )
                     if let previousState = updatedState.channelStates[message.id.peerId] {
                         if previousState.pts >= pts {
                             let messageText: String
@@ -1109,7 +1114,13 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                     }
                 }
             case let .updateReadChannelInbox(_, folderId, channelId, maxId, stillUnreadCount, pts):
-                updatedState.resetIncomingReadState(groupId: normalizedChatListGroupId(folderId), peerId: PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId)), namespace: Namespaces.Message.Cloud, maxIncomingReadId: maxId, count: stillUnreadCount, pts: pts)
+                let peerId = PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId))
+                let previousPts = updatedState.channelStates[peerId]?.pts
+                Logger.shared.log(
+                    "SendMediaTrace",
+                    "updateReadChannelInbox peer:\(peerId) folderId:\(String(describing: folderId)) maxId:\(maxId) stillUnread:\(stillUnreadCount) pts:\(pts) localPts:\(String(describing: previousPts))"
+                )
+                updatedState.resetIncomingReadState(groupId: normalizedChatListGroupId(folderId), peerId: peerId, namespace: Namespaces.Message.Cloud, maxIncomingReadId: maxId, count: stillUnreadCount, pts: pts)
             case let .updateReadChannelOutbox(channelId, maxId):
                 updatedState.readOutbox(MessageId(peerId: PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(channelId)), namespace: Namespaces.Message.Cloud, id: maxId), timestamp: nil)
             case let .updateChannel(channelId):

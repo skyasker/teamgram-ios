@@ -1502,10 +1502,15 @@ public final class AccountViewTracker {
                         addHole = true
                         pollingCompleted = .single(true)
                     }
+                    Logger.shared.log(
+                        "SendMediaTrace",
+                        "wrappedHistory peer:\(peerId) addHoleCandidate:\(addHole) hasPollingContext:\(self.channelPollingContexts[peerId] != nil)"
+                    )
                     let resetPeerHoleManagement = self.resetPeerHoleManagement
                     let isAutomaticallyTracked = self.account!.postbox.transaction { transaction -> Bool in
                         if transaction.getPeerChatListIndex(peerId) == nil {
                             if addHole {
+                                Logger.shared.log("SendMediaTrace", "wrappedHistory peer:\(peerId) addHole range:1...\(Int32.max - 1)")
                                 resetPeerHoleManagement?(peerId)
                                 transaction.addHole(peerId: peerId, threadId: nil, namespace: Namespaces.Message.Cloud, space: .everywhere, range: 1 ... (Int32.max - 1))
                             }
@@ -1537,8 +1542,10 @@ public final class AccountViewTracker {
                         if isValid {
                             assert(!loaded)
                             loaded = true
+                            Logger.shared.log("SendMediaTrace", "wrappedHistory peer:\(peerId) emit real history (isValid=true)")
                             return history
                         } else {
+                            Logger.shared.log("SendMediaTrace", "wrappedHistory peer:\(peerId) emit temporary loading (isValid=false)")
                             let view = MessageHistoryView(tag: nil, namespaces: .all, entries: [], holeEarlier: true, holeLater: true, isLoading: true)
                             return .single((view, .Initial, nil))
                         }
