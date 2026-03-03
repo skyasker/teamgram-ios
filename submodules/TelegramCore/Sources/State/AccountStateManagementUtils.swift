@@ -4042,10 +4042,12 @@ func replayFinalState(
             transaction.updatePeerCachedData(peerIds: Set([peerId]), update: { _, current in
                 if let current = current as? CachedUserData {
                     return current.withUpdatedWallpaper(wallpaper)
+                } else if let current = current as? CachedChannelData {
+                    return current.withUpdatedWallpaper(wallpaper)
                 } else {
-                    var cachedData = CachedUserData()
-                    cachedData = cachedData.withUpdatedWallpaper(wallpaper)
-                    return cachedData
+                    // Unknown peer type — leave cached data untouched rather than
+                    // replacing it with an empty CachedUserData.
+                    return current
                 }
             })
         }

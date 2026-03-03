@@ -4874,6 +4874,22 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         if let themeWallpaper = themeSettings?.wallpaper {
                             chatWallpaper = themeWallpaper
                         }
+                        // When themeEmoticon is not set separately (e.g. group/channel wallpaper set
+                        // via ChannelAppearanceScreen which only writes CachedChannelData.wallpaper),
+                        // we must still apply the full cloud theme so bubble colours / service text
+                        // colours change, matching the behaviour driven by themeEmoticon for DMs.
+                        if themeEmoticon == nil {
+                            if let darkAppearancePreview = darkAppearancePreview {
+                                useDarkAppearance = darkAppearancePreview
+                            }
+                            if let builtTheme = makePresentationTheme(cloudTheme: theme, dark: useDarkAppearance) {
+                                builtTheme.forceSync = true
+                                presentationData = presentationData.withUpdated(theme: builtTheme)
+                                Queue.mainQueue().after(1.0, {
+                                    builtTheme.forceSync = false
+                                })
+                            }
+                        }
                     }
                     if let themeEmoticon = themeEmoticon, let theme = chatThemes.first(where: { $0.emoticon?.strippedEmoji == themeEmoticon.strippedEmoji }) {
                         if let darkAppearancePreview = darkAppearancePreview {
