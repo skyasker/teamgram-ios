@@ -3373,7 +3373,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     }
                     
                     transition.updateFrame(node: strongSelf.separatorNode, frame: CGRect(origin: CGPoint(x: separatorInset, y: layoutOffset + itemHeight - separatorHeight), size: CGSize(width: params.width - separatorInset, height: separatorHeight)))
-                    transition.updateAlpha(node: strongSelf.separatorNode, alpha: 1.0)
+                    transition.updateAlpha(node: strongSelf.separatorNode, alpha: last ? 0.0 : 1.0)
                     
                     if case let .peer(peerData) = item.content, let customMessageListData = peerData.customMessageListData {
                         if customMessageListData.hideSeparator {
