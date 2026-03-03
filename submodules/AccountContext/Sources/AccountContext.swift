@@ -647,15 +647,18 @@ public struct ChatControllerParams {
     public let forcedTheme: PresentationTheme?
     public let forcedNavigationBarTheme: PresentationTheme?
     public let forcedWallpaper: TelegramWallpaper?
+    public let chatLocationContextHolder: Atomic<ChatLocationContextHolder?>?
     
     public init(
         forcedTheme: PresentationTheme? = nil,
         forcedNavigationBarTheme: PresentationTheme? = nil,
-        forcedWallpaper: TelegramWallpaper? = nil
+        forcedWallpaper: TelegramWallpaper? = nil,
+        chatLocationContextHolder: Atomic<ChatLocationContextHolder?>? = nil
     ) {
         self.forcedTheme = forcedTheme
         self.forcedNavigationBarTheme = forcedNavigationBarTheme
         self.forcedWallpaper = forcedWallpaper
+        self.chatLocationContextHolder = chatLocationContextHolder
     }
 }
 
@@ -850,6 +853,13 @@ public protocol ComposeController: ViewController {
 }
 
 public protocol ChatLocationContextHolder: AnyObject {
+}
+
+public final class SavedMessagesThreadContextHolder: ChatLocationContextHolder {
+    public let threadId: Int64
+    public init(threadId: Int64) {
+        self.threadId = threadId
+    }
 }
 
 public struct ChatSendMessageActionSheetControllerSendParameters {

@@ -149,7 +149,8 @@ public final class PeerInfoChatPaneNode: ASDisplayNode, PeerInfoPaneNode, ASScro
         
         self.coveringView = UIView()
         
-        self.chatController = context.sharedContext.makeChatController(context: context, chatLocation: .peer(id: context.account.peerId), subject: nil, mode: .standard(.embedded(invertDirection: true)), params: nil)
+        let savedMessagesContextHolder = Atomic<ChatLocationContextHolder?>(value: SavedMessagesThreadContextHolder(threadId: peerId.toInt64()))
+        self.chatController = context.sharedContext.makeChatController(context: context, chatLocation: .peer(id: context.account.peerId), subject: nil, mode: .standard(.embedded(invertDirection: true)), params: ChatControllerParams(chatLocationContextHolder: savedMessagesContextHolder))
         self.chatController.navigation_setNavigationController(navigationController())
         
         super.init()

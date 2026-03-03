@@ -461,6 +461,9 @@ public final class AccountContextImpl: AccountContext {
     public func chatLocationInput(for location: ChatLocation, contextHolder: Atomic<ChatLocationContextHolder?>) -> ChatLocationInput {
         switch location {
         case let .peer(peerId):
+            if let threadHolder = contextHolder.with({ $0 }) as? SavedMessagesThreadContextHolder {
+                return .peer(peerId: peerId, threadId: threadHolder.threadId)
+            }
             return .peer(peerId: peerId, threadId: nil)
         case .customChatContents:
             preconditionFailure()

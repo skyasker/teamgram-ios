@@ -1241,7 +1241,8 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makeChatController(context: AccountContext, chatLocation: ChatLocation, subject: ChatControllerSubject?, mode: ChatControllerPresentationMode, params: ChatControllerParams?) -> ChatController {
-        return ChatControllerImpl(context: context, chatLocation: chatLocation, subject: subject, mode: mode, params: params)
+        let contextHolder = params?.chatLocationContextHolder ?? Atomic<ChatLocationContextHolder?>(value: nil)
+        return ChatControllerImpl(context: context, chatLocation: chatLocation, chatLocationContextHolder: contextHolder, subject: subject, mode: mode, params: params)
     }
 
     public func makeChatHistoryListNode(
