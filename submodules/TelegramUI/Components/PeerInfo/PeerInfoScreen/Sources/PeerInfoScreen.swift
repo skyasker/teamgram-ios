@@ -347,7 +347,6 @@ final class PeerInfoSelectionPanelNode: ASDisplayNode {
         }, togglePeerNotifications: {
         }, sendContextResult: { _, _, _, _ in
             return false
-        }, sendBotCommand: { _, _ in
         }, sendShortcut: { _ in
         }, openEditShortcuts: {
         }, botSwitchChatWithPayload: { _, _ in
@@ -2362,7 +2361,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             return false
         }, requestMessageActionCallback: { _, _, _, _ in
         }, requestMessageActionUrlAuth: { _, _ in
-        }, activateSwitchInline: { _, _, _ in
         }, openUrl: { [weak self] url in
             guard let strongSelf = self else {
                 return
@@ -2370,7 +2368,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             strongSelf.openUrl(url: url.url, concealed: url.concealed, external: url.external ?? false)
         }, shareCurrentLocation: {
         }, shareAccountContact: {
-        }, sendBotCommand: { _, _ in
         }, openInstantPage: { [weak self] message, associatedData in
             guard let strongSelf = self, let navigationController = strongSelf.controller?.navigationController as? NavigationController else {
                 return
@@ -3502,7 +3499,6 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             if let strongSelf = self {
                 strongSelf.openHashtag(hashtag, peerName: peerName)
             }
-        }, openBotCommand: { _ in
         }, addContact: { [weak self] phoneNumber in
             if let strongSelf = self {
                 strongSelf.context.sharedContext.openAddContact(context: strongSelf.context, firstName: "", lastName: "", phoneNumber: phoneNumber, label: defaultContactLabel, present: { [weak self] controller, arguments in

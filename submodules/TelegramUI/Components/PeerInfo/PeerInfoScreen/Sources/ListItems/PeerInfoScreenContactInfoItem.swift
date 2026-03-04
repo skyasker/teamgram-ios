@@ -368,7 +368,6 @@ private final class PeerInfoScreenContactInfoItemNode: PeerInfoScreenItemNode {
                         TelegramTextAttributes.URL,
                         TelegramTextAttributes.PeerMention,
                         TelegramTextAttributes.PeerTextMention,
-                        TelegramTextAttributes.BotCommand,
                         TelegramTextAttributes.Hashtag
                     ]
                     for name in possibleNames {

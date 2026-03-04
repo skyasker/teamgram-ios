@@ -72,7 +72,6 @@ public final class BrowserBookmarksScreen: ViewController {
                 return false
             }, requestMessageActionCallback: { _, _, _, _ in
             }, requestMessageActionUrlAuth: { _, _ in
-            }, activateSwitchInline: { _, _, _ in
             }, openUrl: { [weak controller] url in
                 if let controller {
                     controller.openUrl(url.url)
@@ -80,7 +79,6 @@ public final class BrowserBookmarksScreen: ViewController {
                 }
             }, shareCurrentLocation: {
             }, shareAccountContact: {
-            }, sendBotCommand: { _, _ in
             }, openInstantPage: { message, _ in
                 if let openMessageImpl = openMessageImpl {
                     let _ = openMessageImpl(message)

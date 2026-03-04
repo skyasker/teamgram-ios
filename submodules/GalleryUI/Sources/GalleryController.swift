@@ -955,8 +955,8 @@ public class GalleryController: ViewController, StandalonePresentableController,
                                 strongSelf.actionInteraction?.openPeer(peer)
                             }
                         })
-                    case let .botCommand(command):
-                        strongSelf.actionInteraction?.openBotCommand(command)
+                    case .botCommand:
+                        break
                     case let .hashtag(peerName, hashtag):
                         strongSelf.actionInteraction?.openHashtag(peerName, hashtag)
                     case let .timecode(timecode, _):

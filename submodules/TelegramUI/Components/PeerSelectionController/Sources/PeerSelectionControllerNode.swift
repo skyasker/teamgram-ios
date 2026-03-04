@@ -541,7 +541,6 @@ final class PeerSelectionControllerNode: ASDisplayNode {
         }, togglePeerNotifications: {
         }, sendContextResult: { _, _, _, _ in
             return false
-        }, sendBotCommand: { _, _ in
         }, sendShortcut: { _ in
         }, openEditShortcuts: {
         }, botSwitchChatWithPayload: { _, _ in
@@ -992,18 +991,13 @@ final class PeerSelectionControllerNode: ASDisplayNode {
                 var emptyText: String
                 var emptyButtonText: String
                 switch requestPeerType {
-                case let .user(user):
-                    if let isBot = user.isBot, isBot {
-                        emptyTitle = self.presentationData.strings.RequestPeer_UsersAllEmpty
-                        emptyText = ""
+                case .user:
+                    emptyTitle = self.presentationData.strings.RequestPeer_UsersAllEmpty
+                    if let text = stringForRequestPeerType(strings: self.presentationData.strings, peerType: requestPeerType, offset: false) {
+                        emptyTitle = self.presentationData.strings.RequestPeer_UsersEmpty
+                        emptyText = text
                     } else {
-                        emptyTitle = self.presentationData.strings.RequestPeer_UsersAllEmpty
-                        if let text = stringForRequestPeerType(strings: self.presentationData.strings, peerType: requestPeerType, offset: false) {
-                            emptyTitle = self.presentationData.strings.RequestPeer_UsersEmpty
-                            emptyText = text
-                        } else {
-                            emptyText = ""
-                        }
+                        emptyText = ""
                     }
                     emptyButtonText = ""
                 case .group:

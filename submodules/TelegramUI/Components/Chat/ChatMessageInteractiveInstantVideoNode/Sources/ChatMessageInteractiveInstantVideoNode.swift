@@ -54,8 +54,6 @@ public enum ChatMessageInstantVideoItemLayoutData {
 
 private let textFont = Font.regular(11.0)
 private let nameFont = Font.medium(14.0)
-private let inlineBotPrefixFont = Font.regular(14.0)
-private let inlineBotNameFont = nameFont
 
 public enum ChatMessageInteractiveInstantVideoNodeStatusType {
     case free
@@ -113,7 +111,7 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
     private let infoBackgroundNode: ASImageNode
     private let muteIconNode: ASImageNode
     
-    public var viaBotNode: TextNode?
+    public var sourceInfoNode: TextNode?
     public var replyInfoNode: ChatMessageReplyInfoNode?
     public var replyBackgroundContent: WallpaperBubbleBackgroundNode?
     public var forwardInfoNode: ChatMessageForwardInfoNode?
@@ -250,7 +248,7 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
         let audioTranscriptionState = self.audioTranscriptionState
         let audioTranscriptionText = self.audioTranscriptionText
         
-        let viaBotLayout = TextNode.asyncLayout(self.viaBotNode)
+        let sourceInfoLayout = TextNode.asyncLayout(self.sourceInfoNode)
         let makeReplyInfoLayout = ChatMessageReplyInfoNode.asyncLayout(self.replyInfoNode)
         let makeForwardInfoLayout = ChatMessageForwardInfoNode.asyncLayout(self.forwardInfoNode)
         
@@ -264,7 +262,7 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                 incoming = false
             }
             
-            var viaBotApply: (TextNodeLayout, () -> TextNode)?
+            var sourceInfoApply: (TextNodeLayout, () -> TextNode)?
             var replyInfoApply: (CGSize, (CGSize, Bool, ListViewItemUpdateAnimation) -> ChatMessageReplyInfoNode)?
             
             var updatedInstantVideoBackgroundImage: UIImage?
@@ -353,27 +351,6 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                 var replyForward: QuotedReplyMessageAttribute?
                 var replyQuote: (quote: EngineMessageReplyQuote, isQuote: Bool)?
                 for attribute in item.message.attributes {
-                    if let attribute = attribute as? InlineBotMessageAttribute {
-                        var inlineBotNameString: String?
-                        if let peerId = attribute.peerId, let bot = item.message.peers[peerId] as? TelegramUser {
-                            inlineBotNameString = bot.addressName
-                        } else {
-                            inlineBotNameString = attribute.title
-                        }
-                        
-                        if let inlineBotNameString = inlineBotNameString {
-                            let inlineBotNameColor = serviceMessageColorComponents(theme: item.presentationData.theme.theme, wallpaper: item.presentationData.theme.wallpaper).primaryText
-                            
-                            let bodyAttributes = MarkdownAttributeSet(font: nameFont, textColor: inlineBotNameColor)
-                            let boldAttributes = MarkdownAttributeSet(font: inlineBotPrefixFont, textColor: inlineBotNameColor)
-                            let botString = addAttributesToStringWithRanges(item.presentationData.strings.Conversation_MessageViaUser("@\(inlineBotNameString)")._tuple, body: bodyAttributes, argumentAttributes: [0: boldAttributes])
-                            
-                            viaBotApply = viaBotLayout(TextNodeLayoutArguments(attributedString: botString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0, availableWidth), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
-                            
-                            ignoreForward = true
-                        }
-                    }
-                    
                     if let replyAttribute = attribute as? ReplyMessageAttribute {
                         replyMessage = item.message.associatedMessages[replyAttribute.messageId]
                         replyQuote = replyAttribute.quote.flatMap { ($0, replyAttribute.isQuote) }
@@ -400,16 +377,16 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                 }
             }
             
-            if !ignoreSource && !ignoreHeaders, !item.message.id.peerId.isRepliesOrSavedMessages(accountPeerId: item.context.account.peerId) {
-                for attribute in item.message.attributes {
-                    if let attribute = attribute as? SourceReferenceMessageAttribute {
-                        if let sourcePeer = item.message.peers[attribute.messageId.peerId] {
-                            let inlineBotNameColor = serviceMessageColorComponents(theme: item.presentationData.theme.theme, wallpaper: item.presentationData.theme.wallpaper).primaryText
-                            
-                            let nameString = NSAttributedString(string: EnginePeer(sourcePeer).displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder), font: inlineBotPrefixFont, textColor: inlineBotNameColor)
-                            
-                            viaBotApply = viaBotLayout(TextNodeLayoutArguments(attributedString: nameString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0, availableWidth), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
-                        }
+                if !ignoreSource && !ignoreHeaders, !item.message.id.peerId.isRepliesOrSavedMessages(accountPeerId: item.context.account.peerId) {
+                    for attribute in item.message.attributes {
+                        if let attribute = attribute as? SourceReferenceMessageAttribute {
+                            if let sourcePeer = item.message.peers[attribute.messageId.peerId] {
+                                let headerTextColor = serviceMessageColorComponents(theme: item.presentationData.theme.theme, wallpaper: item.presentationData.theme.wallpaper).primaryText
+                                
+                                let nameString = NSAttributedString(string: EnginePeer(sourcePeer).displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder), font: nameFont, textColor: headerTextColor)
+                                
+                                sourceInfoApply = sourceInfoLayout(TextNodeLayoutArguments(attributedString: nameString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0, availableWidth), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
+                            }
                     }
                 }
             }
@@ -631,7 +608,7 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                     }
                     
                     var needsForwardBackground = false
-                    if viaBotApply != nil || forwardInfoSizeApply != nil {
+                    if sourceInfoApply != nil || forwardInfoSizeApply != nil {
                         needsForwardBackground = true
                     }
                     
@@ -1025,8 +1002,8 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                     var headersOffset: CGFloat = 0.0
                     
                     var forwardAreaSize = CGSize()
-                    if let (viaBotLayout, _) = viaBotApply, forwardInfoSizeApply == nil {
-                        forwardAreaSize = CGSize(width: viaBotLayout.size.width + 1.0, height: 0.0)
+                    if let (sourceInfoLayout, _) = sourceInfoApply, forwardInfoSizeApply == nil {
+                        forwardAreaSize = CGSize(width: sourceInfoLayout.size.width + 1.0, height: 0.0)
                     }
                     if let (forwardInfoSize, _) = forwardInfoSizeApply {
                         forwardAreaSize = CGSize(width: max(forwardAreaSize.width, forwardInfoSize.width + 2.0), height: 0.0)
@@ -1043,26 +1020,26 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                     
                     var forwardAreaFrame: CGRect?
                     var messageInfoSize = CGSize()
-                    if let (viaBotLayout, viaBotApply) = viaBotApply, forwardInfoSizeApply == nil {
-                        let viaBotNode = viaBotApply()
-                        if strongSelf.viaBotNode == nil {
-                            strongSelf.viaBotNode = viaBotNode
-                            strongSelf.addSubnode(viaBotNode)
+                    if let (sourceInfoLayout, sourceInfoApply) = sourceInfoApply, forwardInfoSizeApply == nil {
+                        let sourceInfoNode = sourceInfoApply()
+                        if strongSelf.sourceInfoNode == nil {
+                            strongSelf.sourceInfoNode = sourceInfoNode
+                            strongSelf.addSubnode(sourceInfoNode)
                         }
-                        let viaBotFrame = CGRect(origin: CGPoint(x: (!incoming ? (leftInset + edgeInset) : (width - rightInset - forwardAreaSize.width - edgeInset)), y: headersOffset + 8.0), size: viaBotLayout.size)
+                        let sourceInfoFrame = CGRect(origin: CGPoint(x: (!incoming ? (leftInset + edgeInset) : (width - rightInset - forwardAreaSize.width - edgeInset)), y: headersOffset + 8.0), size: sourceInfoLayout.size)
                         
-                        viaBotNode.frame = viaBotFrame
+                        sourceInfoNode.frame = sourceInfoFrame
                         
-                        messageInfoSize = CGSize(width: messageInfoSize.width, height: viaBotLayout.size.height)
+                        messageInfoSize = CGSize(width: messageInfoSize.width, height: sourceInfoLayout.size.height)
                         
                         if let forwardAreaFrameValue = forwardAreaFrame {
-                            forwardAreaFrame = forwardAreaFrameValue.union(viaBotFrame)
+                            forwardAreaFrame = forwardAreaFrameValue.union(sourceInfoFrame)
                         } else {
-                            forwardAreaFrame = viaBotFrame
+                            forwardAreaFrame = sourceInfoFrame
                         }
-                    } else if let viaBotNode = strongSelf.viaBotNode {
-                        viaBotNode.removeFromSupernode()
-                        strongSelf.viaBotNode = nil
+                    } else if let sourceInfoNode = strongSelf.sourceInfoNode {
+                        sourceInfoNode.removeFromSupernode()
+                        strongSelf.sourceInfoNode = nil
                     }
                         
                     if let (forwardInfoSize, forwardInfoApply) = forwardInfoSizeApply {
@@ -1137,8 +1114,8 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                     }
                     
                     let transition = ContainedViewLayoutTransition.animated(duration: 0.2, curve: .easeInOut)
-                    if let viaBotNode = strongSelf.viaBotNode {
-                        transition.updateAlpha(node: viaBotNode, alpha: strongSelf.isPlaying ? 0.0 : 1.0)
+                    if let sourceInfoNode = strongSelf.sourceInfoNode {
+                        transition.updateAlpha(node: sourceInfoNode, alpha: strongSelf.isPlaying ? 0.0 : 1.0)
                     }
                     if let replyBackgroundContent = strongSelf.replyBackgroundContent {
                         transition.updateAlpha(node: replyBackgroundContent, alpha: strongSelf.isPlaying ? 0.0 : 1.0)
@@ -1489,30 +1466,6 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                 if let (gesture, location) = recognizer.lastRecognizedGestureAndLocation {
                     switch gesture {
                         case .tap:
-                            if let viaBotNode = self.viaBotNode, viaBotNode.frame.contains(location) {
-                                if let item = self.item {
-                                    for attribute in item.message.attributes {
-                                        if let attribute = attribute as? InlineBotMessageAttribute {
-                                            var botAddressName: String?
-                                            if let peerId = attribute.peerId, let botPeer = item.message.peers[peerId], let addressName = botPeer.addressName {
-                                                botAddressName = addressName
-                                            } else {
-                                                botAddressName = attribute.title
-                                            }
-                                            
-                                            if let botAddressName = botAddressName {
-                                                item.controllerInteraction.updateInputState { textInputState in
-                                                    return ChatTextInputState(inputText: NSAttributedString(string: "@" + botAddressName + " "))
-                                                }
-                                                item.controllerInteraction.updateInputMode { _ in
-                                                    return .text
-                                                }
-                                                return
-                                            }
-                                        }
-                                    }
-                                }
-                            }
                             if let replyInfoNode = self.replyInfoNode, replyInfoNode.frame.contains(location) {
                                 if let item = self.item {
                                     for attribute in item.message.attributes {
@@ -1604,7 +1557,7 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
                 return playbackNode.view
             }
         }
-        if let viaBotNode = self.viaBotNode, viaBotNode.frame.contains(point), !viaBotNode.alpha.isZero {
+        if let sourceInfoNode = self.sourceInfoNode, sourceInfoNode.frame.contains(point), !sourceInfoNode.alpha.isZero {
             return self.view
         }
         if let forwardInfoNode = self.forwardInfoNode, forwardInfoNode.frame.contains(point), !forwardInfoNode.alpha.isZero {
@@ -2068,8 +2021,8 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
             animateToFile.fetchingTextNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: duration - 0.05, delay: 0.05)
         }
         
-        if let viaBotNode = self.viaBotNode {
-            viaBotNode.layer.animateAlpha(from: 1.0, to: 0.0, duration: duration)
+        if let sourceInfoNode = self.sourceInfoNode {
+            sourceInfoNode.layer.animateAlpha(from: 1.0, to: 0.0, duration: duration)
         }
         if let replyBackgroundContent = self.replyBackgroundContent {
             replyBackgroundContent.layer.animateAlpha(from: 1.0, to: 0.0, duration: duration)
@@ -2176,8 +2129,8 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
             animateFromFile.fetchingTextNode.layer.animateAlpha(from: 1.0, to: 0.0, duration: duration)
         }
         
-        if let viaBotNode = self.viaBotNode {
-            viaBotNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: duration)
+        if let sourceInfoNode = self.sourceInfoNode {
+            sourceInfoNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: duration)
         }
         if let replyBackgroundContent = self.replyBackgroundContent {
             replyBackgroundContent.layer.animateAlpha(from: 0.0, to: 1.0, duration: duration)

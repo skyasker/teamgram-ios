@@ -994,7 +994,6 @@ public class SendInviteLinkScreen: ViewControllerComponentContainer {
                         username: user.username,
                         phone: user.phone,
                         photo: user.photo,
-                        botInfo: user.botInfo,
                         restrictionInfo: user.restrictionInfo,
                         flags: user.flags,
                         emojiStatus: user.emojiStatus,

@@ -2797,7 +2797,6 @@ final class StorageUsageScreenComponent: Component {
                         return
                     }
                     let _ = self
-                }, openBotCommand: { _ in
                 }, addContact: { _ in
                 }, storeMediaPlaybackState: { [weak self] messageId, timestamp, playbackRate in
                     guard let self else {

@@ -342,8 +342,6 @@ extension ChatControllerImpl {
                             strongSelf.dismissPreviewing?()
                         }
                     }))
-                case .replyThread:
-                    break
                 case .customChatContents:
                     break
                 }
@@ -556,8 +554,6 @@ extension ChatControllerImpl {
                         }
                     })
                 }))
-            case .replyThread:
-                break
             case .customChatContents:
                 break
             }

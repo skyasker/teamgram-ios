@@ -1158,6 +1158,10 @@ public struct PresentationResourcesChat {
             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Message/BotWebApp"), color: theme.chat.inputButtonPanel.buttonTextColor)
         })
     }
+
+    public static func chatKeyboardActionButtonMiniAppIconImage(_ theme: PresentationTheme) -> UIImage? {
+        return chatKeyboardActionButtonWebAppIconImage(theme)
+    }
     
     public static func chatEntityKeyboardLock(_ theme: PresentationTheme, color: UIColor) -> UIImage? {
         return theme.image(PresentationResourceParameterKey.chatEntityKeyboardLock(color: color.argb), { theme in

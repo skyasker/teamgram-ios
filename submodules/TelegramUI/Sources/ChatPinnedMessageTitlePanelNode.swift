@@ -854,33 +854,8 @@ final class ChatPinnedMessageTitlePanelNode: ChatTitleAccessoryPanelNode {
                         controllerInteraction.shareCurrentLocation()
                     case .requestPhone:
                         controllerInteraction.shareAccountContact()
-                    case .openWebApp:
-                        break
                     case let .callback(requiresPassword, data):
                         controllerInteraction.requestMessageActionCallback(message.id, data, false, requiresPassword)
-                    case let .switchInline(samePeer, query, peerTypes):
-                        var botPeer: Peer?
-                        
-                        var found = false
-                        for attribute in message.attributes {
-                            if let attribute = attribute as? InlineBotMessageAttribute {
-                                if let peerId = attribute.peerId {
-                                    botPeer = message.peers[peerId]
-                                    found = true
-                                }
-                            }
-                        }
-                        if !found {
-                            botPeer = message.author
-                        }
-                        
-                        var peerId: PeerId?
-                        if samePeer {
-                            peerId = message.id.peerId
-                        }
-                        if let botPeer = botPeer, let addressName = botPeer.addressName {
-                            controllerInteraction.activateSwitchInline(peerId, "@\(addressName) \(query)", peerTypes)
-                        }
                     case .payment:
                         controllerInteraction.openCheckoutOrReceipt(message.id, nil)
                     case .urlAuth:
@@ -900,6 +875,8 @@ final class ChatPinnedMessageTitlePanelNode: ChatTitleAccessoryPanelNode {
                         break
                     case let .copyText(payload):
                         controllerInteraction.copyText(payload)
+                    default:
+                        break
                     }
                     
                     break

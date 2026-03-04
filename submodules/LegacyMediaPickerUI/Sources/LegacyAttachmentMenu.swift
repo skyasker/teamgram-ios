@@ -179,7 +179,7 @@ public func legacyAttachmentMenu(
     canSendPolls: Bool,
     updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>),
     parentController: LegacyController,
-    recentlyUsedInlineBots: [Peer],
+    recentlyUsedInlineBots: [Peer] = [],
     initialCaption: NSAttributedString,
     openGallery: @escaping () -> Void,
     openCamera: @escaping (TGAttachmentCameraView?, TGMenuSheetController?) -> Void,
@@ -194,7 +194,7 @@ public func legacyAttachmentMenu(
     presentSchedulePicker: @escaping (Bool, @escaping (Int32) -> Void) -> Void,
     presentTimerPicker: @escaping (@escaping (Int32) -> Void) -> Void,
     sendMessagesWithSignals: @escaping ([Any]?, Bool, Int32, ((String) -> UIView?)?, @escaping () -> Void) -> Void,
-    selectRecentlyUsedInlineBot: @escaping (Peer) -> Void,
+    selectRecentlyUsedInlineBot: @escaping (Peer) -> Void = { _ in },
     getCaptionPanelView: @escaping () -> TGCaptionPanelView?,
     present: @escaping (ViewController, Any?) -> Void
 ) -> TGMenuSheetController {

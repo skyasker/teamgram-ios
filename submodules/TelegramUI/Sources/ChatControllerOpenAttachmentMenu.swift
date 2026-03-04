@@ -456,11 +456,7 @@ extension ChatControllerImpl {
     }
     
     func presentEditingAttachmentMenu(editMediaOptions: MessageMediaEditingOptions?, editMediaReference: AnyMediaReference?) {
-        let _ = (self.context.sharedContext.accountManager.transaction { transaction -> GeneratedMediaStoreSettings in
-            let entry = transaction.getSharedData(ApplicationSpecificSharedDataKeys.generatedMediaStoreSettings)?.get(GeneratedMediaStoreSettings.self)
-            return entry ?? GeneratedMediaStoreSettings.defaultSettings
-        }
-        |> deliverOnMainQueue).startStandalone(next: { [weak self] settings in
+        let applySettings: (GeneratedMediaStoreSettings) -> Void = { [weak self] settings in
             guard let strongSelf = self else {
                 return
             }
@@ -551,7 +547,6 @@ extension ChatControllerImpl {
                 canSendPolls: false,
                 updatedPresentationData: strongSelf.updatedPresentationData,
                 parentController: legacyController,
-                recentlyUsedInlineBots: strongSelf.recentlyUsedInlineBotsValue,
                 initialCaption: inputText,
                 openGallery: {
                     self?.presentOldMediaPicker(fileMode: false, editingMedia: true, completion: { signals, silentPosting, scheduleTime in
@@ -692,14 +687,6 @@ extension ChatControllerImpl {
                     }
                     strongSelf.editMessageMediaWithLegacySignals(signals!)
                     completion()
-                }, selectRecentlyUsedInlineBot: { [weak self] peer in
-                    if let strongSelf = self, let addressName = peer.addressName {
-                        strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: false, {
-                            $0.updatedInterfaceState({ $0.withUpdatedComposeInputState(ChatTextInputState(inputText: NSAttributedString(string: "@" + addressName + " "))) }).updatedInputMode({ _ in
-                                return .text
-                            })
-                        })
-                    }
                 }, getCaptionPanelView: { [weak self] in
                     return self?.getCaptionPanelView(isFile: false)
                 }, present: { [weak self] c, a in
@@ -723,7 +710,12 @@ extension ChatControllerImpl {
                 }
             })
             legacyController.disposables.add(presentationDisposable)
-        })
+        }
+        let _ = (self.context.sharedContext.accountManager.transaction { transaction -> GeneratedMediaStoreSettings in
+            let entry = transaction.getSharedData(ApplicationSpecificSharedDataKeys.generatedMediaStoreSettings)?.get(GeneratedMediaStoreSettings.self)
+            return entry ?? GeneratedMediaStoreSettings.defaultSettings
+        }
+        |> deliverOnMainQueue).startStandalone(next: applySettings)
     }
     
     func presentFileGallery(editingMessage: Bool = false) {

@@ -135,8 +135,6 @@ private func updatedContextQueryResultStateForQuery(context: AccountContext, pee
             
             return signal |> then(hashtags)
         case let .mention(query, types):
-            let normalizedQuery = query.lowercased()
-            
             var signal: Signal<(ChatPresentationInputQueryResult?) -> ChatPresentationInputQueryResult?, ChatContextQueryError> = .complete()
             if let previousQuery = previousQuery {
                 switch previousQuery {
@@ -149,45 +147,22 @@ private func updatedContextQueryResultStateForQuery(context: AccountContext, pee
                 signal = .single({ _ in return .mentions([]) })
             }
             
-            let inlineBots: Signal<[(EnginePeer, Double)], NoError> = .single([])
             let strings = context.sharedContext.currentPresentationData.with({ $0 }).strings
         
             let participants: Signal<(ChatPresentationInputQueryResult?) -> ChatPresentationInputQueryResult?, ChatContextQueryError>
             if let peer {
-                participants = combineLatest(
-                    inlineBots,
-                    searchPeerMembers(context: context, peerId: peer.id, chatLocation: chatLocation, query: query, scope: .mention)
-                )
-                |> map { inlineBots, peers -> (ChatPresentationInputQueryResult?) -> ChatPresentationInputQueryResult? in
-                    let filteredInlineBots = inlineBots.sorted(by: { $0.1 > $1.1 }).filter { peer, rating in
-                        if rating < 0.14 {
-                            return false
-                        }
-                        if peer.indexName.matchesByTokens(normalizedQuery) {
-                            return true
-                        }
-                        if let addressName = peer.addressName, addressName.lowercased().hasPrefix(normalizedQuery) {
-                            return true
-                        }
-                        return false
-                    }.map { $0.0 }
-                    
-                    let inlineBotPeerIds = Set(filteredInlineBots.map { $0.id })
-                    
+                participants = searchPeerMembers(context: context, peerId: peer.id, chatLocation: chatLocation, query: query, scope: .mention)
+                |> map { peers -> (ChatPresentationInputQueryResult?) -> ChatPresentationInputQueryResult? in
                     let filteredPeers = peers.filter { peer in
-                        if inlineBotPeerIds.contains(peer.id) {
-                            return false
-                        }
                         if !types.contains(.accountPeer) && peer.id == context.account.peerId {
                             return false
                         }
                         return true
                     }
-                    var sortedPeers = filteredInlineBots
-                    sortedPeers.append(contentsOf: filteredPeers.sorted(by: { lhs, rhs in
+                    var sortedPeers = filteredPeers.sorted(by: { lhs, rhs in
                         let result = lhs.indexName.stringRepresentation(lastNameFirst: true).compare(rhs.indexName.stringRepresentation(lastNameFirst: true))
                         return result == .orderedAscending
-                    }))
+                    })
                     sortedPeers = sortedPeers.filter { peer in
                         return !peer.displayTitle(strings: strings, displayOrder: .firstLast).isEmpty
                     }

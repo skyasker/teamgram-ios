@@ -319,9 +319,9 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
             } else {
                 self.expandedDeletedMessages.insert(messageId)
             }
-        }, requestMessageActionUrlAuth: { _, _ in }, activateSwitchInline: { _, _, _ in }, openUrl: { [weak self] url in
+        }, requestMessageActionUrlAuth: { _, _ in }, openUrl: { [weak self] url in
             self?.openUrl(url.url, progress: url.progress)
-        }, shareCurrentLocation: {}, shareAccountContact: {}, sendBotCommand: { _, _ in }, openInstantPage: { [weak self] message, associatedData in
+        }, shareCurrentLocation: {}, shareAccountContact: {}, openInstantPage: { [weak self] message, associatedData in
             if let strongSelf = self, let navigationController = strongSelf.getNavigationController() {
                 if let controller = strongSelf.context.sharedContext.makeInstantPageController(context: strongSelf.context, message: message, sourcePeerType: associatedData?.automaticDownloadPeerType) {
                     navigationController.pushViewController(controller)

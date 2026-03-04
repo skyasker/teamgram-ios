@@ -279,6 +279,47 @@ public final class TelegramUser: Peer, Equatable {
         self.profileBackgroundEmojiId = profileBackgroundEmojiId
         self.subscriberCount = subscriberCount
     }
+
+    public convenience init(
+        id: PeerId,
+        accessHash: TelegramPeerAccessHash? = nil,
+        firstName: String?,
+        lastName: String?,
+        username: String? = nil,
+        phone: String? = nil,
+        photo: [TelegramMediaImageRepresentation] = [],
+        restrictionInfo: PeerAccessRestrictionInfo? = nil,
+        flags: UserInfoFlags = [],
+        emojiStatus: PeerEmojiStatus? = nil,
+        usernames: [TelegramPeerUsername] = [],
+        storiesHidden: Bool? = nil,
+        nameColor: PeerNameColor? = nil,
+        backgroundEmojiId: Int64? = nil,
+        profileColor: PeerNameColor? = nil,
+        profileBackgroundEmojiId: Int64? = nil,
+        subscriberCount: Int32? = nil
+    ) {
+        self.init(
+            id: id,
+            accessHash: accessHash,
+            firstName: firstName,
+            lastName: lastName,
+            username: username,
+            phone: phone,
+            photo: photo,
+            botInfo: nil,
+            restrictionInfo: restrictionInfo,
+            flags: flags,
+            emojiStatus: emojiStatus,
+            usernames: usernames,
+            storiesHidden: storiesHidden,
+            nameColor: nameColor,
+            backgroundEmojiId: backgroundEmojiId,
+            profileColor: profileColor,
+            profileBackgroundEmojiId: profileBackgroundEmojiId,
+            subscriberCount: subscriberCount
+        )
+    }
     
     public init(decoder: PostboxDecoder) {
         self.id = PeerId(decoder.decodeInt64ForKey("i", orElse: 0))

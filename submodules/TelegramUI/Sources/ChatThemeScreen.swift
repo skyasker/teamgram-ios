@@ -726,7 +726,7 @@ private class ChatThemeScreenNode: ViewControllerTracingNode, ASScrollViewDelega
     private let contentBackgroundNode: ASDisplayNode
     private let titleNode: ASTextNode
     private let textNode: ImmediateTextNode
-    private let cancelButtonNode: WebAppCancelButtonNode
+    private let cancelButtonNode: OverlayCancelButtonNode
     private let switchThemeButton: HighlightTrackingButtonNode
     private let animationContainerNode: ASDisplayNode
     private var animationNode: AnimationNode
@@ -817,7 +817,7 @@ private class ChatThemeScreenNode: ViewControllerTracingNode, ASScrollViewDelega
         self.textNode.attributedText = NSAttributedString(string: self.presentationData.strings.Conversation_Theme_Subtitle(peerName).string, font: Font.regular(15.0), textColor: secondaryTextColor)
         self.textNode.isHidden = true
         
-        self.cancelButtonNode = WebAppCancelButtonNode(theme: self.presentationData.theme, strings: self.presentationData.strings)
+        self.cancelButtonNode = OverlayCancelButtonNode(theme: self.presentationData.theme, strings: self.presentationData.strings)
         
         self.switchThemeButton = HighlightTrackingButtonNode()
         self.animationContainerNode = ASDisplayNode()
@@ -1050,7 +1050,7 @@ private class ChatThemeScreenNode: ViewControllerTracingNode, ASScrollViewDelega
     }
     
     private func updateCancelButton() {
-        var cancelButtonState: WebAppCancelButtonNode.State = .cancel
+        var cancelButtonState: OverlayCancelButtonNode.State = .cancel
         if self.selectedEmoticon?.strippedEmoji == self.initiallySelectedEmoticon?.strippedEmoji {
 
         } else if self.selectedEmoticon == nil && self.initiallySelectedEmoticon != nil {

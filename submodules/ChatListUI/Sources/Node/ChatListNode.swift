@@ -147,7 +147,7 @@ public final class ChatListNodeInteraction {
         openStarsTopup: @escaping (Int64?) -> Void = { _ in },
         dismissNotice: @escaping (ChatListNotice) -> Void,
         editPeer: @escaping (ChatListItem) -> Void,
-        openWebApp: @escaping (TelegramUser) -> Void,
+        openWebApp: @escaping (TelegramUser) -> Void = { _ in },
         openPhotoSetup: @escaping () -> Void
     ) {
         self.activateSearch = activateSearch

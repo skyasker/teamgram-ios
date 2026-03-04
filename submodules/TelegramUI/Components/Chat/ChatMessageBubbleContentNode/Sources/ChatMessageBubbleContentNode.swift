@@ -145,7 +145,6 @@ public struct ChatMessageBubbleContentTapAction {
         case phone(String)
         case textMention(String)
         case peerMention(peerId: PeerId, mention: String, openProfile: Bool)
-        case botCommand(String)
         case hashtag(String?, String)
         case instantPage
         case wallpaper

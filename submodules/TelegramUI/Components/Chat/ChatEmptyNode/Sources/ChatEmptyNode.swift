@@ -1225,7 +1225,6 @@ public final class ChatEmptyNode: ASDisplayNode {
             case generic
             case joined
             case clearedHistory
-            case botInfo
             case customGreeting(sticker: TelegramMediaFile?, title: String, text: String)
         }
         
@@ -1332,7 +1331,7 @@ public final class ChatEmptyNode: ASDisplayNode {
                 } else if let _ = interfaceState.peerNearbyData {
                     contentType = .peerNearby
                 } else if let peer = peer as? TelegramUser {
-                    if peer.isDeleted || peer.botInfo != nil || peer.flags.contains(.isSupport) || peer.isScam || interfaceState.peerIsBlocked {
+                    if peer.isDeleted || peer.flags.contains(.isSupport) || peer.isScam || interfaceState.peerIsBlocked {
                         contentType = .regular
                     } else {
                         contentType = .greeting

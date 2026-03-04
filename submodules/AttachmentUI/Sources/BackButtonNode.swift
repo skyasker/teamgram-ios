@@ -4,6 +4,8 @@ import AsyncDisplayKit
 import Display
 import TelegramPresentationData
 
+public typealias OverlayCancelButtonNode = WebAppCancelButtonNode
+
 public class WebAppCancelButtonNode: ASDisplayNode {
     public enum State {
         case cancel

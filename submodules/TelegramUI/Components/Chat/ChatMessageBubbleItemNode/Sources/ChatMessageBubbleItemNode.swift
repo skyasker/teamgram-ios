@@ -174,7 +174,7 @@ private func contentNodeMessagesAndClassesForItem(_ item: ChatMessageItem) -> ([
                 }
             } else if let action = media as? TelegramMediaAction {
                 switch action.action {
-                case .webViewData, .botDomainAccessGranted, .botAppAccessGranted, .botSentSecureValues, .attachMenuBotAllowed, .requestedPeer:
+                case .webViewData, .requestedPeer:
                     isUnsupportedMedia = true
                     needReactions = false
                     skipText = true
@@ -533,7 +533,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
     private var nameNode: TextNode?
     private var nameButtonNode: HighlightTrackingButtonNode?
     private var nameHighlightNode: ASImageNode?
-    private var viaMeasureNode: TextNode?
     
     private var adminBadgeNode: TextNode?
     private var credibilityIconView: ComponentHostView<Empty>?
@@ -1112,15 +1111,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     return .fail
                 }
                                                 
-                if let nameNode = strongSelf.nameNode, nameNode.frame.contains(point) {
-                    if let item = strongSelf.item {
-                        for attribute in item.message.attributes {
-                            if let _ = attribute as? InlineBotMessageAttribute {
-                                return .waitForSingleTap
-                            }
-                        }
-                    }
-                }
                 if let replyInfoNode = strongSelf.replyInfoNode, replyInfoNode.frame.contains(point) {
                     return .waitForSingleTap
                 }
@@ -1147,7 +1137,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                         break
                     case .ignore:
                         return .fail
-                    case .url, .phone, .peerMention, .textMention, .botCommand, .hashtag, .instantPage, .wallpaper, .theme, .openMessage, .timecode, .bankCard, .tooltip, .openPollResults, .copy, .largeEmoji, .customEmoji, .custom:
+                    default:
                         return .waitForSingleTap
                     }
                 }
@@ -1287,7 +1277,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         }
         
         let authorNameLayout = TextNode.asyncLayout(self.nameNode)
-        let viaMeasureLayout = TextNode.asyncLayout(self.viaMeasureNode)
         let adminBadgeLayout = TextNode.asyncLayout(self.adminBadgeNode)
         let boostBadgeLayout = TextNode.asyncLayout(self.boostBadgeNode)
         let forwardInfoLayout = ChatMessageForwardInfoNode.asyncLayout(self.forwardInfoNode)
@@ -1312,7 +1301,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             return ChatMessageBubbleItemNode.beginLayout(selfReference: weakSelf, item, params, mergedTop, mergedBottom, dateHeaderAtBottom,
                 currentContentClassesPropertiesAndLayouts: currentContentClassesPropertiesAndLayouts,
                 authorNameLayout: authorNameLayout,
-                viaMeasureLayout: viaMeasureLayout,
                 adminBadgeLayout: adminBadgeLayout,
                 boostBadgeLayout: boostBadgeLayout,
                 forwardInfoLayout: forwardInfoLayout,
@@ -1338,7 +1326,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         _ dateHeaderAtBottom: Bool,
         currentContentClassesPropertiesAndLayouts: [(Message, AnyClass, Bool, Int?, (_ item: ChatMessageBubbleContentItem, _ layoutConstants: ChatMessageItemLayoutConstants, _ preparePosition: ChatMessageBubblePreparePosition, _ messageSelection: Bool?, _ constrainedSize: CGSize, _ avatarInset: CGFloat) -> (ChatMessageBubbleContentProperties, CGSize?, CGFloat, (CGSize, ChatMessageBubbleContentPosition) -> (CGFloat, (CGFloat) -> (CGSize, (ListViewItemUpdateAnimation, Bool, ListViewItemApply?) -> Void))))],
         authorNameLayout: (TextNodeLayoutArguments) -> (TextNodeLayout, () -> TextNode),
-        viaMeasureLayout: (TextNodeLayoutArguments) -> (TextNodeLayout, () -> TextNode),
         adminBadgeLayout: (TextNodeLayoutArguments) -> (TextNodeLayout, () -> TextNode),
         boostBadgeLayout: (TextNodeLayoutArguments) -> (TextNodeLayout, () -> TextNode),
         forwardInfoLayout: (AccountContext, ChatPresentationData, PresentationStrings, ChatMessageForwardInfoType, Peer?, String?, String?, CGSize) -> (CGSize, (CGFloat) -> ChatMessageForwardInfoNode),
@@ -1358,7 +1345,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         let fontSize = floor(item.presentationData.fontSize.baseDisplaySize * 14.0 / 17.0)
         let nameFont = Font.semibold(fontSize)
 
-        let inlineBotPrefixFont = Font.regular(fontSize - 1.0)
+        let headerBadgeFont = Font.regular(fontSize - 1.0)
         let baseWidth = params.width - params.leftInset - params.rightInset
         
         let content = item.content
@@ -1392,6 +1379,27 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         var hasAvatar = false
         
         let chatLocationPeerId: PeerId = item.chatLocation.peerId ?? item.content.firstMessage.id.peerId
+        let makePlaceholderAuthor: (String) -> TelegramUser = { authorName in
+            return TelegramUser(
+                id: PeerId(namespace: Namespaces.Peer.Empty, id: PeerId.Id._internalFromInt64Value(Int64(authorName.persistentHashValue % 32))),
+                accessHash: nil,
+                firstName: authorName,
+                lastName: nil,
+                username: nil,
+                phone: nil,
+                photo: [],
+                restrictionInfo: nil,
+                flags: [],
+                emojiStatus: nil,
+                usernames: [],
+                storiesHidden: nil,
+                nameColor: nil,
+                backgroundEmojiId: nil,
+                profileColor: nil,
+                profileBackgroundEmojiId: nil,
+                subscriberCount: nil
+            )
+        }
                 
         do {
             let peerId = chatLocationPeerId
@@ -1405,11 +1413,11 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     if let sourceAuthorInfo, let originalAuthorId = sourceAuthorInfo.originalAuthor, let peer = item.message.peers[originalAuthorId] {
                         effectiveAuthor = peer
                     } else if let sourceAuthorInfo, let originalAuthorName = sourceAuthorInfo.originalAuthorName {
-                        effectiveAuthor = TelegramUser(id: PeerId(namespace: Namespaces.Peer.Empty, id: PeerId.Id._internalFromInt64Value(Int64(originalAuthorName.persistentHashValue % 32))), accessHash: nil, firstName: originalAuthorName, lastName: nil, username: nil, phone: nil, photo: [], botInfo: nil, restrictionInfo: nil, flags: [], emojiStatus: nil, usernames: [], storiesHidden: nil, nameColor: nil, backgroundEmojiId: nil, profileColor: nil, profileBackgroundEmojiId: nil, subscriberCount: nil)
+                        effectiveAuthor = makePlaceholderAuthor(originalAuthorName)
                     } else {
                         ignoreForward = true
                         if effectiveAuthor == nil, let authorSignature = forwardInfo.authorSignature {
-                            effectiveAuthor = TelegramUser(id: PeerId(namespace: Namespaces.Peer.Empty, id: PeerId.Id._internalFromInt64Value(Int64(authorSignature.persistentHashValue % 32))), accessHash: nil, firstName: authorSignature, lastName: nil, username: nil, phone: nil, photo: [], botInfo: nil, restrictionInfo: nil, flags: [], emojiStatus: nil, usernames: [], storiesHidden: nil, nameColor: nil, backgroundEmojiId: nil, profileColor: nil, profileBackgroundEmojiId: nil, subscriberCount: nil)
+                            effectiveAuthor = makePlaceholderAuthor(authorSignature)
                         }
                     }
                 }
@@ -1426,7 +1434,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 displayAuthorInfo = !mergedTop.merged && incoming
             } else if let forwardInfo = item.content.firstMessage.forwardInfo, forwardInfo.flags.contains(.isImported), let authorSignature = forwardInfo.authorSignature {
                 ignoreForward = true
-                effectiveAuthor = TelegramUser(id: PeerId(namespace: Namespaces.Peer.Empty, id: PeerId.Id._internalFromInt64Value(Int64(authorSignature.persistentHashValue % 32))), accessHash: nil, firstName: authorSignature, lastName: nil, username: nil, phone: nil, photo: [], botInfo: nil, restrictionInfo: nil, flags: [], emojiStatus: nil, usernames: [], storiesHidden: nil, nameColor: nil, backgroundEmojiId: nil, profileColor: nil, profileBackgroundEmojiId: nil, subscriberCount: nil)
+                effectiveAuthor = makePlaceholderAuthor(authorSignature)
                 displayAuthorInfo = !mergedTop.merged && incoming
             } else if let _ = item.content.firstMessage.adAttribute, let author = item.content.firstMessage.author {
                 ignoreForward = true
@@ -1521,19 +1529,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 }
             }
             
-            if let info = item.message.forwardInfo {
-                if let author = info.author as? TelegramUser, let _ = author.botInfo, !item.message.media.isEmpty && !(item.message.media.first is TelegramMediaAction) {
-                    needsShareButton = true
-                }
-            }
-            
-            if !needsShareButton, let author = item.message.author as? TelegramUser, let _ = author.botInfo {
-                if !item.message.media.isEmpty && !(item.message.media.first is TelegramMediaAction) {
-                    needsShareButton = true
-                } else if author.id == PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(92386307)) || author.id == PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(6435149744)) {
-                    needsShareButton = true
-                }
-            }
             if !needsShareButton {
                 loop: for media in item.message.media {
                     if media is TelegramMediaGame {
@@ -1662,7 +1657,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 break
         }
         
-        var inlineBotNameString: String?
         var replyMessage: Message?
         var replyForward: QuotedReplyMessageAttribute?
         var replyQuote: (quote: EngineMessageReplyQuote, isQuote: Bool)?
@@ -1670,13 +1664,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         var authorNameColor: UIColor?
         
         for attribute in firstMessage.attributes {
-            if let attribute = attribute as? InlineBotMessageAttribute {
-                if let peerId = attribute.peerId, let bot = firstMessage.peers[peerId] as? TelegramUser {
-                    inlineBotNameString = bot.addressName
-                } else {
-                    inlineBotNameString = attribute.title
-                }
-            } else if let attribute = attribute as? ReplyMessageAttribute {
+            if let attribute = attribute as? ReplyMessageAttribute {
                 replyMessage = firstMessage.associatedMessages[attribute.messageId]
                 replyQuote = attribute.quote.flatMap { ($0, attribute.isQuote) }
             } else if let attribute = attribute as? QuotedReplyMessageAttribute {
@@ -1707,10 +1695,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         
         if firstMessage.isRestricted(platform: "ios", contentSettings: item.context.currentContentSettings.with { $0 }) {
             replyMarkup = nil
-        }
-        
-        if let forwardInfo = firstMessage.forwardInfo, forwardInfo.psaType != nil {
-            inlineBotNameString = nil
         }
         
         var contentPropertiesAndLayouts: [(CGSize?, ChatMessageBubbleContentProperties, ChatMessageBubblePreparePosition, BubbleItemAttributes, (CGSize, ChatMessageBubbleContentPosition) -> (CGFloat, (CGFloat) -> (CGSize, (ListViewItemUpdateAnimation, Bool, ListViewItemApply?) -> Void)), UInt32?, Bool?)] = []
@@ -1900,7 +1884,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 hasForwardLikeContent = true
             }
             
-            if inlineBotNameString == nil && (ignoreForward || !hasForwardLikeContent) && replyMessage == nil && replyForward == nil {
+            if (ignoreForward || !hasForwardLikeContent) && replyMessage == nil && replyForward == nil {
                 if let first = contentPropertiesAndLayouts.first, first.1.hidesSimpleAuthorHeader && !ignoreNameHiding {
                     if let author = firstMessage.author as? TelegramChannel, case .group = author.info, author.id == firstMessage.id.peerId, !incoming {
                     } else {
@@ -1968,9 +1952,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         var displayHeader = false
         if initialDisplayHeader {
             if authorNameString != nil {
-                displayHeader = true
-            }
-            if inlineBotNameString != nil {
                 displayHeader = true
             }
             if firstMessage.forwardInfo != nil {
@@ -2100,7 +2081,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         var nameNodeSizeApply: (CGSize, () -> TextNode?) = (CGSize(), { nil })
         var adminNodeSizeApply: (CGSize, () -> TextNode?) = (CGSize(), { nil })
         var boostNodeSizeApply: (CGSize, () -> TextNode?) = (CGSize(), { nil })
-        var viaWidth: CGFloat = 0.0
 
         var replyInfoOriginY: CGFloat = 0.0
         var replyInfoSizeApply: (CGSize, (CGSize, Bool, ListViewItemUpdateAnimation) -> ChatMessageReplyInfoNode?) = (CGSize(), { _, _, _ in nil })
@@ -2115,12 +2095,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         
         if displayHeader {
             let bubbleWidthInsets: CGFloat = mosaicRange == nil ? layoutConstants.text.bubbleInsets.left + layoutConstants.text.bubbleInsets.right : 0.0
-            if authorNameString != nil || inlineBotNameString != nil {
+            if authorNameString != nil {
                 if headerSize.height.isZero {
                     headerSize.height += 7.0
                 }
                 
-                let inlineBotNameColor = messageTheme.accentTextColor
+                let headerTextColor = messageTheme.accentTextColor
                 
                 let attributedString: NSAttributedString
                 var adminBadgeString: NSAttributedString?
@@ -2136,30 +2116,16 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                         case let .custom(rank):
                             string = rank.trimmingEmojis
                         }
-                        adminBadgeString = NSAttributedString(string: " \(string)", font: inlineBotPrefixFont, textColor: messageTheme.secondaryTextColor)
+                        adminBadgeString = NSAttributedString(string: " \(string)", font: headerBadgeFont, textColor: messageTheme.secondaryTextColor)
                     } else if authorIsChannel, case .peer = item.chatLocation {
-                        adminBadgeString = NSAttributedString(string: " \(item.presentationData.strings.Channel_Status)", font: inlineBotPrefixFont, textColor: messageTheme.secondaryTextColor)
+                        adminBadgeString = NSAttributedString(string: " \(item.presentationData.strings.Channel_Status)", font: headerBadgeFont, textColor: messageTheme.secondaryTextColor)
                     }
                 }
                 
-                var viaSuffix: NSAttributedString?
-                if let authorNameString = authorNameString, let authorNameColor = authorNameColor, let inlineBotNameString = inlineBotNameString {
-                    let mutableString = NSMutableAttributedString(string: "\(authorNameString) ", attributes: [NSAttributedString.Key.font: nameFont, NSAttributedString.Key.foregroundColor: authorNameColor])
-                    let bodyAttributes = MarkdownAttributeSet(font: nameFont, textColor: inlineBotNameColor)
-                    let boldAttributes = MarkdownAttributeSet(font: inlineBotPrefixFont, textColor: inlineBotNameColor)
-                    let botString = addAttributesToStringWithRanges(item.presentationData.strings.Conversation_MessageViaUser("@\(inlineBotNameString)")._tuple, body: bodyAttributes, argumentAttributes: [0: boldAttributes])
-                    mutableString.append(botString)
-                    attributedString = mutableString
-                    viaSuffix = botString
-                } else if let authorNameString = authorNameString, let authorNameColor = authorNameColor {
+                if let authorNameString = authorNameString, let authorNameColor = authorNameColor {
                     attributedString = NSAttributedString(string: authorNameString, font: nameFont, textColor: authorNameColor)
-                } else if let inlineBotNameString = inlineBotNameString {
-                    let bodyAttributes = MarkdownAttributeSet(font: inlineBotPrefixFont, textColor: inlineBotNameColor)
-                    let boldAttributes = MarkdownAttributeSet(font: nameFont, textColor: inlineBotNameColor)
-                    attributedString = addAttributesToStringWithRanges(item.presentationData.strings.Conversation_MessageViaUser("@\(inlineBotNameString)")._tuple, body: bodyAttributes, argumentAttributes: [0: boldAttributes])
-                    viaSuffix = attributedString
                 } else {
-                    attributedString = NSAttributedString(string: "", font: nameFont, textColor: inlineBotNameColor)
+                    attributedString = NSAttributedString(string: "", font: nameFont, textColor: headerTextColor)
                 }
                 
                 var credibilityIconWidth: CGFloat = 0.0
@@ -2197,11 +2163,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 nameNodeSizeApply = (sizeAndApply.0.size, {
                     return sizeAndApply.1()
                 })
-
-                if let viaSuffix {
-                    let (viaLayout, _) = viaMeasureLayout(TextNodeLayoutArguments(attributedString: viaSuffix, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0, maximumNodeWidth - layoutConstants.text.bubbleInsets.left - layoutConstants.text.bubbleInsets.right - credibilityIconWidth - adminBadgeSizeAndApply.0.size.width - closeButtonWidth), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
-                    viaWidth = viaLayout.size.width + 3.0
-                }
                 
                 nameNodeOriginY = headerSize.height
                                 
@@ -2794,7 +2755,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 backgroundFrame: backgroundFrame,
                 deliveryFailedInset: deliveryFailedInset,
                 nameNodeSizeApply: nameNodeSizeApply,
-                viaWidth: viaWidth,
                 contentOrigin: contentOrigin,
                 nameNodeOriginY: nameNodeOriginY + detachedContentNodesHeight,
                 authorNameColor: authorNameColor,
@@ -2850,7 +2810,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         backgroundFrame: CGRect,
         deliveryFailedInset: CGFloat,
         nameNodeSizeApply: (CGSize, () -> TextNode?),
-        viaWidth: CGFloat,
         contentOrigin: CGPoint,
         nameNodeOriginY: CGFloat,
         authorNameColor: UIColor?,
@@ -3046,8 +3005,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 strongSelf.clippingNode.addSubnode(nameButtonNode)
                 strongSelf.nameButtonNode = nameButtonNode
             }
-            var nameHiglightFrame = nameNodeFrame
-            nameHiglightFrame.size.width -= viaWidth
+            let nameHiglightFrame = nameNodeFrame
             nameHighlightNode.frame = nameHiglightFrame.insetBy(dx: -2.0, dy: -1.0)
             nameButtonNode.frame = nameHiglightFrame.insetBy(dx: -2.0, dy: -3.0)
             
@@ -4228,39 +4186,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         switch gesture {
             case .tap:
                 if let nameNode = self.nameNode, nameNode.frame.contains(location) {
-                    if let item = self.item {
-                        for attribute in item.message.attributes {
-                            if let attribute = attribute as? InlineBotMessageAttribute {
-                                var botAddressName: String?
-                                if let peerId = attribute.peerId, let botPeer = item.message.peers[peerId], let addressName = botPeer.addressName {
-                                    botAddressName = addressName
-                                } else {
-                                    botAddressName = attribute.title
-                                }
-                                
-                                if let peerId = attribute.peerId {
-                                    if let botPeer = item.message.peers[peerId] as? TelegramUser, let inlinePlaceholder = botPeer.botInfo?.inlinePlaceholder, !inlinePlaceholder.isEmpty {
-                                        return .optionalAction({
-                                            if let botAddressName = botAddressName {
-                                                item.controllerInteraction.updateInputState { textInputState in
-                                                    return ChatTextInputState(inputText: NSAttributedString(string: "@" + botAddressName + " "))
-                                                }
-                                                item.controllerInteraction.updateInputMode { _ in
-                                                    return .text
-                                                }
-                                            }
-                                        })
-                                    } else {
-                                        return .optionalAction({
-                                            if let peer = item.message.peers[peerId] {
-                                                item.controllerInteraction.openPeer(EnginePeer(peer), .chat(textInputState: nil, subject: nil, peekData: nil), nil, .default)
-                                            }
-                                        })
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    return nil
                 } else if let replyInfoNode = self.replyInfoNode, self.item?.controllerInteraction.tapMessage == nil, replyInfoNode.frame.contains(location) {
                     if let item = self.item {
                         for attribute in item.message.attributes {
@@ -4423,12 +4349,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                         return .action(InternalBubbleTapAction.Action {
                             self.item?.controllerInteraction.openPeerMention(name, tapAction.activate?())
                         })
-                    case let .botCommand(command):
-                        if let item = self.item {
-                            return .action(InternalBubbleTapAction.Action {
-                                item.controllerInteraction.sendBotCommand(item.message.id, command)
-                            })
-                        }
                     case let .hashtag(peerName, hashtag):
                         return .action(InternalBubbleTapAction.Action {
                             self.item?.controllerInteraction.openHashtag(peerName, hashtag)
@@ -4608,13 +4528,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                                     return
                                 }
                                 item.controllerInteraction.longTap(.mention(name), ChatControllerInteraction.LongTapParams(message: item.content.firstMessage, contentNode: contentNode, messageNode: self, progress: tapAction.activate?()))
-                            })
-                        case let .botCommand(command):
-                            return .action(InternalBubbleTapAction.Action { [weak self] in
-                                guard let self, let contentNode = self.contextContentNodeForLink(command, rects: rects) else {
-                                    return
-                                }
-                                item.controllerInteraction.longTap(.command(command), ChatControllerInteraction.LongTapParams(message: item.content.firstMessage, contentNode: contentNode, messageNode: self, progress: tapAction.activate?()))
                             })
                         case let .hashtag(peerName, hashtag):
                             var fullHashtag = hashtag

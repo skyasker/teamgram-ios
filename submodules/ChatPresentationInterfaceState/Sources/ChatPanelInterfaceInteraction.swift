@@ -94,7 +94,6 @@ public final class ChatPanelInterfaceInteraction {
     public let openPeerInfo: () -> Void
     public let togglePeerNotifications: () -> Void
     public let sendContextResult: (ChatContextResultCollection, ChatContextResult, ASDisplayNode, CGRect) -> Bool
-    public let sendBotCommand: (Peer, String) -> Void
     public let sendShortcut: (Int32) -> Void
     public let openEditShortcuts: () -> Void
     public let botSwitchChatWithPayload: (PeerId, String) -> Void
@@ -196,7 +195,6 @@ public final class ChatPanelInterfaceInteraction {
         openPeerInfo: @escaping () -> Void,
         togglePeerNotifications: @escaping () -> Void,
         sendContextResult: @escaping (ChatContextResultCollection, ChatContextResult, ASDisplayNode, CGRect) -> Bool,
-        sendBotCommand: @escaping (Peer, String) -> Void,
         sendShortcut: @escaping (Int32) -> Void,
         openEditShortcuts: @escaping () -> Void,
         botSwitchChatWithPayload: @escaping (PeerId, String) -> Void,
@@ -297,7 +295,6 @@ public final class ChatPanelInterfaceInteraction {
         self.openPeerInfo = openPeerInfo
         self.togglePeerNotifications = togglePeerNotifications
         self.sendContextResult = sendContextResult
-        self.sendBotCommand = sendBotCommand
         self.sendShortcut = sendShortcut
         self.openEditShortcuts = openEditShortcuts
         self.botSwitchChatWithPayload = botSwitchChatWithPayload
@@ -405,7 +402,6 @@ public final class ChatPanelInterfaceInteraction {
         }, togglePeerNotifications: {
         }, sendContextResult: { _, _, _, _ in
             return false
-        }, sendBotCommand: { _, _ in
         }, sendShortcut: { _ in
         }, openEditShortcuts: {
         }, botSwitchChatWithPayload: { _, _ in

@@ -82,6 +82,12 @@ public enum ContactMultiselectionControllerMode {
     case requestedUsersSelection(isBot: Bool?, isPremium: Bool?)
 }
 
+public extension ContactMultiselectionControllerMode {
+    static func requestedUsersSelectionAny(isPremium: Bool?) -> ContactMultiselectionControllerMode {
+        return .requestedUsersSelection(isBot: nil, isPremium: isPremium)
+    }
+}
+
 public enum ContactListFilter {
     case excludeWithoutPhoneNumbers
     case excludeSelf

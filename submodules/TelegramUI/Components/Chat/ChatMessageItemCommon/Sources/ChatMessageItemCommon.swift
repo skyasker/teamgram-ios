@@ -279,10 +279,9 @@ public func canAddMessageReactions(message: Message) -> Bool {
             if message.flags.contains(.ReactionsArePossible) {
                 return true
             } else {
-                switch action.action {
-                case .unknown, .groupCreated, .channelMigratedFromGroup, .groupMigratedToChannel, .historyCleared, .customText, .botDomainAccessGranted, .botAppAccessGranted, .botSentSecureValues, .phoneNumberRequest, .webViewData, .attachMenuBotAllowed, .requestedPeer:
+                if action.action.disablesImplicitReactions {
                     return false
-                default:
+                } else {
                     return true
                 }
             }

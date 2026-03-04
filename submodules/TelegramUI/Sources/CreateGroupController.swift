@@ -658,7 +658,7 @@ public func createGroupControllerImpl(context: AccountContext, peerIds: [PeerId]
             return .privacy
         case .tooMuchJoined:
             return .tooMuchJoined
-        case .generic, .limitExceeded, .bot(_), .botDoesntSupportGroups, .tooMuchBots, .kicked:
+        default:
             return .generic
         }
     }

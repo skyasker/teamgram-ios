@@ -267,7 +267,6 @@ class ChatSearchResultsControllerNode: ViewControllerTracingNode, ASScrollViewDe
         }, openStarsTopup: { _ in
         }, dismissNotice: { _ in
         }, editPeer: { _ in
-        }, openWebApp: { _ in
         }, openPhotoSetup: {
         })
         interaction.searchTextHighightState = searchQuery

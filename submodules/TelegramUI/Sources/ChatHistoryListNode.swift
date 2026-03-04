@@ -257,11 +257,10 @@ private func mappedInsertEntries(context: AccountContext, chatLocation: ChatLoca
                 return ListViewInsertItem(index: entry.index, previousIndex: entry.previousIndex, item: ChatReplyCountItem(index: entry.entry.index, isComments: isComments, count: count, presentationData: presentationData, context: context, controllerInteraction: controllerInteraction), directionHint: entry.directionHint)
             case let .ChatInfoEntry(data, presentationData):
                 let item: ListViewItem
-                switch data {
-                case .botInfo:
-                    item = EmptyChatInfoItem()
-                case let .userInfo(peer, verification, registrationDate, phoneCountry, groupsInCommonCount):
+                if case let .userInfo(peer, verification, registrationDate, phoneCountry, groupsInCommonCount) = data {
                     item = ChatUserInfoItem(peer: peer, verification: verification, registrationDate: registrationDate, phoneCountry: phoneCountry, groupsInCommonCount: groupsInCommonCount, controllerInteraction: controllerInteraction, presentationData: presentationData, context: context)
+                } else {
+                    item = EmptyChatInfoItem()
                 }
                 return ListViewInsertItem(index: entry.index, previousIndex: entry.previousIndex, item: item, directionHint: entry.directionHint)
             case let .SearchEntry(theme, strings):
@@ -314,11 +313,10 @@ private func mappedUpdateEntries(context: AccountContext, chatLocation: ChatLoca
                 return ListViewUpdateItem(index: entry.index, previousIndex: entry.previousIndex, item: ChatReplyCountItem(index: entry.entry.index, isComments: isComments, count: count, presentationData: presentationData, context: context, controllerInteraction: controllerInteraction), directionHint: entry.directionHint)
             case let .ChatInfoEntry(data, presentationData):
                 let item: ListViewItem
-                switch data {
-                case .botInfo:
-                    item = EmptyChatInfoItem()
-                case let .userInfo(peer, verification, registrationDate, phoneCountry, groupsInCommonCount):
+                if case let .userInfo(peer, verification, registrationDate, phoneCountry, groupsInCommonCount) = data {
                     item = ChatUserInfoItem(peer: peer, verification: verification, registrationDate: registrationDate, phoneCountry: phoneCountry, groupsInCommonCount: groupsInCommonCount, controllerInteraction: controllerInteraction, presentationData: presentationData, context: context)
+                } else {
+                    item = EmptyChatInfoItem()
                 }
                 return ListViewUpdateItem(index: entry.index, previousIndex: entry.previousIndex, item: item, directionHint: entry.directionHint)
             case let .SearchEntry(theme, strings):
@@ -2834,7 +2832,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                 }
             } else {
                 if transition.historyView.filteredEntries.count == 1, let entry = transition.historyView.filteredEntries.first, case .ChatInfoEntry = entry {
-                    loadState = .empty(.botInfo)
+                    loadState = .empty(.generic)
                 } else {
                     loadState = .messages
                 }
@@ -2847,7 +2845,14 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                 }
             }
             
-            let isEmpty = transition.historyView.originalView.entries.isEmpty || loadState == .empty(.botInfo)
+            let isEmpty: Bool
+            if transition.historyView.originalView.entries.isEmpty {
+                isEmpty = true
+            } else if case .empty = loadState {
+                isEmpty = true
+            } else {
+                isEmpty = false
+            }
             
             var hasReachedLimits = false
             if case let .customChatContents(customChatContents) = self.subject, let messageLimit = customChatContents.messageLimit {
@@ -3193,7 +3198,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                             loadState = .loading(true)
                         } else {
                             if historyView.filteredEntries.count == 1, let entry = historyView.filteredEntries.first, case .ChatInfoEntry = entry {
-                                loadState = .empty(.botInfo)
+                                loadState = .empty(.generic)
                             } else {
                                 loadState = .messages
                             }
@@ -3271,7 +3276,14 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
                     strongSelf._initialData.set(.single(ChatHistoryCombinedInitialData(initialData: transition.initialData, buttonKeyboardMessage: transition.keyboardButtonsMessage, cachedData: transition.cachedData, cachedDataMessages: transition.cachedDataMessages, readStateData: transition.readStateData)))
                 }
                 strongSelf._cachedPeerDataAndMessages.set(.single((transition.cachedData, transition.cachedDataMessages)))
-                let isEmpty = transition.historyView.originalView.entries.isEmpty || loadState == .empty(.botInfo)
+                let isEmpty: Bool
+                if transition.historyView.originalView.entries.isEmpty {
+                    isEmpty = true
+                } else if case .empty = loadState {
+                    isEmpty = true
+                } else {
+                    isEmpty = false
+                }
                 var hasReachedLimits = false
                 if case let .customChatContents(customChatContents) = strongSelf.subject, let messageLimit = customChatContents.messageLimit {
                     hasReachedLimits = transition.historyView.originalView.entries.count >= messageLimit

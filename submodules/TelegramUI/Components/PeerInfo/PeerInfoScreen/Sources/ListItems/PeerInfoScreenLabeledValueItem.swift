@@ -870,7 +870,6 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
                     TelegramTextAttributes.URL,
                     TelegramTextAttributes.PeerMention,
                     TelegramTextAttributes.PeerTextMention,
-                    TelegramTextAttributes.BotCommand,
                     TelegramTextAttributes.Hashtag
                 ]
                 for name in possibleNames {
@@ -889,7 +888,6 @@ private final class PeerInfoScreenLabeledValueItemNode: PeerInfoScreenItemNode {
                         TelegramTextAttributes.URL,
                         TelegramTextAttributes.PeerMention,
                         TelegramTextAttributes.PeerTextMention,
-                        TelegramTextAttributes.BotCommand,
                         TelegramTextAttributes.Hashtag
                     ]
                     for name in possibleNames {

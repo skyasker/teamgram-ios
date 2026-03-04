@@ -97,11 +97,9 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             return false
         }, requestMessageActionCallback: { _, _, _, _ in
         }, requestMessageActionUrlAuth: { _, _ in
-        }, activateSwitchInline: { _, _, _ in
         }, openUrl: { _ in
         }, shareCurrentLocation: {
         }, shareAccountContact: {
-        }, sendBotCommand: { _, _ in
         }, openInstantPage: { _, _ in
         }, openWallpaper: { _ in
         }, openTheme: {_ in 

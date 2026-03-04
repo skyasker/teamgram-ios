@@ -190,11 +190,9 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public let sendBotContextResultAsGif: (ChatContextResultCollection, ChatContextResult, UIView, CGRect, Bool, Bool) -> Bool
     public let requestMessageActionCallback: (MessageId, MemoryBuffer?, Bool, Bool) -> Void
     public let requestMessageActionUrlAuth: (String, MessageActionUrlSubject) -> Void
-    public let activateSwitchInline: (PeerId?, String, ReplyMarkupButtonAction.PeerTypes?) -> Void
     public let openUrl: (OpenUrl) -> Void
     public let shareCurrentLocation: () -> Void
     public let shareAccountContact: () -> Void
-    public let sendBotCommand: (MessageId?, String) -> Void
     public let openInstantPage: (Message, ChatMessageItemAssociatedData?) -> Void
     public let openWallpaper: (Message) -> Void
     public let openTheme: (Message) -> Void
@@ -336,11 +334,9 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         sendBotContextResultAsGif: @escaping (ChatContextResultCollection, ChatContextResult, UIView, CGRect, Bool, Bool) -> Bool,
         requestMessageActionCallback: @escaping (MessageId, MemoryBuffer?, Bool, Bool) -> Void,
         requestMessageActionUrlAuth: @escaping (String, MessageActionUrlSubject) -> Void,
-        activateSwitchInline: @escaping (PeerId?, String, ReplyMarkupButtonAction.PeerTypes?) -> Void,
         openUrl: @escaping (OpenUrl) -> Void,
         shareCurrentLocation: @escaping () -> Void,
         shareAccountContact: @escaping () -> Void,
-        sendBotCommand: @escaping (MessageId?, String) -> Void,
         openInstantPage: @escaping (Message, ChatMessageItemAssociatedData?) -> Void,
         openWallpaper: @escaping (Message) -> Void,
         openTheme: @escaping (Message) -> Void,
@@ -439,11 +435,9 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         self.sendBotContextResultAsGif = sendBotContextResultAsGif
         self.requestMessageActionCallback = requestMessageActionCallback
         self.requestMessageActionUrlAuth = requestMessageActionUrlAuth
-        self.activateSwitchInline = activateSwitchInline
         self.openUrl = openUrl
         self.shareCurrentLocation = shareCurrentLocation
         self.shareAccountContact = shareAccountContact
-        self.sendBotCommand = sendBotCommand
         self.openInstantPage = openInstantPage
         self.openWallpaper = openWallpaper
         self.openTheme = openTheme

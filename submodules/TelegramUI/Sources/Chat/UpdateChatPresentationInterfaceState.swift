@@ -127,19 +127,12 @@ func updateChatPresentationInterfaceStateImpl(
                         })
                     })
                 }
-            }, error: { [weak selfController] error in
+            }, error: { [weak selfController] _ in
                 guard let selfController else {
                     return
                 }
                 if case .contextRequest = kind {
                     selfController.performingInlineSearch.set(false)
-                }
-                
-                switch error {
-                case .generic:
-                    break
-                case .inlineBotLocationRequest(_):
-                    break
                 }
             }, completed: { [weak selfController] in
                 guard let selfController else {

@@ -39,7 +39,7 @@ public struct ChatMessageEntryAttributes: Equatable {
 }
 
 public enum ChatInfoData: Equatable {
-    case botInfo(title: String, text: String, photo: TelegramMediaImage?, video: TelegramMediaFile?)
+    case info(title: String, text: String, photo: TelegramMediaImage?, video: TelegramMediaFile?)
     case userInfo(peer: EnginePeer, verification: PeerVerification?, registrationDate: String?, phoneCountry: String?, groupsInCommonCount: Int32)
 }
 

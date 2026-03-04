@@ -2234,14 +2234,6 @@ extension ChatControllerImpl {
             ])
             self.present(controller, in: .window(.root))
             return false
-        }, sendBotCommand: { [weak self] _, _ in
-            guard let self else {
-                return
-            }
-            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
-                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
-            ])
-            self.present(controller, in: .window(.root))
         }, sendShortcut: { [weak self] shortcutId in
             guard let self else {
                 return

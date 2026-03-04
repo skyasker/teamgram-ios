@@ -45,8 +45,6 @@ import MessageHaptics
 import ChatMessageTransitionNode
 
 private let nameFont = Font.medium(14.0)
-private let inlineBotPrefixFont = Font.regular(14.0)
-private let inlineBotNameFont = nameFont
 
 public protocol GenericAnimatedStickerNode: ASDisplayNode {
     func setOverlayColor(_ color: UIColor?, replace: Bool, animated: Bool)
@@ -94,7 +92,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
     private let disposable = MetaDisposable()
     private let disposables = DisposableSet()
 
-    private var viaBotNode: TextNode?
+    private var sourceInfoNode: TextNode?
     private let dateAndStatusNode: ChatMessageDateAndStatusNode
     private var replyInfoNode: ChatMessageReplyInfoNode?
     private var replyBackgroundContent: WallpaperBubbleBackgroundNode?
@@ -744,7 +742,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
         
         let makeForwardInfoLayout = ChatMessageForwardInfoNode.asyncLayout(self.forwardInfoNode)
         
-        let viaBotLayout = TextNode.asyncLayout(self.viaBotNode)
+        let sourceInfoLayout = TextNode.asyncLayout(self.sourceInfoNode)
         let makeReplyInfoLayout = ChatMessageReplyInfoNode.asyncLayout(self.replyInfoNode)
         let currentShareButtonNode = self.shareButtonNode
         let currentForwardInfo = self.appliedForwardInfo
@@ -807,9 +805,6 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                     }
                 }
             } else if item.message.effectivelyIncoming(item.context.account.peerId) {
-                if !needsShareButton, let author = item.message.author as? TelegramUser, let _ = author.botInfo, !item.message.media.isEmpty {
-                    needsShareButton = true
-                }
                 if !needsShareButton {
                     loop: for media in item.message.media {
                         if media is TelegramMediaGame {
@@ -817,13 +812,6 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                             break loop
                         } else if let media = media as? TelegramMediaWebpage, case .Loaded = media.content {
                             needsShareButton = true
-                            break loop
-                        }
-                    }
-                } else {
-                    loop: for media in item.message.media {
-                        if media is TelegramMediaAction {
-                            needsShareButton = false
                             break loop
                         }
                     }
@@ -980,7 +968,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
             
             let (dateAndStatusSize, dateAndStatusApply) = statusSuggestedWidthAndContinue.1(statusSuggestedWidthAndContinue.0)
             
-            var viaBotApply: (TextNodeLayout, () -> TextNode)?
+            var sourceInfoApply: (TextNodeLayout, () -> TextNode)?
             var replyInfoApply: (CGSize, (CGSize, Bool, ListViewItemUpdateAnimation) -> ChatMessageReplyInfoNode)?
             var replyMarkup: ReplyMarkupMessageAttribute?
             
@@ -1005,25 +993,6 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
             var replyForward: QuotedReplyMessageAttribute?
             var replyQuote: (quote: EngineMessageReplyQuote, isQuote: Bool)?
             for attribute in item.message.attributes {
-                if let attribute = attribute as? InlineBotMessageAttribute {
-                    var inlineBotNameString: String?
-                    if let peerId = attribute.peerId, let bot = item.message.peers[peerId] as? TelegramUser {
-                        inlineBotNameString = bot.addressName
-                    } else {
-                        inlineBotNameString = attribute.title
-                    }
-                    
-                    if let inlineBotNameString = inlineBotNameString {
-                        let inlineBotNameColor = serviceMessageColorComponents(theme: item.presentationData.theme.theme, wallpaper: item.presentationData.theme.wallpaper).primaryText
-                        
-                        let bodyAttributes = MarkdownAttributeSet(font: nameFont, textColor: inlineBotNameColor)
-                        let boldAttributes = MarkdownAttributeSet(font: inlineBotPrefixFont, textColor: inlineBotNameColor)
-                        let botString = addAttributesToStringWithRanges(item.presentationData.strings.Conversation_MessageViaUser("@\(inlineBotNameString)")._tuple, body: bodyAttributes, argumentAttributes: [0: boldAttributes])
-                        
-                        viaBotApply = viaBotLayout(TextNodeLayoutArguments(attributedString: botString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0, availableContentWidth), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
-                    }
-                }
-                                
                 if let replyAttribute = attribute as? ReplyMessageAttribute {
                     replyMessage = item.message.associatedMessages[replyAttribute.messageId]
                     replyQuote = replyAttribute.quote.flatMap { ($0, replyAttribute.isQuote) }
@@ -1057,10 +1026,10 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                 for attribute in item.message.attributes {
                     if let attribute = attribute as? SourceReferenceMessageAttribute {
                         if let sourcePeer = item.message.peers[attribute.messageId.peerId] {
-                            let inlineBotNameColor = serviceMessageColorComponents(theme: item.presentationData.theme.theme, wallpaper: item.presentationData.theme.wallpaper).primaryText
+                            let headerTextColor = serviceMessageColorComponents(theme: item.presentationData.theme.theme, wallpaper: item.presentationData.theme.wallpaper).primaryText
                             
-                            let nameString = NSAttributedString(string: EnginePeer(sourcePeer).displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder), font: inlineBotPrefixFont, textColor: inlineBotNameColor)
-                            viaBotApply = viaBotLayout(TextNodeLayoutArguments(attributedString: nameString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0, availableContentWidth), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
+                            let nameString = NSAttributedString(string: EnginePeer(sourcePeer).displayTitle(strings: item.presentationData.strings, displayOrder: item.presentationData.nameDisplayOrder), font: nameFont, textColor: headerTextColor)
+                            sourceInfoApply = sourceInfoLayout(TextNodeLayoutArguments(attributedString: nameString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0, availableContentWidth), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
                         }
                     }
                 }
@@ -1120,7 +1089,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
             }
             
             var needsForwardBackground = false
-            if viaBotApply != nil || forwardInfoSizeApply != nil {
+            if sourceInfoApply != nil || forwardInfoSizeApply != nil {
                 needsForwardBackground = true
             }
             
@@ -1181,34 +1150,34 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
             
             let headersOffset: CGFloat = 0.0
             
-            var viaBotFrame: CGRect?
-            if let (viaBotLayout, _) = viaBotApply {
-                viaBotFrame = CGRect(origin: CGPoint(x: (!incoming ? (params.leftInset + layoutConstants.bubble.edgeInset + 15.0) : (params.width - params.rightInset - viaBotLayout.size.width - layoutConstants.bubble.edgeInset - 14.0)), y: headersOffset + 8.0), size: viaBotLayout.size)
+            var sourceInfoFrame: CGRect?
+            if let (sourceInfoLayout, _) = sourceInfoApply {
+                sourceInfoFrame = CGRect(origin: CGPoint(x: (!incoming ? (params.leftInset + layoutConstants.bubble.edgeInset + 15.0) : (params.width - params.rightInset - sourceInfoLayout.size.width - layoutConstants.bubble.edgeInset - 14.0)), y: headersOffset + 8.0), size: sourceInfoLayout.size)
             }
             
             var replyInfoFrame: CGRect?
             if let (replyInfoSize, _) = replyInfoApply {
-                var viaBotSize = CGSize()
-                if let viaBotFrame = viaBotFrame {
-                    viaBotSize = viaBotFrame.size
+                var sourceInfoSize = CGSize()
+                if let sourceInfoFrame = sourceInfoFrame {
+                    sourceInfoSize = sourceInfoFrame.size
                 }
-                let replyInfoFrameValue = CGRect(origin: CGPoint(x: (!incoming ? (params.leftInset + layoutConstants.bubble.edgeInset + 10.0) : (params.width - params.rightInset - max(replyInfoSize.width, viaBotSize.width) - layoutConstants.bubble.edgeInset - 10.0)), y: headersOffset + 8.0 + viaBotSize.height), size: replyInfoSize)
+                let replyInfoFrameValue = CGRect(origin: CGPoint(x: (!incoming ? (params.leftInset + layoutConstants.bubble.edgeInset + 10.0) : (params.width - params.rightInset - max(replyInfoSize.width, sourceInfoSize.width) - layoutConstants.bubble.edgeInset - 10.0)), y: headersOffset + 8.0 + sourceInfoSize.height), size: replyInfoSize)
                 replyInfoFrame = replyInfoFrameValue
-                if let viaBotFrameValue = viaBotFrame {
+                if let sourceInfoFrameValue = sourceInfoFrame {
                     if replyInfoFrameValue.minX < replyInfoFrameValue.minX {
-                        viaBotFrame = viaBotFrameValue.offsetBy(dx: replyInfoFrameValue.minX - viaBotFrameValue.minX, dy: 0.0)
+                        sourceInfoFrame = sourceInfoFrameValue.offsetBy(dx: replyInfoFrameValue.minX - sourceInfoFrameValue.minX, dy: 0.0)
                     }
                 }
             }
             
             var replyBackgroundFrame: CGRect?
             if let replyInfoFrame = replyInfoFrame {
-                var viaBotSize = CGSize()
-                if let viaBotFrame = viaBotFrame {
-                    viaBotSize = viaBotFrame.size
+                var sourceInfoSize = CGSize()
+                if let sourceInfoFrame = sourceInfoFrame {
+                    sourceInfoSize = sourceInfoFrame.size
                 }
                 
-                replyBackgroundFrame = CGRect(origin: CGPoint(x: replyInfoFrame.minX - 4.0, y: headersOffset + replyInfoFrame.minY - viaBotSize.height - 2.0), size: CGSize(width: max(replyInfoFrame.size.width, viaBotSize.width) + 8.0, height: replyInfoFrame.size.height + viaBotSize.height + 5.0))
+                replyBackgroundFrame = CGRect(origin: CGPoint(x: replyInfoFrame.minX - 4.0, y: headersOffset + replyInfoFrame.minY - sourceInfoSize.height - 2.0), size: CGSize(width: max(replyInfoFrame.size.width, sourceInfoSize.width) + 8.0, height: replyInfoFrame.size.height + sourceInfoSize.height + 5.0))
             }
             let _ = replyBackgroundFrame
             
@@ -1375,8 +1344,8 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                     var headersOffset: CGFloat = 0.0
                     
                     var messageInfoSize = CGSize()
-                    if let (viaBotLayout, _) = viaBotApply, forwardInfoSizeApply == nil {
-                        messageInfoSize = CGSize(width: viaBotLayout.size.width + 1.0, height: 0.0)
+                    if let (sourceInfoLayout, _) = sourceInfoApply, forwardInfoSizeApply == nil {
+                        messageInfoSize = CGSize(width: sourceInfoLayout.size.width + 1.0, height: 0.0)
                     }
                     if let (forwardInfoSize, _) = forwardInfoSizeApply {
                         messageInfoSize = CGSize(width: max(messageInfoSize.width, forwardInfoSize.width + 2.0), height: 0.0)
@@ -1386,26 +1355,26 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                     }
                     
                     var forwardAreaFrame: CGRect?
-                    if let (viaBotLayout, viaBotApply) = viaBotApply, forwardInfoSizeApply == nil {
-                        let viaBotNode = viaBotApply()
-                        if strongSelf.viaBotNode == nil {
-                            strongSelf.viaBotNode = viaBotNode
-                            strongSelf.contextSourceNode.contentNode.addSubnode(viaBotNode)
+                    if let (sourceInfoLayout, sourceInfoApply) = sourceInfoApply, forwardInfoSizeApply == nil {
+                        let sourceInfoNode = sourceInfoApply()
+                        if strongSelf.sourceInfoNode == nil {
+                            strongSelf.sourceInfoNode = sourceInfoNode
+                            strongSelf.contextSourceNode.contentNode.addSubnode(sourceInfoNode)
                         }
-                        let viaBotFrame = CGRect(origin: CGPoint(x: (!incoming ? (params.leftInset + layoutConstants.bubble.edgeInset + 11.0 + 5.0) : (params.width - params.rightInset - messageInfoSize.width - layoutConstants.bubble.edgeInset - 9.0 - 5.0)), y: headersOffset + 8.0), size: viaBotLayout.size)
+                        let sourceInfoFrame = CGRect(origin: CGPoint(x: (!incoming ? (params.leftInset + layoutConstants.bubble.edgeInset + 11.0 + 5.0) : (params.width - params.rightInset - messageInfoSize.width - layoutConstants.bubble.edgeInset - 9.0 - 5.0)), y: headersOffset + 8.0), size: sourceInfoLayout.size)
                         
-                        viaBotNode.frame = viaBotFrame
+                        sourceInfoNode.frame = sourceInfoFrame
                         
-                        messageInfoSize = CGSize(width: messageInfoSize.width, height: viaBotLayout.size.height)
+                        messageInfoSize = CGSize(width: messageInfoSize.width, height: sourceInfoLayout.size.height)
                         
                         if let forwardAreaFrameValue = forwardAreaFrame {
-                            forwardAreaFrame = forwardAreaFrameValue.union(viaBotFrame)
+                            forwardAreaFrame = forwardAreaFrameValue.union(sourceInfoFrame)
                         } else {
-                            forwardAreaFrame = viaBotFrame
+                            forwardAreaFrame = sourceInfoFrame
                         }
-                    } else if let viaBotNode = strongSelf.viaBotNode {
-                        viaBotNode.removeFromSupernode()
-                        strongSelf.viaBotNode = nil
+                    } else if let sourceInfoNode = strongSelf.sourceInfoNode {
+                        sourceInfoNode.removeFromSupernode()
+                        strongSelf.sourceInfoNode = nil
                     }
                         
                     if let (forwardInfoSize, forwardInfoApply) = forwardInfoSizeApply {
@@ -1493,7 +1462,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                     
                     let panelsAlpha: CGFloat = item.controllerInteraction.selectionState == nil ? 1.0 : 0.0
                     strongSelf.replyInfoNode?.alpha = panelsAlpha
-                    strongSelf.viaBotNode?.alpha = panelsAlpha
+                    strongSelf.sourceInfoNode?.alpha = panelsAlpha
                     strongSelf.forwardInfoNode?.alpha = panelsAlpha
                     strongSelf.replyBackgroundContent?.alpha = panelsAlpha
                     strongSelf.forwardBackgroundContent?.alpha = panelsAlpha
@@ -1909,32 +1878,6 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
     private func gestureRecognized(gesture: TapLongTapOrDoubleTapGesture, location: CGPoint, recognizer: TapLongTapOrDoubleTapGestureRecognizer?) -> InternalBubbleTapAction? {
         switch gesture {
         case .tap:            
-            if let viaBotNode = self.viaBotNode, viaBotNode.frame.contains(location) {
-                if let item = self.item {
-                    for attribute in item.message.attributes {
-                        if let attribute = attribute as? InlineBotMessageAttribute {
-                            var botAddressName: String?
-                            if let peerId = attribute.peerId, let botPeer = item.message.peers[peerId], let addressName = botPeer.addressName {
-                                botAddressName = addressName
-                            } else {
-                                botAddressName = attribute.title
-                            }
-                            
-                            if let botAddressName = botAddressName {
-                                return .optionalAction({
-                                    item.controllerInteraction.updateInputState { textInputState in
-                                        return ChatTextInputState(inputText: NSAttributedString(string: "@" + botAddressName + " "))
-                                    }
-                                    item.controllerInteraction.updateInputMode { _ in
-                                        return .text
-                                    }
-                                })
-                            }
-                        }
-                    }
-                }
-            }
-            
             if let replyInfoNode = self.replyInfoNode, replyInfoNode.frame.contains(location) {
                 if let item = self.item {
                     for attribute in item.message.attributes {
@@ -2379,8 +2322,8 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
         if let replyInfoNode = self.replyInfoNode {
             transition.updateAlpha(node: replyInfoNode, alpha: panelsAlpha)
         }
-        if let viaBotNode = self.viaBotNode {
-            transition.updateAlpha(node: viaBotNode, alpha: panelsAlpha)
+        if let sourceInfoNode = self.sourceInfoNode {
+            transition.updateAlpha(node: sourceInfoNode, alpha: panelsAlpha)
         }
         if let forwardInfoNode = self.forwardInfoNode {
             transition.updateAlpha(node: forwardInfoNode, alpha: panelsAlpha)

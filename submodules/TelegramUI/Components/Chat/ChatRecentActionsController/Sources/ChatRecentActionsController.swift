@@ -89,7 +89,6 @@ public final class ChatRecentActionsController: TelegramBaseController {
         }, togglePeerNotifications: {
         }, sendContextResult: { _, _, _, _ in
             return false
-        }, sendBotCommand: { _, _ in
         }, sendShortcut: { _ in
         }, openEditShortcuts: {
         }, botSwitchChatWithPayload: { _, _ in

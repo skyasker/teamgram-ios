@@ -119,7 +119,7 @@ private final class ChatButtonKeyboardInputButtonNode: HighlightTrackingButtonNo
         if let button = self.button {
             switch button.action {
                 case .openWebView:
-                    iconImage = PresentationResourcesChat.chatKeyboardActionButtonWebAppIconImage(theme)
+                    iconImage = PresentationResourcesChat.chatKeyboardActionButtonMiniAppIconImage(theme)
                 default:
                     iconImage = nil
             }

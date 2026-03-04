@@ -111,12 +111,8 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
         if let peerTypes = params.requestPeerType {
             if peerTypes.count == 1, let peerType = peerTypes.first {
                 switch peerType {
-                case let .user(user):
-                    if let isBot = user.isBot, isBot {
-                        self.customTitle = self.presentationData.strings.RequestPeer_ChooseUserTitle
-                    } else {
-                        self.customTitle = self.presentationData.strings.RequestPeer_ChooseUserTitle
-                    }
+                case .user:
+                    self.customTitle = self.presentationData.strings.RequestPeer_ChooseUserTitle
                 case .group:
                     self.customTitle = self.presentationData.strings.RequestPeer_ChooseGroupTitle
                 case .channel:

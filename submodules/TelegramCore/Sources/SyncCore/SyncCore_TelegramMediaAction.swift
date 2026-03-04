@@ -419,3 +419,14 @@ public final class TelegramMediaAction: Media, Equatable {
         return self.isEqual(to: other)
     }
 }
+
+public extension TelegramMediaActionType {
+    var disablesImplicitReactions: Bool {
+        switch self {
+        case .unknown, .groupCreated, .channelMigratedFromGroup, .groupMigratedToChannel, .historyCleared, .customText, .botDomainAccessGranted, .botAppAccessGranted, .botSentSecureValues, .phoneNumberRequest, .webViewData, .attachMenuBotAllowed, .requestedPeer:
+            return true
+        default:
+            return false
+        }
+    }
+}
