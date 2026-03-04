@@ -11,6 +11,7 @@ import AccountContext
 import DeviceLocationManager
 import LegacyUI
 import ChatListUI
+import PeersNearbyUI
 import PeerInfoUI
 import SettingsUI
 import UrlHandling
@@ -1237,7 +1238,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
 
     public func makePeersNearbyController(context: AccountContext) -> ViewController {
-        return unsupportedFeatureController(context: context)
+        return peersNearbyController(context: context)
     }
 
     public func makeChatController(context: AccountContext, chatLocation: ChatLocation, subject: ChatControllerSubject?, mode: ChatControllerPresentationMode, params: ChatControllerParams?) -> ChatController {

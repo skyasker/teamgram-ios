@@ -256,6 +256,7 @@ private enum PreferencesKeyValues: Int32 {
     case searchBotsConfiguration = 15
     case contactsSettings = 16
     case contentSettings = 19
+    case peersNearby = 21
     case reactionSettings = 24
     case premiumPromo = 26
     case globalMessageAutoremoveTimeoutSettings = 27
@@ -354,6 +355,12 @@ public struct PreferencesKeys {
     public static let contentSettings: ValueBoxKey = {
         let key = ValueBoxKey(length: 4)
         key.setInt32(0, value: PreferencesKeyValues.contentSettings.rawValue)
+        return key
+    }()
+
+    public static let peersNearby: ValueBoxKey = {
+        let key = ValueBoxKey(length: 4)
+        key.setInt32(0, value: PreferencesKeyValues.peersNearby.rawValue)
         return key
     }()
     

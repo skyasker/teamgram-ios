@@ -40,6 +40,10 @@ private final class UpdatedWebpageSubscriberContext {
     let subscribers = Bag<(TelegramMediaWebpage) -> Void>()
 }
 
+private final class UpdatedPeersNearbySubscriberContext {
+    let subscribers = Bag<([PeerNearby]) -> Void>()
+}
+
 private final class UpdatedRevenueBalancesSubscriberContext {
     let subscribers = Bag<([PeerId: RevenueStats.Balances]) -> Void>()
 }
@@ -279,6 +283,7 @@ public final class AccountStateManager {
         }
         
         private var updatedWebpageContexts: [MediaId: UpdatedWebpageSubscriberContext] = [:]
+        private var updatedPeersNearbyContext = UpdatedPeersNearbySubscriberContext()
         private var updatedRevenueBalancesContext = UpdatedRevenueBalancesSubscriberContext()
         
         private let delayNotificatonsUntil = Atomic<Int32?>(value: nil)
@@ -1029,6 +1034,9 @@ public final class AccountStateManager {
                             if !events.updatedWebpages.isEmpty {
                                 strongSelf.notifyUpdatedWebpages(events.updatedWebpages)
                             }
+                            if let updatedPeersNearby = events.updatedPeersNearby {
+                                strongSelf.notifyUpdatedPeersNearby(updatedPeersNearby)
+                            }
                             if !events.updatedRevenueBalances.isEmpty {
                                 strongSelf.notifyUpdatedRevenueBalances(events.updatedRevenueBalances)
                             }
@@ -1569,6 +1577,33 @@ public final class AccountStateManager {
                 }
             }
         }
+
+        public func updatedPeersNearby() -> Signal<[PeerNearby], NoError> {
+            let queue = self.queue
+            return Signal { [weak self] subscriber in
+                let disposable = MetaDisposable()
+                queue.async {
+                    if let strongSelf = self {
+                        let index = strongSelf.updatedPeersNearbyContext.subscribers.add({ peersNearby in
+                            subscriber.putNext(peersNearby)
+                        })
+
+                        disposable.set(ActionDisposable {
+                            if let strongSelf = self {
+                                strongSelf.updatedPeersNearbyContext.subscribers.remove(index)
+                            }
+                        })
+                    }
+                }
+                return disposable
+            }
+        }
+
+        private func notifyUpdatedPeersNearby(_ updatedPeersNearby: [PeerNearby]) {
+            for subscriber in self.updatedPeersNearbyContext.subscribers.copyItems() {
+                subscriber(updatedPeersNearby)
+            }
+        }
         
         public func updatedRevenueBalances() -> Signal<[PeerId: RevenueStats.Balances], NoError> {
             let queue = self.queue
@@ -1825,6 +1860,12 @@ public final class AccountStateManager {
     func removePossiblyDeliveredMessages(uniqueIds: [Int64: PeerId]) {
         self.impl.with { impl in
             impl.removePossiblyDeliveredMessages(uniqueIds: uniqueIds)
+        }
+    }
+
+    public func updatedPeersNearby() -> Signal<[PeerNearby], NoError> {
+        return self.impl.signalWith { impl, subscriber in
+            return impl.updatedPeersNearby().start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
         }
     }
     

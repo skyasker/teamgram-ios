@@ -1471,6 +1471,17 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                             updatedState.updatePeerChatInclusion(peerId: peer.peerId, groupId: normalizedChatListGroupId(folderId), changedGroup: true)
                     }
                 }
+            case let .updatePeerLocated(peers):
+                var peersNearby: [PeerNearby] = []
+                for peer in peers {
+                    switch peer {
+                    case let .peerLocated(peer, expires, distance):
+                        peersNearby.append(.peer(id: peer.peerId, expires: expires, distance: distance))
+                    case let .peerSelfLocated(expires):
+                        peersNearby.append(.selfPeer(expires: expires))
+                    }
+                }
+                updatedState.updatePeersNearby(peersNearby)
             case let .updateNewScheduledMessage(apiMessage):
                 var peerIsForum = false
                 if let peerId = apiMessage.peerId {
@@ -2508,7 +2519,7 @@ private func optimizedOperations(_ operations: [AccountStateMutationOperation]) 
     var currentAddQuickReplyMessages: OptimizeAddMessagesState?
     for operation in operations {
         switch operation {
-        case .DeleteMessages, .DeleteMessagesWithGlobalIds, .EditMessage, .UpdateMessagePoll, .UpdateMessageReactions, .UpdateMedia, .MergeApiChats, .MergeApiUsers, .MergePeerPresences, .UpdatePeer, .ReadInbox, .ReadOutbox, .ReadGroupFeedInbox, .ResetReadState, .ResetIncomingReadState, .UpdatePeerChatUnreadMark, .ResetMessageTagSummary, .UpdateNotificationSettings, .UpdateGlobalNotificationSettings, .AddPeerInputActivity, .UpdateCachedPeerData, .UpdatePinnedItemIds, .UpdatePinnedSavedItemIds, .ReadMessageContents, .UpdateMessageImpressionCount, .UpdateMessageForwardsCount, .UpdateInstalledStickerPacks, .UpdateRecentGifs, .UpdateChatInputState, .UpdateLangPack, .UpdateMinAvailableMessage, .UpdateIsContact, .UpdatePeerChatInclusion, .UpdateTheme, .UpdateReadThread, .UpdateMessagesPinned, .UpdateAutoremoveTimeout, .UpdateAttachMenuBots, .UpdateAudioTranscription, .UpdateConfig, .UpdateNewAuthorization, .UpdateWallpaper, .UpdateRevenueBalances, .ReportMessageDelivery:
+        case .DeleteMessages, .DeleteMessagesWithGlobalIds, .EditMessage, .UpdateMessagePoll, .UpdateMessageReactions, .UpdateMedia, .MergeApiChats, .MergeApiUsers, .MergePeerPresences, .UpdatePeer, .ReadInbox, .ReadOutbox, .ReadGroupFeedInbox, .ResetReadState, .ResetIncomingReadState, .UpdatePeerChatUnreadMark, .ResetMessageTagSummary, .UpdateNotificationSettings, .UpdateGlobalNotificationSettings, .AddPeerInputActivity, .UpdateCachedPeerData, .UpdatePinnedItemIds, .UpdatePinnedSavedItemIds, .ReadMessageContents, .UpdateMessageImpressionCount, .UpdateMessageForwardsCount, .UpdateInstalledStickerPacks, .UpdateRecentGifs, .UpdateChatInputState, .UpdateLangPack, .UpdateMinAvailableMessage, .UpdateIsContact, .UpdatePeerChatInclusion, .UpdatePeersNearby, .UpdateTheme, .UpdateReadThread, .UpdateMessagesPinned, .UpdateAutoremoveTimeout, .UpdateAttachMenuBots, .UpdateAudioTranscription, .UpdateConfig, .UpdateNewAuthorization, .UpdateWallpaper, .UpdateRevenueBalances, .ReportMessageDelivery:
                 if let currentAddMessages = currentAddMessages, !currentAddMessages.messages.isEmpty {
                     result.append(.AddMessages(currentAddMessages.messages, currentAddMessages.location))
                 }
@@ -2619,6 +2630,7 @@ func replayFinalState(
     var updatedIncomingThreadReadStates: [MessageId: MessageId.Id] = [:]
     var updatedOutgoingThreadReadStates: [MessageId: MessageId.Id] = [:]
     var updatedWebpages: [MediaId: TelegramMediaWebpage] = [:]
+    var updatedPeersNearby: [PeerNearby]?
     var isContactUpdates: [(PeerId, Bool)] = []
     var stickerPackOperations: [AccountStateUpdateStickerPacksOperation] = []
     var recentlyUsedStickers: [MediaId: (MessageIndex, TelegramMediaFile)] = [:]
@@ -3686,6 +3698,8 @@ func replayFinalState(
                 }
             case let .UpdateRevenueBalances(peerId, balances):
                 updatedRevenueBalances[peerId] = balances
+            case let .UpdatePeersNearby(peersNearby):
+                updatedPeersNearby = peersNearby
             case let .ReportMessageDelivery(messageIds):
                 reportMessageDelivery = Set(messageIds)
         }
@@ -4079,6 +4093,7 @@ func replayFinalState(
         deletedMessageIds: deletedMessageIds,
         updatedTypingActivities: updatedTypingActivities,
         updatedWebpages: updatedWebpages,
+        updatedPeersNearby: updatedPeersNearby,
         isContactUpdates: isContactUpdates,
         delayNotificatonsUntil: delayNotificatonsUntil,
         updatedIncomingThreadReadStates: updatedIncomingThreadReadStates,

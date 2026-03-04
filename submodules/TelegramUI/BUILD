@@ -146,6 +146,7 @@ swift_library(
         "//submodules/ContactsPeerItem:ContactsPeerItem",
         "//submodules/ChatListSearchItemNode:ChatListSearchItemNode",
         "//submodules/TelegramPermissionsUI:TelegramPermissionsUI",
+        "//submodules/PeersNearbyUI:PeersNearbyUI",
         "//submodules/SolidRoundedButtonNode:SolidRoundedButtonNode",
         "//submodules/PasscodeUI:PasscodeUI",
         "//submodules/ChatListUI:ChatListUI",

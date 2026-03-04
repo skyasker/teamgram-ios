@@ -12,6 +12,10 @@ public final class TelegramEngine {
         return SecureId(account: self.account)
     }()
 
+    public lazy var peersNearby: PeersNearby = {
+        return PeersNearby(account: self.account)
+    }()
+
     public lazy var peers: Peers = {
         return Peers(account: self.account)
     }()
