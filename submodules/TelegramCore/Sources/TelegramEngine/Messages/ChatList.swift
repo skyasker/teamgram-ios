@@ -274,19 +274,6 @@ public extension EngineChatList.RelativePosition {
     }
 }
 
-private func calculateIsPremiumRequiredToMessage(isPremium: Bool, targetPeer: Peer, cachedIsPremiumRequired: Bool) -> Bool {
-    if isPremium {
-        return false
-    }
-    guard let targetPeer = targetPeer as? TelegramUser else {
-        return false
-    }
-    if !targetPeer.flags.contains(.requirePremium) {
-        return false
-    }
-    return cachedIsPremiumRequired
-}
-
 extension EngineChatList.Item {
     convenience init?(_ entry: ChatListEntry, isPremium: Bool) {
         switch entry {
@@ -303,10 +290,7 @@ extension EngineChatList.Item {
             let isContact = entryData.isContact
             let autoremoveTimeout = entryData.autoremoveTimeout
             
-            var isPremiumRequiredToMessage = false
-            if let targetPeer = renderedPeer.chatMainPeer, let extractedData = entryData.extractedCachedData?.base as? ExtractedChatListItemCachedData {
-                isPremiumRequiredToMessage = calculateIsPremiumRequiredToMessage(isPremium: isPremium, targetPeer: targetPeer, cachedIsPremiumRequired: extractedData.isPremiumRequiredToMessage)
-            }
+            let isPremiumRequiredToMessage = false
             
             var draft: EngineChatList.Draft?
             var mediaDraftContentType: EngineChatList.MediaDraftContentType?

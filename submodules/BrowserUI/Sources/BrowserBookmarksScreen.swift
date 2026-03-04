@@ -107,7 +107,6 @@ public final class BrowserBookmarksScreen: ViewController {
             }, navigateToFirstDateMessage: { _, _ in
             }, requestRedeliveryOfFailedMessages: { _ in
             }, addContact: { _ in
-            }, requestSelectMessagePollOptions: { _, _ in
             }, requestOpenMessagePollResults: { _, _ in
             }, openAppStorePage: {
             }, displayMessageTooltip: { _, _, _, _, _ in
@@ -159,7 +158,7 @@ public final class BrowserBookmarksScreen: ViewController {
             }, attemptedNavigationToPrivateQuote: { _ in
             }, forceUpdateWarpContents: {
             }, playShakeAnimation: {
-            }, automaticMediaDownloadSettings: MediaAutoDownloadSettings.defaultSettings, pollActionState: ChatInterfacePollActionState(), stickerSettings: ChatInterfaceStickerSettings(), presentationContext: ChatPresentationContext(context: context, backgroundNode: nil))
+            }, automaticMediaDownloadSettings: MediaAutoDownloadSettings.defaultSettings, stickerSettings: ChatInterfaceStickerSettings(), presentationContext: ChatPresentationContext(context: context, backgroundNode: nil))
             
             
             let tagMask: MessageTags = .webPage

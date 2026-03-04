@@ -380,13 +380,7 @@ public final class ContactsSearchContainerNode: SearchDisplayControllerContentNo
                         return result
                     }
                     |> distinctUntilChanged
-                    |> mapToSignal { peerIds -> Signal<[EnginePeer.Id: Bool], NoError> in
-                        return context.engine.data.subscribe(
-                            EngineDataMap(
-                                peerIds.map(TelegramEngine.EngineData.Item.Peer.IsPremiumRequiredForMessaging.init(id:))
-                            )
-                        )
-                    }
+                    |> map { _ in [EnginePeer.Id: Bool]() }
                 } else {
                     peerRequiresPremiumForMessaging = .single([:])
                 }
@@ -396,10 +390,6 @@ public final class ContactsSearchContainerNode: SearchDisplayControllerContentNo
                 |> map { foundPeers, peerRequiresPremiumForMessaging, deviceContacts, themeAndStrings -> ([ContactListSearchEntry], String) in
                     let localPeersAndPresences = foundPeers.foundLocalContacts
                     let remotePeers = foundPeers.foundRemoteContacts
-                    
-                    if !peerRequiresPremiumForMessaging.isEmpty {
-                        context.account.viewTracker.refreshCanSendMessagesForPeerIds(peerIds: Array(peerRequiresPremiumForMessaging.keys))
-                    }
                     
                     let _ = previousFoundRemoteContacts.swap(remotePeers)
                     

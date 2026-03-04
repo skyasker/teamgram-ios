@@ -325,8 +325,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
 
     var preloadSavedMessagesChatsDisposable: Disposable?
 
-    var selectMessagePollOptionDisposables: DisposableDict<MessageId>?
-    var selectPollOptionFeedback: HapticFeedback?
+    var hapticFeedback: HapticFeedback?
 
     var resolveUrlDisposable: MetaDisposable?
 
@@ -428,9 +427,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     var shouldDisplayChecksTooltip = false
     var shouldDisplayProcessingVideoTooltip: EngineMessage.Id?
 
-    let peerSuggestionsDisposable = MetaDisposable()
-    let peerSuggestionsDismissDisposable = MetaDisposable()
-
     var checkedPeerChatServiceActions = false
 
     var willAppear = false
@@ -454,7 +450,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     var mediaRestrictedTooltipControllerMode = true
     weak var checksTooltipController: TooltipController?
     weak var copyProtectionTooltipController: TooltipController?
-    weak var birthdayTooltipController: TooltipScreen?
     weak var scheduledVideoProcessingTooltipController: TooltipScreen?
 
     weak var slowmodeTooltipController: ChatSlowmodeHintController?
@@ -559,7 +554,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     }
 
     var translationStateDisposable: Disposable?
-    var premiumGiftSuggestionDisposable: Disposable?
 
     var inviteRequestsContext: PeerInvitationImportersContext?
     var inviteRequestsDisposable = MetaDisposable()
@@ -1396,10 +1390,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     }
 
                     if removedReaction == nil && !updatedReactions.isEmpty {
-                        if strongSelf.selectPollOptionFeedback == nil {
-                            strongSelf.selectPollOptionFeedback = HapticFeedback()
+                        if strongSelf.hapticFeedback == nil {
+                            strongSelf.hapticFeedback = HapticFeedback()
                         }
-                        strongSelf.selectPollOptionFeedback?.tap()
+                        strongSelf.hapticFeedback?.tap()
 
                         itemNode.awaitingAppliedReaction = (chosenReaction, { [weak itemNode] in
                             guard let strongSelf = self else {
@@ -2255,91 +2249,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     }, completed: {})
                 })
             }
-        }, requestSelectMessagePollOptions: { [weak self] id, opaqueIdentifiers in
-            guard let strongSelf = self, let controllerInteraction = strongSelf.controllerInteraction else {
-                return
-            }
-
-            guard strongSelf.presentationInterfaceState.subject != .scheduledMessages else {
-                strongSelf.present(textAlertController(context: strongSelf.context, updatedPresentationData: strongSelf.updatedPresentationData, title: nil, text: strongSelf.presentationData.strings.ScheduledMessages_PollUnavailable, actions: [TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.Common_OK, action: {})]), in: .window(.root))
-                return
-            }
-            if controllerInteraction.pollActionState.pollMessageIdsInProgress[id] == nil {
-                controllerInteraction.pollActionState.pollMessageIdsInProgress[id] = opaqueIdentifiers
-                strongSelf.chatDisplayNode.historyNode.requestMessageUpdate(id)
-                let disposables: DisposableDict<MessageId>
-                if let current = strongSelf.selectMessagePollOptionDisposables {
-                    disposables = current
-                } else {
-                    disposables = DisposableDict()
-                    strongSelf.selectMessagePollOptionDisposables = disposables
-                }
-                let signal = strongSelf.context.engine.messages.requestMessageSelectPollOption(messageId: id, opaqueIdentifiers: opaqueIdentifiers)
-                disposables.set((signal
-                |> deliverOnMainQueue).startStrict(next: { resultPoll in
-                    guard let strongSelf = self, let resultPoll = resultPoll else {
-                        return
-                    }
-                    guard let _ = strongSelf.chatDisplayNode.historyNode.messageInCurrentHistoryView(id) else {
-                        return
-                    }
-
-                    switch resultPoll.kind {
-                    case .poll:
-                        if strongSelf.selectPollOptionFeedback == nil {
-                            strongSelf.selectPollOptionFeedback = HapticFeedback()
-                        }
-                        strongSelf.selectPollOptionFeedback?.success()
-                    case .quiz:
-                        if let voters = resultPoll.results.voters {
-                            for voter in voters {
-                                if voter.selected {
-                                    if voter.isCorrect {
-                                        if strongSelf.selectPollOptionFeedback == nil {
-                                            strongSelf.selectPollOptionFeedback = HapticFeedback()
-                                        }
-                                        strongSelf.selectPollOptionFeedback?.success()
-
-                                        strongSelf.chatDisplayNode.playConfettiAnimation()
-                                    } else {
-                                        var found = false
-                                        strongSelf.chatDisplayNode.historyNode.forEachVisibleItemNode { itemNode in
-                                            if !found, let itemNode = itemNode as? ChatMessageBubbleItemNode, itemNode.item?.message.id == id {
-                                                found = true
-                                                if strongSelf.selectPollOptionFeedback == nil {
-                                                    strongSelf.selectPollOptionFeedback = HapticFeedback()
-                                                }
-                                                strongSelf.selectPollOptionFeedback?.error()
-
-                                                itemNode.animateQuizInvalidOptionSelected()
-
-                                            }
-                                        }
-                                    }
-                                    break
-                                }
-                            }
-                        }
-                    }
-                }, error: { _ in
-                    guard let strongSelf = self, let controllerInteraction = strongSelf.controllerInteraction else {
-                        return
-                    }
-                    if controllerInteraction.pollActionState.pollMessageIdsInProgress.removeValue(forKey: id) != nil {
-                        strongSelf.chatDisplayNode.historyNode.requestMessageUpdate(id)
-                    }
-                }, completed: {
-                    guard let strongSelf = self, let controllerInteraction = strongSelf.controllerInteraction else {
-                        return
-                    }
-                    if controllerInteraction.pollActionState.pollMessageIdsInProgress.removeValue(forKey: id) != nil {
-                        Queue.mainQueue().after(1.0, {
-
-                            strongSelf.chatDisplayNode.historyNode.requestMessageUpdate(id)
-                        })
-                    }
-                }), forKey: id)
-            }
         }, requestOpenMessagePollResults: { [weak self] messageId, pollId in
             guard let strongSelf = self, pollId.namespace == Namespaces.Media.CloudPoll else {
                 return
@@ -2694,11 +2603,11 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             guard let strongSelf = self, strongSelf.isNodeLoaded else {
                 return
             }
-            if strongSelf.selectPollOptionFeedback == nil {
-                strongSelf.selectPollOptionFeedback = HapticFeedback()
+            if strongSelf.hapticFeedback == nil {
+                strongSelf.hapticFeedback = HapticFeedback()
             }
             if haptic {
-                strongSelf.selectPollOptionFeedback?.success()
+                strongSelf.hapticFeedback?.success()
             }
             if confetti {
                 strongSelf.chatDisplayNode.playConfettiAnimation()
@@ -3381,7 +3290,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 return
             }
             self.playShakeAnimation()
-        }, automaticMediaDownloadSettings: self.automaticMediaDownloadSettings, pollActionState: ChatInterfacePollActionState(), stickerSettings: self.stickerSettings, presentationContext: ChatPresentationContext(context: context, backgroundNode: self.chatBackgroundNode))
+        }, automaticMediaDownloadSettings: self.automaticMediaDownloadSettings, stickerSettings: self.stickerSettings, presentationContext: ChatPresentationContext(context: context, backgroundNode: self.chatBackgroundNode))
         controllerInteraction.enableFullTranslucency = context.sharedContext.energyUsageSettings.fullTranslucency
 
         self.controllerInteraction = controllerInteraction
@@ -3986,7 +3895,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         var hasBots: Bool = false
                         var autoremoveTimeout: Int32?
                         var copyProtectionEnabled: Bool = false
-                        var hasBirthdayToday = false
                         var peerVerification: PeerVerification?
                         if let peer = peerView.peers[peerView.peerId] {
                             if !displayedPeerVerification {
@@ -4007,12 +3915,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                                 let _ = cachedUserData
                                 if case let .known(value) = cachedUserData.autoremoveTimeout {
                                     autoremoveTimeout = value?.effectiveValue
-                                }
-                                if let birthday = cachedUserData.birthday {
-                                    let today = Calendar.current.dateComponents(Set([.day, .month]), from: Date())
-                                    if today.day == Int(birthday.day) && today.month == Int(birthday.month) {
-                                        hasBirthdayToday = true
-                                    }
                                 }
                             }
                         }
@@ -4108,7 +4010,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                              .updatedHasSearchTags(hasSearchTags)
                              .updatedIsPremiumRequiredForMessaging(isPremiumRequiredForMessaging)
                              .updatedHasSavedChats(hasSavedChats)
-                             .updatedHasBirthdayToday(hasBirthdayToday)
                              .updatedBusinessIntro(businessIntro)
                              .updatedPeerVerification(peerVerification)
                              .updatedStarGiftsAvailable(starGiftsAvailable)
@@ -4668,7 +4569,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             self.resolvePeerByNameDisposable?.dispose()
             self.shareStatusDisposable?.dispose()
             self.clearCacheDisposable?.dispose()
-            self.selectMessagePollOptionDisposables?.dispose()
             for (_, info) in self.contextQueryStates {
                 info.1.dispose()
             }
@@ -4707,8 +4607,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             self.preloadAvatarDisposable.dispose()
             self.peekTimerDisposable.dispose()
             self.checksTooltipDisposable.dispose()
-            self.peerSuggestionsDisposable.dispose()
-            self.peerSuggestionsDismissDisposable.dispose()
             self.selectAddMemberDisposable.dispose()
             self.addMemberDisposable.dispose()
             self.joinChannelDisposable.dispose()
@@ -4717,7 +4615,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             self.keepMessageCountersSyncrhonizedDisposable?.dispose()
             self.keepSavedMessagesSyncrhonizedDisposable?.dispose()
             self.translationStateDisposable?.dispose()
-            self.premiumGiftSuggestionDisposable?.dispose()
             self.powerSavingMonitoringDisposable?.dispose()
             self.saveMediaDisposable?.dispose()
             self.nameColorDisposable?.dispose()
@@ -5529,20 +5426,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             }
             strongSelf.shouldDisplayChecksTooltip = true
         }))
-
-        if case let .peer(peerId) = self.chatLocation {
-            self.peerSuggestionsDisposable.set((self.context.engine.notices.getPeerSpecificServerProvidedSuggestions(peerId: peerId)
-            |> deliverOnMainQueue).startStrict(next: { [weak self] values in
-                guard let strongSelf = self else {
-                    return
-                }
-
-                if !strongSelf.traceVisibility() || strongSelf.navigationController?.topViewController != strongSelf {
-                    return
-                }
-
-            }))
-        }
 
         if let scheduledActivateInput = self.scheduledActivateInput {
             self.scheduledActivateInput = nil
@@ -7155,10 +7038,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             return
         }
 
-        if self.birthdayTooltipController != nil {
-            return
-        }
-
         let rect: CGRect? = self.chatDisplayNode.frameForInputActionButton()
 
         let updatedMode: ChatTextInputMediaRecordingButtonMode = self.presentationInterfaceState.interfaceState.mediaRecordingMode
@@ -7306,54 +7185,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             }
             return nil
         }))
-    }
-
-    private var didDisplayBirthdayTooltip = false
-    func displayBirthdayTooltip() {
-        guard !self.didDisplayBirthdayTooltip else {
-            return
-        }
-        if let birthday = (self.peerView?.cachedData as? CachedUserData)?.birthday {
-            PeerInfoScreenImpl.preloadBirthdayAnimations(context: self.context, birthday: birthday)
-        }
-        guard let rect = self.chatDisplayNode.frameForGiftButton(), self.effectiveNavigationController?.topViewController === self, let peer = self.presentationInterfaceState.renderedPeer?.peer.flatMap({ EnginePeer($0) }) else {
-            return
-        }
-
-        self.didDisplayBirthdayTooltip = true
-
-        let _ = (ApplicationSpecificNotice.dismissedBirthdayPremiumGiftTip(accountManager: self.context.sharedContext.accountManager, peerId: peer.id)
-        |> take(1)
-        |> deliverOnMainQueue).startStandalone(next: { [weak self] timestamp in
-            if let self {
-                let currentTime = Int32(Date().timeIntervalSince1970)
-                if let timestamp, currentTime < timestamp + 60 * 60 * 24 {
-                    return
-                }
-
-                let peerName = peer.compactDisplayTitle
-                let text = self.presentationData.strings.Chat_BirthdayTooltip(peerName, peerName).string
-
-                let tooltipScreen = TooltipScreen(
-                    context: self.context,
-                    account: self.context.account,
-                    sharedContext: self.context.sharedContext,
-                    text: .markdown(text: text),
-                    location: .point(rect.offsetBy(dx: 0.0, dy: -3.0), .bottom),
-                    displayDuration: .custom(6.0),
-                    cornerRadius: 10.0,
-                    shouldDismissOnTouch: { _, _ in
-                        return .dismiss(consume: false)
-                    }
-                )
-                self.birthdayTooltipController = tooltipScreen
-                Queue.mainQueue().after(0.35) {
-                    self.present(tooltipScreen, in: .current)
-                }
-
-                let _ = ApplicationSpecificNotice.incrementDismissedBirthdayPremiumGiftTip(accountManager: self.context.sharedContext.accountManager, peerId: peer.id, timestamp: Int32(Date().timeIntervalSince1970)).startStandalone()
-            }
-        })
     }
 
     func displayChecksTooltip() {

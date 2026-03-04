@@ -287,9 +287,6 @@ public final class AccountViewTracker {
     private var refreshStoriesForPeerIdsAndTimestamps: [PeerId: Int32] = [:]
     private var refreshStoriesForPeerIdsDebounceDisposable: Disposable?
     private var pendingRefreshStoriesForPeerIds: [PeerId] = []
-    private var refreshCanSendMessagesForPeerIdsAndTimestamps: [PeerId: Int32] = [:]
-    private var refreshCanSendMessagesForPeerIdsDebounceDisposable: Disposable?
-    private var pendingRefreshCanSendMessagesForPeerIds: [PeerId] = []
     
     private var updatedSeenPersonalMessageIds = Set<MessageId>()
     private var updatedReactionsSeenForMessageIds = Set<MessageId>()
@@ -995,114 +992,6 @@ public final class AccountViewTracker {
     
     public func refreshStoriesForMessageIds(messageIds: Set<MessageId>) {
         let _ = messageIds
-    }
-    
-    public func refreshCanSendMessagesForPeerIds(peerIds: [PeerId]) {
-        self.queue.async {
-            self.pendingRefreshCanSendMessagesForPeerIds.append(contentsOf: peerIds)
-            
-            if self.refreshCanSendMessagesForPeerIdsDebounceDisposable == nil {
-                self.refreshCanSendMessagesForPeerIdsDebounceDisposable = (Signal<Never, NoError>.complete() |> delay(0.15, queue: self.queue)).start(completed: {
-                    self.refreshCanSendMessagesForPeerIdsDebounceDisposable = nil
-                    
-                    let pendingPeerIds = self.pendingRefreshCanSendMessagesForPeerIds
-                    self.pendingRefreshCanSendMessagesForPeerIds.removeAll()
-                    self.internalRefreshCanSendMessagesStatsForPeerIds(peerIds: pendingPeerIds)
-                })
-            }
-        }
-    }
-    
-    private func internalRefreshCanSendMessagesStatsForPeerIds(peerIds: [PeerId]) {
-        self.queue.async {
-            var addedPeerIds: [PeerId] = []
-            let timestamp = Int32(CFAbsoluteTimeGetCurrent())
-            for peerId in peerIds {
-                let messageTimestamp = self.refreshCanSendMessagesForPeerIdsAndTimestamps[peerId]
-                var refresh = false
-                if let messageTimestamp = messageTimestamp {
-                    refresh = messageTimestamp < timestamp - 60 * 60
-                } else {
-                    refresh = true
-                }
-                
-                if refresh {
-                    self.refreshCanSendMessagesForPeerIdsAndTimestamps[peerId] = timestamp
-                    addedPeerIds.append(peerId)
-                }
-            }
-            if !addedPeerIds.isEmpty {
-                let disposableId = self.nextUpdatedUnsupportedMediaDisposableId
-                self.nextUpdatedUnsupportedMediaDisposableId += 1
-                
-                if let account = self.account {
-                    let signal = account.postbox.transaction { transaction -> [(PeerId, Api.InputUser)] in
-                        return addedPeerIds.compactMap { id -> (PeerId, Api.InputUser)? in
-                            if let user = transaction.getPeer(id).flatMap(apiInputUser) {
-                                return (id, user)
-                            } else {
-                                return nil
-                            }
-                        }
-                    }
-                    |> mapToSignal { inputPeers -> Signal<Never, NoError> in
-                        guard !inputPeers.isEmpty else {
-                            return .complete()
-                        }
-                        
-                        var requests: [Signal<Never, NoError>] = []
-                        
-                        let batchCount = 100
-                        var startIndex = 0
-                        while startIndex < inputPeers.count {
-                            var slice: [(PeerId, Api.InputUser)] = []
-                            for i in startIndex ..< min(startIndex + batchCount, inputPeers.count) {
-                                slice.append(inputPeers[i])
-                            }
-                            startIndex += batchCount
-                            requests.append(account.network.request(Api.functions.users.getRequirementsToContact(id: slice.map(\.1)))
-                            |> `catch` { _ -> Signal<[Api.RequirementToContact], NoError> in
-                                return .single([])
-                            }
-                            |> mapToSignal { result -> Signal<Never, NoError> in
-                                return account.postbox.transaction { transaction in
-                                    for i in 0 ..< result.count {
-                                        if i < slice.count {
-                                            let peerId = slice[i].0
-                                            let value = result[i]
-                                            transaction.updatePeerCachedData(peerIds: Set([peerId]), update: { _, cachedData in
-                                                var cachedData = cachedData as? CachedUserData ?? CachedUserData(about: nil, peerStatusSettings: nil, pinnedMessageId: nil, isBlocked: false, commonGroupCount: 0, canPinMessages: true, hasScheduledMessages: true, autoremoveTimeout: .unknown, themeEmoticon: nil, photo: .unknown, personalPhoto: .unknown, fallbackPhoto: .unknown, voiceMessagesAvailable: true, wallpaper: nil, flags: [], businessHours: nil, businessLocation: nil, greetingMessage: nil, awayMessage: nil, connectedBot: nil, businessIntro: .unknown, birthday: nil, personalChannel: .unknown, botPreview: nil, starGiftsCount: nil, verification: nil)
-                                                var flags = cachedData.flags
-                                                switch value {
-                                                case .requirementToContactEmpty:
-                                                    flags.remove(.premiumRequired)
-                                                case .requirementToContactPremium:
-                                                    flags.insert(.premiumRequired)
-                                                case .requirementToContactPaidMessages:
-                                                    flags.remove(.premiumRequired)
-                                                }
-                                                cachedData = cachedData.withUpdatedFlags(flags)
-                                                return cachedData
-                                            })
-                                        }
-                                    }
-                                }
-                                |> ignoreValues
-                            })
-                        }
-                        
-                        return combineLatest(requests)
-                        |> ignoreValues
-                    }
-                    |> afterDisposed { [weak self] in
-                        self?.queue.async {
-                            self?.updatedUnsupportedMediaDisposables.set(nil, forKey: disposableId)
-                        }
-                    }
-                    self.updatedUnsupportedMediaDisposables.set(signal.start(), forKey: disposableId)
-                }
-            }
-        }
     }
     
     public func updateMarkAllMentionsSeen(peerId: PeerId, threadId: Int64?) {
@@ -1986,8 +1875,8 @@ public final class AccountViewTracker {
                         )
                     ]
                 ),
-                extractCachedData: shouldLoadCanMessagePeer ? extractCachedDataIsPremiumRequiredToMessage : nil,
-                accountPeerId: shouldLoadCanMessagePeer ? account.peerId : nil
+                extractCachedData: nil,
+                accountPeerId: nil
             ))
         } else {
             return .never()
@@ -2020,8 +1909,8 @@ public final class AccountViewTracker {
                         )
                     ]
                 ),
-                extractCachedData: shouldLoadCanMessagePeer ? extractCachedDataIsPremiumRequiredToMessage : nil,
-                accountPeerId: shouldLoadCanMessagePeer ? account.peerId : nil
+                extractCachedData: nil,
+                accountPeerId: nil
             ))
         } else {
             return .never()
@@ -2055,27 +1944,4 @@ public final class AccountViewTracker {
             }
         }
     }
-}
-
-public final class ExtractedChatListItemCachedData: Hashable {
-    public let isPremiumRequiredToMessage: Bool
-    
-    public init(isPremiumRequiredToMessage: Bool) {
-        self.isPremiumRequiredToMessage = isPremiumRequiredToMessage
-    }
-    
-    public static func ==(lhs: ExtractedChatListItemCachedData, rhs: ExtractedChatListItemCachedData) -> Bool {
-        return true
-    }
-    
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(self.isPremiumRequiredToMessage)
-    }
-}
-
-private func extractCachedDataIsPremiumRequiredToMessage(_ cachedData: CachedPeerData) -> AnyHashable? {
-    if let cachedData = cachedData as? CachedUserData {
-        return ExtractedChatListItemCachedData(isPremiumRequiredToMessage: cachedData.flags.contains(.premiumRequired))
-    }
-    return nil
 }

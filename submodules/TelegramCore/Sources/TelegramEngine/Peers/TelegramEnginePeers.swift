@@ -901,10 +901,6 @@ public extension TelegramEngine {
             return _internal_requestRecommendedApps(account: self.account, forceUpdate: false)
         }
 
-        public func subscribeIsPremiumRequiredForMessaging(id: EnginePeer.Id) -> Signal<Bool, NoError> {
-            return .single(false)
-        }
-
     }
 }
 

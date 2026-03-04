@@ -2799,66 +2799,11 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
         })
 
         
-        self.searchDisposable.set((foundItems |> mapToSignal { items -> Signal<([ChatListSearchEntry], Bool)?, NoError> in
+        self.searchDisposable.set((foundItems |> map { items -> ([ChatListSearchEntry], Bool)? in
             guard let (items, isSearching) = items else {
-                return .single(nil)
+                return nil
             }
-            var requiresPremiumForMessagingPeerIds: [EnginePeer.Id] = []
-            for item in items {
-                switch item {
-                case let .recentlySearchedPeer(peer, _, _, _, _, _, _, _, _):
-                    if case let .user(user) = peer, user.flags.contains(.requirePremium) {
-                        requiresPremiumForMessagingPeerIds.append(peer.id)
-                    }
-                case let .localPeer(peer, _, _, _, _, _, _, _, _, _, _):
-                    if case let .user(user) = peer, user.flags.contains(.requirePremium) {
-                        requiresPremiumForMessagingPeerIds.append(peer.id)
-                    }
-                case let .globalPeer(foundPeer, _, _, _, _, _, _, _, _, _):
-                    if let user = foundPeer.peer as? TelegramUser, user.flags.contains(.requirePremium) {
-                        requiresPremiumForMessagingPeerIds.append(foundPeer.peer.id)
-                    }
-                case let .message(_, peer, _, _, _, _, _, _, _, _, _, _, _, _):
-                    if let peer = peer.peer {
-                        if case let .user(user) = peer, user.flags.contains(.requirePremium) {
-                            requiresPremiumForMessagingPeerIds.append(peer.id)
-                        }
-                    }
-                default:
-                    break
-                }
-            }
-            
-            return context.engine.data.subscribe(
-                EngineDataMap(
-                    requiresPremiumForMessagingPeerIds.map(TelegramEngine.EngineData.Item.Peer.IsPremiumRequiredForMessaging.init(id:))
-                )
-            )
-            |> map { requiresPremiumForMessaging -> ([ChatListSearchEntry], Bool)? in
-                var requiresPremiumForMessaging = requiresPremiumForMessaging
-                if !peersFilter.contains(.onlyWriteable) {
-                    requiresPremiumForMessaging = [:]
-                } else {
-                    context.account.viewTracker.refreshCanSendMessagesForPeerIds(peerIds: requiresPremiumForMessagingPeerIds)
-                }
-                
-                var mappedItems = items
-                for i in 0 ..< mappedItems.count {
-                    switch mappedItems[i] {
-                    case let .recentlySearchedPeer(peer, associatedPeer, unreadBadge, index, theme, strings, sortOrder, displayOrder, _):
-                        mappedItems[i] = .recentlySearchedPeer(peer, associatedPeer, unreadBadge, index, theme, strings, sortOrder, displayOrder, requiresPremiumForMessaging[peer.id] ?? false)
-                    case let .localPeer(peer, associatedPeer, unreadBadge, index, theme, strings, sortOrder, displayOrder, expandType, _, isSelf):
-                        mappedItems[i] = .localPeer(peer, associatedPeer, unreadBadge, index, theme, strings, sortOrder, displayOrder, expandType, requiresPremiumForMessaging[peer.id] ?? false, isSelf)
-                    case let .globalPeer(peer, unreadBadge, index, theme, strings, sortOrder, displayOrder, expandType, _, searchQuery):
-                        mappedItems[i] = .globalPeer(peer, unreadBadge, index, theme, strings, sortOrder, displayOrder, expandType, requiresPremiumForMessaging[peer.peer.id] ?? false, searchQuery)
-                    case let .message(message, peer, combinedPeerReadState, threadInfo, presentationData, totalCount, selected, displayCustomHeader, key, resourceId, section, allPaused, _, searchScope):
-                        mappedItems[i] = .message(message, peer, combinedPeerReadState, threadInfo, presentationData, totalCount, selected, displayCustomHeader, key, resourceId, section, allPaused, requiresPremiumForMessaging[peer.peerId] ?? false, searchScope)
-                    default:
-                        break
-                    }
-                }
-                return (mappedItems, isSearching)
-            }
+            return (items, isSearching)
         }
         |> deliverOnMainQueue).startStrict(next: { [weak self] foundItems in
             if let strongSelf = self {
@@ -3054,41 +2999,14 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
         
         var recentItems: Signal<RecentItems, NoError> = combineLatest(
             hasRecentPeers,
-            fixedRecentlySearchedPeers |> mapToSignal { peers -> Signal<([RecentlySearchedPeer], [EnginePeer.Id: Bool], Set<EnginePeer.Id>), NoError> in
-                return context.engine.data.subscribe(
-                    EngineDataMap(peers.map(\.peer.peerId).map { id in
-                        return TelegramEngine.EngineData.Item.Peer.IsPremiumRequiredForMessaging(id: id)
-                    })
-                )
-                |> map { isPremiumRequiredForMessaging -> ([RecentlySearchedPeer], [EnginePeer.Id: Bool], Set<EnginePeer.Id>) in
-                    var isPremiumRequiredForMessaging = isPremiumRequiredForMessaging
-                    var refreshIsPremiumRequiredForMessaging = Set<EnginePeer.Id>()
-                    if !peersFilter.contains(.onlyWriteable) {
-                        isPremiumRequiredForMessaging = [:]
-                    } else {
-                        for peer in peers {
-                            if let user = peer.peer.peer as? TelegramUser, user.flags.contains(.requirePremium) {
-                                refreshIsPremiumRequiredForMessaging.insert(user.id)
-                            }
-                        }
-                    }
-                    
-                    var mappedIsPremiumRequiredForMessaging: [EnginePeer.Id: Bool] = [:]
-                    for (id, value) in isPremiumRequiredForMessaging {
-                        mappedIsPremiumRequiredForMessaging[id] = value
-                    }
-                    return (peers, mappedIsPremiumRequiredForMessaging, refreshIsPremiumRequiredForMessaging)
-                }
+            fixedRecentlySearchedPeers |> map { peers -> ([RecentlySearchedPeer], [EnginePeer.Id: Bool]) in
+                return (peers, [:])
             },
             presentationDataPromise.get(),
             context.engine.data.subscribe(TelegramEngine.EngineData.Item.NotificationSettings.Global())
         )
-        |> mapToSignal { hasRecentPeers, peersAndStories, presentationData, globalNotificationSettings -> Signal<RecentItems, NoError> in
-            let (peers, requiresPremiumForMessaging, refreshIsPremiumRequiredForMessaging) = peersAndStories
-            
-            if !refreshIsPremiumRequiredForMessaging.isEmpty {
-                context.account.viewTracker.refreshCanSendMessagesForPeerIds(peerIds: Array(refreshIsPremiumRequiredForMessaging))
-            }
+        |> mapToSignal { hasRecentPeers, peersAndMapping, presentationData, globalNotificationSettings -> Signal<RecentItems, NoError> in
+            let (peers, requiresPremiumForMessaging) = peersAndMapping
             
             var entries: [ChatListRecentEntry] = []
             if !peersFilter.contains(.onlyGroups) {

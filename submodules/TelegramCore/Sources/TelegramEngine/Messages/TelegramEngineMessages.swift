@@ -135,14 +135,6 @@ public extension TelegramEngine {
             return _internal_installInteractiveReadReactionsAction(postbox: self.account.postbox, stateManager: self.account.stateManager, peerId: peerId, getVisibleRange: getVisibleRange, didReadReactionsInMessages: didReadReactionsInMessages)
         }
 
-        public func requestMessageSelectPollOption(messageId: MessageId, opaqueIdentifiers: [Data]) -> Signal<TelegramMediaPoll?, RequestMessageSelectPollOptionError> {
-            return _internal_requestMessageSelectPollOption(account: self.account, messageId: messageId, opaqueIdentifiers: opaqueIdentifiers)
-        }
-
-        public func requestClosePoll(messageId: MessageId) -> Signal<Void, NoError> {
-            return _internal_requestClosePoll(postbox: self.account.postbox, network: self.account.network, stateManager: self.account.stateManager, messageId: messageId)
-        }
-
         public func pollResults(messageId: MessageId, poll: TelegramMediaPoll) -> PollResultsContext {
             return PollResultsContext(account: self.account, messageId: messageId, poll: poll)
         }

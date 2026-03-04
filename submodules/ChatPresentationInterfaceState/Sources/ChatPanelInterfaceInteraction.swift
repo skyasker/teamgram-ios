@@ -126,8 +126,6 @@ public final class ChatPanelInterfaceInteraction {
     public let presentGlobalOverlayController: (ViewController, Any?) -> Void
     public let navigateFeed: () -> Void
     public let openGrouping: () -> Void
-    public let requestUnvoteInMessage: (MessageId) -> Void
-    public let requestStopPollInMessage: (MessageId) -> Void
     public let updateInputLanguage: (@escaping (String?) -> String?) -> Void
     public let openLinkEditing: () -> Void
     public let reportPeerIrrelevantGeoLocation: () -> Void
@@ -227,8 +225,6 @@ public final class ChatPanelInterfaceInteraction {
         presentGlobalOverlayController: @escaping (ViewController, Any?) -> Void,
         navigateFeed: @escaping () -> Void,
         openGrouping: @escaping () -> Void,
-        requestUnvoteInMessage: @escaping (MessageId) -> Void,
-        requestStopPollInMessage: @escaping (MessageId) -> Void,
         updateInputLanguage: @escaping ((String?) -> String?) -> Void,
         openLinkEditing: @escaping () -> Void,
         reportPeerIrrelevantGeoLocation: @escaping () -> Void,
@@ -327,8 +323,6 @@ public final class ChatPanelInterfaceInteraction {
         self.presentGlobalOverlayController = presentGlobalOverlayController
         self.navigateFeed = navigateFeed
         self.openGrouping = openGrouping
-        self.requestUnvoteInMessage = requestUnvoteInMessage
-        self.requestStopPollInMessage = requestStopPollInMessage
         self.updateInputLanguage = updateInputLanguage
         self.openLinkEditing = openLinkEditing
         self.reportPeerIrrelevantGeoLocation = reportPeerIrrelevantGeoLocation
@@ -436,8 +430,6 @@ public final class ChatPanelInterfaceInteraction {
         }, presentGlobalOverlayController: { _, _ in
         }, navigateFeed: {
         }, openGrouping: {
-        }, requestUnvoteInMessage: { _ in
-        }, requestStopPollInMessage: { _ in
         }, updateInputLanguage: { _ in
         }, openLinkEditing: openLinkEditing, reportPeerIrrelevantGeoLocation: {
         }, displaySlowmodeTooltip: { _, _ in

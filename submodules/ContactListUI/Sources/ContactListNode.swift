@@ -899,7 +899,6 @@ public final class ContactListNode: ASDisplayNode {
             if value != self.enableUpdatesValue {
                 self.enableUpdatesValue = value
                 
-                let context = self.context
                 let contactsWithPremiumRequired: Signal<[EnginePeer.Id: Bool], NoError>
                 if self.onlyWriteable {
                     contactsWithPremiumRequired = self.context.engine.data.subscribe(
@@ -915,13 +914,7 @@ public final class ContactListNode: ASDisplayNode {
                         return result
                     }
                     |> distinctUntilChanged
-                    |> mapToSignal { peerIds -> Signal<[EnginePeer.Id: Bool], NoError> in
-                        return context.engine.data.subscribe(
-                            EngineDataMap(
-                                peerIds.map(TelegramEngine.EngineData.Item.Peer.IsPremiumRequiredForMessaging.init(id:))
-                            )
-                        )
-                    }
+                    |> map { _ in [EnginePeer.Id: Bool]() }
                 } else {
                     contactsWithPremiumRequired = .single([:])
                 }
@@ -1324,13 +1317,7 @@ public final class ContactListNode: ASDisplayNode {
                             return result
                         }
                         |> distinctUntilChanged
-                        |> mapToSignal { peerIds -> Signal<[EnginePeer.Id: Bool], NoError> in
-                            return context.engine.data.subscribe(
-                                EngineDataMap(
-                                    peerIds.map(TelegramEngine.EngineData.Item.Peer.IsPremiumRequiredForMessaging.init(id:))
-                                )
-                            )
-                        }
+                        |> map { _ in [EnginePeer.Id: Bool]() }
                     } else {
                         peerRequiresPremiumForMessaging = .single([:])
                     }
@@ -1341,10 +1328,6 @@ public final class ContactListNode: ASDisplayNode {
                         let remotePeers = foundPeers.foundRemoteContacts
                         
                         let signal = deferred { () -> Signal<ContactsListNodeTransition, NoError> in
-                            if !peerRequiresPremiumForMessaging.isEmpty {
-                                context.account.viewTracker.refreshCanSendMessagesForPeerIds(peerIds: Array(peerRequiresPremiumForMessaging.keys))
-                            }
-                            
                             var existingPeerIds = Set<EnginePeer.Id>()
                             var disabledPeerIds = Set<EnginePeer.Id>()
 
@@ -1626,10 +1609,6 @@ public final class ContactListNode: ASDisplayNode {
                 )
                 |> mapToQueue { view, chatListPeers, selectionState, pendingRemovalPeerIds, presentationData, authorizationStatus, warningSuppressed, topPeers -> Signal<ContactsListNodeTransition, NoError> in
                     let signal = deferred { () -> Signal<ContactsListNodeTransition, NoError> in
-                        if !view.2.isEmpty {
-                            context.account.viewTracker.refreshCanSendMessagesForPeerIds(peerIds: Array(view.2.keys))
-                        }
-                        
                         var peers = view.0.peers.map({ ContactListPeer.peer(peer: $0._asPeer(), isGlobal: false, participantCount: nil) })
                         for (peer, memberCount) in chatListPeers {
                             peers.append(.peer(peer: peer._asPeer(), isGlobal: false, participantCount: memberCount))

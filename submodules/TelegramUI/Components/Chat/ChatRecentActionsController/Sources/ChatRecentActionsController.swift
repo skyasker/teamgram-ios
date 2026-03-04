@@ -123,8 +123,6 @@ public final class ChatRecentActionsController: TelegramBaseController {
         }, presentGlobalOverlayController: { _, _ in
         }, navigateFeed: {
         }, openGrouping: {
-        }, requestUnvoteInMessage: { _ in
-        }, requestStopPollInMessage: { _ in
         }, updateInputLanguage: { _ in
         }, openLinkEditing: {  
         }, reportPeerIrrelevantGeoLocation: {

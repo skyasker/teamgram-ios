@@ -38,14 +38,6 @@ public struct ChatInterfaceHighlightedState: Equatable {
     }
 }
 
-public struct ChatInterfacePollActionState: Equatable {
-    public var pollMessageIdsInProgress: [MessageId: [Data]] = [:]
-    
-    public init(pollMessageIdsInProgress: [MessageId: [Data]] = [:]) {
-        self.pollMessageIdsInProgress = pollMessageIdsInProgress
-    }
-}
-
 public enum ChatControllerInteractionSwipeAction {
     case none
     case reply
@@ -214,7 +206,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public let navigateToFirstDateMessage: (Int32, Bool) -> Void
     public let requestRedeliveryOfFailedMessages: (MessageId) -> Void
     public let addContact: (String) -> Void
-    public let requestSelectMessagePollOptions: (MessageId, [Data]) -> Void
     public let requestOpenMessagePollResults: (MessageId, MediaId) -> Void
     public let openAppStorePage: () -> Void
     public let displayMessageTooltip: (MessageId, String, Bool, ASDisplayNode?, CGRect?) -> Void
@@ -273,7 +264,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public var highlightedState: ChatInterfaceHighlightedState?
     public var contextHighlightedState: ChatInterfaceHighlightedState?
     public var automaticMediaDownloadSettings: MediaAutoDownloadSettings
-    public var pollActionState: ChatInterfacePollActionState
     public var currentPollMessageWithTooltip: MessageId?
     public var currentPsaMessageWithTooltip: MessageId?
     public var stickerSettings: ChatInterfaceStickerSettings
@@ -358,7 +348,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         navigateToFirstDateMessage: @escaping(Int32, Bool) ->Void,
         requestRedeliveryOfFailedMessages: @escaping (MessageId) -> Void,
         addContact: @escaping (String) -> Void,
-        requestSelectMessagePollOptions: @escaping (MessageId, [Data]) -> Void,
         requestOpenMessagePollResults: @escaping (MessageId, MediaId) -> Void,
         openAppStorePage: @escaping () -> Void,
         displayMessageTooltip: @escaping (MessageId, String, Bool, ASDisplayNode?, CGRect?) -> Void,
@@ -409,7 +398,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         forceUpdateWarpContents: @escaping () -> Void,
         playShakeAnimation: @escaping () -> Void,
         automaticMediaDownloadSettings: MediaAutoDownloadSettings,
-        pollActionState: ChatInterfacePollActionState,
         stickerSettings: ChatInterfaceStickerSettings,
         presentationContext: ChatPresentationContext
     ) {
@@ -459,7 +447,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         self.navigateToFirstDateMessage = navigateToFirstDateMessage
         self.requestRedeliveryOfFailedMessages = requestRedeliveryOfFailedMessages
         self.addContact = addContact
-        self.requestSelectMessagePollOptions = requestSelectMessagePollOptions
         self.requestOpenMessagePollResults = requestOpenMessagePollResults
         self.openPollCreation = openPollCreation
         self.displayPollSolution = displayPollSolution
@@ -513,7 +500,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         
         self.automaticMediaDownloadSettings = automaticMediaDownloadSettings
         
-        self.pollActionState = pollActionState
         self.stickerSettings = stickerSettings
 
         self.presentationContext = presentationContext

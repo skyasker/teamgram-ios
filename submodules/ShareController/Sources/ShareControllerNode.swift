@@ -1092,26 +1092,8 @@ final class ShareControllerNode: ViewControllerTracingNode, ASScrollViewDelegate
         peersContentNode.openSearch = { [weak self] in
             let signal: Signal<([RecentlySearchedPeer], [EnginePeer.Id: Bool]), NoError> = _internal_recentlySearchedPeers(postbox: context.stateManager.postbox)
             |> take(1)
-            |> mapToSignal { peers -> Signal<([RecentlySearchedPeer], [EnginePeer.Id: Bool]), NoError> in
-                var possiblePremiumRequiredPeers = Set<EnginePeer.Id>()
-                for peer in peers {
-                    if let user = peer.peer.peer as? TelegramUser, user.flags.contains(.requirePremium) {
-                        possiblePremiumRequiredPeers.insert(user.id)
-                    }
-                }
-                
-                if let context = context as? ShareControllerAppAccountContext {
-                    context.context.account.viewTracker.refreshCanSendMessagesForPeerIds(peerIds: Array(possiblePremiumRequiredPeers))
-                }
-                
-                return context.engineData.subscribe(
-                    EngineDataMap(
-                        possiblePremiumRequiredPeers.map(TelegramEngine.EngineData.Item.Peer.IsPremiumRequiredForMessaging.init(id:))
-                    )
-                )
-                |> map { peerRequiresPremiumForMessaging -> ([RecentlySearchedPeer], [EnginePeer.Id: Bool]) in
-                    return (peers, peerRequiresPremiumForMessaging)
-                }
+            |> map { peers -> ([RecentlySearchedPeer], [EnginePeer.Id: Bool]) in
+                return (peers, [:])
             }
             |> take(1)
             let _ = (signal

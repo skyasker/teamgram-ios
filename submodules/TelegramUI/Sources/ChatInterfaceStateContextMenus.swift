@@ -968,32 +968,6 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             })))
         }
 
-        var activePoll: TelegramMediaPoll?
-        for media in message.media {
-            if let poll = media as? TelegramMediaPoll, !poll.isClosed, message.id.namespace == Namespaces.Message.Cloud, poll.pollId.namespace == Namespaces.Media.CloudPoll {
-                if !isPollEffectivelyClosed(message: message, poll: poll) {
-                    activePoll = poll
-                }
-            }
-        }
-
-        if let activePoll = activePoll, let voters = activePoll.results.voters {
-            var hasSelected = false
-            for result in voters {
-                if result.selected {
-                    hasSelected = true
-                }
-            }
-            if hasSelected, case .poll = activePoll.kind {
-                actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_UnvotePoll, icon: { theme in
-                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Unvote"), color: theme.actionSheet.primaryTextColor)
-                }, action: { _, f in
-                    interfaceInteraction.requestUnvoteInMessage(messages[0].id)
-                    f(.default)
-                })))
-            }
-        }
-
     var canPin = data.canPin
         if isMigrated {
             canPin = false
@@ -1019,46 +993,6 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Pin"), color: theme.actionSheet.primaryTextColor)
                 }, action: { c, _ in
                     interfaceInteraction.pinMessage(messages[0].id, c)
-                })))
-            }
-        }
-
-        if let activePoll = activePoll, messages[0].forwardInfo == nil {
-            var canStopPoll = false
-            if !messages[0].flags.contains(.Incoming) {
-                canStopPoll = true
-            } else {
-                var hasEditRights = false
-                if messages[0].id.namespace == Namespaces.Message.Cloud {
-                    if let author = message.author, author.id == context.account.peerId {
-                        hasEditRights = true
-                    } else if message.author?.id == message.id.peerId, let peer = message.peers[message.id.peerId] {
-                        if let peer = peer as? TelegramChannel, case .group = peer.info {
-                            if peer.hasPermission(.pinMessages) {
-                                hasEditRights = true
-                            }
-                        }
-                    }
-                }
-
-                if hasEditRights {
-                    canStopPoll = true
-                }
-            }
-
-            if canStopPoll {
-                let stopPollAction: String
-                switch activePoll.kind {
-                case .poll:
-                    stopPollAction = chatPresentationInterfaceState.strings.Conversation_StopPoll
-                case .quiz:
-                    stopPollAction = chatPresentationInterfaceState.strings.Conversation_StopQuiz
-                }
-                actions.append(.action(ContextMenuActionItem(text: stopPollAction, icon: { theme in
-                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/StopPoll"), color: theme.actionSheet.primaryTextColor)
-                }, action: { _, f in
-                    interfaceInteraction.requestStopPollInMessage(messages[0].id)
-                    f(.dismissWithoutContent)
                 })))
             }
         }

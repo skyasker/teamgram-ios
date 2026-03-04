@@ -339,17 +339,7 @@ final class ShareSearchContainerNode: ASDisplayNode, ShareContentContainerNode {
                     return result
                 }
                 |> distinctUntilChanged
-                |> mapToSignal { peerIds -> Signal<[EnginePeer.Id: Bool], NoError> in
-                    if let context = context as? ShareControllerAppAccountContext {
-                        context.context.account.viewTracker.refreshCanSendMessagesForPeerIds(peerIds: Array(peerIds))
-                    }
-                    
-                    return context.engineData.subscribe(
-                        EngineDataMap(
-                            peerIds.map(TelegramEngine.EngineData.Item.Peer.IsPremiumRequiredForMessaging.init(id:))
-                        )
-                    )
-                }
+                |> map { _ in [EnginePeer.Id: Bool]() }
                 
                 return combineLatest(accountPeer, foundPeers.get(), peerRequiresPremiumForMessaging)
                 |> map { accountPeer, foundPeers, peerRequiresPremiumForMessaging -> ([ShareSearchPeerEntry]?, Bool) in
