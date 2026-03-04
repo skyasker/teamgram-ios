@@ -153,7 +153,6 @@ public struct ChatMessageBubbleContentTapAction {
         case timecode(Double, String)
         case tooltip(String, ASDisplayNode?, CGRect?)
         case ignore
-        case openPollResults(Data)
         case copy(String)
         case largeEmoji(String, String?, TelegramMediaFile)
         case customEmoji(TelegramMediaFile)

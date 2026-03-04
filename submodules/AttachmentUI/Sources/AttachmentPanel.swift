@@ -1462,45 +1462,13 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate {
         guard !self.animatingTransition, let inputNodeSnapshotView = inputTransition.inputNode.view.snapshotView(afterScreenUpdates: false) else {
             return
         }
-        guard let menuIconSnapshotView = inputTransition.menuIconNode.view.snapshotView(afterScreenUpdates: false), let menuTextSnapshotView = inputTransition.menuTextNode.view.snapshotView(afterScreenUpdates: false) else {
-            return
-        }
         self.animatingTransition = true
-        
-        let targetButtonColor = self.mainButtonNode.backgroundColor
-        self.mainButtonNode.backgroundColor = inputTransition.menuButtonBackgroundNode.backgroundColor
-        transition.updateBackgroundColor(node: self.mainButtonNode, color: targetButtonColor ?? .clear)
-        
-        transition.animateFrame(layer: self.mainButtonNode.layer, from: inputTransition.menuButtonNode.frame)
-        transition.animatePosition(node: self.mainButtonNode.textNode, from: CGPoint(x: inputTransition.menuButtonNode.frame.width / 2.0, y: inputTransition.menuButtonNode.frame.height / 2.0))
-        
-        let targetButtonCornerRadius = self.mainButtonNode.cornerRadius
-        self.mainButtonNode.cornerRadius = inputTransition.menuButtonNode.cornerRadius
-        transition.updateCornerRadius(node: self.mainButtonNode, cornerRadius: targetButtonCornerRadius)
-        self.mainButtonNode.subnodeTransform = CATransform3DMakeScale(0.2, 0.2, 1.0)
-        transition.updateSublayerTransformScale(node: self.mainButtonNode, scale: 1.0)
-        self.mainButtonNode.textNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
-        
-        let menuContentDelta = (self.mainButtonNode.frame.width - inputTransition.menuButtonNode.frame.width) / 2.0
-        menuIconSnapshotView.frame = inputTransition.menuIconNode.frame.offsetBy(dx: inputTransition.menuButtonNode.frame.minX, dy: inputTransition.menuButtonNode.frame.minY)
-        self.view.addSubview(menuIconSnapshotView)
-        menuIconSnapshotView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak menuIconSnapshotView] _ in
-            menuIconSnapshotView?.removeFromSuperview()
-        })
-        transition.updatePosition(layer: menuIconSnapshotView.layer, position: CGPoint(x: menuIconSnapshotView.center.x + menuContentDelta, y: self.mainButtonNode.position.y))
-        
-        menuTextSnapshotView.frame = inputTransition.menuTextNode.frame.offsetBy(dx: inputTransition.menuButtonNode.frame.minX + 19.0, dy: inputTransition.menuButtonNode.frame.minY)
-        self.view.addSubview(menuTextSnapshotView)
-        menuTextSnapshotView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak menuTextSnapshotView] _ in
-            menuTextSnapshotView?.removeFromSuperview()
-        })
-        transition.updatePosition(layer: menuTextSnapshotView.layer, position: CGPoint(x: menuTextSnapshotView.center.x + menuContentDelta, y: self.mainButtonNode.position.y))
-        
+
         inputNodeSnapshotView.clipsToBounds = true
         inputNodeSnapshotView.contentMode = .right
-        inputNodeSnapshotView.frame = CGRect(x: inputTransition.menuButtonNode.frame.maxX, y: 0.0, width: inputNodeSnapshotView.frame.width - inputTransition.menuButtonNode.frame.maxX, height: inputNodeSnapshotView.frame.height)
+        inputNodeSnapshotView.frame = CGRect(x: 0.0, y: 0.0, width: inputNodeSnapshotView.frame.width, height: inputNodeSnapshotView.frame.height)
         self.view.addSubview(inputNodeSnapshotView)
-        
+
         let targetInputPosition = CGPoint(x: inputNodeSnapshotView.center.x + inputNodeSnapshotView.frame.width, y: self.mainButtonNode.position.y)
         transition.updatePosition(layer: inputNodeSnapshotView.layer, position: targetInputPosition, completion: { [weak inputNodeSnapshotView, weak self] _ in
             inputNodeSnapshotView?.removeFromSuperview()
@@ -1516,70 +1484,19 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate {
         if dismissed {
             inputTransition.prepareForDismiss()
         }
-      
+
         self.animatingTransition = true
         self.dismissed = dismissed
-        
-        let action = {
-            guard let menuIconSnapshotView = inputTransition.menuIconNode.view.snapshotView(afterScreenUpdates: false), let menuTextSnapshotView = inputTransition.menuTextNode.view.snapshotView(afterScreenUpdates: false) else {
-                return
-            }
-            
-            let sourceButtonColor = self.mainButtonNode.backgroundColor
-            transition.updateBackgroundColor(node: self.mainButtonNode, color: inputTransition.menuButtonBackgroundNode.backgroundColor ?? .clear)
-            
-            let sourceButtonFrame = self.mainButtonNode.frame
-            transition.updateFrame(node: self.mainButtonNode, frame: inputTransition.menuButtonNode.frame)
-            let sourceButtonTextPosition = self.mainButtonNode.textNode.position
-            transition.updatePosition(node: self.mainButtonNode.textNode, position: CGPoint(x: inputTransition.menuButtonNode.frame.width / 2.0, y: inputTransition.menuButtonNode.frame.height / 2.0))
-            
-            let sourceButtonCornerRadius = self.mainButtonNode.cornerRadius
-            transition.updateCornerRadius(node: self.mainButtonNode, cornerRadius: inputTransition.menuButtonNode.cornerRadius)
-            transition.updateSublayerTransformScale(node: self.mainButtonNode, scale: 0.2)
-            self.mainButtonNode.textNode.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false)
-            
-            let menuContentDelta = (sourceButtonFrame.width - inputTransition.menuButtonNode.frame.width) / 2.0
-            var menuIconSnapshotViewFrame = inputTransition.menuIconNode.frame.offsetBy(dx: inputTransition.menuButtonNode.frame.minX + menuContentDelta, dy: inputTransition.menuButtonNode.frame.minY)
-            menuIconSnapshotViewFrame.origin.y = self.mainButtonNode.position.y - menuIconSnapshotViewFrame.height / 2.0
-            menuIconSnapshotView.frame = menuIconSnapshotViewFrame
-            self.view.addSubview(menuIconSnapshotView)
-            menuIconSnapshotView.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
-            transition.updatePosition(layer: menuIconSnapshotView.layer, position: CGPoint(x: menuIconSnapshotView.center.x - menuContentDelta, y: inputTransition.menuButtonNode.position.y))
-            
-            var menuTextSnapshotViewFrame = inputTransition.menuTextNode.frame.offsetBy(dx: inputTransition.menuButtonNode.frame.minX + 19.0 + menuContentDelta, dy: inputTransition.menuButtonNode.frame.minY)
-            menuTextSnapshotViewFrame.origin.y = self.mainButtonNode.position.y - menuTextSnapshotViewFrame.height / 2.0
-            menuTextSnapshotView.frame = menuTextSnapshotViewFrame
-            self.view.addSubview(menuTextSnapshotView)
-            menuTextSnapshotView.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
-            transition.updatePosition(layer: menuTextSnapshotView.layer, position: CGPoint(x: menuTextSnapshotView.center.x - menuContentDelta, y: inputTransition.menuButtonNode.position.y))
-            
-            inputNodeSnapshotView.clipsToBounds = true
-            inputNodeSnapshotView.contentMode = .right
-            let targetInputFrame = CGRect(x: inputTransition.menuButtonNode.frame.maxX, y: 0.0, width: inputNodeSnapshotView.frame.width - inputTransition.menuButtonNode.frame.maxX, height: inputNodeSnapshotView.frame.height)
-            inputNodeSnapshotView.frame = targetInputFrame.offsetBy(dx: targetInputFrame.width, dy: self.mainButtonNode.position.y - inputNodeSnapshotView.frame.height / 2.0)
-            self.view.addSubview(inputNodeSnapshotView)
-            transition.updateFrame(layer: inputNodeSnapshotView.layer, frame: targetInputFrame, completion: { [weak inputNodeSnapshotView, weak menuIconSnapshotView, weak menuTextSnapshotView, weak self] _ in
-                inputNodeSnapshotView?.removeFromSuperview()
-                self?.animatingTransition = false
-                
-                if !dismissed {
-                    menuIconSnapshotView?.removeFromSuperview()
-                    menuTextSnapshotView?.removeFromSuperview()
-                    
-                    self?.mainButtonNode.backgroundColor = sourceButtonColor
-                    self?.mainButtonNode.frame = sourceButtonFrame
-                    self?.mainButtonNode.textNode.position = sourceButtonTextPosition
-                    self?.mainButtonNode.textNode.layer.removeAllAnimations()
-                    self?.mainButtonNode.cornerRadius = sourceButtonCornerRadius
-                }
-            })
-        }
-        
-        if dismissed {
-            Queue.mainQueue().after(0.01, action)
-        } else {
-            action()
-        }
+
+        inputNodeSnapshotView.clipsToBounds = true
+        inputNodeSnapshotView.contentMode = .right
+        let targetFrame = inputNodeSnapshotView.frame.offsetBy(dx: inputNodeSnapshotView.frame.width, dy: 0.0)
+        inputNodeSnapshotView.frame = inputNodeSnapshotView.frame.offsetBy(dx: 0.0, dy: self.mainButtonNode.position.y - inputNodeSnapshotView.frame.height / 2.0)
+        self.view.addSubview(inputNodeSnapshotView)
+        transition.updateFrame(layer: inputNodeSnapshotView.layer, frame: targetFrame, completion: { [weak inputNodeSnapshotView, weak self] _ in
+            inputNodeSnapshotView?.removeFromSuperview()
+            self?.animatingTransition = false
+        })
     }
     
     func update(layout: ContainerViewLayout, buttons: [AttachmentButtonType], isSelecting: Bool, selectionCount: Int, elevateProgress: Bool, transition: ContainedViewLayoutTransition) -> CGFloat {

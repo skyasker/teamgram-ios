@@ -206,7 +206,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public let navigateToFirstDateMessage: (Int32, Bool) -> Void
     public let requestRedeliveryOfFailedMessages: (MessageId) -> Void
     public let addContact: (String) -> Void
-    public let requestOpenMessagePollResults: (MessageId, MediaId) -> Void
     public let openAppStorePage: () -> Void
     public let displayMessageTooltip: (MessageId, String, Bool, ASDisplayNode?, CGRect?) -> Void
     public let seekToTimecode: (Message, Double, Bool) -> Void
@@ -217,9 +216,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public let displayImportedMessageTooltip: (ASDisplayNode) -> Void
     public let displaySwipeToReplyHint: () -> Void
     public let dismissReplyMarkupMessage: (Message) -> Void
-    public let openMessagePollResults: (MessageId, Data) -> Void
-    public let openPollCreation: (Bool?) -> Void
-    public let displayPollSolution: (TelegramMediaPollResults.Solution, ASDisplayNode) -> Void
     public let displayPsa: (String, ASDisplayNode) -> Void
     public let displayDiceTooltip: (TelegramMediaDice) -> Void
     public let animateDiceSuccess: (Bool, Bool) -> Void
@@ -264,7 +260,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public var highlightedState: ChatInterfaceHighlightedState?
     public var contextHighlightedState: ChatInterfaceHighlightedState?
     public var automaticMediaDownloadSettings: MediaAutoDownloadSettings
-    public var currentPollMessageWithTooltip: MessageId?
     public var currentPsaMessageWithTooltip: MessageId?
     public var stickerSettings: ChatInterfaceStickerSettings
     public var searchTextHighightState: (String, [MessageIndex])?
@@ -348,7 +343,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         navigateToFirstDateMessage: @escaping(Int32, Bool) ->Void,
         requestRedeliveryOfFailedMessages: @escaping (MessageId) -> Void,
         addContact: @escaping (String) -> Void,
-        requestOpenMessagePollResults: @escaping (MessageId, MediaId) -> Void,
         openAppStorePage: @escaping () -> Void,
         displayMessageTooltip: @escaping (MessageId, String, Bool, ASDisplayNode?, CGRect?) -> Void,
         seekToTimecode: @escaping (Message, Double, Bool) -> Void,
@@ -359,9 +353,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         displayImportedMessageTooltip: @escaping (ASDisplayNode) -> Void,
         displaySwipeToReplyHint: @escaping () -> Void,
         dismissReplyMarkupMessage: @escaping (Message) -> Void,
-        openMessagePollResults: @escaping (MessageId, Data) -> Void,
-        openPollCreation: @escaping (Bool?) -> Void,
-        displayPollSolution: @escaping (TelegramMediaPollResults.Solution, ASDisplayNode) -> Void,
         displayPsa: @escaping (String, ASDisplayNode) -> Void,
         displayDiceTooltip: @escaping (TelegramMediaDice) -> Void,
         animateDiceSuccess: @escaping (Bool, Bool) -> Void,
@@ -447,9 +438,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         self.navigateToFirstDateMessage = navigateToFirstDateMessage
         self.requestRedeliveryOfFailedMessages = requestRedeliveryOfFailedMessages
         self.addContact = addContact
-        self.requestOpenMessagePollResults = requestOpenMessagePollResults
-        self.openPollCreation = openPollCreation
-        self.displayPollSolution = displayPollSolution
         self.displayPsa = displayPsa
         self.openAppStorePage = openAppStorePage
         self.displayMessageTooltip = displayMessageTooltip
@@ -461,7 +449,6 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
         self.displayImportedMessageTooltip = displayImportedMessageTooltip
         self.displaySwipeToReplyHint = displaySwipeToReplyHint
         self.dismissReplyMarkupMessage = dismissReplyMarkupMessage
-        self.openMessagePollResults = openMessagePollResults
         self.displayDiceTooltip = displayDiceTooltip
         self.animateDiceSuccess = animateDiceSuccess
         self.displayEmojiPackTooltip = displayEmojiPackTooltip

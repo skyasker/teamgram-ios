@@ -635,9 +635,6 @@ extension ChatControllerImpl {
                 }, openContacts: {
                     self?.presentContactPicker()
                 }, openPoll: {
-                    if let controller = self?.configurePollCreation() {
-                        self?.effectiveNavigationController?.pushViewController(controller)
-                    }
                 }, presentSelectionLimitExceeded: {
                     guard let strongSelf = self else {
                         return

@@ -4395,12 +4395,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                                 let _ = item.controllerInteraction.displayMessageTooltip(item.message.id, text, false, node, rect)
                             })
                         }
-                    case let .openPollResults(option):
-                        if let item = self.item {
-                            return .optionalAction({
-                                item.controllerInteraction.openMessagePollResults(item.message.id, option)
-                            })
-                        }
                     case let .copy(text):
                         if let item = self.item {
                             return .optionalAction({
@@ -4549,8 +4543,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                                 })
                             }
                         case .tooltip:
-                            break
-                        case .openPollResults:
                             break
                         case .copy:
                             break

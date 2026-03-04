@@ -1333,27 +1333,15 @@ public class AttachmentController: ViewController, MinimizableController {
     public final class InputPanelTransition {
         let inputNode: ASDisplayNode
         let accessoryPanelNode: ASDisplayNode?
-        let menuButtonNode: ASDisplayNode
-        let menuButtonBackgroundNode: ASDisplayNode
-        let menuIconNode: ASDisplayNode
-        let menuTextNode: ASDisplayNode
         let prepareForDismiss: () -> Void
 
         public init(
             inputNode: ASDisplayNode,
             accessoryPanelNode: ASDisplayNode?,
-            menuButtonNode: ASDisplayNode,
-            menuButtonBackgroundNode: ASDisplayNode,
-            menuIconNode: ASDisplayNode,
-            menuTextNode: ASDisplayNode,
             prepareForDismiss: @escaping () -> Void
         ) {
             self.inputNode = inputNode
             self.accessoryPanelNode = accessoryPanelNode
-            self.menuButtonNode = menuButtonNode
-            self.menuButtonBackgroundNode = menuButtonBackgroundNode
-            self.menuIconNode = menuIconNode
-            self.menuTextNode = menuTextNode
             self.prepareForDismiss = prepareForDismiss
         }
     }

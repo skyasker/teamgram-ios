@@ -2249,24 +2249,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     }, completed: {})
                 })
             }
-        }, requestOpenMessagePollResults: { [weak self] messageId, pollId in
-            guard let strongSelf = self, pollId.namespace == Namespaces.Media.CloudPoll else {
-                return
-            }
-            let _ = strongSelf.presentVoiceMessageDiscardAlert(action: {
-                let _ = (strongSelf.context.engine.data.get(TelegramEngine.EngineData.Item.Messages.Message(id: messageId))
-                |> deliverOnMainQueue).startStandalone(next: { message in
-                    guard let message = message else {
-                        return
-                    }
-                    for media in message.media {
-                        if let poll = media as? TelegramMediaPoll, poll.pollId == pollId {
-                            strongSelf.push(pollResultsController(context: strongSelf.context, messageId: messageId, message: message, poll: poll))
-                            break
-                        }
-                    }
-                })
-            }, delay: true)
         }, openAppStorePage: { [weak self] in
             if let strongSelf = self {
                 strongSelf.context.sharedContext.applicationBindings.openAppStorePage()
@@ -2566,35 +2548,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     })
                 })
             })
-        }, openMessagePollResults: { [weak self] messageId, optionOpaqueIdentifier in
-            guard let strongSelf = self else {
-                return
-            }
-            let _ = strongSelf.presentVoiceMessageDiscardAlert(action: {
-                let _ = (strongSelf.context.engine.data.get(TelegramEngine.EngineData.Item.Messages.Message(id: messageId))
-                |> deliverOnMainQueue).startStandalone(next: { message in
-                    guard let message = message else {
-                        return
-                    }
-                    for media in message.media {
-                        if let poll = media as? TelegramMediaPoll, poll.pollId.namespace == Namespaces.Media.CloudPoll {
-                            strongSelf.push(pollResultsController(context: strongSelf.context, messageId: messageId, message: message, poll: poll, focusOnOptionWithOpaqueIdentifier: optionOpaqueIdentifier))
-                            break
-                        }
-                    }
-                })
-            })
-        }, openPollCreation: { [weak self] isQuiz in
-            guard let strongSelf = self else {
-                return
-            }
-            let _ = strongSelf.presentVoiceMessageDiscardAlert(action: {
-                if let controller = strongSelf.configurePollCreation(isQuiz: isQuiz) {
-                    strongSelf.effectiveNavigationController?.pushViewController(controller)
-                }
-            })
-        }, displayPollSolution: { [weak self] solution, sourceNode in
-            self?.displayPollSolution(solution: solution, sourceNode: sourceNode, isAutomatic: false)
         }, displayPsa: { [weak self] type, sourceNode in
             self?.displayPsa(type: type, sourceNode: sourceNode, isAutomatic: false)
         }, displayDiceTooltip: { [weak self] dice in
@@ -3751,13 +3704,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     hasSavedChats = .single(false)
                 }
 
-                let isPremiumRequiredForMessaging: Signal<Bool, NoError>
-                if let peerId = self.chatLocation.peerId {
-                    isPremiumRequiredForMessaging = context.engine.peers.subscribeIsPremiumRequiredForMessaging(id: peerId)
-                    |> distinctUntilChanged
-                } else {
-                    isPremiumRequiredForMessaging = .single(false)
-                }
+                let isPremiumRequiredForMessaging: Signal<Bool, NoError> = .single(false)
 
                 let displayedPeerVerification: Signal<Bool, NoError>
                 if let peerId = self.chatLocation.peerId {
@@ -3781,7 +3728,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     displayedPeerVerification
                 ).startStrict(next: { [weak self] peerView, globalNotificationSettings, onlineMemberCount, hasScheduledMessages, peerReportNotice, pinnedCount, hasSearchTags, hasSavedChats, isPremiumRequiredForMessaging, displayedPeerVerification in
                     if let strongSelf = self {
-                        if strongSelf.peerView === peerView && strongSelf.reportIrrelvantGeoNotice == peerReportNotice && strongSelf.hasScheduledMessages == hasScheduledMessages && strongSelf.presentationInterfaceState.hasSearchTags == hasSearchTags && strongSelf.presentationInterfaceState.hasSavedChats == hasSavedChats && strongSelf.presentationInterfaceState.isPremiumRequiredForMessaging == isPremiumRequiredForMessaging {
+                        if strongSelf.peerView === peerView && strongSelf.reportIrrelvantGeoNotice == peerReportNotice && strongSelf.hasScheduledMessages == hasScheduledMessages && strongSelf.presentationInterfaceState.hasSearchTags == hasSearchTags && strongSelf.presentationInterfaceState.hasSavedChats == hasSavedChats {
                             return
                         }
 
@@ -4008,7 +3955,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                              .updatedAutoremoveTimeout(autoremoveTimeout)
                              .updatedCopyProtectionEnabled(copyProtectionEnabled)
                              .updatedHasSearchTags(hasSearchTags)
-                             .updatedIsPremiumRequiredForMessaging(isPremiumRequiredForMessaging)
                              .updatedHasSavedChats(hasSavedChats)
                              .updatedBusinessIntro(businessIntro)
                              .updatedPeerVerification(peerVerification)
@@ -5687,7 +5633,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         }
     }
 
-    func updatePollTooltipMessageState(animated: Bool) {
+    func updateTooltipMessageState(animated: Bool) {
         self.chatDisplayNode.historyNode.forEachItemNode { itemNode in
             if let itemNode = itemNode as? ChatMessageBubbleItemNode {
                 itemNode.updatePsaTooltipMessageState(animated: animated)
@@ -5828,103 +5774,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         })
     }
 
-    func displayPollSolution(solution: TelegramMediaPollResults.Solution, sourceNode: ASDisplayNode, isAutomatic: Bool) {
-        var maybeFoundItemNode: ChatMessageItemView?
-        self.chatDisplayNode.historyNode.forEachItemNode { itemNode in
-            if let itemNode = itemNode as? ChatMessageItemView {
-                if sourceNode.view.isDescendant(of: itemNode.view) {
-                    maybeFoundItemNode = itemNode
-                }
-            }
-        }
-        guard let foundItemNode = maybeFoundItemNode, let item = foundItemNode.item else {
-            return
-        }
-
-        var found = false
-        self.forEachController({ controller in
-            if let controller = controller as? TooltipScreen {
-                if controller.text == .entities(text: solution.text, entities: solution.entities) {
-                    found = true
-                    controller.dismiss()
-                    return false
-                }
-            }
-            return true
-        })
-        if found {
-            return
-        }
-
-        let tooltipScreen = TooltipScreen(context: self.context, account: self.context.account, sharedContext: self.context.sharedContext, text: .entities(text: solution.text, entities: solution.entities), icon: .animation(name: "anim_infotip", delay: 0.2, tintColor: nil), location: .top, shouldDismissOnTouch: { point, _ in
-            return .ignore
-        }, openActiveTextItem: { [weak self] item, action in
-            guard let strongSelf = self else {
-                return
-            }
-            switch item {
-            case let .url(url, concealed):
-                switch action {
-                case .tap:
-                    strongSelf.openUrl(url, concealed: concealed)
-                case .longTap:
-                    strongSelf.controllerInteraction?.longTap(.url(url), nil)
-                }
-            case let .mention(peerId, mention):
-                switch action {
-                case .tap:
-                    let _ = (strongSelf.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
-                    |> deliverOnMainQueue).startStandalone(next: { peer in
-                        if let strongSelf = self, let peer = peer {
-                            strongSelf.controllerInteraction?.openPeer(peer, .default, nil, .default)
-                        }
-                    })
-                case .longTap:
-                    strongSelf.controllerInteraction?.longTap(.peerMention(peerId, mention), nil)
-                }
-            case let .textMention(mention):
-                switch action {
-                case .tap:
-                    strongSelf.controllerInteraction?.openPeerMention(mention, nil)
-                case .longTap:
-                    strongSelf.controllerInteraction?.longTap(.mention(mention), nil)
-                }
-            case let .hashtag(hashtag):
-                switch action {
-                case .tap:
-                    strongSelf.controllerInteraction?.openHashtag(nil, hashtag)
-                case .longTap:
-                    strongSelf.controllerInteraction?.longTap(.hashtag(hashtag), nil)
-                }
-            default:
-                break
-            }
-        })
-
-        let messageId = item.message.id
-        self.controllerInteraction?.currentPollMessageWithTooltip = messageId
-        self.updatePollTooltipMessageState(animated: !isAutomatic)
-
-        tooltipScreen.willBecomeDismissed = { [weak self] tooltipScreen in
-            guard let strongSelf = self else {
-                return
-            }
-            if strongSelf.controllerInteraction?.currentPollMessageWithTooltip == messageId {
-                strongSelf.controllerInteraction?.currentPollMessageWithTooltip = nil
-                strongSelf.updatePollTooltipMessageState(animated: true)
-            }
-        }
-
-        self.forEachController({ controller in
-            if let controller = controller as? TooltipScreen {
-                controller.dismiss()
-            }
-            return true
-        })
-
-        self.present(tooltipScreen, in: .current)
-    }
-
     public func displayPromoAnnouncement(text: String) {
         let psaText: String = text
         let psaEntities: [MessageTextEntity] = generateTextEntities(psaText, enabledTypes: .allUrl)
@@ -6037,7 +5886,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         }
                         if strongSelf.controllerInteraction?.currentPsaMessageWithTooltip == messageId {
                             strongSelf.controllerInteraction?.currentPsaMessageWithTooltip = nil
-                            strongSelf.updatePollTooltipMessageState(animated: true)
+                            strongSelf.updateTooltipMessageState(animated: true)
                         }
                     }
 
@@ -6048,7 +5897,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         })
         if found {
             self.controllerInteraction?.currentPsaMessageWithTooltip = messageId
-            self.updatePollTooltipMessageState(animated: !isAutomatic)
+            self.updateTooltipMessageState(animated: !isAutomatic)
 
             return
         }
@@ -6099,7 +5948,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         })
 
         self.controllerInteraction?.currentPsaMessageWithTooltip = messageId
-        self.updatePollTooltipMessageState(animated: !isAutomatic)
+        self.updateTooltipMessageState(animated: !isAutomatic)
 
         tooltipScreen.willBecomeDismissed = { [weak self] tooltipScreen in
             guard let strongSelf = self else {
@@ -6107,7 +5956,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             }
             if strongSelf.controllerInteraction?.currentPsaMessageWithTooltip == messageId {
                 strongSelf.controllerInteraction?.currentPsaMessageWithTooltip = nil
-                strongSelf.updatePollTooltipMessageState(animated: true)
+                strongSelf.updateTooltipMessageState(animated: true)
             }
         }
 
@@ -6119,11 +5968,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         })
 
         self.present(tooltipScreen, in: .current)
-    }
-
-    func configurePollCreation(isQuiz: Bool? = nil) -> ViewController? {
-        let _ = isQuiz
-        return nil
     }
 
     func transformEnqueueMessages(_ messages: [EnqueueMessage], postpone: Bool = false) -> [EnqueueMessage] {

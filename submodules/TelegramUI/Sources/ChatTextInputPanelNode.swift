@@ -492,12 +492,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
     var mediaRecordingAccessibilityArea: AccessibilityAreaNode?
     private let counterTextNode: ImmediateTextNode
     
-    let menuButton: HighlightTrackingButtonNode
-    private let menuButtonBackgroundNode: ASDisplayNode
-    private let menuButtonClippingNode: ASDisplayNode
-    private let menuButtonIconNode: MenuIconNode
-    private let menuButtonTextNode: ImmediateTextNode
-    
     let attachmentButton: HighlightableButtonNode
     let attachmentButtonDisabledNode: HighlightableButtonNode
     let searchLayoutClearButton: HighlightableButton
@@ -516,7 +510,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
     private var accessoryItemButtons: [(ChatTextInputAccessoryItem, AccessoryItemIconButtonNode)] = []
     
     private var validLayout: (CGFloat, CGFloat, CGFloat, CGFloat, UIEdgeInsets, CGFloat, LayoutMetrics, Bool, Bool)?
-    private var leftMenuInset: CGFloat = 0.0
     private var rightSlowModeInset: CGFloat = 0.0
     private var currentTextInputBackgroundWidthOffset: CGFloat = 0.0
     
@@ -750,21 +743,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         self.textPlaceholderNode.maximumNumberOfLines = 1
         self.textPlaceholderNode.isUserInteractionEnabled = false
         
-        self.menuButton = HighlightTrackingButtonNode()
-        self.menuButton.clipsToBounds = true
-        self.menuButton.cornerRadius = 16.0
-        self.menuButton.accessibilityLabel = presentationInterfaceState.strings.Conversation_InputMenu
-        self.menuButtonBackgroundNode = ASDisplayNode()
-        self.menuButtonBackgroundNode.isUserInteractionEnabled = false
-        self.menuButtonClippingNode = ASDisplayNode()
-        self.menuButtonClippingNode.clipsToBounds = true
-        self.menuButtonClippingNode.isUserInteractionEnabled = false
-        
-        self.menuButtonIconNode = MenuIconNode()
-        self.menuButtonIconNode.isUserInteractionEnabled = false
-        self.menuButtonIconNode.customColor = presentationInterfaceState.theme.chat.inputPanel.actionControlForegroundColor
-        self.menuButtonTextNode = ImmediateTextNode()
-        
         self.attachmentButton = HighlightableButtonNode(pointerStyle: .circle(36.0))
         self.attachmentButton.accessibilityLabel = presentationInterfaceState.strings.VoiceOver_AttachMedia
         self.attachmentButton.accessibilityTraits = [.button]
@@ -817,19 +795,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         self.context = context
         
         self.addSubnode(self.clippingNode)
-        
-        self.menuButton.addTarget(self, action: #selector(self.menuButtonPressed), forControlEvents: .touchUpInside)
-        self.menuButton.highligthedChanged = { [weak self] highlighted in
-            if let strongSelf = self {
-                if highlighted {
-                    let transition: ContainedViewLayoutTransition = .animated(duration: 0.3, curve: .spring)
-                    transition.updateTransformScale(node: strongSelf.menuButton, scale: 0.85)
-                } else {
-                    let transition: ContainedViewLayoutTransition = .animated(duration: 0.5, curve: .spring)
-                    transition.updateTransformScale(node: strongSelf.menuButton, scale: 1.0)
-                }
-            }
-        }
         
         self.attachmentButton.addTarget(self, action: #selector(self.attachmentButtonPressed), forControlEvents: .touchUpInside)
         self.attachmentButtonDisabledNode.addTarget(self, action: #selector(self.attachmentButtonPressed), forControlEvents: .touchUpInside)
@@ -922,12 +887,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         
         self.clippingNode.addSubnode(self.textPlaceholderNode)
         
-        self.menuButton.addSubnode(self.menuButtonBackgroundNode)
-        self.menuButton.addSubnode(self.menuButtonClippingNode)
-        self.menuButtonClippingNode.addSubnode(self.menuButtonTextNode)
-        self.menuButton.addSubnode(self.menuButtonIconNode)
-        
-        self.clippingNode.addSubnode(self.menuButton)
         self.clippingNode.addSubnode(self.attachmentButton)
         self.clippingNode.addSubnode(self.attachmentButtonDisabledNode)
         
@@ -1350,31 +1309,9 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         var updatedPlaceholder: String?
         let themeUpdated = self.presentationInterfaceState?.theme !== interfaceState.theme
         
-        var buttonTitleUpdated = false
-        var menuTextSize = self.menuButtonTextNode.frame.size
         if self.presentationInterfaceState != interfaceState {
             let previousState = self.presentationInterfaceState
             self.presentationInterfaceState = interfaceState
-            
-            if themeUpdated {
-                self.menuButtonIconNode.customColor = interfaceState.theme.chat.inputPanel.actionControlForegroundColor
-            }
-            let buttonTitle = interfaceState.strings.Conversation_InputMenu
-            
-            buttonTitleUpdated = self.menuButtonTextNode.attributedText != nil && self.menuButtonTextNode.attributedText?.string != buttonTitle
-            
-            self.menuButtonTextNode.attributedText = NSAttributedString(string: buttonTitle, font: Font.with(size: 16.0, design: .round, weight: .medium, traits: []), textColor: interfaceState.theme.chat.inputPanel.actionControlForegroundColor)
-            self.menuButton.accessibilityLabel = self.menuButtonTextNode.attributedText?.string
-            
-            if buttonTitleUpdated, let buttonTextSnapshotView = self.menuButtonTextNode.view.snapshotView(afterScreenUpdates: false) {
-                buttonTextSnapshotView.frame = self.menuButtonTextNode.view.frame
-                self.menuButtonTextNode.view.superview?.addSubview(buttonTextSnapshotView)
-                buttonTextSnapshotView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak buttonTextSnapshotView] _ in
-                    buttonTextSnapshotView?.removeFromSuperview()
-                })
-                self.menuButtonTextNode.view.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
-            }
-            menuTextSize = self.menuButtonTextNode.updateLayout(CGSize(width: width / 2.0 - 60.0, height: 44.0))
             
             var updateSendButtonIcon = false
             if (previousState?.interfaceState.editMessage != nil) != (interfaceState.interfaceState.editMessage != nil) {
@@ -1421,8 +1358,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                 }
                 
                 self.theme = interfaceState.theme
-                
-                self.menuButtonBackgroundNode.backgroundColor = interfaceState.theme.chat.inputPanel.actionControlFillColor
                 
                 if isEditingMedia {
                     self.attachmentButton.setImage(PresentationResourcesChat.chatInputPanelEditAttachmentButtonImage(interfaceState.theme), for: [])
@@ -1629,48 +1564,20 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
             self.accessoryItemButtons = updatedButtons
         }
                         
-        let leftMenuInset: CGFloat = 0.0
-        let menuButtonHeight: CGFloat = 33.0
-        let menuCollapsedButtonWidth: CGFloat = 38.0
-        let menuButtonWidth = menuTextSize.width + 47.0
-        self.leftMenuInset = leftMenuInset
-        
         let rightSlowModeInset: CGFloat = 0.0
         let slowModeButtonSize: CGSize = .zero
         let _ = slowModeButtonSize
         self.rightSlowModeInset = rightSlowModeInset
         
-        if buttonTitleUpdated && !transition.isAnimated {
-            transition = .animated(duration: 0.3, curve: .easeInOut)
-        }
-        
-        var leftInset = leftInset
+        let leftInset = leftInset
         
         var textInputBackgroundWidthOffset: CGFloat = 0.0
-        let attachmentButtonX: CGFloat = hideOffset.x + leftInset + leftMenuInset + 2.0 - UIScreenPixel
+        let attachmentButtonX: CGFloat = hideOffset.x + leftInset + 2.0 - UIScreenPixel
         
-        let baseWidth = width - leftInset - leftMenuInset - rightInset - rightSlowModeInset
+        let baseWidth = width - leftInset - rightInset - rightSlowModeInset
         let (accessoryButtonsWidth, textFieldHeight) = self.calculateTextFieldMetrics(width: baseWidth, maxHeight: maxHeight, metrics: metrics)
         let panelHeight = self.panelHeight(textFieldHeight: textFieldHeight, metrics: metrics)
         
-        let menuButtonOriginY = panelHeight - minimalHeight + floorToScreenPixels((minimalHeight - menuButtonHeight) / 2.0)
-        
-        let menuButtonFrame = CGRect(x: leftInset + 10.0, y: menuButtonOriginY, width: menuCollapsedButtonWidth, height: menuButtonHeight)
-        transition.updateFrameAsPositionAndBounds(node: self.menuButton, frame: menuButtonFrame)
-        transition.updateFrame(node: self.menuButtonBackgroundNode, frame: CGRect(origin: CGPoint(), size: menuButtonFrame.size))
-        transition.updateFrame(node: self.menuButtonClippingNode, frame: CGRect(origin: CGPoint(x: 19.0, y: 0.0), size: CGSize(width: menuButtonWidth - 19.0, height: menuButtonFrame.height)))
-        var menuButtonTitleTransition = transition
-        if buttonTitleUpdated {
-            menuButtonTitleTransition = .immediate
-        }
-        menuButtonTitleTransition.updateFrame(node: self.menuButtonTextNode, frame: CGRect(origin: CGPoint(x: 16.0, y: 7.0 - UIScreenPixel), size: menuTextSize))
-        transition.updateAlpha(node: self.menuButtonTextNode, alpha: 0.0)
-        transition.updateFrame(node: self.menuButtonIconNode, frame: CGRect(x: (4.0 + UIScreenPixel), y: 1.0 + UIScreenPixel, width: 30.0, height: 30.0))
-        
-        transition.updateTransformScale(node: self.menuButton, scale: 0.001)
-        transition.updateAlpha(node: self.menuButton, alpha: 0.0)
-        self.menuButton.isUserInteractionEnabled = false
-                    
         self.actionButtons.micButton.updateMode(mode: interfaceState.interfaceState.mediaRecordingMode, animated: transition.isAnimated)
         
         var hideMicButton = false
@@ -1836,7 +1743,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                 
                 self.audioRecordingDotNode = audioRecordingDotNode
                 self.audioRecordingDotNodeDismissed = false
-                self.clippingNode.insertSubnode(audioRecordingDotNode, belowSubnode: self.menuButton)
+                self.clippingNode.insertSubnode(audioRecordingDotNode, belowSubnode: self.attachmentButton)
                 audioRecordingDotNode.frame = dotFrame
                 
                 self.animatingBinNode?.removeFromSupernode()
@@ -1960,7 +1867,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                 }
                 
                 if update && !self.audioRecordingDotNodeDismissed {
-                    self.audioRecordingDotNode?.layer.animatePosition(from: CGPoint(), to: CGPoint(x: leftMenuInset, y: 0.0), duration: 0.15, removeOnCompletion: false, additive: true)
+                    self.audioRecordingDotNode?.layer.animatePosition(from: CGPoint(), to: CGPoint(), duration: 0.15, removeOnCompletion: false, additive: true)
                     self.audioRecordingDotNodeDismissed = true
                 }
             }
@@ -1984,8 +1891,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                 }
             }
         }
-        
-        leftInset += leftMenuInset
         
         transition.updateFrame(layer: self.attachmentButton.layer, frame: CGRect(origin: CGPoint(x: attachmentButtonX, y: hideOffset.y + panelHeight - minimalHeight), size: CGSize(width: 40.0, height: minimalHeight)))
         transition.updateFrame(node: self.attachmentButtonDisabledNode, frame: self.attachmentButton.frame)
@@ -2301,7 +2206,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                 func animatePosition(for previewLayer: CALayer) {
                     previewLayer.animatePosition(
                         from: previewLayer.position,
-                        to: CGPoint(x: leftMenuInset.isZero ? previewLayer.position.x - 20 : leftMenuInset + previewLayer.frame.width / 2.0, y: previewLayer.position.y),
+                        to: CGPoint(x: previewLayer.position.x - 20, y: previewLayer.position.y),
                         duration: 0.15
                     )
                 }
@@ -2368,8 +2273,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                 dismissBin()
             }
             
-            prevPreviewInputPanelNode.deleteButton.layer.animatePosition(from: CGPoint(), to: CGPoint(x: leftMenuInset, y: 0.0), duration: 0.15, removeOnCompletion: false, additive: true)
-
             prevPreviewInputPanelNode.sendButton.layer.animateScale(from: 1.0, to: 0.3, duration: 0.15, removeOnCompletion: false)
             prevPreviewInputPanelNode.sendButton.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.15, removeOnCompletion: false)
             
@@ -2923,7 +2826,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
                 composeButtonsOffset = 44.0
             }
             
-            let (_, textFieldHeight) = self.calculateTextFieldMetrics(width: width - leftInset - rightInset - self.leftMenuInset - self.rightSlowModeInset + self.currentTextInputBackgroundWidthOffset, maxHeight: maxHeight, metrics: metrics)
+            let (_, textFieldHeight) = self.calculateTextFieldMetrics(width: width - leftInset - rightInset - self.rightSlowModeInset + self.currentTextInputBackgroundWidthOffset, maxHeight: maxHeight, metrics: metrics)
             let panelHeight = self.panelHeight(textFieldHeight: textFieldHeight, metrics: metrics)
             var textFieldMinHeight: CGFloat = 33.0
             if let presentationInterfaceState = self.presentationInterfaceState {
@@ -3345,7 +3248,7 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
     
     private func updateTextHeight(animated: Bool) {
         if let (width, leftInset, rightInset, _, additionalSideInsets, maxHeight, metrics, _, _) = self.validLayout {
-            let (_, textFieldHeight) = self.calculateTextFieldMetrics(width: width - leftInset - rightInset - additionalSideInsets.right - self.leftMenuInset - self.rightSlowModeInset + self.currentTextInputBackgroundWidthOffset, maxHeight: maxHeight, metrics: metrics)
+            let (_, textFieldHeight) = self.calculateTextFieldMetrics(width: width - leftInset - rightInset - additionalSideInsets.right - self.rightSlowModeInset + self.currentTextInputBackgroundWidthOffset, maxHeight: maxHeight, metrics: metrics)
             let panelHeight = self.panelHeight(textFieldHeight: textFieldHeight, metrics: metrics)
             if !self.bounds.size.height.isEqual(to: panelHeight) {
                 self.updateHeight(animated)
@@ -3927,10 +3830,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         self.sendMessage()
     }
     
-    @objc func menuButtonPressed() {
-        self.hapticFeedback.impact(.light)
-    }
-
     @objc func attachmentButtonPressed() {
         self.displayAttachmentMenu()
     }
@@ -4090,13 +3989,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         return nil
     }
     
-    func frameForMenuButton() -> CGRect? {
-        if !self.menuButton.alpha.isZero {
-            return self.menuButton.frame
-        }
-        return nil
-    }
-    
     func frameForInputActionButton() -> CGRect? {
         if !self.actionButtons.alpha.isZero {
             if self.actionButtons.micButton.alpha.isZero {
@@ -4166,81 +4058,6 @@ class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDelegate, Ch
         )
     }
     
-    func makeAttachmentMenuTransition(accessoryPanelNode: ASDisplayNode?) -> AttachmentController.InputPanelTransition {
-        return AttachmentController.InputPanelTransition(inputNode: self, accessoryPanelNode: accessoryPanelNode, menuButtonNode: self.menuButton, menuButtonBackgroundNode: self.menuButtonBackgroundNode, menuIconNode: self.menuButtonIconNode, menuTextNode: self.menuButtonTextNode, prepareForDismiss: { self.menuButtonIconNode.enqueueState(.app, animated: false) })
-    }
-}
-
-private enum MenuIconNodeState: Equatable {
-    case menu
-    case app
-    case close
-}
-
-private final class MenuIconNode: ManagedAnimationNode {
-    private let duration: Double = 0.33
-    fileprivate var iconState: MenuIconNodeState = .menu
-    
-    init() {
-        super.init(size: CGSize(width: 30.0, height: 30.0))
-        
-        self.trackTo(item: ManagedAnimationItem(source: .local("anim_menuclose"), frames: .range(startFrame: 0, endFrame: 0), duration: 0.01))
-    }
-    
-    func enqueueState(_ state: MenuIconNodeState, animated: Bool) {
-        guard self.iconState != state else {
-            return
-        }
-        
-        let previousState = self.iconState
-        self.iconState = state
-        
-        switch previousState {
-            case .close:
-                switch state {
-                    case .menu:
-                        if animated {
-                            self.trackTo(item: ManagedAnimationItem(source: .local("anim_closemenu"), frames: .range(startFrame: 0, endFrame: 20), duration: self.duration))
-                        } else {
-                            self.trackTo(item: ManagedAnimationItem(source: .local("anim_menuclose"), frames: .range(startFrame: 0, endFrame: 0), duration: 0.01))
-                        }
-                    case .app:
-                        if animated {
-                            self.trackTo(item: ManagedAnimationItem(source: .local("anim_webview"), frames: .range(startFrame: 0, endFrame: 22), duration: self.duration))
-                        } else {
-                            self.trackTo(item: ManagedAnimationItem(source: .local("anim_webview"), frames: .range(startFrame: 22, endFrame: 22), duration: 0.01))
-                        }
-                    case .close:
-                        break
-                }
-            case .menu:
-                switch state {
-                    case .close:
-                        if animated {
-                            self.trackTo(item: ManagedAnimationItem(source: .local("anim_menuclose"), frames: .range(startFrame: 0, endFrame: 20), duration: self.duration))
-                        } else {
-                            self.trackTo(item: ManagedAnimationItem(source: .local("anim_menuclose"), frames: .range(startFrame: 20, endFrame: 20), duration: 0.01))
-                        }
-                    case .app:
-                        self.trackTo(item: ManagedAnimationItem(source: .local("anim_webview"), frames: .range(startFrame: 22, endFrame: 22), duration: 0.01))
-                    case .menu:
-                        break
-                }
-            case .app:
-                switch state {
-                    case .close:
-                        if animated {
-                            self.trackTo(item: ManagedAnimationItem(source: .local("anim_webview"), frames: .range(startFrame: 22, endFrame: 0), duration: self.duration))
-                        } else {
-                            self.trackTo(item: ManagedAnimationItem(source: .local("anim_webview"), frames: .range(startFrame: 0, endFrame: 0), duration: 0.01))
-                        }
-                    case .menu:
-                        self.trackTo(item: ManagedAnimationItem(source: .local("anim_menuclose"), frames: .range(startFrame: 0, endFrame: 20), duration: 0.01))
-                    case .app:
-                        break
-            }
-        }
-    }
 }
 
 private func generateClearImage(color: UIColor) -> UIImage? {
