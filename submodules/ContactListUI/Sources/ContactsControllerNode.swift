@@ -90,12 +90,18 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         self.stringsPromise.set(.single(self.presentationData.strings))
         
         var inviteImpl: (() -> Void)?
+        var openPeopleNearbyImpl: (() -> Void)?
         
         let presentation = combineLatest(sortOrder, self.stringsPromise.get())
         |> map { sortOrder, strings -> ContactListPresentation in
-            let options = [ContactListAdditionalOption(title: strings.Contacts_InviteFriends, icon: .generic(UIImage(bundleImageName: "Contact List/AddMemberIcon")!), action: {
-                inviteImpl?()
-            })]
+            let options = [
+                ContactListAdditionalOption(title: strings.Contacts_AddPeopleNearby, icon: .generic(UIImage(bundleImageName: "Contact List/Context Menu/PeopleNearby")!), action: {
+                    openPeopleNearbyImpl?()
+                }),
+                ContactListAdditionalOption(title: strings.Contacts_InviteFriends, icon: .generic(UIImage(bundleImageName: "Contact List/AddMemberIcon")!), action: {
+                    inviteImpl?()
+                })
+            ]
             switch sortOrder {
                 case .presence:
                     return .orderedByPresence(options: options)
@@ -143,6 +149,12 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         inviteImpl = { [weak self] in
             if let strongSelf = self {
                 strongSelf.openInvite?()
+            }
+        }
+        
+        openPeopleNearbyImpl = { [weak self] in
+            if let strongSelf = self {
+                strongSelf.openPeopleNearby?()
             }
         }
         

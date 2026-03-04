@@ -31,8 +31,6 @@ extension ChatControllerImpl {
             self.openHashtagContextMenu(hashtag: hashtag, params: params)
         case let .timecode(value, timecode):
             self.openTimecodeContextMenu(timecode: timecode, value: value, params: params)
-        case let .bankCard(number):
-            self.openBankCardContextMenu(number: number, params: params)
         case let .phone(number):
             self.openPhoneContextMenu(number: number, params: params)
         }

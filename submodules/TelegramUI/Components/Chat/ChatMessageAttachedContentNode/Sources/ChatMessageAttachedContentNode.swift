@@ -1632,8 +1632,7 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
                         TelegramTextAttributes.URL,
                         TelegramTextAttributes.PeerMention,
                         TelegramTextAttributes.PeerTextMention,
-                        TelegramTextAttributes.Hashtag,
-                        TelegramTextAttributes.BankCard
+                        TelegramTextAttributes.Hashtag
                     ]
                     for name in possibleNames {
                         if let _ = attributes[NSAttributedString.Key(rawValue: name)] {

@@ -254,15 +254,6 @@ public func stringWithAppliedEntities(_ text: String, entities: [MessageTextEnti
                 addFontAttributes(range, .blockQuote)
                 
                 string.addAttribute(NSAttributedString.Key(rawValue: "Attribute__Blockquote"), value: TextNodeBlockQuoteData(kind: .quote, title: nil, color: baseQuoteTintColor, secondaryColor: baseQuoteSecondaryTintColor, tertiaryColor: baseQuoteTertiaryTintColor, backgroundColor: baseQuoteTintColor.withMultipliedAlpha(0.1), isCollapsible: isCollapsed), range: range)
-            case .BankCard:
-                string.addAttribute(NSAttributedString.Key.foregroundColor, value: linkColor, range: range)
-                if underlineLinks && underlineAllLinks {
-                    string.addAttribute(NSAttributedString.Key.underlineStyle, value: NSUnderlineStyle.single.rawValue as NSNumber, range: range)
-                }
-                if nsString == nil {
-                    nsString = text as NSString
-                }
-                string.addAttribute(NSAttributedString.Key(rawValue: TelegramTextAttributes.BankCard), value: nsString!.substring(with: range), range: range)
             case .Spoiler:
                 if external {
                     string.addAttribute(NSAttributedString.Key.backgroundColor, value: UIColor.gray, range: range)

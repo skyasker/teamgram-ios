@@ -345,7 +345,6 @@ func updateChatPresentationInterfaceStateImpl(
     
     if (selfController.presentationInterfaceState.interfaceState.selectionState == nil) != (updatedChatPresentationInterfaceState.interfaceState.selectionState == nil) {
         selfController.isSelectingMessagesUpdated?(updatedChatPresentationInterfaceState.interfaceState.selectionState != nil)
-        selfController.updateNextChannelToReadVisibility()
     }
     
     if updatedChatPresentationInterfaceState.displayHistoryFilterAsList {

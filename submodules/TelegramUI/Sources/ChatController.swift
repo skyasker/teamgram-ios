@@ -224,7 +224,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     public weak var customNavigationController: NavigationController?
 
     let chatNavigationStack: [ChatNavigationStackItem]
-    let customChatNavigationStack: [EnginePeer.Id]?
 
     public var peekActions: ChatControllerPeekActions = .standard
     var didSetup3dTouch: Bool = false
@@ -305,7 +304,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     var resolvePeerByNameDisposable: MetaDisposable?
     var shareStatusDisposable: MetaDisposable?
     var clearCacheDisposable: MetaDisposable?
-    var bankCardDisposable: MetaDisposable?
     var preloadAttachBotIconsDisposables: DisposableSet?
     var keepMessageCountersSyncrhonizedDisposable: Disposable?
     var keepSavedMessagesSyncrhonizedDisposable: Disposable?
@@ -324,9 +322,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
 
     var preloadHistoryPeerId: PeerId?
     let preloadHistoryPeerIdDisposable = MetaDisposable()
-
-    var preloadNextChatPeerId: PeerId?
-    let preloadNextChatPeerIdDisposable = MetaDisposable()
 
     var preloadSavedMessagesChatsDisposable: Disposable?
 
@@ -566,9 +561,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     var translationStateDisposable: Disposable?
     var premiumGiftSuggestionDisposable: Disposable?
 
-    var nextChannelToReadDisposable: Disposable?
-    var offerNextChannelToRead = false
-
     var inviteRequestsContext: PeerInvitationImportersContext?
     var inviteRequestsDisposable = MetaDisposable()
 
@@ -645,7 +637,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         peekData: ChatPeekTimeout? = nil,
         peerNearbyData: ChatPeerNearbyData? = nil,
         chatNavigationStack: [ChatNavigationStackItem] = [],
-        customChatNavigationStack: [EnginePeer.Id]? = nil,
         params: ChatControllerParams? = nil
     ) {
         self.initTimestamp = CFAbsoluteTimeGetCurrent()
@@ -663,7 +654,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         self.mode = mode
         self.peekData = peekData
         self.chatNavigationStack = chatNavigationStack
-        self.customChatNavigationStack = customChatNavigationStack
 
         self.forcedTheme = params?.forcedTheme
         self.forcedNavigationBarTheme = params?.forcedNavigationBarTheme
@@ -4143,13 +4133,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                              }
                         })
 
-                        strongSelf.nextChannelToReadDisposable = nil
-                        strongSelf.offerNextChannelToRead = false
-                        strongSelf.chatDisplayNode.historyNode.nextChannelToRead = nil
-                        strongSelf.chatDisplayNode.historyNode.nextChannelToReadDisplayName = false
-                        strongSelf.preloadNextChatPeerId = nil
-                        strongSelf.preloadNextChatPeerIdDisposable.set(nil)
-
                         if !strongSelf.didSetChatLocationInfoReady {
                             strongSelf.didSetChatLocationInfoReady = true
                             strongSelf._chatLocationInfoReady.set(.single(true))
@@ -4685,7 +4668,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             self.resolvePeerByNameDisposable?.dispose()
             self.shareStatusDisposable?.dispose()
             self.clearCacheDisposable?.dispose()
-            self.bankCardDisposable?.dispose()
             self.selectMessagePollOptionDisposables?.dispose()
             for (_, info) in self.contextQueryStates {
                 info.1.dispose()
@@ -4718,7 +4700,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             self.shareStatusDisposable?.dispose()
             self.context.sharedContext.mediaManager.galleryHiddenMediaManager.removeTarget(self)
             self.preloadHistoryPeerIdDisposable.dispose()
-            self.preloadNextChatPeerIdDisposable.dispose()
             self.reportIrrelvantGeoDisposable?.dispose()
             self.reminderActivity?.invalidate()
             self.updateSlowmodeStatusDisposable.dispose()
@@ -4731,7 +4712,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             self.selectAddMemberDisposable.dispose()
             self.addMemberDisposable.dispose()
             self.joinChannelDisposable.dispose()
-            self.nextChannelToReadDisposable?.dispose()
             self.inviteRequestsDisposable.dispose()
             self.preloadAttachBotIconsDisposables?.dispose()
             self.keepMessageCountersSyncrhonizedDisposable?.dispose()
@@ -8045,10 +8025,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         }
 
         return self.presentationData.strings.Chat_SendAllowedContentText(itemListString).string
-    }
-
-    func updateNextChannelToReadVisibility() {
-        self.chatDisplayNode.historyNode.offerNextChannelToRead = self.offerNextChannelToRead && self.presentationInterfaceState.interfaceState.selectionState == nil
     }
 
     public func transferScrollingVelocity(_ velocity: CGFloat) {

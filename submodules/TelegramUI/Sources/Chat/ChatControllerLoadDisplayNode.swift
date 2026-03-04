@@ -3997,32 +3997,6 @@ extension ChatControllerImpl {
             downPressed: buttonAction
         )
 
-        self.chatDisplayNode.historyNode.openNextChannelToRead = { [weak self] peer, threadData, location in
-            guard let strongSelf = self else {
-                return
-            }
-            if let navigationController = strongSelf.effectiveNavigationController {
-                let _ = ApplicationSpecificNotice.incrementNextChatSuggestionTip(accountManager: strongSelf.context.sharedContext.accountManager).startStandalone()
-
-                let snapshotState = strongSelf.chatDisplayNode.prepareSnapshotState(
-                    titleViewSnapshotState: strongSelf.chatTitleView?.prepareSnapshotState(),
-                    avatarSnapshotState: (strongSelf.chatInfoNavigationButton?.buttonItem.customDisplayNode as? ChatAvatarNavigationNode)?.prepareSnapshotState()
-                )
-
-                var updatedChatNavigationStack = strongSelf.chatNavigationStack
-                updatedChatNavigationStack.removeAll(where: { $0 == ChatNavigationStackItem(peerId: peer.id, threadId: threadData?.id) })
-                if let peerId = strongSelf.chatLocation.peerId {
-                    updatedChatNavigationStack.insert(ChatNavigationStackItem(peerId: peerId, threadId: nil), at: 0)
-                }
-                
-                let chatLocation: NavigateToChatControllerParams.Location = .peer(peer)
-
-                strongSelf.context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: navigationController, context: strongSelf.context, chatLocation: chatLocation, animated: false, chatNavigationStack: updatedChatNavigationStack, completion: { nextController in
-                    (nextController as! ChatControllerImpl).animateFromPreviousController(snapshotState: snapshotState)
-                }, customChatNavigationStack: strongSelf.customChatNavigationStack))
-            }
-        }
-        
         var lastEventTimestamp: Double = 0.0
         self.networkSpeedEventsDisposable = (self.context.account.network.networkSpeedLimitedEvents
         |> deliverOnMainQueue).start(next: { [weak self] event in

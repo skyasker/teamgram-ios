@@ -99,7 +99,7 @@ public func navigateToChatControllerImpl(_ params: NavigateToChatControllerParam
             if let chatController = params.chatController as? ChatControllerImpl {
                 controller = chatController
             } else {
-                controller = ChatControllerImpl(context: params.context, chatLocation: params.chatLocation.asChatLocation, chatLocationContextHolder: params.chatLocationContextHolder, subject: params.subject, peekData: params.peekData, peerNearbyData: params.peerNearbyData, chatNavigationStack: params.chatNavigationStack, customChatNavigationStack: params.customChatNavigationStack)
+                controller = ChatControllerImpl(context: params.context, chatLocation: params.chatLocation.asChatLocation, chatLocationContextHolder: params.chatLocationContextHolder, subject: params.subject, peekData: params.peekData, peerNearbyData: params.peerNearbyData, chatNavigationStack: params.chatNavigationStack)
             }
             
             if controller.chatLocation.peerId == params.chatLocation.asChatLocation.peerId && (controller.subject != .scheduledMessages || controller.subject == params.subject) {

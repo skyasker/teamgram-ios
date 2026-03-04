@@ -558,8 +558,6 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
                                 })
                             ])])
                         strongSelf.presentController(actionSheet, .window(.root), nil)
-                    case .bankCard:
-                        break
                 }
             }
         }, openCheckoutOrReceipt: { _, _ in

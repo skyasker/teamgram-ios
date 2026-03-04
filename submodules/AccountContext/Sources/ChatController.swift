@@ -222,7 +222,6 @@ public enum ChatControllerInteractionLongTapAction {
     case command(String)
     case hashtag(String)
     case timecode(Double, String)
-    case bankCard(String)
 }
 
 public enum ChatHistoryMessageSelection: Equatable {

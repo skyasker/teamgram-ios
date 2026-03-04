@@ -708,15 +708,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
     
     var isSelectionGestureEnabled = true
 
-    private var overscrollView: ComponentHostView<Empty>?
-    var nextChannelToRead: (peer: EnginePeer, threadData: (id: Int64, data: MessageHistoryThreadData)?, unreadCount: Int, location: TelegramEngine.NextUnreadChannelLocation)?
-    var offerNextChannelToRead: Bool = false
-    var nextChannelToReadDisplayName: Bool = false
-    private var currentOverscrollExpandProgress: CGFloat = 0.0
-    private var freezeOverscrollControl: Bool = false
-    private var freezeOverscrollControlProgress: Bool = false
     private var feedback: HapticFeedback?
-    var openNextChannelToRead: ((EnginePeer, (id: Int64, data: MessageHistoryThreadData)?, TelegramEngine.NextUnreadChannelLocation) -> Void)?
     private var contentInsetAnimator: DisplayLinkAnimator?
 
     private var refreshDisplayedItemRangeTimer: SwiftSignalKit.Timer?
@@ -1030,33 +1022,7 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
             guard let strongSelf = self else {
                 return
             }
-            if strongSelf.offerNextChannelToRead, strongSelf.currentOverscrollExpandProgress >= 0.99 {
-                if let nextChannelToRead = strongSelf.nextChannelToRead {
-                    strongSelf.freezeOverscrollControl = true
-                    strongSelf.openNextChannelToRead?(nextChannelToRead.peer, nextChannelToRead.threadData, nextChannelToRead.location)
-                } else {
-                    strongSelf.freezeOverscrollControlProgress = true
-                    strongSelf.scroller.contentInset = UIEdgeInsets(top: 94.0 + 12.0, left: 0.0, bottom: 0.0, right: 0.0)
-                    Queue.mainQueue().after(0.3, {
-                        let animator = DisplayLinkAnimator(duration: 0.2, from: 1.0, to: 0.0, update: { rawT in
-                            guard let strongSelf = self else {
-                                return
-                            }
-                            let t = listViewAnimationCurveEaseInOut(rawT)
-                            let value = (94.0 + 12.0) * t
-                            strongSelf.scroller.contentInset = UIEdgeInsets(top: value, left: 0.0, bottom: 0.0, right: 0.0)
-                        }, completion: {
-                            guard let strongSelf = self else {
-                                return
-                            }
-                            strongSelf.contentInsetAnimator = nil
-                            strongSelf.scroller.contentInset = UIEdgeInsets()
-                            strongSelf.freezeOverscrollControlProgress = false
-                        })
-                        strongSelf.contentInsetAnimator = animator
-                    })
-                }
-            }
+            let _ = strongSelf
         }
         
         self.didEndScrolling = { [weak self] _ in
@@ -2024,106 +1990,6 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
     }
 
     private func maybeUpdateOverscrollAction(offset: CGFloat?) {
-        if self.freezeOverscrollControl {
-            return
-        }
-        if let offset = offset, offset < -0.1, self.offerNextChannelToRead, let chatControllerNode = self.controllerInteraction.chatControllerNode() as? ChatControllerNode, chatControllerNode.shouldAllowOverscrollActions {
-            let overscrollView: ComponentHostView<Empty>
-            if let current = self.overscrollView {
-                overscrollView = current
-            } else {
-                overscrollView = ComponentHostView<Empty>()
-                self.overscrollView = overscrollView
-                self.view.superview?.insertSubview(overscrollView, aboveSubview: self.view)
-            }
-
-            let expandDistance = max(-offset - 12.0, 0.0)
-            let expandProgress: CGFloat = min(1.0, expandDistance / 94.0)
-
-            let previousType = self.currentOverscrollExpandProgress >= 1.0
-            let currentType = expandProgress >= 1.0
-
-            if previousType != currentType, currentType {
-                if self.feedback == nil {
-                    self.feedback = HapticFeedback()
-                }
-                if let _ = nextChannelToRead {
-                    self.feedback?.tap()
-                } else {
-                    self.feedback?.success()
-                }
-            }
-
-            self.currentOverscrollExpandProgress = expandProgress
-
-            if let nextChannelToRead = self.nextChannelToRead {
-                let swipeText: NSAttributedString
-                let releaseText: NSAttributedString
-                switch nextChannelToRead.location {
-                case .same:
-                    if let controllerNode = self.controllerInteraction.chatControllerNode() as? ChatControllerNode, let chatController = controllerNode.interfaceInteraction?.chatController() as? ChatControllerImpl, chatController.customChatNavigationStack != nil {
-                        swipeText = NSAttributedString(string: self.currentPresentationData.strings.Chat_NextSuggestedChannelSwipeProgress)
-                        releaseText = NSAttributedString(string: self.currentPresentationData.strings.Chat_NextSuggestedChannelSwipeAction)
-                    } else {
-                        swipeText = NSAttributedString(string: self.currentPresentationData.strings.Chat_NextChannelSameLocationSwipeProgress)
-                        releaseText = NSAttributedString(string: self.currentPresentationData.strings.Chat_NextChannelSameLocationSwipeAction)
-                    }
-                }
-
-                if expandProgress < 0.1 {
-                    chatControllerNode.setChatInputPanelOverscrollNode(overscrollNode: nil)
-                } else if expandProgress >= 1.0 {
-                    if chatControllerNode.inputPanelOverscrollNode?.text.string != releaseText.string {
-                        chatControllerNode.setChatInputPanelOverscrollNode(overscrollNode: ChatInputPanelOverscrollNode(context: self.context, text: releaseText, color: self.currentPresentationData.theme.theme.rootController.navigationBar.secondaryTextColor, priority: 1))
-                    }
-                } else {
-                    if chatControllerNode.inputPanelOverscrollNode?.text.string != swipeText.string {
-                        chatControllerNode.setChatInputPanelOverscrollNode(overscrollNode: ChatInputPanelOverscrollNode(context: self.context, text: swipeText, color: self.currentPresentationData.theme.theme.rootController.navigationBar.secondaryTextColor, priority: 2))
-                    }
-                }
-            } else {
-                chatControllerNode.setChatInputPanelOverscrollNode(overscrollNode: nil)
-            }
-
-            var overscrollFrame = CGRect(origin: CGPoint(x: 0.0, y: self.insets.top), size: CGSize(width: self.bounds.width, height: 94.0))
-            if self.freezeOverscrollControlProgress {
-                overscrollFrame.origin.y -= max(0.0, 94.0 - expandDistance)
-            }
-
-            overscrollView.frame = self.view.convert(overscrollFrame, to: self.view.superview!)
-
-            let _ = overscrollView.update(
-                transition: .immediate,
-                component: AnyComponent(ChatOverscrollControl(
-                    backgroundColor: selectDateFillStaticColor(theme: self.currentPresentationData.theme.theme, wallpaper: self.currentPresentationData.theme.wallpaper),
-                    foregroundColor: bubbleVariableColor(variableColor: self.currentPresentationData.theme.theme.chat.serviceMessage.dateTextColor, wallpaper: self.currentPresentationData.theme.wallpaper),
-                    peer: self.nextChannelToRead?.peer,
-                    threadData: (self.nextChannelToRead?.threadData).flatMap { threadData in
-                        return ChatOverscrollThreadData(
-                            id: threadData.id,
-                            data: threadData.data
-                        )
-                    },
-                    unreadCount: self.nextChannelToRead?.unreadCount ?? 0,
-                    location: self.nextChannelToRead?.location ?? .same,
-                    context: self.context,
-                    expandDistance: self.freezeOverscrollControl ? 94.0 : expandDistance,
-                    freezeProgress: false,
-                    absoluteRect: CGRect(origin: CGPoint(x: overscrollFrame.minX, y: self.bounds.height - overscrollFrame.minY), size: overscrollFrame.size),
-                    absoluteSize: self.bounds.size,
-                    wallpaperNode: chatControllerNode.backgroundNode
-                )),
-                environment: {},
-                containerSize: CGSize(width: self.bounds.width, height: 200.0)
-            )
-        } else if let overscrollView = self.overscrollView {
-            self.overscrollView = nil
-            overscrollView.removeFromSuperview()
-
-            if let chatControllerNode = self.controllerInteraction.chatControllerNode() as? ChatControllerNode {
-                chatControllerNode.setChatInputPanelOverscrollNode(overscrollNode: nil)
-            }
-        }
     }
     
     func refreshPollActionsForVisibleMessages() {
@@ -4108,18 +3974,15 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         fileprivate let snapshotTopInset: CGFloat
         fileprivate let snapshotBottomInset: CGFloat
         fileprivate let snapshotView: UIView
-        fileprivate let overscrollView: UIView?
 
         fileprivate init(
             snapshotTopInset: CGFloat,
             snapshotBottomInset: CGFloat,
-            snapshotView: UIView,
-            overscrollView: UIView?
+            snapshotView: UIView
         ) {
             self.snapshotTopInset = snapshotTopInset
             self.snapshotBottomInset = snapshotBottomInset
             self.snapshotView = snapshotView
-            self.overscrollView = overscrollView
         }
     }
 
@@ -4146,23 +4009,10 @@ public final class ChatHistoryListNodeImpl: ListView, ChatHistoryNode, ChatHisto
         }*/
         //self.view.addSubview(snapshotView)
 
-        let overscrollView = self.overscrollView
-        if let overscrollView = overscrollView {
-            self.overscrollView = nil
-
-            overscrollView.frame = overscrollView.convert(overscrollView.bounds, to: self.view)
-            snapshotView.addSubview(overscrollView)
-
-            if self.rotated {
-                overscrollView.layer.sublayerTransform = CATransform3DMakeRotation(CGFloat.pi, 0.0, 0.0, 1.0)
-            }
-        }
-
         return SnapshotState(
             snapshotTopInset: snapshotTopInset,
             snapshotBottomInset: snapshotBottomInset,
-            snapshotView: snapshotView,
-            overscrollView: overscrollView
+            snapshotView: snapshotView
         )
     }
 

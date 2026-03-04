@@ -3254,8 +3254,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                                 navigationController: navigationController,
                                 context: self.context,
                                 chatLocation: .peer(peer),
-                                keepStack: .always,
-                                customChatNavigationStack: nil
+                                keepStack: .always
                             ))
                         }
                     } else {
