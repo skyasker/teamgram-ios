@@ -70,6 +70,11 @@ public enum ItemListStyle {
     case blocks
 }
 
+public enum ItemListSystemStyle {
+    case glass
+    case legacy
+}
+
 open class ItemListToolbarItem {
     public struct Action {
         public let title: String

@@ -499,6 +499,9 @@ extension ChatControllerImpl {
                 })
             }
             
+            var diagLoadTick: Int = 0
+            var diagLoadPreviousTs: Double?
+            var diagLoadPreviousState: (hasPendingMessages: Bool, cachedDataKind: String, hasTopReplyShown: Bool, hasTopPinned: Bool, customEmojiAvailable: Bool)?
             self.cachedDataDisposable = combineLatest(queue: .mainQueue(), self.chatDisplayNode.historyNode.cachedPeerDataAndMessages |> debug_measureTimeToFirstEvent(label: "cachedData_cachedPeerDataAndMessages"),
                 hasPendingMessages |> debug_measureTimeToFirstEvent(label: "cachedData_hasPendingMessages"),
                 isTopReplyThreadMessageShown |> debug_measureTimeToFirstEvent(label: "cachedData_isTopReplyThreadMessageShown"),
@@ -506,6 +509,35 @@ extension ChatControllerImpl {
                 customEmojiAvailable |> debug_measureTimeToFirstEvent(label: "cachedData_customEmojiAvailable")
             ).startStrict(next: { [weak self] cachedDataAndMessages, hasPendingMessages, isTopReplyThreadMessageShown, topPinnedMessage, customEmojiAvailable in
                 if let strongSelf = self {
+                    let diagCachedTs = Date().timeIntervalSince1970
+                    let dt = diagCachedTs - (diagLoadPreviousTs ?? diagCachedTs)
+                    diagLoadPreviousTs = diagCachedTs
+                    diagLoadTick += 1
+                    let diagPeerId = strongSelf.chatLocation.peerId?.toInt64() ?? 0
+                    let hasCachedData = cachedDataAndMessages.0 != nil
+                    let cachedDataKind: String
+                    switch cachedDataAndMessages.0 {
+                    case is CachedUserData:
+                        cachedDataKind = "CachedUserData"
+                    case is CachedChannelData:
+                        cachedDataKind = "CachedChannelData"
+                    case nil:
+                        cachedDataKind = "nil"
+                    default:
+                        cachedDataKind = "other"
+                    }
+                    let currentLoadState = (hasPendingMessages: hasPendingMessages, cachedDataKind: cachedDataKind, hasTopReplyShown: isTopReplyThreadMessageShown, hasTopPinned: topPinnedMessage != nil, customEmojiAvailable: customEmojiAvailable)
+                    var loadDelta: [String] = []
+                    if let previous = diagLoadPreviousState {
+                        if previous.hasPendingMessages != currentLoadState.hasPendingMessages { loadDelta.append("hasPendingMessages") }
+                        if previous.cachedDataKind != currentLoadState.cachedDataKind { loadDelta.append("cachedDataKind") }
+                        if previous.hasTopReplyShown != currentLoadState.hasTopReplyShown { loadDelta.append("hasTopReplyShown") }
+                        if previous.hasTopPinned != currentLoadState.hasTopPinned { loadDelta.append("hasTopPinned") }
+                        if previous.customEmojiAvailable != currentLoadState.customEmojiAvailable { loadDelta.append("customEmojiAvailable") }
+                    }
+                    let loadStateChanged = !loadDelta.isEmpty
+                    diagLoadPreviousState = currentLoadState
+                    print("[diag][chat-load] cachedData.combineLatest t=\(diagCachedTs) dt=\(dt) tick=\(diagLoadTick) peerId=\(diagPeerId) stateChanged=\(loadStateChanged) delta=\(loadDelta.joined(separator: ",")) hasPendingMessages=\(hasPendingMessages) hasCachedData=\(hasCachedData) cachedDataKind=\(cachedDataKind) hasTopReplyShown=\(isTopReplyThreadMessageShown) hasTopPinned=\(topPinnedMessage != nil) customEmojiAvailable=\(customEmojiAvailable)")
                     let (cachedData, _) = cachedDataAndMessages
                     
                     if cachedData != nil {

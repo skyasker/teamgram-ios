@@ -3615,9 +3615,21 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     messageOptionsTitleInfo = .single(nil)
                 }
 
+                var diagTitleTick: Int = 0
+                var diagPreviousTs: Double?
+                var diagPreviousState: (peerId: Int64, hasPeerInfo: Bool, displayedCount: Int?, subtitle: String?, isScheduled: Bool, onlineTotal: String, onlineRecent: String, messageOptions: String)?
+                var diagPreviousSetPeerKey: String?
                 self.titleDisposable.set((combineLatest(queue: Queue.mainQueue(), peerView.get(), onlineMemberCount, displayedCountSignal, subtitleTextSignal, self.presentationInterfaceStatePromise.get(), hasPeerInfo, messageOptionsTitleInfo)
                 |> deliverOnMainQueue).startStrict(next: { [weak self] peerView, onlineMemberCount, displayedCount, subtitleText, presentationInterfaceState, hasPeerInfo, messageOptionsTitleInfo in
                     if let strongSelf = self {
+                        let previousTitleContent = strongSelf.chatTitleView?.titleContent
+                        diagTitleTick += 1
+                        let nowTs = Date().timeIntervalSince1970
+                        let dt = nowTs - (diagPreviousTs ?? nowTs)
+                        diagPreviousTs = nowTs
+                        var didCallSetPeer = false
+                        var setPeerKind = "none"
+                        let diagTitleTs = nowTs
                         var isScheduledMessages = false
                         if case .scheduledMessages = presentationInterfaceState.subject {
                             isScheduledMessages = true
@@ -3672,6 +3684,12 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                                     imageOverride = nil
                                 }
                                 (strongSelf.chatInfoNavigationButton?.buttonItem.customDisplayNode as? ChatAvatarNavigationNode)?.setPeer(context: strongSelf.context, theme: strongSelf.presentationData.theme, peer: EnginePeer(peer), overrideImage: imageOverride)
+                                didCallSetPeer = true
+                                if imageOverride != nil {
+                                    setPeerKind = "override"
+                                } else {
+                                    setPeerKind = "normal"
+                                }
                                 if case .standard(.previewing) = strongSelf.mode {
                                     (strongSelf.chatInfoNavigationButton?.buttonItem.customDisplayNode as? ChatAvatarNavigationNode)?.contextActionIsEnabled = false
                                 } else {
@@ -3681,9 +3699,41 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
 
                             }
                         }
+                        let titleChanged = previousTitleContent != strongSelf.chatTitleView?.titleContent
+                        let subtitleValue = subtitleText ?? ""
+                        let onlineTotal = String(describing: onlineMemberCount.total)
+                        let onlineRecent = String(describing: onlineMemberCount.recent)
+                        let messageOptionsKind: String
+                        switch messageOptionsTitleInfo {
+                        case let .reply(hasQuote):
+                            messageOptionsKind = hasQuote ? "reply_quote" : "reply"
+                        case nil:
+                            messageOptionsKind = "nil"
+                        }
+                        let currentState = (peerId: peerView.peerId.toInt64(), hasPeerInfo: hasPeerInfo, displayedCount: displayedCount, subtitle: subtitleText, isScheduled: isScheduledMessages, onlineTotal: onlineTotal, onlineRecent: onlineRecent, messageOptions: messageOptionsKind)
+                        let stateChanged = diagPreviousState?.peerId != currentState.peerId || diagPreviousState?.hasPeerInfo != currentState.hasPeerInfo || diagPreviousState?.displayedCount != currentState.displayedCount || diagPreviousState?.subtitle != currentState.subtitle || diagPreviousState?.isScheduled != currentState.isScheduled || diagPreviousState?.onlineTotal != currentState.onlineTotal || diagPreviousState?.onlineRecent != currentState.onlineRecent || diagPreviousState?.messageOptions != currentState.messageOptions
+                        var stateDelta: [String] = []
+                        if let previous = diagPreviousState {
+                            if previous.peerId != currentState.peerId { stateDelta.append("peerId") }
+                            if previous.hasPeerInfo != currentState.hasPeerInfo { stateDelta.append("hasPeerInfo") }
+                            if previous.displayedCount != currentState.displayedCount { stateDelta.append("displayedCount") }
+                            if previous.subtitle != currentState.subtitle { stateDelta.append("subtitle") }
+                            if previous.isScheduled != currentState.isScheduled { stateDelta.append("isScheduled") }
+                            if previous.onlineTotal != currentState.onlineTotal { stateDelta.append("onlineTotal") }
+                            if previous.onlineRecent != currentState.onlineRecent { stateDelta.append("onlineRecent") }
+                            if previous.messageOptions != currentState.messageOptions { stateDelta.append("messageOptions") }
+                        }
+                        diagPreviousState = currentState
+
+                        let setPeerKey = "\(currentState.peerId)|\(setPeerKind)|\(String(describing: strongSelf.presentationData.theme.name))"
+                        let setPeerKeyChanged = diagPreviousSetPeerKey != setPeerKey
+                        if didCallSetPeer {
+                            diagPreviousSetPeerKey = setPeerKey
+                        }
+
+                        print("[diag][chat-title] titleDisposable.tick t=\(diagTitleTs) dt=\(dt) tick=\(diagTitleTick) peerId=\(peerView.peerId.toInt64()) titleChanged=\(titleChanged) stateChanged=\(stateChanged) stateDelta=\(stateDelta.joined(separator: ",")) didSetPeer=\(didCallSetPeer) setPeerKind=\(setPeerKind) setPeerKeyChanged=\(setPeerKeyChanged) hasPeerInfo=\(hasPeerInfo) onlineMemberCount=(total: \(onlineTotal), recent: \(onlineRecent)) displayedCount=\(String(describing: displayedCount)) subtitleHash=\(subtitleValue.hashValue) messageOptions=\(messageOptionsKind)")
                     }
                 }))
-
                 let hasSearchTags: Signal<Bool, NoError>
                 if let peerId = self.chatLocation.peerId, peerId == context.account.peerId {
                     hasSearchTags = context.engine.data.subscribe(
@@ -6085,6 +6135,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     }
 
     func sendMessages(_ messages: [EnqueueMessage], media: Bool = false, postpone: Bool = false, commit: Bool = false) {
+        let diagT0 = Date().timeIntervalSince1970
+        let diagPeerId = self.chatLocation.peerId?.toInt64() ?? 0
+        print("[diag][chat-send] sendMessages.start t0=\(diagT0) peerId=\(diagPeerId) media=\(media) postpone=\(postpone) commit=\(commit) messageCount=\(messages.count)")
         if case let .customChatContents(customChatContents) = self.subject {
             customChatContents.enqueueMessages(messages: messages)
             return
@@ -6099,6 +6152,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             guard let self else {
                 return
             }
+
+            print("[diag][chat-send] sendMessages.shouldDivert t=\(Date().timeIntervalSince1970) dt=\(Date().timeIntervalSince1970 - diagT0) peerId=\(peerId.toInt64()) shouldDivert=\(shouldDivert) messageCount=\(messages.count)")
 
             var messages = messages
             var shouldOpenScheduledMessages = false
@@ -6126,7 +6181,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 let _ = (enqueueMessages(account: self.context.account, peerId: peerId, messages: self.transformEnqueueMessages(messages, postpone: postpone))
                 |> deliverOnMainQueue).startStandalone(next: { [weak self] _ in
                     if let strongSelf = self, strongSelf.presentationInterfaceState.subject != .scheduledMessages {
+                        let nowTs = Date().timeIntervalSince1970
+                        print("[diag][chat-send] sendMessages.enqueue.callback t=\(nowTs) dt=\(nowTs - diagT0) peerId=\(peerId.toInt64()) willScrollToEnd=true")
                         strongSelf.chatDisplayNode.historyNode.scrollToEndOfHistory()
+                        print("[diag][chat-send] sendMessages.scrollToEnd.done t=\(Date().timeIntervalSince1970) dt=\(Date().timeIntervalSince1970 - diagT0) peerId=\(peerId.toInt64())")
                     }
                 })
 
@@ -6170,6 +6228,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     return
                 }
 
+                let diagStartTs = Date().timeIntervalSince1970
+                let diagPeerId = strongSelf.chatLocation.peerId?.toInt64() ?? 0
+                print("[diag][chat-media] commitEnqueueMediaMessages.start t=\(diagStartTs) peerId=\(diagPeerId) items=\(items.count) shouldDivert=\(shouldDivert) silentPosting=\(silentPosting) scheduleTime=\(String(describing: scheduleTime)) postpone=\(postpone)")
+
                 var completionImpl: (() -> Void)? = completion
 
                 var usedCorrelationId: Int64?
@@ -6180,9 +6242,11 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 var groupedCorrelationIds: [Int64: Int64] = [:]
 
                 var skipAddingTransitions = false
+                var skipReason = "none"
 
                 if shouldDivert {
                     skipAddingTransitions = true
+                    skipReason = "shouldDivert"
                 }
 
                 for item in items {
@@ -6190,9 +6254,15 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     if message.groupingKey != nil {
                         if items.count > 10 {
                             skipAddingTransitions = true
+                            if skipReason == "none" {
+                                skipReason = "groupedItemsGt10"
+                            }
                         }
                     } else if items.count > 3 {
                         skipAddingTransitions = true
+                        if skipReason == "none" {
+                            skipReason = "ungroupedItemsGt3"
+                        }
                     }
 
                     if let uniqueId = item.uniqueId, !item.isFile && !skipAddingTransitions {
@@ -6244,6 +6314,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
 
                     mappedMessages.append(message)
                 }
+
+                print("[diag][chat-media] commitEnqueueMediaMessages.skipAddingTransitions t=\(Date().timeIntervalSince1970) dt=\(Date().timeIntervalSince1970 - diagStartTs) peerId=\(diagPeerId) value=\(skipAddingTransitions) reason=\(skipReason) groupedCount=\(items.filter { $0.message.groupingKey != nil }.count) ungroupedCount=\(items.filter { $0.message.groupingKey == nil }.count)")
 
                 if addedTransitions.count > 1 {
                     var transitions: [(Int64, ChatMessageTransitionNodeImpl.Source, () -> Void)] = []
