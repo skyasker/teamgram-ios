@@ -39,6 +39,7 @@ import TelegramUIDeclareEncodables
 import ContextMenuScreen
 import MetalEngine
 import RecaptchaEnterprise
+import TelegramCallsUI
 
 #if canImport(AppCenter)
 import AppCenter
@@ -515,7 +516,9 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         print("自动锁定时间获取完成")
 
         print("开始初始化网络参数")
-        let networkArguments = NetworkInitializationArguments(apiId: apiId, apiHash: apiHash, languagesCategory: languagesCategory, appVersion: appVersion, appData: self.regularDeviceToken.get()
+        let networkArguments = NetworkInitializationArguments(apiId: apiId, apiHash: apiHash, languagesCategory: languagesCategory, appVersion: appVersion, voipMaxLayer: PresentationCallManagerImpl.voipMaxLayer, voipVersions: PresentationCallManagerImpl.voipVersions(includeExperimental: true, includeReference: false).map { version, supportsVideo -> CallSessionManagerImplementationVersion in
+            return CallSessionManagerImplementationVersion(version: version, supportsVideo: supportsVideo)
+        }, appData: self.regularDeviceToken.get()
         |> map { token in
             let tokenEnvironment: String
             #if DEBUG

@@ -509,6 +509,56 @@ public final class AccountContextImpl: AccountContext {
         }
     }
     
+    public func requestCall(peerId: PeerId, isVideo: Bool, completion: @escaping () -> Void) {
+        guard let callResult = self.sharedContext.callManager?.requestCall(context: self, peerId: peerId, isVideo: isVideo, endCurrentIfAny: false) else {
+            return
+        }
+        
+        if case let .alreadyInProgress(currentPeerId) = callResult {
+            if currentPeerId == peerId {
+                completion()
+                self.sharedContext.navigateToCurrentCall()
+            } else {
+                let dataInput: Signal<(EnginePeer?, EnginePeer?), NoError>
+                if let currentPeerId = currentPeerId {
+                    dataInput = self.engine.data.get(
+                        TelegramEngine.EngineData.Item.Peer.Peer(id: peerId),
+                        TelegramEngine.EngineData.Item.Peer.Peer(id: currentPeerId)
+                    )
+                } else {
+                    dataInput = self.engine.data.get(
+                        TelegramEngine.EngineData.Item.Peer.Peer(id: peerId)
+                    )
+                    |> map { peer -> (EnginePeer?, EnginePeer?) in
+                        return (peer, nil)
+                    }
+                }
+                
+                let _ = (dataInput
+                |> deliverOnMainQueue).start(next: { [weak self] peer, current in
+                    guard let self, let peer = peer else {
+                        return
+                    }
+                    let presentationData = self.sharedContext.currentPresentationData.with { $0 }
+                    if let current = current {
+                        self.sharedContext.mainWindow?.present(textAlertController(context: self, title: presentationData.strings.Call_CallInProgressTitle, text: presentationData.strings.Call_CallInProgressMessage(current.compactDisplayTitle, peer.compactDisplayTitle).string, actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .genericAction, title: presentationData.strings.Common_OK, action: { [weak self] in
+                            guard let self else {
+                                return
+                            }
+                            let _ = self.sharedContext.callManager?.requestCall(context: self, peerId: peerId, isVideo: isVideo, endCurrentIfAny: true)
+                            completion()
+                        })]), on: .root)
+                    } else {
+                        self.sharedContext.mainWindow?.present(textAlertController(context: self, title: presentationData.strings.Call_CallInProgressTitle, text: presentationData.strings.Call_ExternalCallInProgressMessage, actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_OK, action: {
+                        })]), on: .root)
+                    }
+                })
+            }
+        } else {
+            completion()
+        }
+    }
+    
 }
 
 func getAppConfiguration(postbox: Postbox) -> Signal<AppConfiguration, NoError> {

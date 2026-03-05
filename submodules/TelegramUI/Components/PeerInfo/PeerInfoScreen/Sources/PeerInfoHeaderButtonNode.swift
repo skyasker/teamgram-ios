@@ -10,6 +10,8 @@ import LottieComponent
 
 enum PeerInfoHeaderButtonKey: Hashable {
     case message
+    case call
+    case videoCall
     case mute
     case more
     case addMember
@@ -21,6 +23,8 @@ enum PeerInfoHeaderButtonKey: Hashable {
 
 enum PeerInfoHeaderButtonIcon {
     case message
+    case call
+    case videoCall
     case mute
     case unmute
     case more
@@ -148,6 +152,10 @@ final class PeerInfoHeaderButtonNode: HighlightableButtonNode {
                 switch icon {
                 case .message:
                     imageName = "Peer Info/ButtonMessage"
+                case .call:
+                    imageName = "Peer Info/ButtonCall"
+                case .videoCall:
+                    imageName = "Peer Info/ButtonVideo"
                 case .mute:
                     imageName = nil
                 case .unmute:

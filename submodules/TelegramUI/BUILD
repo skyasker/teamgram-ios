@@ -57,6 +57,7 @@ swift_library(
         "//submodules/TelegramCore:TelegramCore",
         "//submodules/MtProtoKit:MtProtoKit",
         "//submodules/TelegramPresentationData:TelegramPresentationData",
+        "//submodules/TelegramCallsUI:TelegramCallsUI",
         "//submodules/AccountContext:AccountContext",
         "//submodules/LegacyComponents:LegacyComponents",
         "//submodules/lottie-ios:Lottie",
@@ -64,6 +65,7 @@ swift_library(
         "//submodules/WebPBinding:WebPBinding",
         "//submodules/GZip:GZip",
         "//submodules/TelegramUIPreferences:TelegramUIPreferences",
+        "//submodules/TelegramVoip:TelegramVoip",
         "//submodules/MediaPlayer:UniversalMediaPlayer",
         "//submodules/DeviceAccess:DeviceAccess",
         "//submodules/WatchCommon/Host:WatchCommon",
@@ -414,6 +416,7 @@ swift_library(
         "@build_bazel_rules_apple//apple:ios_arm64": appcenter_targets,
         "//build-system:ios_sim_arm64": [],
         "@build_bazel_rules_apple//apple:ios_x86_64": [],
+        "//conditions:default": [],
     }),
     visibility = [
         "//visibility:public",

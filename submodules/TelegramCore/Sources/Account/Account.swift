@@ -918,6 +918,7 @@ public class Account {
     private let accountManager: AccountManager<TelegramAccountManagerTypes>
     public private(set) var stateManager: AccountStateManager!
     private(set) var contactSyncManager: ContactSyncManager!
+    public private(set) var callSessionManager: CallSessionManager!
     public private(set) var viewTracker: AccountViewTracker!
     private var resetPeerHoleManagement: ((PeerId) -> Void)?
     
@@ -1001,9 +1002,13 @@ public class Account {
         
         self.peerInputActivityManager = PeerInputActivityManager()
         
+        self.callSessionManager = CallSessionManager(postbox: postbox, network: network, accountPeerId: peerId, maxLayer: networkArguments.voipMaxLayer, versions: networkArguments.voipVersions, addUpdates: { [weak self] updates in
+            self?.stateManager?.addUpdates(updates)
+        })
+        
         self.mediaReferenceRevalidationContext = MediaReferenceRevalidationContext()
         
-        self.stateManager = AccountStateManager(accountPeerId: self.peerId, accountManager: accountManager, postbox: self.postbox, network: self.network, addIsContactUpdates: { [weak self] updates in
+        self.stateManager = AccountStateManager(accountPeerId: self.peerId, accountManager: accountManager, postbox: self.postbox, network: self.network, callSessionManager: self.callSessionManager, addIsContactUpdates: { [weak self] updates in
             self?.contactSyncManager?.addIsContactUpdates(updates)
         }, shouldKeepOnlinePresence: self.shouldKeepOnlinePresence.get(), peerInputActivityManager: self.peerInputActivityManager, auxiliaryMethods: auxiliaryMethods)
         
@@ -1043,6 +1048,7 @@ public class Account {
             Logger.shared.log("Account", "network logged out")
             if let strongSelf = self {
                 strongSelf._loggedOut.set(true)
+                strongSelf.callSessionManager.dropAll()
             }
         }
         self.network.didReceiveSoftAuthResetError = { [weak self] in
@@ -1535,6 +1541,7 @@ public func standaloneStateManager(
                                         accountManager: accountManager,
                                         postbox: postbox,
                                         network: network,
+                                        callSessionManager: nil,
                                         addIsContactUpdates: { _ in
                                         },
                                         shouldKeepOnlinePresence: .single(false),

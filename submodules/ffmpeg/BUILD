@@ -403,8 +403,14 @@ genrule(
             VARIANT="debug"
         elif [ "$(TARGET_CPU)" == "ios_x86_64" ]; then
             BUILD_ARCH="x86_64"
+        elif [ "$(TARGET_CPU)" == "darwin_arm64" ]; then
+            BUILD_ARCH="sim_arm64"
+            VARIANT="debug"
+        elif [ "$(TARGET_CPU)" == "darwin_x86_64" ]; then
+            BUILD_ARCH="x86_64"
         else
             echo "Unsupported architecture $(TARGET_CPU)"
+            exit 1
         fi
 
         PATH="$$PATH:$$YASM_DIR" "$$SOURCE_PATH/build-ffmpeg-bazel.sh" "$$VARIANT" "$$BUILD_ARCH" "$$BUILD_DIR" "$$SOURCE_PATH" "$$FFMPEG_VERSION"

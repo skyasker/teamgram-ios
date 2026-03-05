@@ -88,6 +88,26 @@ extension ChatControllerImpl: MFMessageComposeViewControllerDelegate {
                             self.openPeer(peer: peer, navigation: .chat(textInputState: nil, subject: nil, peekData: nil), fromMessage: nil)
                         }))
                     )
+                    items.append(
+                        .action(ContextMenuActionItem(text: self.presentationData.strings.Chat_Context_Phone_TelegramVoiceCall, icon: { theme in return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Call"), color: theme.contextMenu.primaryColor) }, action: { [weak self]  _, f in
+                            f(.default)
+                            
+                            guard let self else {
+                                return
+                            }
+                            self.context.requestCall(peerId: peer.id, isVideo: false, completion: {})
+                        }))
+                    )
+                    items.append(
+                        .action(ContextMenuActionItem(text: self.presentationData.strings.Chat_Context_Phone_TelegramVideoCall, icon: { theme in return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/VideoCall"), color: theme.contextMenu.primaryColor) }, action: { [weak self]  _, f in
+                            f(.default)
+                            
+                            guard let self else {
+                                return
+                            }
+                            self.context.requestCall(peerId: peer.id, isVideo: true, completion: {})
+                        }))
+                    )
                 }
             } else {
                 items.append(

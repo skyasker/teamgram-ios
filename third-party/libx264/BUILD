@@ -40,8 +40,15 @@ genrule(
     elif [ "$(TARGET_CPU)" == "ios_x86_64" ]; then
         BUILD_ARCH="x86_64"
         PLATFORM_HEADER_DIR="x86_64-iphonesimulator-gcc"
+    elif [ "$(TARGET_CPU)" == "darwin_arm64" ]; then
+        BUILD_ARCH="sim_arm64"
+        PLATFORM_HEADER_DIR="arm64-iphonesimulator-gcc"
+    elif [ "$(TARGET_CPU)" == "darwin_x86_64" ]; then
+        BUILD_ARCH="x86_64"
+        PLATFORM_HEADER_DIR="x86_64-iphonesimulator-gcc"
     else
         echo "Unsupported architecture $(TARGET_CPU)"
+        exit 1
     fi
 
     BUILD_DIR="$(RULEDIR)/build_$${BUILD_ARCH}"

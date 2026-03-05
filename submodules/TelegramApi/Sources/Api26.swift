@@ -814,6 +814,7 @@ public extension Api {
         case topPeerCategoryForwardChats
         case topPeerCategoryForwardUsers
         case topPeerCategoryGroups
+        case topPeerCategoryPhoneCalls
     
     public func serialize(_ buffer: Buffer, _ boxed: Swift.Bool) {
     switch self {
@@ -865,6 +866,12 @@ public extension Api {
                     }
                     
                     break
+                case .topPeerCategoryPhoneCalls:
+                    if boxed {
+                        buffer.appendInt32(511092620)
+                    }
+                    
+                    break
     }
     }
     
@@ -886,6 +893,8 @@ public extension Api {
                 return ("topPeerCategoryForwardUsers", [])
                 case .topPeerCategoryGroups:
                 return ("topPeerCategoryGroups", [])
+                case .topPeerCategoryPhoneCalls:
+                return ("topPeerCategoryPhoneCalls", [])
     }
     }
     
@@ -912,6 +921,9 @@ public extension Api {
         }
         public static func parse_topPeerCategoryGroups(_ reader: BufferReader) -> TopPeerCategory? {
             return Api.TopPeerCategory.topPeerCategoryGroups
+        }
+        public static func parse_topPeerCategoryPhoneCalls(_ reader: BufferReader) -> TopPeerCategory? {
+            return Api.TopPeerCategory.topPeerCategoryPhoneCalls
         }
     
     }
@@ -991,7 +1003,7 @@ public extension Api {
         case updateBotStopped(userId: Int64, date: Int32, stopped: Api.Bool, qts: Int32)
         case updateBotWebhookJSON(data: Api.DataJSON)
         case updateBotWebhookJSONQuery(queryId: Int64, data: Api.DataJSON, timeout: Int32)
-        case updateChannelRevenueTransactions(peer: Api.Peer, balances: Api.ChannelRevenueBalances)
+        case updateBroadcastRevenueTransactions(peer: Api.Peer, balances: Api.BroadcastRevenueBalances)
         case updateBusinessBotCallbackQuery(flags: Int32, queryId: Int64, userId: Int64, connectionId: String, message: Api.Message, replyToMessage: Api.Message?, chatInstance: Int64, data: Buffer?)
         case updateChannel(channelId: Int64)
         case updateChannelAvailableMessages(channelId: Int64, availableMinId: Int32)
@@ -1035,6 +1047,9 @@ public extension Api {
         case updateFavedStickers
         case updateFolderPeers(folderPeers: [Api.FolderPeer], pts: Int32, ptsCount: Int32)
         case updateGeoLiveViewed(peer: Api.Peer, msgId: Int32)
+        case updateGroupCall(flags: Int32, chatId: Int64?, call: Api.GroupCall)
+        case updateGroupCallConnection(flags: Int32, params: Api.DataJSON)
+        case updateGroupCallParticipants(call: Api.InputGroupCall, participants: [Api.GroupCallParticipant], version: Int32)
         case updateInlineBotCallbackQuery(flags: Int32, queryId: Int64, userId: Int64, msgId: Api.InputBotInlineMessageID, chatInstance: Int64, data: Buffer?, gameShortName: String?)
         case updateLangPack(difference: Api.LangPackDifference)
         case updateLangPackTooLong(langCode: String)
@@ -1061,6 +1076,8 @@ public extension Api {
         case updatePeerSettings(peer: Api.Peer, settings: Api.PeerSettings)
         case updatePeerWallpaper(flags: Int32, peer: Api.Peer, wallpaper: Api.WallPaper?)
         case updatePendingJoinRequests(peer: Api.Peer, requestsPending: Int32, recentRequesters: [Int64])
+        case updatePhoneCall(phoneCall: Api.PhoneCall)
+        case updatePhoneCallSignalingData(phoneCallId: Int64, data: Buffer)
         case updatePinnedChannelMessages(flags: Int32, channelId: Int64, messages: [Int32], pts: Int32, ptsCount: Int32)
         case updatePinnedDialogs(flags: Int32, folderId: Int32?, order: [Api.DialogPeer]?)
         case updatePinnedMessages(flags: Int32, peer: Api.Peer, messages: [Int32], pts: Int32, ptsCount: Int32)
@@ -1322,7 +1339,7 @@ public extension Api {
                     data.serialize(buffer, true)
                     serializeInt32(timeout, buffer: buffer, boxed: false)
                     break
-                case .updateChannelRevenueTransactions(let peer, let balances):
+                case .updateBroadcastRevenueTransactions(let peer, let balances):
                     if boxed {
                         buffer.appendInt32(-539401739)
                     }
@@ -1712,6 +1729,33 @@ public extension Api {
                     peer.serialize(buffer, true)
                     serializeInt32(msgId, buffer: buffer, boxed: false)
                     break
+                case .updateGroupCall(let flags, let chatId, let call):
+                    if boxed {
+                        buffer.appendInt32(-1747565759)
+                    }
+                    serializeInt32(flags, buffer: buffer, boxed: false)
+                    if Int(flags) & Int(1 << 0) != 0 {serializeInt64(chatId!, buffer: buffer, boxed: false)}
+                    call.serialize(buffer, true)
+                    break
+                case .updateGroupCallConnection(let flags, let params):
+                    if boxed {
+                        buffer.appendInt32(192428418)
+                    }
+                    serializeInt32(flags, buffer: buffer, boxed: false)
+                    params.serialize(buffer, true)
+                    break
+                case .updateGroupCallParticipants(let call, let participants, let version):
+                    if boxed {
+                        buffer.appendInt32(-219423922)
+                    }
+                    call.serialize(buffer, true)
+                    buffer.appendInt32(481674261)
+                    buffer.appendInt32(Int32(participants.count))
+                    for item in participants {
+                        item.serialize(buffer, true)
+                    }
+                    serializeInt32(version, buffer: buffer, boxed: false)
+                    break
                 case .updateInlineBotCallbackQuery(let flags, let queryId, let userId, let msgId, let chatInstance, let data, let gameShortName):
                     if boxed {
                         buffer.appendInt32(1763610706)
@@ -1923,6 +1967,19 @@ public extension Api {
                     for item in recentRequesters {
                         serializeInt64(item, buffer: buffer, boxed: false)
                     }
+                    break
+                case .updatePhoneCall(let phoneCall):
+                    if boxed {
+                        buffer.appendInt32(-1425052898)
+                    }
+                    phoneCall.serialize(buffer, true)
+                    break
+                case .updatePhoneCallSignalingData(let phoneCallId, let data):
+                    if boxed {
+                        buffer.appendInt32(643940105)
+                    }
+                    serializeInt64(phoneCallId, buffer: buffer, boxed: false)
+                    serializeBytes(data, buffer: buffer, boxed: false)
                     break
                 case .updatePinnedChannelMessages(let flags, let channelId, let messages, let pts, let ptsCount):
                     if boxed {
@@ -2345,8 +2402,8 @@ public extension Api {
                 return ("updateBotWebhookJSON", [("data", data as Any)])
                 case .updateBotWebhookJSONQuery(let queryId, let data, let timeout):
                 return ("updateBotWebhookJSONQuery", [("queryId", queryId as Any), ("data", data as Any), ("timeout", timeout as Any)])
-                case .updateChannelRevenueTransactions(let peer, let balances):
-                return ("updateChannelRevenueTransactions", [("peer", peer as Any), ("balances", balances as Any)])
+                case .updateBroadcastRevenueTransactions(let peer, let balances):
+                return ("updateBroadcastRevenueTransactions", [("peer", peer as Any), ("balances", balances as Any)])
                 case .updateBusinessBotCallbackQuery(let flags, let queryId, let userId, let connectionId, let message, let replyToMessage, let chatInstance, let data):
                 return ("updateBusinessBotCallbackQuery", [("flags", flags as Any), ("queryId", queryId as Any), ("userId", userId as Any), ("connectionId", connectionId as Any), ("message", message as Any), ("replyToMessage", replyToMessage as Any), ("chatInstance", chatInstance as Any), ("data", data as Any)])
                 case .updateChannel(let channelId):
@@ -2433,6 +2490,12 @@ public extension Api {
                 return ("updateFolderPeers", [("folderPeers", folderPeers as Any), ("pts", pts as Any), ("ptsCount", ptsCount as Any)])
                 case .updateGeoLiveViewed(let peer, let msgId):
                 return ("updateGeoLiveViewed", [("peer", peer as Any), ("msgId", msgId as Any)])
+                case .updateGroupCall(let flags, let chatId, let call):
+                return ("updateGroupCall", [("flags", flags as Any), ("chatId", chatId as Any), ("call", call as Any)])
+                case .updateGroupCallConnection(let flags, let params):
+                return ("updateGroupCallConnection", [("flags", flags as Any), ("params", params as Any)])
+                case .updateGroupCallParticipants(let call, let participants, let version):
+                return ("updateGroupCallParticipants", [("call", call as Any), ("participants", participants as Any), ("version", version as Any)])
                 case .updateInlineBotCallbackQuery(let flags, let queryId, let userId, let msgId, let chatInstance, let data, let gameShortName):
                 return ("updateInlineBotCallbackQuery", [("flags", flags as Any), ("queryId", queryId as Any), ("userId", userId as Any), ("msgId", msgId as Any), ("chatInstance", chatInstance as Any), ("data", data as Any), ("gameShortName", gameShortName as Any)])
                 case .updateLangPack(let difference):
@@ -2485,6 +2548,10 @@ public extension Api {
                 return ("updatePeerWallpaper", [("flags", flags as Any), ("peer", peer as Any), ("wallpaper", wallpaper as Any)])
                 case .updatePendingJoinRequests(let peer, let requestsPending, let recentRequesters):
                 return ("updatePendingJoinRequests", [("peer", peer as Any), ("requestsPending", requestsPending as Any), ("recentRequesters", recentRequesters as Any)])
+                case .updatePhoneCall(let phoneCall):
+                return ("updatePhoneCall", [("phoneCall", phoneCall as Any)])
+                case .updatePhoneCallSignalingData(let phoneCallId, let data):
+                return ("updatePhoneCallSignalingData", [("phoneCallId", phoneCallId as Any), ("data", data as Any)])
                 case .updatePinnedChannelMessages(let flags, let channelId, let messages, let pts, let ptsCount):
                 return ("updatePinnedChannelMessages", [("flags", flags as Any), ("channelId", channelId as Any), ("messages", messages as Any), ("pts", pts as Any), ("ptsCount", ptsCount as Any)])
                 case .updatePinnedDialogs(let flags, let folderId, let order):
@@ -3054,19 +3121,19 @@ public extension Api {
                 return nil
             }
         }
-        public static func parse_updateChannelRevenueTransactions(_ reader: BufferReader) -> Update? {
+        public static func parse_updateBroadcastRevenueTransactions(_ reader: BufferReader) -> Update? {
             var _1: Api.Peer?
             if let signature = reader.readInt32() {
                 _1 = Api.parse(reader, signature: signature) as? Api.Peer
             }
-            var _2: Api.ChannelRevenueBalances?
+            var _2: Api.BroadcastRevenueBalances?
             if let signature = reader.readInt32() {
-                _2 = Api.parse(reader, signature: signature) as? Api.ChannelRevenueBalances
+                _2 = Api.parse(reader, signature: signature) as? Api.BroadcastRevenueBalances
             }
             let _c1 = _1 != nil
             let _c2 = _2 != nil
             if _c1 && _c2 {
-                return Api.Update.updateChannelRevenueTransactions(peer: _1!, balances: _2!)
+                return Api.Update.updateBroadcastRevenueTransactions(peer: _1!, balances: _2!)
             }
             else {
                 return nil
@@ -3844,7 +3911,62 @@ public extension Api {
                 return nil
             }
         }
-
+        public static func parse_updateGroupCall(_ reader: BufferReader) -> Update? {
+            var _1: Int32?
+            _1 = reader.readInt32()
+            var _2: Int64?
+            if Int(_1!) & Int(1 << 0) != 0 {_2 = reader.readInt64() }
+            var _3: Api.GroupCall?
+            if let signature = reader.readInt32() {
+                _3 = Api.parse(reader, signature: signature) as? Api.GroupCall
+            }
+            let _c1 = _1 != nil
+            let _c2 = (Int(_1!) & Int(1 << 0) == 0) || _2 != nil
+            let _c3 = _3 != nil
+            if _c1 && _c2 && _c3 {
+                return Api.Update.updateGroupCall(flags: _1!, chatId: _2, call: _3!)
+            }
+            else {
+                return nil
+            }
+        }
+        public static func parse_updateGroupCallConnection(_ reader: BufferReader) -> Update? {
+            var _1: Int32?
+            _1 = reader.readInt32()
+            var _2: Api.DataJSON?
+            if let signature = reader.readInt32() {
+                _2 = Api.parse(reader, signature: signature) as? Api.DataJSON
+            }
+            let _c1 = _1 != nil
+            let _c2 = _2 != nil
+            if _c1 && _c2 {
+                return Api.Update.updateGroupCallConnection(flags: _1!, params: _2!)
+            }
+            else {
+                return nil
+            }
+        }
+        public static func parse_updateGroupCallParticipants(_ reader: BufferReader) -> Update? {
+            var _1: Api.InputGroupCall?
+            if let signature = reader.readInt32() {
+                _1 = Api.parse(reader, signature: signature) as? Api.InputGroupCall
+            }
+            var _2: [Api.GroupCallParticipant]?
+            if let _ = reader.readInt32() {
+                _2 = Api.parseVector(reader, elementSignature: 0, elementType: Api.GroupCallParticipant.self)
+            }
+            var _3: Int32?
+            _3 = reader.readInt32()
+            let _c1 = _1 != nil
+            let _c2 = _2 != nil
+            let _c3 = _3 != nil
+            if _c1 && _c2 && _c3 {
+                return Api.Update.updateGroupCallParticipants(call: _1!, participants: _2!, version: _3!)
+            }
+            else {
+                return nil
+            }
+        }
         public static func parse_updateInlineBotCallbackQuery(_ reader: BufferReader) -> Update? {
             var _1: Int32?
             _1 = reader.readInt32()
@@ -4303,7 +4425,33 @@ public extension Api {
                 return nil
             }
         }
-
+        public static func parse_updatePhoneCall(_ reader: BufferReader) -> Update? {
+            var _1: Api.PhoneCall?
+            if let signature = reader.readInt32() {
+                _1 = Api.parse(reader, signature: signature) as? Api.PhoneCall
+            }
+            let _c1 = _1 != nil
+            if _c1 {
+                return Api.Update.updatePhoneCall(phoneCall: _1!)
+            }
+            else {
+                return nil
+            }
+        }
+        public static func parse_updatePhoneCallSignalingData(_ reader: BufferReader) -> Update? {
+            var _1: Int64?
+            _1 = reader.readInt64()
+            var _2: Buffer?
+            _2 = parseBytes(reader)
+            let _c1 = _1 != nil
+            let _c2 = _2 != nil
+            if _c1 && _c2 {
+                return Api.Update.updatePhoneCallSignalingData(phoneCallId: _1!, data: _2!)
+            }
+            else {
+                return nil
+            }
+        }
         public static func parse_updatePinnedChannelMessages(_ reader: BufferReader) -> Update? {
             var _1: Int32?
             _1 = reader.readInt32()

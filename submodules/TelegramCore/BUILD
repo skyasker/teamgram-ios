@@ -5,6 +5,8 @@ swift_library(
     module_name = "TelegramCore",
     srcs = glob([
         "Sources/**/*.swift",
+    ], exclude = [
+        "Sources/TelegramEngine/Calls/GroupCalls.swift",
     ]),
     copts = [
         "-warnings-as-errors",

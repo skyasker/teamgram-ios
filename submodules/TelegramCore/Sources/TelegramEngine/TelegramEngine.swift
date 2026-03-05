@@ -47,6 +47,10 @@ public final class TelegramEngine {
     public lazy var privacy: Privacy = {
         return Privacy(account: self.account)
     }()
+    
+    public lazy var calls: Calls = {
+        return Calls(account: self.account)
+    }()
 
     public lazy var historyImport: HistoryImport = {
         return HistoryImport(postbox: self.account.postbox, network: self.account.network)

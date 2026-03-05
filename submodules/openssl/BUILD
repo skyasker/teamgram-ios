@@ -125,10 +125,17 @@ genrule(
             BUILD_ARCH="armv7"
         elif [ "$(TARGET_CPU)" == "ios_arm64" ]; then
             BUILD_ARCH="arm64"
+        elif [ "$(TARGET_CPU)" == "ios_sim_arm64" ]; then
+            BUILD_ARCH="arm64"
         elif [ "$(TARGET_CPU)" == "ios_x86_64" ]; then
+            BUILD_ARCH="x86_64"
+        elif [ "$(TARGET_CPU)" == "darwin_arm64" ]; then
+            BUILD_ARCH="arm64"
+        elif [ "$(TARGET_CPU)" == "darwin_x86_64" ]; then
             BUILD_ARCH="x86_64"
         else
             echo "Unsupported architecture $(TARGET_CPU)"
+            exit 1
         fi
         BUILD_DIR="$(RULEDIR)/$$BUILD_ARCH"
         rm -rf "$$BUILD_DIR"

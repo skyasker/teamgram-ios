@@ -712,6 +712,7 @@ public protocol SharedAccountContext: AnyObject {
     
     var mediaManager: MediaManager { get }
     var locationManager: DeviceLocationManager? { get }
+    var callManager: PresentationCallManager? { get }
     var contactDataManager: DeviceContactDataManager? { get }
     
     var activeAccountContexts: Signal<(primary: AccountContext?, accounts: [(AccountRecordId, AccountContext, Int32)], currentAuth: UnauthorizedAccount?), NoError> { get }
@@ -836,6 +837,10 @@ public protocol SharedAccountContext: AnyObject {
     
     func makeDebugSettingsController(context: AccountContext?) -> ViewController?
     
+    func navigateToCurrentCall()
+    var hasOngoingCall: ValuePromise<Bool> { get }
+    var immediateHasOngoingCall: Bool { get }
+    
     var enablePreloads: Promise<Bool> { get }
     var hasPreloadBlockingContent: Promise<Bool> { get }
     
@@ -934,6 +939,7 @@ public protocol AccountContext: AnyObject {
     func chatLocationOutgoingReadState(for location: ChatLocation, contextHolder: Atomic<ChatLocationContextHolder?>) -> Signal<MessageId?, NoError>
     func chatLocationUnreadCount(for location: ChatLocation, contextHolder: Atomic<ChatLocationContextHolder?>) -> Signal<Int, NoError>
     func applyMaxReadIndex(for location: ChatLocation, contextHolder: Atomic<ChatLocationContextHolder?>, messageIndex: MessageIndex)
+    func requestCall(peerId: PeerId, isVideo: Bool, completion: @escaping () -> Void)
     
 }
 

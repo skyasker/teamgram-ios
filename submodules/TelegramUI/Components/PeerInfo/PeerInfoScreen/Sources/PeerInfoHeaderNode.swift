@@ -1611,6 +1611,12 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             case .message:
                 buttonText = presentationData.strings.PeerInfo_ButtonMessage
                 buttonIcon = .message
+            case .call:
+                buttonText = presentationData.strings.PeerInfo_ButtonCall
+                buttonIcon = .call
+            case .videoCall:
+                buttonText = presentationData.strings.PeerInfo_ButtonVideoCall
+                buttonIcon = .videoCall
             case .mute:
                 let chatIsMuted = peerInfoIsChatMuted(peer: peer, peerNotificationSettings: peerNotificationSettings, globalNotificationSettings: globalNotificationSettings)
                 if chatIsMuted {

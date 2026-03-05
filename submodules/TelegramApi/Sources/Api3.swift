@@ -547,6 +547,7 @@ public extension Api {
         case channelAdminLogEventActionDefaultBannedRights(prevBannedRights: Api.ChatBannedRights, newBannedRights: Api.ChatBannedRights)
         case channelAdminLogEventActionDeleteMessage(message: Api.Message)
         case channelAdminLogEventActionDeleteTopic(topic: Api.ForumTopic)
+        case channelAdminLogEventActionDiscardGroupCall(call: Api.InputGroupCall)
         case channelAdminLogEventActionEditMessage(prevMessage: Api.Message, newMessage: Api.Message)
         case channelAdminLogEventActionEditTopic(prevTopic: Api.ForumTopic, newTopic: Api.ForumTopic)
         case channelAdminLogEventActionExportedInviteDelete(invite: Api.ExportedChatInvite)
@@ -557,14 +558,19 @@ public extension Api {
         case channelAdminLogEventActionParticipantJoinByInvite(flags: Int32, invite: Api.ExportedChatInvite)
         case channelAdminLogEventActionParticipantJoinByRequest(invite: Api.ExportedChatInvite, approvedBy: Int64)
         case channelAdminLogEventActionParticipantLeave
+        case channelAdminLogEventActionParticipantMute(participant: Api.GroupCallParticipant)
         case channelAdminLogEventActionParticipantSubExtend(prevParticipant: Api.ChannelParticipant, newParticipant: Api.ChannelParticipant)
         case channelAdminLogEventActionParticipantToggleAdmin(prevParticipant: Api.ChannelParticipant, newParticipant: Api.ChannelParticipant)
         case channelAdminLogEventActionParticipantToggleBan(prevParticipant: Api.ChannelParticipant, newParticipant: Api.ChannelParticipant)
+        case channelAdminLogEventActionParticipantUnmute(participant: Api.GroupCallParticipant)
+        case channelAdminLogEventActionParticipantVolume(participant: Api.GroupCallParticipant)
         case channelAdminLogEventActionPinTopic(flags: Int32, prevTopic: Api.ForumTopic?, newTopic: Api.ForumTopic?)
         case channelAdminLogEventActionSendMessage(message: Api.Message)
+        case channelAdminLogEventActionStartGroupCall(call: Api.InputGroupCall)
         case channelAdminLogEventActionStopPoll(message: Api.Message)
         case channelAdminLogEventActionToggleAntiSpam(newValue: Api.Bool)
         case channelAdminLogEventActionToggleForum(newValue: Api.Bool)
+        case channelAdminLogEventActionToggleGroupCallSetting(joinMuted: Api.Bool)
         case channelAdminLogEventActionToggleInvites(newValue: Api.Bool)
         case channelAdminLogEventActionToggleNoForwards(newValue: Api.Bool)
         case channelAdminLogEventActionTogglePreHistoryHidden(newValue: Api.Bool)
@@ -713,6 +719,12 @@ public extension Api {
                     }
                     topic.serialize(buffer, true)
                     break
+                case .channelAdminLogEventActionDiscardGroupCall(let call):
+                    if boxed {
+                        buffer.appendInt32(-610299584)
+                    }
+                    call.serialize(buffer, true)
+                    break
                 case .channelAdminLogEventActionEditMessage(let prevMessage, let newMessage):
                     if boxed {
                         buffer.appendInt32(1889215493)
@@ -778,6 +790,12 @@ public extension Api {
                     }
                     
                     break
+                case .channelAdminLogEventActionParticipantMute(let participant):
+                    if boxed {
+                        buffer.appendInt32(-115071790)
+                    }
+                    participant.serialize(buffer, true)
+                    break
                 case .channelAdminLogEventActionParticipantSubExtend(let prevParticipant, let newParticipant):
                     if boxed {
                         buffer.appendInt32(1684286899)
@@ -799,6 +817,18 @@ public extension Api {
                     prevParticipant.serialize(buffer, true)
                     newParticipant.serialize(buffer, true)
                     break
+                case .channelAdminLogEventActionParticipantUnmute(let participant):
+                    if boxed {
+                        buffer.appendInt32(-431740480)
+                    }
+                    participant.serialize(buffer, true)
+                    break
+                case .channelAdminLogEventActionParticipantVolume(let participant):
+                    if boxed {
+                        buffer.appendInt32(1048537159)
+                    }
+                    participant.serialize(buffer, true)
+                    break
                 case .channelAdminLogEventActionPinTopic(let flags, let prevTopic, let newTopic):
                     if boxed {
                         buffer.appendInt32(1569535291)
@@ -812,6 +842,12 @@ public extension Api {
                         buffer.appendInt32(663693416)
                     }
                     message.serialize(buffer, true)
+                    break
+                case .channelAdminLogEventActionStartGroupCall(let call):
+                    if boxed {
+                        buffer.appendInt32(589338437)
+                    }
+                    call.serialize(buffer, true)
                     break
                 case .channelAdminLogEventActionStopPoll(let message):
                     if boxed {
@@ -830,6 +866,12 @@ public extension Api {
                         buffer.appendInt32(46949251)
                     }
                     newValue.serialize(buffer, true)
+                    break
+                case .channelAdminLogEventActionToggleGroupCallSetting(let joinMuted):
+                    if boxed {
+                        buffer.appendInt32(1456906823)
+                    }
+                    joinMuted.serialize(buffer, true)
                     break
                 case .channelAdminLogEventActionToggleInvites(let newValue):
                     if boxed {
@@ -917,6 +959,8 @@ public extension Api {
                 return ("channelAdminLogEventActionDeleteMessage", [("message", message as Any)])
                 case .channelAdminLogEventActionDeleteTopic(let topic):
                 return ("channelAdminLogEventActionDeleteTopic", [("topic", topic as Any)])
+                case .channelAdminLogEventActionDiscardGroupCall(let call):
+                return ("channelAdminLogEventActionDiscardGroupCall", [("call", call as Any)])
                 case .channelAdminLogEventActionEditMessage(let prevMessage, let newMessage):
                 return ("channelAdminLogEventActionEditMessage", [("prevMessage", prevMessage as Any), ("newMessage", newMessage as Any)])
                 case .channelAdminLogEventActionEditTopic(let prevTopic, let newTopic):
@@ -937,22 +981,32 @@ public extension Api {
                 return ("channelAdminLogEventActionParticipantJoinByRequest", [("invite", invite as Any), ("approvedBy", approvedBy as Any)])
                 case .channelAdminLogEventActionParticipantLeave:
                 return ("channelAdminLogEventActionParticipantLeave", [])
+                case .channelAdminLogEventActionParticipantMute(let participant):
+                return ("channelAdminLogEventActionParticipantMute", [("participant", participant as Any)])
                 case .channelAdminLogEventActionParticipantSubExtend(let prevParticipant, let newParticipant):
                 return ("channelAdminLogEventActionParticipantSubExtend", [("prevParticipant", prevParticipant as Any), ("newParticipant", newParticipant as Any)])
                 case .channelAdminLogEventActionParticipantToggleAdmin(let prevParticipant, let newParticipant):
                 return ("channelAdminLogEventActionParticipantToggleAdmin", [("prevParticipant", prevParticipant as Any), ("newParticipant", newParticipant as Any)])
                 case .channelAdminLogEventActionParticipantToggleBan(let prevParticipant, let newParticipant):
                 return ("channelAdminLogEventActionParticipantToggleBan", [("prevParticipant", prevParticipant as Any), ("newParticipant", newParticipant as Any)])
+                case .channelAdminLogEventActionParticipantUnmute(let participant):
+                return ("channelAdminLogEventActionParticipantUnmute", [("participant", participant as Any)])
+                case .channelAdminLogEventActionParticipantVolume(let participant):
+                return ("channelAdminLogEventActionParticipantVolume", [("participant", participant as Any)])
                 case .channelAdminLogEventActionPinTopic(let flags, let prevTopic, let newTopic):
                 return ("channelAdminLogEventActionPinTopic", [("flags", flags as Any), ("prevTopic", prevTopic as Any), ("newTopic", newTopic as Any)])
                 case .channelAdminLogEventActionSendMessage(let message):
                 return ("channelAdminLogEventActionSendMessage", [("message", message as Any)])
+                case .channelAdminLogEventActionStartGroupCall(let call):
+                return ("channelAdminLogEventActionStartGroupCall", [("call", call as Any)])
                 case .channelAdminLogEventActionStopPoll(let message):
                 return ("channelAdminLogEventActionStopPoll", [("message", message as Any)])
                 case .channelAdminLogEventActionToggleAntiSpam(let newValue):
                 return ("channelAdminLogEventActionToggleAntiSpam", [("newValue", newValue as Any)])
                 case .channelAdminLogEventActionToggleForum(let newValue):
                 return ("channelAdminLogEventActionToggleForum", [("newValue", newValue as Any)])
+                case .channelAdminLogEventActionToggleGroupCallSetting(let joinMuted):
+                return ("channelAdminLogEventActionToggleGroupCallSetting", [("joinMuted", joinMuted as Any)])
                 case .channelAdminLogEventActionToggleInvites(let newValue):
                 return ("channelAdminLogEventActionToggleInvites", [("newValue", newValue as Any)])
                 case .channelAdminLogEventActionToggleNoForwards(let newValue):
@@ -1277,6 +1331,19 @@ public extension Api {
                 return nil
             }
         }
+        public static func parse_channelAdminLogEventActionDiscardGroupCall(_ reader: BufferReader) -> ChannelAdminLogEventAction? {
+            var _1: Api.InputGroupCall?
+            if let signature = reader.readInt32() {
+                _1 = Api.parse(reader, signature: signature) as? Api.InputGroupCall
+            }
+            let _c1 = _1 != nil
+            if _c1 {
+                return Api.ChannelAdminLogEventAction.channelAdminLogEventActionDiscardGroupCall(call: _1!)
+            }
+            else {
+                return nil
+            }
+        }
         public static func parse_channelAdminLogEventActionEditMessage(_ reader: BufferReader) -> ChannelAdminLogEventAction? {
             var _1: Api.Message?
             if let signature = reader.readInt32() {
@@ -1408,6 +1475,19 @@ public extension Api {
         public static func parse_channelAdminLogEventActionParticipantLeave(_ reader: BufferReader) -> ChannelAdminLogEventAction? {
             return Api.ChannelAdminLogEventAction.channelAdminLogEventActionParticipantLeave
         }
+        public static func parse_channelAdminLogEventActionParticipantMute(_ reader: BufferReader) -> ChannelAdminLogEventAction? {
+            var _1: Api.GroupCallParticipant?
+            if let signature = reader.readInt32() {
+                _1 = Api.parse(reader, signature: signature) as? Api.GroupCallParticipant
+            }
+            let _c1 = _1 != nil
+            if _c1 {
+                return Api.ChannelAdminLogEventAction.channelAdminLogEventActionParticipantMute(participant: _1!)
+            }
+            else {
+                return nil
+            }
+        }
         public static func parse_channelAdminLogEventActionParticipantSubExtend(_ reader: BufferReader) -> ChannelAdminLogEventAction? {
             var _1: Api.ChannelParticipant?
             if let signature = reader.readInt32() {
@@ -1462,6 +1542,32 @@ public extension Api {
                 return nil
             }
         }
+        public static func parse_channelAdminLogEventActionParticipantUnmute(_ reader: BufferReader) -> ChannelAdminLogEventAction? {
+            var _1: Api.GroupCallParticipant?
+            if let signature = reader.readInt32() {
+                _1 = Api.parse(reader, signature: signature) as? Api.GroupCallParticipant
+            }
+            let _c1 = _1 != nil
+            if _c1 {
+                return Api.ChannelAdminLogEventAction.channelAdminLogEventActionParticipantUnmute(participant: _1!)
+            }
+            else {
+                return nil
+            }
+        }
+        public static func parse_channelAdminLogEventActionParticipantVolume(_ reader: BufferReader) -> ChannelAdminLogEventAction? {
+            var _1: Api.GroupCallParticipant?
+            if let signature = reader.readInt32() {
+                _1 = Api.parse(reader, signature: signature) as? Api.GroupCallParticipant
+            }
+            let _c1 = _1 != nil
+            if _c1 {
+                return Api.ChannelAdminLogEventAction.channelAdminLogEventActionParticipantVolume(participant: _1!)
+            }
+            else {
+                return nil
+            }
+        }
         public static func parse_channelAdminLogEventActionPinTopic(_ reader: BufferReader) -> ChannelAdminLogEventAction? {
             var _1: Int32?
             _1 = reader.readInt32()
@@ -1491,6 +1597,19 @@ public extension Api {
             let _c1 = _1 != nil
             if _c1 {
                 return Api.ChannelAdminLogEventAction.channelAdminLogEventActionSendMessage(message: _1!)
+            }
+            else {
+                return nil
+            }
+        }
+        public static func parse_channelAdminLogEventActionStartGroupCall(_ reader: BufferReader) -> ChannelAdminLogEventAction? {
+            var _1: Api.InputGroupCall?
+            if let signature = reader.readInt32() {
+                _1 = Api.parse(reader, signature: signature) as? Api.InputGroupCall
+            }
+            let _c1 = _1 != nil
+            if _c1 {
+                return Api.ChannelAdminLogEventAction.channelAdminLogEventActionStartGroupCall(call: _1!)
             }
             else {
                 return nil
@@ -1530,6 +1649,19 @@ public extension Api {
             let _c1 = _1 != nil
             if _c1 {
                 return Api.ChannelAdminLogEventAction.channelAdminLogEventActionToggleForum(newValue: _1!)
+            }
+            else {
+                return nil
+            }
+        }
+        public static func parse_channelAdminLogEventActionToggleGroupCallSetting(_ reader: BufferReader) -> ChannelAdminLogEventAction? {
+            var _1: Api.Bool?
+            if let signature = reader.readInt32() {
+                _1 = Api.parse(reader, signature: signature) as? Api.Bool
+            }
+            let _c1 = _1 != nil
+            if _c1 {
+                return Api.ChannelAdminLogEventAction.channelAdminLogEventActionToggleGroupCallSetting(joinMuted: _1!)
             }
             else {
                 return nil

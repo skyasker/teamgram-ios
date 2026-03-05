@@ -1522,7 +1522,7 @@ func peerInfoHeaderButtonIsHiddenWhileExpanded(buttonKey: PeerInfoHeaderButtonKe
 
 func peerInfoHeaderActionButtons(peer: Peer?, isContact: Bool) -> [PeerInfoHeaderButtonKey] {
     var result: [PeerInfoHeaderButtonKey] = []
-    if !isContact, peer is TelegramUser {
+    if !isContact, let user = peer as? TelegramUser, user.botInfo == nil {
         result = [.message, .addContact]
     }
     
@@ -1539,7 +1539,17 @@ func peerInfoHeaderButtons(peer: Peer?, cachedData: CachedPeerData?, isOpenedFro
         if !isOpenedFromChat {
             result.append(.message)
         }
-        if !user.isDeleted, !user.flags.contains(.isSupport) {
+        var callsAvailable = false
+        var videoCallsAvailable = false
+        if !user.isDeleted, user.botInfo == nil, !user.flags.contains(.isSupport) {
+            callsAvailable = true
+            videoCallsAvailable = true
+        }
+        if callsAvailable {
+            result.append(.call)
+            if videoCallsAvailable {
+                result.append(.videoCall)
+            }
         }
         result.append(.mute)
         if isOpenedFromChat {

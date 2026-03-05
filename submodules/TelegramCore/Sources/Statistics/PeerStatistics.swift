@@ -1092,9 +1092,9 @@ extension ChannelStatsPostInteractions {
 }
 
 extension ChannelStats {
-    init(apiChannelStats: Api.stats.ChannelStats, peerId: PeerId) {
+    init(apiChannelStats: Api.stats.BroadcastStats, peerId: PeerId) {
         switch apiChannelStats {
-        case let .channelStats(period, followers, viewsPerPost, sharesPerPost, reactionsPerPost, _, _, _, enabledNotifications, apiGrowthGraph, apiFollowersGraph, apiMuteGraph, apiTopHoursGraph, apiInteractionsGraph, apiInstantViewInteractionsGraph, apiViewsBySourceGraph, apiNewFollowersBySourceGraph, apiLanguagesGraph, apiReactionsByEmotionGraph, _, _, recentPostInteractions):
+        case let .broadcastStats(period, followers, viewsPerPost, sharesPerPost, reactionsPerPost, _, _, _, enabledNotifications, apiGrowthGraph, apiFollowersGraph, apiMuteGraph, apiTopHoursGraph, apiInteractionsGraph, apiInstantViewInteractionsGraph, apiViewsBySourceGraph, apiNewFollowersBySourceGraph, apiLanguagesGraph, apiReactionsByEmotionGraph, _, _, recentPostInteractions):
             let growthGraph = StatsGraph(apiStatsGraph: apiGrowthGraph)
             let isEmpty = growthGraph.isEmpty
         

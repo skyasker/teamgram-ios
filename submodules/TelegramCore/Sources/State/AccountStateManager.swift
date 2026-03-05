@@ -120,6 +120,31 @@ final class MessagesRemovedContext {
 }
 
 public final class AccountStateManager {
+    public final class IncomingCallUpdate {
+        public let callId: Int64
+        public let callAccessHash: Int64
+        public let timestamp: Int32
+        public let peer: EnginePeer
+        public let isVideo: Bool
+        public let isConference: Bool
+        
+        init(
+            callId: Int64,
+            callAccessHash: Int64,
+            timestamp: Int32,
+            peer: EnginePeer,
+            isVideo: Bool,
+            isConference: Bool
+        ) {
+            self.callId = callId
+            self.callAccessHash = callAccessHash
+            self.timestamp = timestamp
+            self.peer = peer
+            self.isVideo = isVideo
+            self.isConference = isConference
+        }
+    }
+    
     private final class Impl {
         private final class ChannelOperationData {
             let pts: Int32?
@@ -160,6 +185,7 @@ public final class AccountStateManager {
         private let accountManager: AccountManager<TelegramAccountManagerTypes>
         public let postbox: Postbox
         public let network: Network
+        private let callSessionManager: CallSessionManager?
         private let addIsContactUpdates: ([(PeerId, Bool)]) -> Void
         private let shouldKeepOnlinePresence: Signal<Bool, NoError>
         
@@ -302,6 +328,7 @@ public final class AccountStateManager {
             accountManager: AccountManager<TelegramAccountManagerTypes>,
             postbox: Postbox,
             network: Network,
+            callSessionManager: CallSessionManager?,
             addIsContactUpdates: @escaping ([(PeerId, Bool)]) -> Void,
             shouldKeepOnlinePresence: Signal<Bool, NoError>,
             peerInputActivityManager: PeerInputActivityManager?,
@@ -315,6 +342,7 @@ public final class AccountStateManager {
             self.accountManager = accountManager
             self.postbox = postbox
             self.network = network
+            self.callSessionManager = callSessionManager
             self.addIsContactUpdates = addIsContactUpdates
             self.shouldKeepOnlinePresence = shouldKeepOnlinePresence
             self.peerInputActivityManager = peerInputActivityManager
@@ -397,6 +425,19 @@ public final class AccountStateManager {
         
         func addUpdateGroups(_ groups: [UpdateGroup]) {
             self.queue.async {
+                for group in groups {
+                    for update in group.updates {
+                        switch update {
+                        case let .updatePhoneCall(phoneCall):
+                            self.callSessionManager?.updateSession(phoneCall, completion: { _ in })
+                        case let .updatePhoneCallSignalingData(phoneCallId, data):
+                            self.callSessionManager?.addCallSignalingData(id: phoneCallId, data: data.makeData())
+                        default:
+                            break
+                        }
+                    }
+                }
+                
                 if let last = self.operations.last {
                     switch last.content {
                     case .pollDifference, .processUpdateGroups, .custom, .pollCompletion, .processEvents, .replayAsynchronouslyBuiltFinalState:
@@ -1641,6 +1682,42 @@ public final class AccountStateManager {
                 self.removePossiblyDeliveredMessagesUniqueIds.merge(uniqueIds, uniquingKeysWith: { _, rhs in rhs })
             }
         }
+        
+        public func processIncomingCallUpdate(data: Data, completion: @escaping ((CallSessionRingingState, CallSession)?) -> Void) {
+            var rawData = data
+            let reader = BufferReader(Buffer(data: data))
+            if let signature = reader.readInt32(), signature == 0x3072cfa1 {
+                if let compressedData = parseBytes(reader) {
+                    if let decompressedData = MTGzip.decompress(compressedData.makeData()) {
+                        rawData = decompressedData
+                    }
+                }
+            }
+            
+            if let updates = Api.parse(Buffer(data: rawData)) as? Api.Updates {
+                switch updates {
+                case let .updates(updates, _, _, _, _):
+                    for update in updates {
+                        switch update {
+                        case let .updatePhoneCall(phoneCall):
+                            if let callSessionManager = self.callSessionManager {
+                                callSessionManager.updateSession(phoneCall, completion: { result in
+                                    completion(result)
+                                })
+                            } else {
+                                completion(nil)
+                            }
+                            return
+                        default:
+                            break
+                        }
+                    }
+                default:
+                    break
+                }
+            }
+            completion(nil)
+        }
     }
     
     private let impl: QueueLocalObject<Impl>
@@ -1751,6 +1828,7 @@ public final class AccountStateManager {
         accountManager: AccountManager<TelegramAccountManagerTypes>,
         postbox: Postbox,
         network: Network,
+        callSessionManager: CallSessionManager?,
         addIsContactUpdates: @escaping ([(PeerId, Bool)]) -> Void,
         shouldKeepOnlinePresence: Signal<Bool, NoError>,
         peerInputActivityManager: PeerInputActivityManager?,
@@ -1775,6 +1853,7 @@ public final class AccountStateManager {
                 accountManager: accountManager,
                 postbox: postbox,
                 network: network,
+                callSessionManager: callSessionManager,
                 addIsContactUpdates: addIsContactUpdates,
                 shouldKeepOnlinePresence: shouldKeepOnlinePresence,
                 peerInputActivityManager: peerInputActivityManager,
@@ -1893,6 +1972,12 @@ public final class AccountStateManager {
         }
     }
     
+    public func processIncomingCallUpdate(data: Data, completion: @escaping ((CallSessionRingingState, CallSession)?) -> Void) {
+        self.impl.with { impl in
+            impl.processIncomingCallUpdate(data: data, completion: completion)
+        }
+    }
+    
     public func standalonePollDifference() -> Signal<Bool, NoError> {
         return self.impl.signalWith { impl, subscriber in
             return impl.standalonePollDifference().start(next: subscriber.putNext, error: subscriber.putError, completed: subscriber.putCompletion)
@@ -1905,6 +1990,57 @@ public final class AccountStateManager {
     
     public func synchronouslyIsMessageDeletedRemotely(ids: [EngineMessage.Id]) -> [EngineMessage.Id] {
         return self.messagesRemovedContext.synchronouslyIsMessageDeletedRemotely(ids: ids)
+    }
+    
+    public static func extractIncomingCallUpdate(data: Data) -> IncomingCallUpdate? {
+        var rawData = data
+        let reader = BufferReader(Buffer(data: data))
+        if let signature = reader.readInt32(), signature == 0x3072cfa1 {
+            if let compressedData = parseBytes(reader) {
+                if let decompressedData = MTGzip.decompress(compressedData.makeData()) {
+                    rawData = decompressedData
+                }
+            }
+        }
+        
+        guard let updates = Api.parse(Buffer(data: rawData)) as? Api.Updates else {
+            return nil
+        }
+        switch updates {
+        case let .updates(updates, users, _, _, _):
+            var peers: [Peer] = []
+            for user in users {
+                peers.append(TelegramUser(user: user))
+            }
+            
+            for update in updates {
+                switch update {
+                case let .updatePhoneCall(phoneCall):
+                    switch phoneCall {
+                    case let .phoneCallRequested(flags, id, accessHash, date, adminId, _, _, _, conferenceCall):
+                        guard let peer = peers.first(where: { $0.id == PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(adminId)) }) else {
+                            return nil
+                        }
+                        return IncomingCallUpdate(
+                            callId: id,
+                            callAccessHash: accessHash,
+                            timestamp: date,
+                            peer: EnginePeer(peer),
+                            isVideo: (flags & (1 << 6)) != 0,
+                            isConference: conferenceCall != nil
+                        )
+                    default:
+                        break
+                    }
+                default:
+                    break
+                }
+            }
+            
+            return nil
+        default:
+            return nil
+        }
     }
     
 }

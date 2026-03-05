@@ -55,6 +55,7 @@ import BirthdayPickerScreen
 import ContentReportScreen
 import GalleryUI
 import ShareController
+import TelegramCallsUI
 
 private final class EmptyMiniAppListScreenInitialData: MiniAppListScreenInitialData {
 }
@@ -185,6 +186,19 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     public let mediaManager: MediaManager
     public let contactDataManager: DeviceContactDataManager?
     public let locationManager: DeviceLocationManager?
+    public var callManager: PresentationCallManager?
+    private var callStateDisposable: Disposable?
+    private(set) var currentCallStatusBarNode: CallStatusBarNodeImpl?
+    private var callDisposable: Disposable?
+    private var callController: CallController?
+    private var currentCall: PresentationCurrentCall?
+    private var awaitingCallConnectionDisposable: Disposable?
+    public let hasOngoingCall = ValuePromise<Bool>(false)
+    private var immediateHasOngoingCallValue = Atomic<Bool>(value: false)
+    public var immediateHasOngoingCall: Bool {
+        return self.immediateHasOngoingCallValue.with { $0 }
+    }
+    private var hasOngoingCallDisposable: Disposable?
     let hasInAppPurchases: Bool
 
     public let enablePreloads = Promise<Bool>()
@@ -762,10 +776,69 @@ public final class SharedAccountContextImpl: SharedAccountContext {
                 return (primary?.account.id, accountsWithInfoResult)
             }
         })
-
-        self.enablePreloads.set(self.hasPreloadBlockingContent.get()
-        |> map { hasPreloadBlockingContent -> Bool in
-            return !hasPreloadBlockingContent
+        
+        if let mainWindow = mainWindow, applicationBindings.isMainApp {
+            let callManager = PresentationCallManagerImpl(accountManager: self.accountManager, getDeviceAccessData: {
+                return (self.currentPresentationData.with { $0 }, { [weak self] c, a in
+                    self?.presentGlobalController(c, a)
+                }, {
+                    applicationBindings.openSettings()
+                })
+            }, isMediaPlaying: { [weak self] in
+                guard let self else {
+                    return false
+                }
+                var result = false
+                let _ = (self.mediaManager.globalMediaPlayerState
+                |> take(1)
+                |> deliverOnMainQueue).start(next: { state in
+                    if let (_, playbackState, _) = state, case let .state(value) = playbackState, case .playing = value.status.status {
+                        result = true
+                    }
+                })
+                return result
+            }, resumeMediaPlayback: { [weak self] in
+                self?.mediaManager.playlistControl(.playback(.play), type: nil)
+            }, audioSession: self.mediaManager.audioSession, activeAccounts: self.activeAccountContexts
+            |> map { _, accounts, _ in
+                return Array(accounts.map({ $0.1 }))
+            })
+            self.callManager = callManager
+            self.callDisposable = (callManager.currentCallSignal
+            |> deliverOnMainQueue).start(next: { [weak self] call in
+                guard let self else {
+                    return
+                }
+                if let call {
+                    self.updateCurrentCall(call: .call(call))
+                } else if let current = self.currentCall, case .call = current {
+                    self.updateCurrentCall(call: nil)
+                }
+            })
+            mainWindow.inCallNavigate = { [weak self] in
+                self?.navigateToCurrentCall()
+            }
+        } else {
+            self.callManager = nil
+        }
+        
+        let immediateHasOngoingCallValue = self.immediateHasOngoingCallValue
+        self.hasOngoingCallDisposable = self.hasOngoingCall.get().start(next: { value in
+            let _ = immediateHasOngoingCallValue.swap(value)
+        })
+        
+        self.enablePreloads.set(combineLatest(
+            self.hasOngoingCall.get(),
+            self.hasPreloadBlockingContent.get()
+        )
+        |> map { hasOngoingCall, hasPreloadBlockingContent -> Bool in
+            if hasOngoingCall {
+                return false
+            }
+            if hasPreloadBlockingContent {
+                return false
+            }
+            return true
         })
 
         let _ = managedCleanupAccounts(networkArguments: networkArguments, accountManager: self.accountManager, rootPath: rootPath, auxiliaryMethods: makeTelegramAccountAuxiliaryMethods(uploadInBackground: appDelegate?.uploadInBackround), encryptionParameters: encryptionParameters).start()
@@ -820,6 +893,10 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         self.inAppNotificationSettingsDisposable?.dispose()
         self.mediaInputSettingsDisposable?.dispose()
         self.mediaDisplaySettingsDisposable?.dispose()
+        self.callDisposable?.dispose()
+        self.callStateDisposable?.dispose()
+        self.awaitingCallConnectionDisposable?.dispose()
+        self.hasOngoingCallDisposable?.dispose()
     }
 
     private var didPerformAccountSettingsImport = false
@@ -874,6 +951,155 @@ public final class SharedAccountContextImpl: SharedAccountContext {
                 })
             }
             |> ignoreValues
+        }
+    }
+
+    private func updateCurrentCall(call: PresentationCurrentCall?) {
+        if self.currentCall == call {
+            return
+        }
+
+        if let currentCall = self.currentCall, case .call = currentCall {
+            self.awaitingCallConnectionDisposable?.dispose()
+            self.awaitingCallConnectionDisposable = nil
+
+            self.notificationController?.setBlocking(nil)
+        }
+
+        self.currentCall = call
+
+        let beginDisplayingCallStatusBar = Promise<Void>()
+
+        if let callController = self.callController {
+            self.callController = nil
+            callController.dismiss()
+        }
+
+        self.callStateDisposable?.dispose()
+        self.callStateDisposable = nil
+
+        if case let .call(call) = call {
+            self.hasOngoingCall.set(true)
+
+            let callController = CallController(sharedContext: self, account: call.context.account, call: call, easyDebugAccess: !GlobalExperimentalSettings.isAppStoreBuild)
+            self.callController = callController
+
+            let thisCallIsOnScreenPromise = ValuePromise<Bool>(false, ignoreRepeated: true)
+            callController.restoreUIForPictureInPicture = { [weak self, weak callController] completion in
+                guard let self, let callController else {
+                    completion(false)
+                    return
+                }
+                if callController.window == nil {
+                    if useFlatModalCallsPresentation(context: callController.call.context) {
+                        (self.mainWindow?.viewController as? NavigationController)?.pushViewController(callController)
+                    } else {
+                        self.mainWindow?.present(callController, on: .calls)
+                    }
+                }
+                completion(true)
+            }
+            callController.onViewDidAppear = {
+                thisCallIsOnScreenPromise.set(true)
+            }
+            callController.onViewDidDisappear = {
+                thisCallIsOnScreenPromise.set(false)
+            }
+
+            if call.isOutgoing {
+                self.mainWindow?.hostView.containerView.endEditing(true)
+
+                thisCallIsOnScreenPromise.set(true)
+                if useFlatModalCallsPresentation(context: callController.call.context) {
+                    (self.mainWindow?.viewController as? NavigationController)?.pushViewController(callController)
+                } else {
+                    self.mainWindow?.present(callController, on: .calls)
+                }
+            } else {
+                self.awaitingCallConnectionDisposable = (call.state
+                |> filter { state in
+                    switch state.state {
+                    case .ringing:
+                        return false
+                    case .terminating, .terminated:
+                        return false
+                    default:
+                        return true
+                    }
+                }
+                |> take(1)
+                |> deliverOnMainQueue).start(next: { [weak self, weak callController] _ in
+                    guard let self, let callController, self.callController === callController else {
+                        return
+                    }
+                    self.notificationController?.setBlocking(nil)
+
+                    thisCallIsOnScreenPromise.set(true)
+                    if useFlatModalCallsPresentation(context: callController.call.context) {
+                        (self.mainWindow?.viewController as? NavigationController)?.pushViewController(callController)
+                    } else {
+                        self.mainWindow?.present(callController, on: .calls)
+                    }
+                })
+            }
+
+            beginDisplayingCallStatusBar.set(call.state
+            |> filter { state in
+                switch state.state {
+                case .ringing:
+                    return false
+                case .terminating, .terminated:
+                    return false
+                default:
+                    return true
+                }
+            }
+            |> take(1)
+            |> map { _ -> Void in
+                return Void()
+            })
+
+            self.callStateDisposable = (combineLatest(
+                queue: .mainQueue(),
+                thisCallIsOnScreenPromise.get(),
+                beginDisplayingCallStatusBar.get()
+            )
+            |> deliverOnMainQueue).startStrict(next: { [weak self] isCallOnScreen, _ in
+                guard let self else {
+                    return
+                }
+                self.updateInCallStatusBarData(isCallOnScreen: isCallOnScreen)
+            })
+        } else {
+            self.hasOngoingCall.set(false)
+            self.currentCallStatusBarNode = nil
+            if let navigationController = self.mainWindow?.viewController as? NavigationController {
+                navigationController.setForceInCallStatusBar(nil)
+            }
+        }
+    }
+
+    private func updateInCallStatusBarData(isCallOnScreen: Bool) {
+        var statusBarContent: CallStatusBarNodeImpl.Content?
+        if !isCallOnScreen, let currentCall = self.currentCall, case let .call(call) = currentCall {
+            statusBarContent = .call(self, call.context.account, call)
+        }
+
+        var resolvedCallStatusBarNode: CallStatusBarNodeImpl?
+        if let statusBarContent {
+            if let current = self.currentCallStatusBarNode {
+                resolvedCallStatusBarNode = current
+            } else {
+                resolvedCallStatusBarNode = CallStatusBarNodeImpl()
+                self.currentCallStatusBarNode = resolvedCallStatusBarNode
+            }
+            resolvedCallStatusBarNode?.update(content: statusBarContent)
+        } else {
+            self.currentCallStatusBarNode = nil
+        }
+
+        if let navigationController = self.mainWindow?.viewController as? NavigationController {
+            navigationController.setForceInCallStatusBar(resolvedCallStatusBarNode)
         }
     }
 
@@ -1033,6 +1259,22 @@ public final class SharedAccountContextImpl: SharedAccountContext {
 
     public func navigateToChat(accountId: AccountRecordId, peerId: PeerId, messageId: MessageId?) {
         self.navigateToChatImpl(accountId, peerId, messageId)
+    }
+    
+    public func navigateToCurrentCall() {
+        guard let mainWindow = self.mainWindow, let callController = self.callController else {
+            return
+        }
+        mainWindow.hostView.containerView.endEditing(true)
+        if callController.view.superview == nil {
+            if useFlatModalCallsPresentation(context: callController.call.context) {
+                (mainWindow.viewController as? NavigationController)?.pushViewController(callController)
+            } else {
+                mainWindow.present(callController, on: .calls)
+            }
+        } else {
+            callController.expandFromPipIfPossible()
+        }
     }
 
     public func messageFromPreloadedChatHistoryViewForLocation(id: MessageId, location: ChatHistoryLocationInput, context: AccountContext, chatLocation: ChatLocation, subject: ChatControllerSubject?, chatLocationContextHolder: Atomic<ChatLocationContextHolder?>, tag: HistoryViewInputTag?) -> Signal<(MessageIndex?, Bool), NoError> {

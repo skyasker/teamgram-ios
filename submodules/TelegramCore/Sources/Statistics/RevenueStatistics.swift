@@ -117,18 +117,18 @@ public extension RevenueStats {
 }
 
 extension RevenueStats {
-    init(apiRevenueStats: Api.stats.ChannelRevenueStats, peerId: PeerId) {
+    init(apiRevenueStats: Api.stats.BroadcastRevenueStats, peerId: PeerId) {
         switch apiRevenueStats {
-        case let .channelRevenueStats(topHoursGraph, revenueGraph, balances, usdRate):
+        case let .broadcastRevenueStats(topHoursGraph, revenueGraph, balances, usdRate):
             self.init(topHoursGraph: StatsGraph(apiStatsGraph: topHoursGraph), revenueGraph: StatsGraph(apiStatsGraph: revenueGraph), balances: RevenueStats.Balances(apiRevenueBalances: balances), usdRate: usdRate)
         }
     }
 }
 
 extension RevenueStats.Balances {
-    init(apiRevenueBalances: Api.ChannelRevenueBalances) {
+    init(apiRevenueBalances: Api.BroadcastRevenueBalances) {
         switch apiRevenueBalances {
-        case let .channelRevenueBalances(flags, currentBalance, availableBalance, overallRevenue):
+        case let .broadcastRevenueBalances(flags, currentBalance, availableBalance, overallRevenue):
             self.init(currentBalance: currentBalance, availableBalance: availableBalance, overallRevenue: overallRevenue, withdrawEnabled: ((flags & (1 << 0)) != 0))
         }
     }

@@ -545,7 +545,44 @@ public extension Api {
     }
 }
 public extension Api {
-
+    enum InputPhoneCall: TypeConstructorDescription {
+        case inputPhoneCall(id: Int64, accessHash: Int64)
+    
+    public func serialize(_ buffer: Buffer, _ boxed: Swift.Bool) {
+    switch self {
+                case .inputPhoneCall(let id, let accessHash):
+                    if boxed {
+                        buffer.appendInt32(506920429)
+                    }
+                    serializeInt64(id, buffer: buffer, boxed: false)
+                    serializeInt64(accessHash, buffer: buffer, boxed: false)
+                    break
+    }
+    }
+    
+    public func descriptionFields() -> (String, [(String, Any)]) {
+        switch self {
+                case .inputPhoneCall(let id, let accessHash):
+                return ("inputPhoneCall", [("id", id as Any), ("accessHash", accessHash as Any)])
+    }
+    }
+    
+        public static func parse_inputPhoneCall(_ reader: BufferReader) -> InputPhoneCall? {
+            var _1: Int64?
+            _1 = reader.readInt64()
+            var _2: Int64?
+            _2 = reader.readInt64()
+            let _c1 = _1 != nil
+            let _c2 = _2 != nil
+            if _c1 && _c2 {
+                return Api.InputPhoneCall.inputPhoneCall(id: _1!, accessHash: _2!)
+            }
+            else {
+                return nil
+            }
+        }
+    
+    }
 }
 public extension Api {
     enum InputPhoto: TypeConstructorDescription {
@@ -611,8 +648,11 @@ public extension Api {
         case inputPrivacyKeyChatInvite
         case inputPrivacyKeyForwards
         case inputPrivacyKeyNoPaidMessages
+        case inputPrivacyKeyPhoneCall
         case inputPrivacyKeyPhoneNumber
+        case inputPrivacyKeyPhoneP2P
         case inputPrivacyKeyProfilePhoto
+        case inputPrivacyKeyStarGiftsAutoSave
         case inputPrivacyKeyStatusTimestamp
         case inputPrivacyKeyVoiceMessages
     
@@ -654,15 +694,33 @@ public extension Api {
                     }
                     
                     break
+                case .inputPrivacyKeyPhoneCall:
+                    if boxed {
+                        buffer.appendInt32(-88417185)
+                    }
+                    
+                    break
                 case .inputPrivacyKeyPhoneNumber:
                     if boxed {
                         buffer.appendInt32(55761658)
                     }
                     
                     break
+                case .inputPrivacyKeyPhoneP2P:
+                    if boxed {
+                        buffer.appendInt32(-610373422)
+                    }
+                    
+                    break
                 case .inputPrivacyKeyProfilePhoto:
                     if boxed {
                         buffer.appendInt32(1461304012)
+                    }
+                    
+                    break
+                case .inputPrivacyKeyStarGiftsAutoSave:
+                    if boxed {
+                        buffer.appendInt32(-512548031)
                     }
                     
                     break
@@ -695,10 +753,16 @@ public extension Api {
                 return ("inputPrivacyKeyForwards", [])
                 case .inputPrivacyKeyNoPaidMessages:
                 return ("inputPrivacyKeyNoPaidMessages", [])
+                case .inputPrivacyKeyPhoneCall:
+                return ("inputPrivacyKeyPhoneCall", [])
                 case .inputPrivacyKeyPhoneNumber:
                 return ("inputPrivacyKeyPhoneNumber", [])
+                case .inputPrivacyKeyPhoneP2P:
+                return ("inputPrivacyKeyPhoneP2P", [])
                 case .inputPrivacyKeyProfilePhoto:
                 return ("inputPrivacyKeyProfilePhoto", [])
+                case .inputPrivacyKeyStarGiftsAutoSave:
+                return ("inputPrivacyKeyStarGiftsAutoSave", [])
                 case .inputPrivacyKeyStatusTimestamp:
                 return ("inputPrivacyKeyStatusTimestamp", [])
                 case .inputPrivacyKeyVoiceMessages:
@@ -724,11 +788,20 @@ public extension Api {
         public static func parse_inputPrivacyKeyNoPaidMessages(_ reader: BufferReader) -> InputPrivacyKey? {
             return Api.InputPrivacyKey.inputPrivacyKeyNoPaidMessages
         }
+        public static func parse_inputPrivacyKeyPhoneCall(_ reader: BufferReader) -> InputPrivacyKey? {
+            return Api.InputPrivacyKey.inputPrivacyKeyPhoneCall
+        }
         public static func parse_inputPrivacyKeyPhoneNumber(_ reader: BufferReader) -> InputPrivacyKey? {
             return Api.InputPrivacyKey.inputPrivacyKeyPhoneNumber
         }
+        public static func parse_inputPrivacyKeyPhoneP2P(_ reader: BufferReader) -> InputPrivacyKey? {
+            return Api.InputPrivacyKey.inputPrivacyKeyPhoneP2P
+        }
         public static func parse_inputPrivacyKeyProfilePhoto(_ reader: BufferReader) -> InputPrivacyKey? {
             return Api.InputPrivacyKey.inputPrivacyKeyProfilePhoto
+        }
+        public static func parse_inputPrivacyKeyStarGiftsAutoSave(_ reader: BufferReader) -> InputPrivacyKey? {
+            return Api.InputPrivacyKey.inputPrivacyKeyStarGiftsAutoSave
         }
         public static func parse_inputPrivacyKeyStatusTimestamp(_ reader: BufferReader) -> InputPrivacyKey? {
             return Api.InputPrivacyKey.inputPrivacyKeyStatusTimestamp

@@ -756,7 +756,7 @@ final class AuthorizedApplicationContext {
             }
         })
         
-        self.rootController.setForceInCallStatusBar(nil)
+        self.rootController.setForceInCallStatusBar((self.context.sharedContext as! SharedAccountContextImpl).currentCallStatusBarNode)
     }
     
     deinit {
