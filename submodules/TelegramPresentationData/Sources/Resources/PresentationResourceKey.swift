@@ -255,6 +255,12 @@ public enum PresentationResourceKey: Int32 {
     case chatInstantMessageInfoBackgroundImage
     case chatInstantMessageMuteIconImage
     
+    case chatBubbleIncomingCallButtonImage
+    case chatBubbleOutgoingCallButtonImage
+    
+    case chatBubbleIncomingVideoCallButtonImage
+    case chatBubbleOutgoingVideoCallButtonImage
+    
     case genericSearchBarLoupeImage
     case genericSearchBar
     

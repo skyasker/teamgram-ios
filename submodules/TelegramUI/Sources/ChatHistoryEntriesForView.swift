@@ -217,6 +217,22 @@ func chatHistoryEntriesForView(
             entries.append(.MessageEntry(message, presentationData, isRead, entry.location, selection, ChatMessageEntryAttributes(rank: adminRank, isContact: entry.attributes.authorIsContact, contentTypeHint: contentTypeHint, updatingMedia: updatingMedia[message.id], isPlaying: message.index == associatedData.currentlyPlayingMessageId, isCentered: false)))
         }
     }
+
+    if !groupMessages && reverseGroupedMessages {
+        var flatEntries: [ChatHistoryEntry] = []
+
+        for entry in entries {
+            switch entry {
+            case let .MessageGroupEntry(_, messages, presentationData):
+                for (message, isRead, selection, attributes, location) in messages {
+                    flatEntries.append(.MessageEntry(message, presentationData, isRead, location, selection, attributes))
+                }
+            default:
+                flatEntries.append(entry)
+            }
+        }
+        entries = flatEntries
+    }
     
     let insertPendingProcessingMessage: ([Message], Int) -> Void = { messages, index in
         let serviceMessage = Message(

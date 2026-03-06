@@ -26,7 +26,7 @@ public func tagsForStoreMessage(incoming: Bool, attributes: [MessageAttribute], 
     }
     
     var tags = MessageTags()
-    let globalTags = GlobalMessageTags()
+    var globalTags = GlobalMessageTags()
     
     if isUnconsumedPersonalMention {
         tags.insert(.unseenPersonalMessage)
@@ -91,6 +91,16 @@ public func tagsForStoreMessage(incoming: Bool, attributes: [MessageAttribute], 
             }
         } else if let webpage = attachment as? TelegramMediaWebpage, case .Loaded = webpage.content {
             tags.insert(.webPage)
+        } else if let action = attachment as? TelegramMediaAction {
+            switch action.action {
+                case let .phoneCall(_, discardReason, _, _):
+                    globalTags.insert(.Calls)
+                    if incoming, let discardReason = discardReason, case .missed = discardReason {
+                        globalTags.insert(.MissedCalls)
+                    }
+                default:
+                    break
+            }
         } else if let location = attachment as? TelegramMediaMap, location.liveBroadcastingTimeout != nil {
             tags.insert(.liveLocation)
         }
@@ -254,7 +264,7 @@ func apiMessagePeerIds(_ message: Api.Message) -> [PeerId] {
             }
             
             switch action {
-            case .messageActionChannelCreate, .messageActionChatDeletePhoto, .messageActionChatEditPhoto, .messageActionChatEditTitle, .messageActionEmpty, .messageActionPinMessage, .messageActionHistoryClear, .messageActionScreenshotTaken, .messageActionCustomAction, .messageActionSecureValuesSent, .messageActionSecureValuesSentMe, .messageActionContactSignUp, .messageActionSetMessagesTTL, .messageActionSetChatTheme, .messageActionChatJoinedByRequest, .messageActionTopicCreate, .messageActionTopicEdit, .messageActionSuggestProfilePhoto, .messageActionSetChatWallPaper, .messageActionBoostApply, .messageActionRequestedPeerSentMe:
+            case .messageActionChannelCreate, .messageActionChatDeletePhoto, .messageActionChatEditPhoto, .messageActionChatEditTitle, .messageActionEmpty, .messageActionPinMessage, .messageActionHistoryClear, .messageActionPhoneCall, .messageActionScreenshotTaken, .messageActionCustomAction, .messageActionSecureValuesSent, .messageActionSecureValuesSentMe, .messageActionContactSignUp, .messageActionSetMessagesTTL, .messageActionSetChatTheme, .messageActionChatJoinedByRequest, .messageActionTopicCreate, .messageActionTopicEdit, .messageActionSuggestProfilePhoto, .messageActionSetChatWallPaper, .messageActionBoostApply, .messageActionRequestedPeerSentMe:
                 break
                 case let .messageActionChannelMigrateFrom(_, chatId):
                     result.append(PeerId(namespace: Namespaces.Peer.CloudChannel, id: PeerId.Id._internalFromInt64Value(chatId)))

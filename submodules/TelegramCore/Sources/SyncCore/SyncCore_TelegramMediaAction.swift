@@ -1,6 +1,13 @@
 import Postbox
 import Foundation
 
+public enum PhoneCallDiscardReason: Int32 {
+    case missed = 0
+    case disconnect = 1
+    case hangup = 2
+    case busy = 3
+}
+
 public enum SentSecureValueType: Int32 {
     case personalDetails = 0
     case passport = 1
@@ -93,6 +100,7 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
     case historyScreenshot
     case messageAutoremoveTimeoutUpdated(period: Int32, autoSettingSource: PeerId?)
     case gameScore(gameId: Int64, score: Int32)
+    case phoneCall(callId: Int64, discardReason: PhoneCallDiscardReason?, duration: Int32?, isVideo: Bool)
     case customText(text: String, entities: [MessageTextEntity], additionalAttributes: CustomTextAttributes?)
     case botDomainAccessGranted(domain: String)
     case botAppAccessGranted(appName: String?, type: BotSendMessageAccessGrantedType?)
@@ -146,6 +154,12 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
             self = .messageAutoremoveTimeoutUpdated(period: decoder.decodeInt32ForKey("t", orElse: 0), autoSettingSource: decoder.decodeOptionalInt64ForKey("src").flatMap(PeerId.init))
         case 13:
             self = .gameScore(gameId: decoder.decodeInt64ForKey("i", orElse: 0), score: decoder.decodeInt32ForKey("s", orElse: 0))
+        case 14:
+            var discardReason: PhoneCallDiscardReason?
+            if let value = decoder.decodeOptionalInt32ForKey("dr") {
+                discardReason = PhoneCallDiscardReason(rawValue: value)
+            }
+            self = .phoneCall(callId: decoder.decodeInt64ForKey("i", orElse: 0), discardReason: discardReason, duration: decoder.decodeOptionalInt32ForKey("d"), isVideo: decoder.decodeInt32ForKey("vc", orElse: 0) != 0)
         case 15:
             self = .unknown
         case 16:
@@ -272,6 +286,20 @@ public enum TelegramMediaActionType: PostboxCoding, Equatable {
             encoder.encodeInt32(13, forKey: "_rawValue")
             encoder.encodeInt64(gameId, forKey: "i")
             encoder.encodeInt32(score, forKey: "s")
+        case let .phoneCall(callId, discardReason, duration, isVideo):
+            encoder.encodeInt32(14, forKey: "_rawValue")
+            encoder.encodeInt64(callId, forKey: "i")
+            if let discardReason = discardReason {
+                encoder.encodeInt32(discardReason.rawValue, forKey: "dr")
+            } else {
+                encoder.encodeNil(forKey: "dr")
+            }
+            if let duration = duration {
+                encoder.encodeInt32(duration, forKey: "d")
+            } else {
+                encoder.encodeNil(forKey: "d")
+            }
+            encoder.encodeInt32(isVideo ? 1 : 0, forKey: "vc")
         case let .customText(text, entities, _):
             encoder.encodeInt32(16, forKey: "_rawValue")
             encoder.encodeString(text, forKey: "text")

@@ -256,7 +256,7 @@ public class ChatMessageCallBubbleContentNode: ChatMessageBubbleContentNode {
                     isVideo = isVideoValue
                 }
             }
-            item.controllerInteraction.callPeer(item.message.id.peerId, isVideo)
+            item.context.requestCall(peerId: item.message.id.peerId, isVideo: isVideo, completion: {})
         }
     }
     
@@ -270,7 +270,9 @@ public class ChatMessageCallBubbleContentNode: ChatMessageBubbleContentNode {
                     isVideo = isVideoValue
                 }
             }
-            return ChatMessageBubbleContentTapAction(content: .call(peerId: item.message.id.peerId, isVideo: isVideo))
+            return ChatMessageBubbleContentTapAction(content: .custom({
+                item.context.requestCall(peerId: item.message.id.peerId, isVideo: isVideo, completion: {})
+            }), hasLongTapAction: false)
         } else {
             return ChatMessageBubbleContentTapAction(content: .none)
         }

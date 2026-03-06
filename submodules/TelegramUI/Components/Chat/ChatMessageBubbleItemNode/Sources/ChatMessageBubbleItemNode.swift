@@ -36,6 +36,7 @@ import ChatHistoryEntry
 import ChatMessageTextBubbleContentNode
 import ChatMessageItemCommon
 import ChatMessageReplyInfoNode
+import ChatMessageCallBubbleContentNode
 import ChatMessageInteractiveFileNode
 import ChatMessageFileBubbleContentNode
 import ChatMessageWebpageBubbleContentNode
@@ -179,6 +180,8 @@ private func contentNodeMessagesAndClassesForItem(_ item: ChatMessageItem) -> ([
                     needReactions = false
                     skipText = true
                     break inner
+                case .phoneCall:
+                    result.append((message, ChatMessageCallBubbleContentNode.self, itemAttributes, BubbleItemAttributes(isAttachment: false, neighborType: .text, neighborSpacing: .default)))
                 case .suggestedProfilePhoto:
                     result.append((message, ChatMessageProfilePhotoSuggestionContentNode.self, itemAttributes, BubbleItemAttributes(isAttachment: false, neighborType: .text, neighborSpacing: .default)))
                 case .setChatWallpaper:
@@ -1232,8 +1235,11 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     if let _ = media as? TelegramMediaExpiredContent {
                         return false
                     }
-                    else if let _ = media as? TelegramMediaAction {
-                        return false
+                    else if let media = media as? TelegramMediaAction {
+                        if case .phoneCall(_, _, _, _) = media.action {
+                        } else {
+                            return false
+                        }
                     }
                 }
                 
@@ -2321,8 +2327,13 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         if !bubbleReactions.reactions.isEmpty && !item.presentationData.isPreview {
             var centerAligned = false
             for media in item.message.media {
-                if let _ = media as? TelegramMediaAction {
-                    centerAligned = true
+                if let action = media as? TelegramMediaAction {
+                    switch action.action {
+                    case .phoneCall:
+                        break
+                    default:
+                        centerAligned = true
+                    }
                 }
                 break
             }
@@ -4796,9 +4807,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         switch item.content {
             case let .message(message, _, _, _, _):
                 for media in message.media {
-                    if let _ = media as? TelegramMediaAction {
-                        canHaveSelection = false
-                        break
+                    if let action = media as? TelegramMediaAction {
+                        if case .phoneCall = action.action {
+                        } else {
+                            canHaveSelection = false
+                            break
+                        }
                     } else if media is TelegramMediaExpiredContent {
                         canHaveSelection = false
                     }

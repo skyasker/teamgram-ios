@@ -154,7 +154,10 @@ public extension MessageTags {
 }
 
 public extension GlobalMessageTags {
-    static let all: GlobalMessageTags = []
+    static let Calls = GlobalMessageTags(rawValue: 1 << 0)
+    static let MissedCalls = GlobalMessageTags(rawValue: 1 << 1)
+    
+    static let all: GlobalMessageTags = [.Calls, .MissedCalls]
 }
 
 public extension LocalMessageTags {

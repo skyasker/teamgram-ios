@@ -29,6 +29,13 @@ func telegramMediaActionFromApiAction(_ action: Api.MessageAction) -> TelegramMe
         return TelegramMediaAction(action: .historyCleared)
     case .messageActionPinMessage:
         return TelegramMediaAction(action: .pinnedMessageUpdated)
+    case let .messageActionPhoneCall(flags, callId, reason, duration):
+        var discardReason: PhoneCallDiscardReason?
+        if let reason = reason {
+            discardReason = PhoneCallDiscardReason(apiReason: reason)
+        }
+        let isVideo = (flags & (1 << 2)) != 0
+        return TelegramMediaAction(action: .phoneCall(callId: callId, discardReason: discardReason, duration: duration, isVideo: isVideo))
     case .messageActionEmpty:
         return nil
     case .messageActionScreenshotTaken:
@@ -80,6 +87,23 @@ func telegramMediaActionFromApiAction(_ action: Api.MessageAction) -> TelegramMe
         }
     case let .messageActionBoostApply(boosts):
         return TelegramMediaAction(action: .boostsApplied(boosts: boosts))
+    }
+}
+
+extension PhoneCallDiscardReason {
+    init(apiReason: Api.PhoneCallDiscardReason) {
+        switch apiReason {
+            case .phoneCallDiscardReasonBusy:
+                self = .busy
+            case .phoneCallDiscardReasonDisconnect:
+                self = .disconnect
+            case .phoneCallDiscardReasonHangup:
+                self = .hangup
+            case .phoneCallDiscardReasonMissed:
+                self = .missed
+            case .phoneCallDiscardReasonAllowGroupCall:
+                self = .hangup
+        }
     }
 }
 

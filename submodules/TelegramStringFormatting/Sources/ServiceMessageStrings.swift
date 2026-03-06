@@ -626,6 +626,27 @@ public func universalServiceMessageString(presentationData: (PresentationTheme, 
                         attributedString = addAttributesToStringWithRanges(strings.Notification_ForumTopicIconChanged(".")._tuple, body: bodyAttributes, argumentAttributes: [0: MarkdownAttributeSet(font: titleFont, textColor: primaryTextColor, additionalAttributes: [ChatTextInputAttributes.customEmoji.rawValue: ChatTextInputTextCustomEmojiAttribute(interactivelySelectedFromPackId: nil, fileId: maybeFileId, file: nil, custom: maybeFileId == 0 ? .topic(id: message.threadId ?? 0, info: EngineMessageHistoryThread.Info(title: title, icon: nil, iconColor: iconColor)) : nil)])])
                     }
                 }
+            case let .phoneCall(_, discardReason, _, _):
+                var titleString: String
+                let incoming: Bool
+                if message.flags.contains(.Incoming) {
+                    titleString = strings.Notification_CallIncoming
+                    incoming = true
+                } else {
+                    titleString = strings.Notification_CallOutgoing
+                    incoming = false
+                }
+                if let discardReason = discardReason {
+                    switch discardReason {
+                    case .disconnect:
+                        titleString = strings.Notification_CallCanceled
+                    case .missed, .busy:
+                        titleString = incoming ? strings.Notification_CallMissed : strings.Notification_CallCanceled
+                    case .hangup:
+                        break
+                    }
+                }
+                attributedString = NSAttributedString(string: titleString, font: titleFont, textColor: primaryTextColor)
             case let .suggestedProfilePhoto(image):
                 if (image?.videoRepresentations.isEmpty ?? true) {
                     attributedString = NSAttributedString(string: strings.Notification_SuggestedProfilePhoto, font: titleFont, textColor: primaryTextColor)
