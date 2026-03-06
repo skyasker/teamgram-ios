@@ -16,6 +16,8 @@ import ChatListHeaderComponent
 import ChatListTitleView
 import ComponentFlow
 
+private let contactsNavigationSearchScrollHeight: CGFloat = navigationBarSearchContentHeight
+
 private final class ContextControllerContentSourceImpl: ContextControllerContentSource {
     let controller: ViewController
     weak var sourceNode: ASDisplayNode?
@@ -222,11 +224,11 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     private func contentScrollingEnded(listView: ListView) -> Bool {
         if let navigationBarComponentView = self.navigationBarView.view as? ChatListNavigationBar.View {
             if let clippedScrollOffset = navigationBarComponentView.clippedScrollOffset {
-                if clippedScrollOffset > 0.0 && clippedScrollOffset < ChatListNavigationBar.searchScrollHeight {
-                    if clippedScrollOffset < ChatListNavigationBar.searchScrollHeight * 0.5 {
+                if clippedScrollOffset > 0.0 && clippedScrollOffset < contactsNavigationSearchScrollHeight {
+                    if clippedScrollOffset < contactsNavigationSearchScrollHeight * 0.5 {
                         let _ = listView.scrollToOffsetFromTop(0.0, animated: true)
                     } else {
-                        let _ = listView.scrollToOffsetFromTop(ChatListNavigationBar.searchScrollHeight, animated: true)
+                        let _ = listView.scrollToOffsetFromTop(contactsNavigationSearchScrollHeight, animated: true)
                     }
                     return true
                 }
@@ -309,6 +311,8 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 tabsNodeIsSearch: tabsNodeIsSearch,
                 accessoryPanelContainer: nil,
                 accessoryPanelContainerHeight: 0.0,
+                useStandardNavigationHeight: true,
+                searchScrollHeight: contactsNavigationSearchScrollHeight,
                 activateSearch: { [weak self] searchContentNode in
                     guard let self else {
                         return
@@ -364,13 +368,13 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         self.containerLayout = (layout, navigationBarHeight)
         
         let navigationBarLayout = self.updateNavigationBar(layout: layout, transition: transition)
-        self.initialScrollingOffset = 0.0//ChatListNavigationBar.searchScrollHeight + navigationBarLayout.storiesInset
+        self.initialScrollingOffset = 0.0//contactsNavigationSearchScrollHeight + navigationBarLayout.storiesInset
         
         var insets = layout.insets(options: [.input])
         insets.top += navigationBarLayout.navigationHeight
     
         var headerInsets = layout.insets(options: [.input])
-        headerInsets.top = navigationBarLayout.navigationHeight - navigationBarLayout.storiesInset - ChatListNavigationBar.searchScrollHeight
+        headerInsets.top = navigationBarLayout.navigationHeight - navigationBarLayout.storiesInset - contactsNavigationSearchScrollHeight
         
         let innerLayout = ContainerViewLayout(size: layout.size, metrics: layout.metrics, deviceMetrics: layout.deviceMetrics, intrinsicInsets: insets, safeInsets: layout.safeInsets, additionalInsets: layout.additionalInsets, statusBarHeight: layout.statusBarHeight, inputHeight: layout.inputHeight, inputHeightIsInteractivellyChanging: layout.inputHeightIsInteractivellyChanging, inVoiceOver: layout.inVoiceOver)
         

@@ -10,6 +10,7 @@ import AnimationCache
 import MultiAnimationRenderer
 import TelegramCore
 import ChatListHeaderComponent
+import SearchUI
 
 final class ChatListContainerItemNode: ASDisplayNode {
     
@@ -46,7 +47,7 @@ final class ChatListContainerItemNode: ASDisplayNode {
         self.listNode = ChatListNode(context: context, location: location, previewing: previewing, fillPreloadItems: controlsHistoryPreload, mode: chatListMode, theme: presentationData.theme, fontSize: presentationData.listsFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameSortOrder: presentationData.nameSortOrder, nameDisplayOrder: presentationData.nameDisplayOrder, animationCache: animationCache, animationRenderer: animationRenderer, disableAnimations: true, autoSetReady: autoSetReady, isMainTab: isMainTab)
         
         if let controller, case .chatList(groupId: .root) = controller.location {
-            self.listNode.scrollHeightTopInset = ChatListNavigationBar.searchScrollHeight
+            self.listNode.scrollHeightTopInset = navigationBarSearchContentHeight
         }
         
         super.init()

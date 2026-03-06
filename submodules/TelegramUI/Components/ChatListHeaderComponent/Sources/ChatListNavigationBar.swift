@@ -34,6 +34,8 @@ public final class ChatListNavigationBar: Component {
     public let tabsNodeIsSearch: Bool
     public let accessoryPanelContainer: ASDisplayNode?
     public let accessoryPanelContainerHeight: CGFloat
+    public let useStandardNavigationHeight: Bool
+    public let searchScrollHeight: CGFloat
     public let activateSearch: (NavigationBarSearchContentNode) -> Void
     public let openStatusSetup: (UIView) -> Void
     public let allowAutomaticOrder: () -> Void
@@ -53,6 +55,8 @@ public final class ChatListNavigationBar: Component {
         tabsNodeIsSearch: Bool,
         accessoryPanelContainer: ASDisplayNode?,
         accessoryPanelContainerHeight: CGFloat,
+        useStandardNavigationHeight: Bool = false,
+        searchScrollHeight: CGFloat = ChatListNavigationBar.searchScrollHeight,
         activateSearch: @escaping (NavigationBarSearchContentNode) -> Void,
         openStatusSetup: @escaping (UIView) -> Void,
         allowAutomaticOrder: @escaping () -> Void
@@ -71,6 +75,8 @@ public final class ChatListNavigationBar: Component {
         self.tabsNodeIsSearch = tabsNodeIsSearch
         self.accessoryPanelContainer = accessoryPanelContainer
         self.accessoryPanelContainerHeight = accessoryPanelContainerHeight
+        self.useStandardNavigationHeight = useStandardNavigationHeight
+        self.searchScrollHeight = searchScrollHeight
         self.activateSearch = activateSearch
         self.openStatusSetup = openStatusSetup
         self.allowAutomaticOrder = allowAutomaticOrder
@@ -117,6 +123,12 @@ public final class ChatListNavigationBar: Component {
             return false
         }
         if lhs.accessoryPanelContainerHeight != rhs.accessoryPanelContainerHeight {
+            return false
+        }
+        if lhs.useStandardNavigationHeight != rhs.useStandardNavigationHeight {
+            return false
+        }
+        if lhs.searchScrollHeight != rhs.searchScrollHeight {
             return false
         }
         return true
@@ -223,9 +235,9 @@ public final class ChatListNavigationBar: Component {
             self.scrollTheme = component.theme
             self.scrollStrings = component.strings
             
-            let searchOffsetDistance: CGFloat = ChatListNavigationBar.searchScrollHeight
+            let searchOffsetDistance: CGFloat = component.searchScrollHeight
             
-            let minContentOffset: CGFloat = ChatListNavigationBar.searchScrollHeight
+            let minContentOffset: CGFloat = component.searchScrollHeight
             
             let clippedScrollOffset = min(minContentOffset, offset)
             if self.clippedScrollOffset == clippedScrollOffset && !self.hasDeferredScrollOffset && !forceUpdate && !allowAvatarsExpansionUpdated {
@@ -341,7 +353,7 @@ public final class ChatListNavigationBar: Component {
                 if component.statusBarHeight < 1.0 {
                     headerContentY = 0.0
                 } else {
-                    headerContentY = component.statusBarHeight + 5.0
+                    headerContentY = component.statusBarHeight + (component.useStandardNavigationHeight ? 0.0 : 5.0)
                 }
             }
             let headerContentFrame = CGRect(origin: CGPoint(x: 0.0, y: headerContentY), size: headerContentSize)
@@ -461,7 +473,7 @@ public final class ChatListNavigationBar: Component {
             var contentHeight = component.statusBarHeight
             
             if component.statusBarHeight >= 1.0 {
-                contentHeight += 3.0
+                contentHeight += component.useStandardNavigationHeight ? 0.0 : 3.0
             }
             contentHeight += 44.0
             

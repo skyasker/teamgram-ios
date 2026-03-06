@@ -1135,7 +1135,7 @@ public final class ChatListNode: ListView {
         
         self.theme = theme
         
-        self.scrollHeightTopInset = ChatListNavigationBar.searchScrollHeight
+        self.scrollHeightTopInset = navigationBarSearchContentHeight
         
         super.init()
         
