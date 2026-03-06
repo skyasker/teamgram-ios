@@ -381,7 +381,6 @@ struct WidgetView: View {
     func chatBottomLine(_ content: ChatContent) -> AnyView {
         var text = ""
         var isPlaceholder = false
-        var shouldHide = false
         switch content {
         case let .peer(peer):
             if let message = peer.peer.message {
@@ -429,8 +428,12 @@ struct WidgetView: View {
                     text = "\(self.presentationData.messageVideoMessage)"
                 case let .sticker(sticker):
                     text = "\(sticker.altText) \(presentationData.messageSticker)"
-                case .call:
-                    shouldHide = true
+                case let .call(call):
+                    if call.isVideo {
+                        text = "\(self.presentationData.messageVideoCall)"
+                    } else {
+                        text = "\(self.presentationData.messageVoiceCall)"
+                    }
                 case .mapLocation:
                     text = "\(self.presentationData.messageLocation)"
                 case let .poll(poll):
@@ -463,10 +466,6 @@ struct WidgetView: View {
             isPlaceholder = true
         }
         
-        if shouldHide {
-            return AnyView(EmptyView())
-        }
-
         let textView = Text(text)
             .lineLimit(2)
             .font(Font.system(size: 15.0, weight: .regular, design: .default))

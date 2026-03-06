@@ -271,6 +271,8 @@ final class WidgetDataContext {
                 messageVoice: presentationData.strings.Message_Audio,
                 messageVideoMessage: presentationData.strings.Message_VideoMessage,
                 messageSticker: presentationData.strings.Message_Sticker,
+                messageVoiceCall: presentationData.strings.Message_Audio,
+                messageVideoCall: presentationData.strings.Message_Video,
                 messageLocation: presentationData.strings.Message_Location,
                 autodeleteTimerUpdated: presentationData.strings.Widget_MessageAutoremoveTimerUpdated,
                 autodeleteTimerRemoved: presentationData.strings.Widget_MessageAutoremoveTimerRemoved,

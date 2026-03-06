@@ -10,7 +10,7 @@ python3 build-system/Make/Make.py \
     --cacheDir="/Users/xsun/x/apple/teamgram-ios/tmp/telegram-bazel-cache" \
     build \
     --configurationPath=build-system/template_minimal_development_configuration.json \
-    --xcodeManagedCodesigning \
+    --codesigningInformationPath=/Users/xsun/x/apple/teamgram-ios/build-system/dev-codesigning \
     --buildNumber=100001 \
     --configuration=debug_arm64
 ```

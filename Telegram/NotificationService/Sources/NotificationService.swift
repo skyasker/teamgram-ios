@@ -42,6 +42,33 @@ private func rootPathForBasePath(_ appGroupPath: String) -> String {
     return appGroupPath + "/telegram-data"
 }
 
+// Stories module was removed in this fork, but notification dedup still needs
+// lightweight per-message state to avoid re-displaying the same push content.
+private func _internal_getMessageNotificationWasDisplayed(transaction: Transaction, id: MessageId) -> Bool {
+    let key = ValueBoxKey(length: 8 + 4)
+    key.setInt64(0, value: id.peerId.toInt64())
+    key.setInt32(8, value: id.id)
+    return transaction.retrieveItemCacheEntry(
+        id: ItemCacheEntryId(
+            collectionId: Namespaces.CachedItemCollection.displayedMessageNotifications,
+            key: key
+        )
+    ) != nil
+}
+
+private func _internal_setMessageNotificationWasDisplayed(transaction: Transaction, id: MessageId) {
+    let key = ValueBoxKey(length: 8 + 4)
+    key.setInt64(0, value: id.peerId.toInt64())
+    key.setInt32(8, value: id.id)
+    transaction.putItemCacheEntry(
+        id: ItemCacheEntryId(
+            collectionId: Namespaces.CachedItemCollection.displayedMessageNotifications,
+            key: key
+        ),
+        entry: CodableEntry(data: Data())
+    )
+}
+
 private let deviceColorSpace: CGColorSpace = {
     if #available(iOSApplicationExtension 9.3, iOS 9.3, *) {
         if let colorSpace = CGColorSpace(name: CGColorSpace.displayP3) {

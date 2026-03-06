@@ -35,11 +35,12 @@ openssl rand -hex 8
 
 ## Generate an Xcode project
 
-```
+```bash
 python3 build-system/Make/Make.py \
     --cacheDir="/Users/xsun/x/apple/teamgram-ios/tmp/telegram-bazel-cache" \
     --help
 
+# 自动管理
 python3 build-system/Make/Make.py \
     --cacheDir="/Users/xsun/x/apple/teamgram-ios/tmp/telegram-bazel-cache" \
     generateProject \
@@ -47,13 +48,21 @@ python3 build-system/Make/Make.py \
     --xcodeManagedCodesigning
 
 
+# 手动管理
+python3 build-system/Make/Make.py \
+    --cacheDir="/Users/xsun/x/apple/teamgram-ios/tmp/telegram-bazel-cache" \
+    generateProject \
+    --codesigningInformationPath=/Users/xsun/x/apple/teamgram-ios/build-system/dev-codesigning \
+    --configurationPath=build-system/template_minimal_development_configuration.json
+
+
+# 清理构建缓存
 python3 build-system/Make/Make.py \
     --cacheDir="/Users/xsun/x/apple/teamgram-ios/tmp/telegram-bazel-cache" \
     clean
 
 
-真机测试:使用xcodeManagedCodesigning
-
+# 使用xcodeManagedCodesigning
 python3 build-system/Make/Make.py \
     --cacheDir="/Users/xsun/x/apple/teamgram-ios/tmp/telegram-bazel-cache" \
     build \
@@ -63,8 +72,14 @@ python3 build-system/Make/Make.py \
     --configuration=debug_arm64
 
 
-
-python3 build-system/Make/Make.py --cacheDir="/Users/xsun/x/apple/teamgram-ios/tmp/telegram-bazel-cache" build --configurationPath=build-system/template_minimal_development_configuration.json --xcodeManagedCodesigning --buildNumber=100001 --configuration=debug_sim_arm64 --disableExtensions --disableProvisioningProfiles
+# 手动管理Codesigning
+python3 build-system/Make/Make.py \
+    --cacheDir="/Users/xsun/x/apple/teamgram-ios/tmp/telegram-bazel-cache" \
+    build \
+    --configurationPath=build-system/template_minimal_development_configuration.json \
+    --codesigningInformationPath=/Users/xsun/x/apple/teamgram-ios/build-system/dev-codesigning \
+    --buildNumber=100001 \
+    --configuration=debug_arm64
 ```
 
 # Advanced Compilation Guide
