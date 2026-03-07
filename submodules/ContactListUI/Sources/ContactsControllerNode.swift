@@ -17,6 +17,8 @@ import ChatListTitleView
 import ComponentFlow
 
 private let contactsNavigationSearchScrollHeight: CGFloat = navigationBarSearchContentHeight
+private let contactsSearchActiveBottomInset: CGFloat = 8.0
+private let contactsSearchDeactivatePlaceholderOffset: CGFloat = max(0.0, navigationBarSearchContentHeight - contactsSearchActiveBottomInset)
 
 private final class ContextControllerContentSourceImpl: ContextControllerContentSource {
     let controller: ViewController
@@ -313,6 +315,7 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 accessoryPanelContainerHeight: 0.0,
                 useStandardNavigationHeight: true,
                 searchScrollHeight: contactsNavigationSearchScrollHeight,
+                searchActiveBottomInset: contactsSearchActiveBottomInset,
                 activateSearch: { [weak self] searchContentNode in
                     guard let self else {
                         return
@@ -454,7 +457,7 @@ final class ContactsControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         self.isSearchDisplayControllerActive = false
         if let searchDisplayController = self.searchDisplayController {
             let previousFrame = placeholderNode.frame
-            placeholderNode.frame = previousFrame.offsetBy(dx: 0.0, dy: 54.0)
+            placeholderNode.frame = previousFrame.offsetBy(dx: 0.0, dy: contactsSearchDeactivatePlaceholderOffset)
             
             searchDisplayController.deactivate(placeholder: placeholderNode, animated: animated)
             self.searchDisplayController = nil

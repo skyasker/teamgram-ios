@@ -36,6 +36,7 @@ public final class ChatListNavigationBar: Component {
     public let accessoryPanelContainerHeight: CGFloat
     public let useStandardNavigationHeight: Bool
     public let searchScrollHeight: CGFloat
+    public let searchActiveBottomInset: CGFloat
     public let activateSearch: (NavigationBarSearchContentNode) -> Void
     public let openStatusSetup: (UIView) -> Void
     public let allowAutomaticOrder: () -> Void
@@ -57,6 +58,7 @@ public final class ChatListNavigationBar: Component {
         accessoryPanelContainerHeight: CGFloat,
         useStandardNavigationHeight: Bool = false,
         searchScrollHeight: CGFloat = ChatListNavigationBar.searchScrollHeight,
+        searchActiveBottomInset: CGFloat = 0.0,
         activateSearch: @escaping (NavigationBarSearchContentNode) -> Void,
         openStatusSetup: @escaping (UIView) -> Void,
         allowAutomaticOrder: @escaping () -> Void
@@ -77,6 +79,7 @@ public final class ChatListNavigationBar: Component {
         self.accessoryPanelContainerHeight = accessoryPanelContainerHeight
         self.useStandardNavigationHeight = useStandardNavigationHeight
         self.searchScrollHeight = searchScrollHeight
+        self.searchActiveBottomInset = searchActiveBottomInset
         self.activateSearch = activateSearch
         self.openStatusSetup = openStatusSetup
         self.allowAutomaticOrder = allowAutomaticOrder
@@ -129,6 +132,9 @@ public final class ChatListNavigationBar: Component {
             return false
         }
         if lhs.searchScrollHeight != rhs.searchScrollHeight {
+            return false
+        }
+        if lhs.searchActiveBottomInset != rhs.searchActiveBottomInset {
             return false
         }
         return true
@@ -481,6 +487,7 @@ public final class ChatListNavigationBar: Component {
                 if component.statusBarHeight < 1.0 {
                     contentHeight += 8.0
                 }
+                contentHeight += component.searchActiveBottomInset
             } else {
                 contentHeight += navigationBarSearchContentHeight
             }
