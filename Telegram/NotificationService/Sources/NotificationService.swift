@@ -11,6 +11,7 @@ import RLottieBinding
 import GZip
 import UIKit
 import Intents
+import CallKit
 import PersistentStringHash
 import AppLockState
 import NotificationsPresentationData
@@ -730,6 +731,13 @@ private final class NotificationServiceHandler {
         } else {
             isLockedMessage = nil
         }
+
+        let incomingCallMessage: String
+        if let notificationsPresentationData = try? Data(contentsOf: URL(fileURLWithPath: notificationsPresentationDataPath(rootPath: rootPath))), let notificationsPresentationDataValue = try? JSONDecoder().decode(NotificationsPresentationData.self, from: notificationsPresentationData) {
+            incomingCallMessage = notificationsPresentationDataValue.incomingCallString
+        } else {
+            incomingCallMessage = "is calling you"
+        }
         
         Logger.shared.log("NotificationService \(episode)", "Begin processing payload")
 
@@ -751,6 +759,7 @@ private final class NotificationServiceHandler {
             self.accountManager.accountRecords(),
             self.accountManager.sharedData(keys: [
                 ApplicationSpecificSharedDataKeys.inAppNotificationSettings,
+                ApplicationSpecificSharedDataKeys.voiceCallSettings,
                 ApplicationSpecificSharedDataKeys.automaticMediaDownloadSettings,
                 SharedDataKeys.loggingSettings
             ])
@@ -785,6 +794,13 @@ private final class NotificationServiceHandler {
             }
 
             let inAppNotificationSettings = sharedData.entries[ApplicationSpecificSharedDataKeys.inAppNotificationSettings]?.get(InAppNotificationSettings.self) ?? InAppNotificationSettings.defaultSettings
+
+            let voiceCallSettings: VoiceCallSettings
+            if let value = sharedData.entries[ApplicationSpecificSharedDataKeys.voiceCallSettings]?.get(VoiceCallSettings.self) {
+                voiceCallSettings = value
+            } else {
+                voiceCallSettings = VoiceCallSettings.defaultSettings
+            }
 
             guard let strongSelf = self, let recordId = recordId else {
                 Logger.shared.log("NotificationService \(episode)", "Couldn't find a matching decryption key")
@@ -873,6 +889,18 @@ private final class NotificationServiceHandler {
                     var interactionAuthorId: PeerId?
                     var topicTitle: String?
 
+                    struct CallData {
+                        var id: Int64
+                        var accessHash: Int64
+                        var fromId: PeerId
+                        var updates: String
+                        var accountId: Int64
+                        var peer: EnginePeer?
+                        var localContactId: String?
+                    }
+
+                    var callData: CallData?
+
                     if let messageIdString = payloadJson["msg_id"] as? String {
                         messageId = Int32(messageIdString)
                     }
@@ -891,7 +919,35 @@ private final class NotificationServiceHandler {
                         }
                     }
 
+                    if let callIdString = payloadJson["call_id"] as? String, let callAccessHashString = payloadJson["call_ah"] as? String, let peerId = peerId, let updates = payloadJson["updates"] as? String {
+                        if let callId = Int64(callIdString), let callAccessHash = Int64(callAccessHashString) {
+                            var peer: EnginePeer?
+
+                            var updateString = updates
+                            updateString = updateString.replacingOccurrences(of: "-", with: "+")
+                            updateString = updateString.replacingOccurrences(of: "_", with: "/")
+                            while updateString.count % 4 != 0 {
+                                updateString.append("=")
+                            }
+                            if let updateData = Data(base64Encoded: updateString) {
+                                if let callUpdate = AccountStateManager.extractIncomingCallUpdate(data: updateData) {
+                                    peer = callUpdate.peer
+                                }
+                            }
+
+                            callData = CallData(
+                                id: callId,
+                                accessHash: callAccessHash,
+                                fromId: peerId,
+                                updates: updates,
+                                accountId: recordId.int64,
+                                peer: peer
+                            )
+                        }
+                    }
+
                     enum Action {
+                        case call(CallData)
                         case logout
                         case poll(peerId: PeerId, content: NotificationContent, messageId: MessageId?, reportDelivery: Bool)
                         case deleteMessage([MessageId])
@@ -901,7 +957,9 @@ private final class NotificationServiceHandler {
 
                     var action: Action?
 
-                    if let locKey = payloadJson["loc-key"] as? String {
+                    if let callData = callData {
+                        action = .call(callData)
+                    } else if let locKey = payloadJson["loc-key"] as? String {
                         switch locKey {
                         case "SESSION_REVOKE":
                             action = .logout
@@ -1079,6 +1137,53 @@ private final class NotificationServiceHandler {
 
                     if let action = action {
                         switch action {
+                        case let .call(callData):
+                            if let stateManager = strongSelf.stateManager {
+                                let content = NotificationContent(isLockedMessage: nil)
+                                updateCurrentContent(content)
+
+                                let _ = (stateManager.postbox.transaction { transaction -> String? in
+                                    if let peer = transaction.getPeer(callData.fromId) as? TelegramUser {
+                                        return peer.phone
+                                    } else {
+                                        return nil
+                                    }
+                                }).start(next: { phoneNumber in
+                                    var voipPayload: [AnyHashable: Any] = [
+                                        "call_id": "\(callData.id)",
+                                        "call_ah": "\(callData.accessHash)",
+                                        "from_id": "\(callData.fromId.id._internalGetInt64Value())",
+                                        "updates": callData.updates,
+                                        "accountId": "\(callData.accountId)"
+                                    ]
+                                    if let phoneNumber = phoneNumber {
+                                        voipPayload["phoneNumber"] = phoneNumber
+                                    }
+
+                                    if #available(iOS 14.5, *), voiceCallSettings.enableSystemIntegration {
+                                        Logger.shared.log("NotificationService \(episode)", "Will report voip notification")
+                                        let content = NotificationContent(isLockedMessage: nil)
+                                        updateCurrentContent(content)
+
+                                        CXProvider.reportNewIncomingVoIPPushPayload(voipPayload, completion: { error in
+                                            Logger.shared.log("NotificationService \(episode)", "Did report voip notification, error: \(String(describing: error))")
+
+                                            completed()
+                                        })
+                                    } else {
+                                        var content = NotificationContent(isLockedMessage: nil)
+                                        if let peer = callData.peer {
+                                            content.title = peer.debugDisplayTitle
+                                            content.body = incomingCallMessage
+                                        } else {
+                                            content.body = "Incoming Call"
+                                        }
+
+                                        updateCurrentContent(content)
+                                        completed()
+                                    }
+                                })
+                            }
                         case .logout:
                             Logger.shared.log("NotificationService \(episode)", "Will logout")
 

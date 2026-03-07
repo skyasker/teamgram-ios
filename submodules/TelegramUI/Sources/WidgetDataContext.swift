@@ -298,8 +298,14 @@ final class WidgetDataContext {
         
         self.notificationPresentationDataDisposable = (presentationData
         |> map { presentationData -> NotificationsPresentationData in
+            var incomingCallString = presentationData.strings.PUSH_PHONE_CALL_REQUEST("").string
+            if let range = incomingCallString.range(of: "|") {
+                incomingCallString = String(incomingCallString[range.upperBound...])
+            }
+            
             return NotificationsPresentationData(
-                applicationLockedMessageString: presentationData.strings.PUSH_LOCKED_MESSAGE("").string
+                applicationLockedMessageString: presentationData.strings.PUSH_LOCKED_MESSAGE("").string,
+                incomingCallString: incomingCallString
             )
         }
         |> distinctUntilChanged).startStrict(next: { value in

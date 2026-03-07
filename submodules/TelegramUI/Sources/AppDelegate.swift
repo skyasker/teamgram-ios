@@ -5,6 +5,7 @@ import TelegramCore
 import UserNotifications
 import Intents
 import Postbox
+import PushKit
 import AsyncDisplayKit
 import TelegramUIPreferences
 import TelegramPresentationData
@@ -219,7 +220,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     )
 }
 
-@objc(AppDelegate) class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterDelegate, URLSessionDelegate, URLSessionTaskDelegate {
+@objc(AppDelegate) class AppDelegate: UIResponder, UIApplicationDelegate, PKPushRegistryDelegate, UNUserNotificationCenterDelegate, URLSessionDelegate, URLSessionTaskDelegate {
     @objc var window: UIWindow?
     var nativeWindow: (UIWindow & WindowHost)?
     var mainWindow: Window1!
@@ -258,11 +259,15 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     private let badgeDisposable = MetaDisposable()
     private let quickActionsDisposable = MetaDisposable()
 
+    private var pushRegistry: PKPushRegistry?
+
     private let notificationAuthorizationDisposable = MetaDisposable()
 
     private var replyFromNotificationsDisposables = DisposableSet()
+    private var watchedCallsDisposables = DisposableSet()
 
     private var _notificationTokenPromise: Promise<Data>?
+    private let voipTokenPromise = Promise<Data>()
 
     private var firebaseSecrets: [String: String] = [:] {
         didSet {
@@ -1014,6 +1019,13 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         Logger.shared.log("App \(self.episodeId)", "开始initializeAccountManagement")
         initializeAccountManagement()
 
+        let pushRegistry = PKPushRegistry(queue: .main)
+        if #available(iOS 9.0, *) {
+            pushRegistry.desiredPushTypes = Set([.voIP])
+        }
+        self.pushRegistry = pushRegistry
+        pushRegistry.delegate = self
+
 
         Logger.shared.log("App \(self.episodeId)", "开始获取账户管理状态")
         self.accountManagerState = extractAccountManagerState(records: accountManager._internalAccountRecordsSync())
@@ -1062,13 +1074,16 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             let legacyBasePath = appGroupUrl.path
 
             let presentationDataPromise = Promise<PresentationData>()
+            var setPresentationCall: ((PresentationCall?) -> Void)?
             Logger.shared.log("App \(self.episodeId)", "开始创建AppLockContextImpl")
             let appLockContext = AppLockContextImpl(rootPath: rootPath, window: self.mainWindow!, rootController: self.window?.rootViewController, applicationBindings: applicationBindings, accountManager: accountManager, presentationDataSignal: presentationDataPromise.get(), lockIconInitialFrame: {
                 return (self.mainWindow?.viewController as? TelegramRootController)?.chatListController?.lockViewFrame
             })
 
             Logger.shared.log("App \(self.episodeId)", "开始创建SharedAccountContextImpl")
-            let sharedContext = SharedAccountContextImpl(mainWindow: self.mainWindow, sharedContainerPath: legacyBasePath, basePath: rootPath, encryptionParameters: encryptionParameters, accountManager: accountManager, appLockContext: appLockContext, notificationController: nil, applicationBindings: applicationBindings, initialPresentationDataAndSettings: initialPresentationDataAndSettings, networkArguments: networkArguments, hasInAppPurchases: buildConfig.isAppStoreBuild && buildConfig.apiId == 1, rootPath: rootPath, legacyBasePath: legacyBasePath, apsNotificationToken: self.notificationTokenPromise.get() |> map(Optional.init), firebaseSecretStream: self.firebaseSecretStream.get(), navigateToChat: { accountId, peerId, messageId in
+            let sharedContext = SharedAccountContextImpl(mainWindow: self.mainWindow, sharedContainerPath: legacyBasePath, basePath: rootPath, encryptionParameters: encryptionParameters, accountManager: accountManager, appLockContext: appLockContext, notificationController: nil, applicationBindings: applicationBindings, initialPresentationDataAndSettings: initialPresentationDataAndSettings, networkArguments: networkArguments, hasInAppPurchases: buildConfig.isAppStoreBuild && buildConfig.apiId == 1, rootPath: rootPath, legacyBasePath: legacyBasePath, apsNotificationToken: self.notificationTokenPromise.get() |> map(Optional.init), voipNotificationToken: self.voipTokenPromise.get() |> map(Optional.init), firebaseSecretStream: self.firebaseSecretStream.get(), setNotificationCall: { call in
+                setPresentationCall?(call)
+            }, navigateToChat: { accountId, peerId, messageId in
                 self.openChatWhenReady(accountId: accountId, peerId: peerId, threadId: nil, messageId: messageId)
             }, displayUpgradeProgress: { progress in
                 if let progress = progress {
@@ -1126,6 +1141,9 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                     }
                 })
             })
+            setPresentationCall = { call in
+                notificationManager.setNotificationCall(call, strings: sharedContext.currentPresentationData.with({ $0 }).strings)
+            }
             let liveLocationPolling = self.context.get()
             |> mapToSignal { context -> Signal<AccountRecordId?, NoError> in
                 if let context = context, let liveLocationManager = context.context.liveLocationManager {
@@ -2134,6 +2152,198 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             Logger.shared.log("App \(self.episodeId)", "tap local notification \(String(describing: notification.userInfo)), applicationState \(application.applicationState)")
         }
     }*/
+
+    public func pushRegistry(_ registry: PKPushRegistry, didUpdate credentials: PKPushCredentials, for type: PKPushType) {
+        if #available(iOS 9.0, *) {
+            if case PKPushType.voIP = type {
+                Logger.shared.log("App \(self.episodeId)", "pushRegistry credentials: \(credentials.token as NSData)")
+
+                self.voipTokenPromise.set(.single(credentials.token))
+            }
+        }
+    }
+
+    public func pushRegistry(_ registry: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for type: PKPushType, completion: @escaping () -> Void) {
+        Logger.shared.log("App \(self.episodeId) PushRegistry", "pushRegistry didReceiveIncomingPushWith \(payload.dictionaryPayload)")
+
+        self.pushRegistryImpl(registry, didReceiveIncomingPushWith: payload, for: type, completion: completion)
+    }
+
+    public func pushRegistry(_ registry: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for type: PKPushType) {
+        Logger.shared.log("App \(self.episodeId) PushRegistry", "pushRegistry didReceiveIncomingPushWith \(payload.dictionaryPayload)")
+
+        self.pushRegistryImpl(registry, didReceiveIncomingPushWith: payload, for: type, completion: {})
+    }
+
+    private func pushRegistryImpl(_ registry: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for type: PKPushType, completion: @escaping () -> Void) {
+        Logger.shared.log("App \(self.episodeId) PushRegistry", "pushRegistry processing push notification")
+
+        let decryptedPayloadAndAccountId: ([AnyHashable: Any], AccountRecordId)?
+
+        if let accountIdString = payload.dictionaryPayload["accountId"] as? String, let accountId = Int64(accountIdString) {
+            decryptedPayloadAndAccountId = (payload.dictionaryPayload, AccountRecordId(rawValue: accountId))
+        } else {
+            guard var encryptedPayload = payload.dictionaryPayload["p"] as? String else {
+                Logger.shared.log("App \(self.episodeId) PushRegistry", "encryptedPayload is nil")
+                completion()
+                return
+            }
+            encryptedPayload = encryptedPayload.replacingOccurrences(of: "-", with: "+")
+            encryptedPayload = encryptedPayload.replacingOccurrences(of: "_", with: "/")
+            while encryptedPayload.count % 4 != 0 {
+                encryptedPayload.append("=")
+            }
+            guard let payloadData = Data(base64Encoded: encryptedPayload) else {
+                Logger.shared.log("App \(self.episodeId) PushRegistry", "Couldn't decode encryptedPayload")
+                completion()
+                return
+            }
+            guard let keyId = notificationPayloadKeyId(data: payloadData) else {
+                Logger.shared.log("App \(self.episodeId) PushRegistry", "Couldn't parse payload key id")
+                completion()
+                return
+            }
+            guard let accountManagerState = self.accountManagerState else {
+                Logger.shared.log("App \(self.episodeId) PushRegistry", "accountManagerState is nil")
+                completion()
+                return
+            }
+
+            var maybeAccountId: AccountRecordId?
+            var maybeNotificationKey: MasterNotificationKey?
+
+            for key in accountManagerState.notificationKeys {
+                if key.id == keyId {
+                    maybeAccountId = key.accountId
+                    maybeNotificationKey = MasterNotificationKey(id: key.id, data: key.key)
+                    break
+                }
+            }
+
+            guard let accountId = maybeAccountId, let notificationKey = maybeNotificationKey else {
+                Logger.shared.log("App \(self.episodeId) PushRegistry", "accountId or notificationKey is nil")
+                completion()
+                return
+            }
+            guard let decryptedPayload = decryptedNotificationPayload(key: notificationKey, data: payloadData) else {
+                Logger.shared.log("App \(self.episodeId) PushRegistry", "Couldn't decrypt payload")
+                completion()
+                return
+            }
+            guard let payloadJson = try? JSONSerialization.jsonObject(with: decryptedPayload, options: []) as? [AnyHashable: Any] else {
+                Logger.shared.log("App \(self.episodeId) PushRegistry", "Couldn't decode payload json")
+                completion()
+                return
+            }
+
+            decryptedPayloadAndAccountId = (payloadJson, accountId)
+        }
+
+        guard let (payloadJson, accountId) = decryptedPayloadAndAccountId else {
+            Logger.shared.log("App \(self.episodeId) PushRegistry", "decryptedPayloadAndAccountId is nil")
+            completion()
+            return
+        }
+
+        guard var updateString = payloadJson["updates"] as? String else {
+            Logger.shared.log("App \(self.episodeId) PushRegistry", "updates is nil")
+            completion()
+            return
+        }
+
+        updateString = updateString.replacingOccurrences(of: "-", with: "+")
+        updateString = updateString.replacingOccurrences(of: "_", with: "/")
+        while updateString.count % 4 != 0 {
+            updateString.append("=")
+        }
+        guard let updateData = Data(base64Encoded: updateString) else {
+            Logger.shared.log("App \(self.episodeId) PushRegistry", "Couldn't decode updateData")
+            completion()
+            return
+        }
+        guard let callUpdate = AccountStateManager.extractIncomingCallUpdate(data: updateData) else {
+            Logger.shared.log("App \(self.episodeId) PushRegistry", "Couldn't extract call update")
+            completion()
+            return
+        }
+        guard let callKitIntegration = CallKitIntegration.shared else {
+            Logger.shared.log("App \(self.episodeId) PushRegistry", "CallKitIntegration is not available")
+            completion()
+            return
+        }
+
+        let phoneNumber = payloadJson["phoneNumber"] as? String
+
+        callKitIntegration.reportIncomingCall(
+            uuid: CallSessionManager.getStableIncomingUUID(stableId: callUpdate.callId),
+            stableId: callUpdate.callId,
+            handle: "\(callUpdate.peer.id.id._internalGetInt64Value())",
+            phoneNumber: phoneNumber.flatMap(formatPhoneNumber),
+            isVideo: callUpdate.isVideo,
+            displayTitle: callUpdate.peer.debugDisplayTitle,
+            completion: { error in
+                if let error = error {
+                    if error.domain == "com.apple.CallKit.error.incomingcall" && (error.code == -3 || error.code == 3) {
+                        Logger.shared.log("PresentationCall", "reportIncomingCall device in DND mode")
+                    } else {
+                        Logger.shared.log("PresentationCall", "reportIncomingCall error \(error)")
+                    }
+                }
+            }
+        )
+
+        let _ = (self.sharedContextPromise.get()
+        |> take(1)
+        |> deliverOnMainQueue).start(next: { sharedApplicationContext in
+            let _ = (sharedApplicationContext.sharedContext.activeAccountContexts
+            |> take(1)
+            |> deliverOnMainQueue).start(next: { activeAccounts in
+                var processed = false
+                for (_, context, _) in activeAccounts.accounts {
+                    if context.account.id == accountId {
+                        context.account.stateManager.processIncomingCallUpdate(data: updateData, completion: { _ in
+                        })
+
+                        let disposable = MetaDisposable()
+                        self.watchedCallsDisposables.add(disposable)
+
+                        disposable.set((context.account.callSessionManager.callState(internalId: CallSessionManager.getStableIncomingUUID(stableId: callUpdate.callId))
+                        |> deliverOnMainQueue).start(next: { state in
+                            switch state.state {
+                            case .terminated:
+                                callKitIntegration.dropCall(uuid: CallSessionManager.getStableIncomingUUID(stableId: callUpdate.callId))
+                            default:
+                                break
+                            }
+                        }))
+
+                        processed = true
+
+                        break
+                    }
+                }
+
+                if !processed {
+                    callKitIntegration.dropCall(uuid: CallSessionManager.getStableIncomingUUID(stableId: callUpdate.callId))
+                }
+            })
+
+            sharedApplicationContext.wakeupManager.allowBackgroundTimeExtension(timeout: 2.0)
+
+            if case PKPushType.voIP = type {
+                Logger.shared.log("App \(self.episodeId) PushRegistry", "pushRegistry payload: \(payload.dictionaryPayload)")
+                sharedApplicationContext.notificationManager.addNotification(payload.dictionaryPayload)
+            }
+        })
+
+        Logger.shared.log("App \(self.episodeId) PushRegistry", "Invoking completion handler")
+
+        completion()
+    }
+
+    public func pushRegistry(_ registry: PKPushRegistry, didInvalidatePushTokenFor type: PKPushType) {
+        Logger.shared.log("App \(self.episodeId)", "invalidated token for \(type)")
+    }
 
     private func authorizedContext() -> Signal<AuthorizedApplicationContext, NoError> {
         return self.context.get()

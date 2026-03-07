@@ -153,6 +153,8 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     private let navigateToChatImpl: (AccountRecordId, PeerId, MessageId?) -> Void
 
     private let apsNotificationToken: Signal<Data?, NoError>
+    private let voipNotificationToken: Signal<Data?, NoError>
+    private let setNotificationCall: (PresentationCall?) -> Void
 
     public let firebaseSecretStream: Signal<[String: String], NoError>
 
@@ -265,7 +267,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
 
     private let energyUsageAutomaticDisposable = MetaDisposable()
 
-    init(mainWindow: Window1?, sharedContainerPath: String, basePath: String, encryptionParameters: ValueBoxEncryptionParameters, accountManager: AccountManager<TelegramAccountManagerTypes>, appLockContext: AppLockContext, notificationController: NotificationContainerController?, applicationBindings: TelegramApplicationBindings, initialPresentationDataAndSettings: InitialPresentationDataAndSettings, networkArguments: NetworkInitializationArguments, hasInAppPurchases: Bool, rootPath: String, legacyBasePath: String?, apsNotificationToken: Signal<Data?, NoError>, firebaseSecretStream: Signal<[String: String], NoError>, navigateToChat: @escaping (AccountRecordId, PeerId, MessageId?) -> Void, displayUpgradeProgress: @escaping (Float?) -> Void = { _ in }, appDelegate: AppDelegate?) {
+    init(mainWindow: Window1?, sharedContainerPath: String, basePath: String, encryptionParameters: ValueBoxEncryptionParameters, accountManager: AccountManager<TelegramAccountManagerTypes>, appLockContext: AppLockContext, notificationController: NotificationContainerController?, applicationBindings: TelegramApplicationBindings, initialPresentationDataAndSettings: InitialPresentationDataAndSettings, networkArguments: NetworkInitializationArguments, hasInAppPurchases: Bool, rootPath: String, legacyBasePath: String?, apsNotificationToken: Signal<Data?, NoError>, voipNotificationToken: Signal<Data?, NoError> = .never(), firebaseSecretStream: Signal<[String: String], NoError>, setNotificationCall: @escaping (PresentationCall?) -> Void = { _ in }, navigateToChat: @escaping (AccountRecordId, PeerId, MessageId?) -> Void, displayUpgradeProgress: @escaping (Float?) -> Void = { _ in }, appDelegate: AppDelegate?) {
         assert(Queue.mainQueue().isCurrent())
 
         precondition(!testHasInstance)
@@ -280,6 +282,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         self.accountManager = accountManager
         self.navigateToChatImpl = navigateToChat
         self.displayUpgradeProgress = displayUpgradeProgress
+        self.setNotificationCall = setNotificationCall
         self.appLockContext = appLockContext
         self.notificationController = notificationController
         self.hasInAppPurchases = hasInAppPurchases
@@ -289,6 +292,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         }
 
         self.apsNotificationToken = apsNotificationToken
+        self.voipNotificationToken = voipNotificationToken
         self.firebaseSecretStream = firebaseSecretStream
 
         self.authorizationPushConfigurationValue.set(apsNotificationToken |> map { data -> AuthorizationCodePushNotificationConfiguration? in
@@ -809,6 +813,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
                 guard let self else {
                     return
                 }
+                self.setNotificationCall(call)
                 if let call {
                     self.updateCurrentCall(call: .call(call))
                 } else if let current = self.currentCall, case .call = current {
@@ -1136,6 +1141,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         |> mapToSignal { settings, activeAccountsAndInfo, apsNotificationToken -> Signal<(Bool, Data?), NoError> in
             let (primary, activeAccounts, _) = activeAccountsAndInfo
             var appliedApsList: [Signal<Bool?, NoError>] = []
+            var appliedVoipList: [Signal<Never, NoError>] = []
             var activeProductionUserIds = activeAccounts.map({ $0.1 }).filter({ !$0.account.testingEnvironment }).map({ $0.account.peerId.id })
             var activeTestingUserIds = activeAccounts.map({ $0.1 }).filter({ $0.account.testingEnvironment }).map({ $0.account.peerId.id })
 
@@ -1159,6 +1165,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
 
             for (_, account, _) in activeAccounts {
                 let appliedAps: Signal<Bool, NoError>
+                let appliedVoip: Signal<Never, NoError>
 
                 if !activeProductionUserIds.contains(account.account.peerId.id) && !activeTestingUserIds.contains(account.account.peerId.id) {
                     if let apsNotificationToken {
@@ -1170,15 +1177,35 @@ public final class SharedAccountContextImpl: SharedAccountContext {
                         appliedAps = .single(true)
                     }
 
+                    appliedVoip = self.voipNotificationToken
+                    |> distinctUntilChanged(isEqual: { $0 == $1 })
+                    |> mapToSignal { token -> Signal<Never, NoError> in
+                        guard let token = token else {
+                            return .complete()
+                        }
+                        return account.engine.accountData.unregisterNotificationToken(token: token, type: .voip, otherAccountUserIds: (account.account.testingEnvironment ? allTestingUserIds : allProductionUserIds).filter({ $0 != account.account.peerId.id }))
+                    }
+
                 } else {
                     if let apsNotificationToken {
                         appliedAps = account.engine.accountData.registerNotificationToken(token: apsNotificationToken, type: .aps(encrypt: true), sandbox: sandbox, otherAccountUserIds: (account.account.testingEnvironment ? activeTestingUserIds : activeProductionUserIds).filter({ $0 != account.account.peerId.id }), excludeMutedChats: !settings.includeMuted)
                     } else {
                         appliedAps = .single(true)
                     }
+
+                    appliedVoip = self.voipNotificationToken
+                    |> distinctUntilChanged(isEqual: { $0 == $1 })
+                    |> mapToSignal { token -> Signal<Never, NoError> in
+                        guard let token = token else {
+                            return .complete()
+                        }
+                        return account.engine.accountData.registerNotificationToken(token: token, type: .voip, sandbox: sandbox, otherAccountUserIds: (account.account.testingEnvironment ? activeTestingUserIds : activeProductionUserIds).filter({ $0 != account.account.peerId.id }), excludeMutedChats: !settings.includeMuted)
+                        |> ignoreValues
+                    }
                 }
 
                 appliedApsList.append(Signal<Bool?, NoError>.single(nil) |> then(appliedAps |> map(Optional.init)))
+                appliedVoipList.append(appliedVoip)
             }
 
             let allApsSuccess = combineLatest(appliedApsList)
@@ -1186,8 +1213,19 @@ public final class SharedAccountContextImpl: SharedAccountContext {
                 return !values.contains(false)
             }
 
-            return allApsSuccess
-            |> map { allApsSuccess -> (Bool, Data?) in
+            let allVoipSuccess = combineLatest(appliedVoipList)
+
+            return combineLatest(
+                allApsSuccess,
+                Signal<Void, NoError>.single(Void())
+                |> then(
+                    allVoipSuccess
+                    |> map { _ -> Void in
+                        return Void()
+                    }
+                )
+            )
+            |> map { allApsSuccess, _ -> (Bool, Data?) in
                 return (allApsSuccess, apsNotificationToken)
             }
         }
