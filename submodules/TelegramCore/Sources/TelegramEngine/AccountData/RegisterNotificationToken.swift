@@ -6,6 +6,7 @@ import TelegramApi
 
 public enum NotificationTokenType {
     case aps(encrypt: Bool)
+    case voip
 }
 
 func _internal_unregisterNotificationToken(account: Account, token: Data, type: NotificationTokenType, otherAccountUserIds: [PeerId.Id]) -> Signal<Never, NoError> {
@@ -13,6 +14,8 @@ func _internal_unregisterNotificationToken(account: Account, token: Data, type: 
     switch type {
         case .aps:
             mappedType = 1
+        case .voip:
+            mappedType = 9
     }
     return account.network.request(Api.functions.account.unregisterDevice(tokenType: mappedType, token: hexString(token), otherUids: otherAccountUserIds.map({ $0._internalGetInt64Value() })))
     |> retryRequest
@@ -30,6 +33,9 @@ func _internal_registerNotificationToken(account: Account, token: Data, type: No
                 if encrypt {
                     keyData = masterKey.data
                 }
+            case .voip:
+                mappedType = 9
+                keyData = masterKey.data
         }
         var flags: Int32 = 0
         if excludeMutedChats {
