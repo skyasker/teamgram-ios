@@ -62,15 +62,6 @@ private func monthAtIndex(_ index: Int, strings: PresentationStrings) -> String 
 }
 
 public func stringForMessageTimestampStatus(accountPeerId: PeerId, message: Message, dateTimeFormat: PresentationDateTimeFormat, nameDisplayOrder: PresentationPersonNameOrder, strings: PresentationStrings, format: MessageTimestampStatusFormat = .regular, associatedData: ChatMessageItemAssociatedData, ignoreAuthor: Bool = false) -> String {
-    if let adAttribute = message.adAttribute {
-        switch adAttribute.messageType {
-        case .sponsored:
-            return strings.Message_SponsoredLabel
-        case .recommended:
-            return strings.Message_RecommendedLabel
-        }
-    }
-    
     var timestamp: Int32
     if let scheduleTime = message.scheduleTime {
         timestamp = scheduleTime

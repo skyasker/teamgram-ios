@@ -162,9 +162,7 @@ class ChatImageGalleryItem: GalleryItem {
             }
         }
         
-        if let _ = message.adAttribute {
-            node._title.set(.single(self.presentationData.strings.Gallery_Ad))
-        } else if let location = self.location {
+        if let location = self.location {
             node._title.set(.single(self.presentationData.strings.Items_NOfM("\(location.index + 1)", "\(location.count)").string))
         }
                 
@@ -525,10 +523,6 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
         self.moreBarButton.contextAction?(self.moreBarButton.containerNode, nil)
     }
     
-    private func adMenuMainItems() -> Signal<[ContextMenuItem], NoError> {
-        return .single([])
-    }
-
     private func contextMenuMainItems() -> Signal<[ContextMenuItem], NoError> {
         let peer: Signal<EnginePeer?, NoError>
         if let message = self.message {
@@ -605,12 +599,7 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
     }
     
     private func openMoreMenu(sourceNode: ASDisplayNode, gesture: ContextGesture?) {
-        let items: Signal<[ContextMenuItem], NoError>
-        if let message = self.message, let _ = message.adAttribute {
-            items = self.adMenuMainItems()
-        } else {
-            items = self.contextMenuMainItems()
-        }
+        let items: Signal<[ContextMenuItem], NoError> = self.contextMenuMainItems()
         guard let controller = self.baseNavigationController()?.topViewController as? ViewController else {
             return
         }

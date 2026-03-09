@@ -83,10 +83,7 @@ public class ChatMessageShareButton: ASDisplayNode {
         let _ = chatLocation
         let _ = disableComments
         
-        var hasMore = false
-        if let adAttribute = message.adAttribute, adAttribute.canReport {
-            hasMore = true
-        }
+        let hasMore = false
         
         if self.theme !== presentationData.theme.theme || self.isReplies != isReplies || self.hasMore != hasMore {
             self.theme = presentationData.theme.theme
@@ -94,16 +91,9 @@ public class ChatMessageShareButton: ASDisplayNode {
             self.hasMore = hasMore
 
             var updatedIconImage: UIImage?
-            var updatedBottomIconImage: UIImage?
+            let updatedBottomIconImage: UIImage? = nil
             var updatedIconOffset = CGPoint()
-            if let _ = message.adAttribute {
-                updatedIconImage = PresentationResourcesChat.chatFreeCloseButtonIcon(presentationData.theme.theme, wallpaper: presentationData.theme.wallpaper)
-                updatedIconOffset = CGPoint(x: UIScreenPixel, y: UIScreenPixel)
-                
-                if hasMore {
-                    updatedBottomIconImage = PresentationResourcesChat.chatFreeMoreButtonIcon(presentationData.theme.theme, wallpaper: presentationData.theme.wallpaper)
-                }
-            } else if case let .customChatContents(contents) = subject, case .hashTagSearch = contents.kind {
+            if case let .customChatContents(contents) = subject, case .hashTagSearch = contents.kind {
                 updatedIconImage = PresentationResourcesChat.chatFreeNavigateButtonIcon(presentationData.theme.theme, wallpaper: presentationData.theme.wallpaper)
                 updatedIconOffset = CGPoint(x: UIScreenPixel, y: 1.0)
             } else if case .pinnedMessages = subject {

@@ -2077,9 +2077,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         }, setupReply: { [weak self] messageId in
             self?.interfaceInteraction?.setupReplyMessage(messageId, { _, f in f() })
         }, canSetupReply: { [weak self] message in
-            if message.adAttribute != nil {
-                return .none
-            }
             if !message.flags.contains(.Incoming) {
                 if !message.flags.intersection([.Failed, .Sending, .Unsent]).isEmpty {
                     return .none
@@ -3153,14 +3150,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     }
                 }))
             })
-        }, openNoAdsDemo: { [weak self] in
-            guard let self else {
-                return
-            }
-            let controller = textAlertController(context: self.context, title: nil, text: self.presentationData.strings.Theme_Unsupported, actions: [
-                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {})
-            ])
-            self.present(controller, in: .window(.root))
         }, displayGiveawayParticipationStatus: { [weak self] messageId in
             guard let self else {
                 return

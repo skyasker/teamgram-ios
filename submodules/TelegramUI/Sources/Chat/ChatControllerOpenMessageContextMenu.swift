@@ -97,8 +97,6 @@ extension ChatControllerImpl {
         var tip: ContextController.Tip?
         
         if tip == nil {
-            let isAd = message.adAttribute != nil
-                
             var isAction = false
             for media in message.media {
                 if media is TelegramMediaAction {
@@ -106,7 +104,7 @@ extension ChatControllerImpl {
                     break
                 }
             }
-            if self.presentationInterfaceState.copyProtectionEnabled && !isAction && !isAd {
+            if self.presentationInterfaceState.copyProtectionEnabled && !isAction {
                 if case .scheduledMessages = self.subject {
                 } else {
                     let isChannel = false
@@ -114,7 +112,7 @@ extension ChatControllerImpl {
                 }
             } else {
                 let numberOfComponents = message.text.components(separatedBy: CharacterSet.whitespacesAndNewlines).count
-                let displayTextSelectionTip = numberOfComponents >= 3 && !message.text.isEmpty && chatTextSelectionTips < 3 && !isAd
+                let displayTextSelectionTip = numberOfComponents >= 3 && !message.text.isEmpty && chatTextSelectionTips < 3
                 if displayTextSelectionTip {
                     let _ = ApplicationSpecificNotice.incrementChatTextSelectionTips(accountManager: self.context.sharedContext.accountManager).startStandalone()
                     tip = .textSelection

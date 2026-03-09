@@ -96,8 +96,6 @@ public class UniversalVideoGalleryItem: GalleryItem {
         
         if let indexData = self.indexData {
             node._title.set(.single(self.presentationData.strings.Items_NOfM("\(indexData.position + 1)", "\(indexData.totalCount)").string))
-        } else if case let .message(message, _) = self.contentInfo, let _ = message.adAttribute {
-            node._title.set(.single(self.presentationData.strings.Gallery_Ad))
         }
         
         node.setupItem(self)
@@ -1589,7 +1587,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                         }
                     }
                     let status = messageMediaFileStatus(context: item.context, messageId: message.id, file: file)
-                    if !isWebpage && message.adAttribute == nil && !NativeVideoContent.isHLSVideo(file: file) {
+                    if !isWebpage && !NativeVideoContent.isHLSVideo(file: file) {
                         scrubberView.setFetchStatusSignal(status, strings: self.presentationData.strings, decimalSeparator: self.presentationData.dateTimeFormat.decimalSeparator, fileSize: file.size)
                     }
                     
@@ -1824,10 +1822,6 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                     hasMoreButton = true
                 }
                 
-                if let _ = message.adAttribute {
-                    hasMoreButton = true
-                }
-                
                 if !isAnimated && !disablePlayerControls {
                     let settingsMenuItem = UIBarButtonItem(customDisplayNode: self.settingsBarButton)!
                     settingsMenuItem.accessibilityLabel = self.presentationData.strings.Settings_Title
@@ -1890,17 +1884,15 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
         self.playbackRatePromise.set(self.playbackRate ?? 1.0)
         self.videoQualityPromise.set(self.videoQuality)
         
-        var isAd = false
         if let contentInfo = item.contentInfo {
             switch contentInfo {
                 case let .message(message, _):
-                    isAd = message.adAttribute != nil
                     self.footerContentNode.setMessage(message, displayInfo: !item.displayInfoOnTop, peerIsCopyProtected: item.peerIsCopyProtected)
                 case let .webPage(webPage, media, _):
                     self.footerContentNode.setWebPage(webPage, media: media)
             }
         }
-        self.footerContentNode.setup(origin: item.originData, caption: item.caption, isAd: isAd)
+        self.footerContentNode.setup(origin: item.originData, caption: item.caption)
     }
     
     override func controlsVisibilityUpdated(isVisible: Bool) {
@@ -2812,18 +2804,13 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
         if let data = self.context.currentAppConfiguration.with({ $0 }).data, let _ = data["ios_killswitch_disable_native_pip_v2"] {
             useNative = false
         }
-        var isAd = false
         if let contentInfo = item.contentInfo {
             switch contentInfo {
             case let .message(message, _):
-                isAd = message.adAttribute != nil
                 self.footerContentNode.setMessage(message, displayInfo: !item.displayInfoOnTop, peerIsCopyProtected: item.peerIsCopyProtected)
             case let .webPage(webPage, media, _):
                 self.footerContentNode.setWebPage(webPage, media: media)
             }
-        }
-        if isAd {
-            useNative = false
         }
         if let content = item.content as? NativeVideoContent {
             if content.fileReference.media.isAnimated {
@@ -3015,16 +3002,9 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
         }
         
         var dismissImpl: (() -> Void)?
-        let items: Signal<(items: [ContextMenuItem], topItems: [ContextMenuItem]), NoError>
-        if case let .message(message, _) = self.item?.contentInfo, let _ = message.adAttribute {
-            items = self.adMenuMainItems() |> map { items in
-                return (items, [])
-            }
-        } else {
-            items = self.contextMenuMainItems(isSettings: isSettings, dismiss: {
-                dismissImpl?()
-            })
-        }
+        let items: Signal<(items: [ContextMenuItem], topItems: [ContextMenuItem]), NoError> = self.contextMenuMainItems(isSettings: isSettings, dismiss: {
+            dismissImpl?()
+        })
         
         let contextController = ContextController(presentationData: self.presentationData.withUpdated(theme: defaultDarkColorPresentationTheme), source: .reference(HeaderContextReferenceContentSource(controller: controller, sourceNode: sourceNode)), items: items |> map { items in
             if !items.topItems.isEmpty {
@@ -3064,11 +3044,6 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
         return speedList
     }
     
-    private func adMenuMainItems() -> Signal<[ContextMenuItem], NoError> {
-        return .single([])
-    }
-
-
     private func contextMenuMainItems(isSettings: Bool, dismiss: @escaping () -> Void) -> Signal<(items: [ContextMenuItem], topItems: [ContextMenuItem]), NoError> {
         guard let videoNode = self.videoNode, let item = self.item else {
             return .single(([], []))

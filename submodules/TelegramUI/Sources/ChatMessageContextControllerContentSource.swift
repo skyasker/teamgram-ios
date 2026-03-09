@@ -41,9 +41,6 @@ final class ChatMessageContextExtractedContentSource: ContextExtractedContentSou
     private let selectAll: Bool
     
     var shouldBeDismissed: Signal<Bool, NoError> {
-        if self.message.adAttribute != nil {
-            return .single(false)
-        }
         if let chatController = self.chatController, case .customChatContents = chatController.subject {
             return .single(false)
         }
@@ -414,10 +411,6 @@ final class ChatMessageReactionContextExtractedContentSource: ContextExtractedCo
     private let contentView: ContextExtractedContentContainingView
     
     var shouldBeDismissed: Signal<Bool, NoError> {
-        if self.message.adAttribute != nil {
-            return .single(false)
-        }
-        
         return self.engine.data.subscribe(TelegramEngine.EngineData.Item.Messages.Message(id: self.message.id))
         |> map { message -> Bool in
             if let _ = message {

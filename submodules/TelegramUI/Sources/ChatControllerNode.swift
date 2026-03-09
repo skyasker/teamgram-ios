@@ -4151,19 +4151,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         if (self.context.sharedContext.currentPresentationData.with({ $0 })).reduceMotion {
             return false
         }
-        
-        var hasAd = false
-        self.historyNode.forEachVisibleItemNode { itemNode in
-            if let itemNode = itemNode as? ChatMessageItemView {
-                if let _ = itemNode.item?.message.adAttribute {
-                    hasAd = true
-                }
-            }
-        }
-
-        if hasAd {
-            return false
-        }
 
         switch self.historyNode.visibleContentOffset() {
         case let .known(value) where value < 20.0:
@@ -4176,19 +4163,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     }
 
     var shouldUseFastMessageSendAnimation: Bool {
-        var hasAd = false
-        self.historyNode.forEachVisibleItemNode { itemNode in
-            if let itemNode = itemNode as? ChatMessageItemView {
-                if let _ = itemNode.item?.message.adAttribute {
-                    hasAd = true
-                }
-            }
-        }
-
-        if hasAd {
-            return false
-        }
-
         return true
     }
 

@@ -91,9 +91,6 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
                     case .automaticPlayback:
                         openChatMessageMode = .automaticPlayback
                 }
-                if let adAttribute = item.message.adAttribute, adAttribute.hasContentMedia {
-                    openChatMessageMode = .automaticPlayback
-                }
                 if !item.controllerInteraction.openMessage(item.message, OpenMessageParams(mode: openChatMessageMode)) {
                     if let webPage = strongSelf.webPage, case let .Loaded(content) = webPage.content {
                         var isConcealed = true
@@ -215,7 +212,7 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
             var actionIcon: ChatMessageAttachedContentActionIcon?
             var actionTitle: String?
 
-            var displayLine: Bool = true
+            let displayLine = true
             
             if let webpage = webPageContent {
                 let type = websiteType(of: webpage.websiteName)
@@ -466,25 +463,6 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
                         }
                     }
                 }
-            } else if item.message.adAttribute != nil {
-                subtitle = item.message.author.flatMap {
-                    NSAttributedString(string: EnginePeer($0).compactDisplayTitle, font: titleFont)
-                }
-                text = item.message.text
-                for attribute in item.message.attributes {
-                    if let attribute = attribute as? TextEntitiesMessageAttribute {
-                        entities = attribute.entities
-                    }
-                }
-                for media in item.message.media {
-                    switch media {
-                    case _ as TelegramMediaImage, _ as TelegramMediaFile:
-                        mediaAndFlags = ([media], [.preferMediaInline])
-                    default:
-                        break
-                    }
-                }
-                displayLine = true
             }
             
             let (initialWidth, continueLayout) = contentNodeLayout(item.presentationData, item.controllerInteraction.automaticMediaDownloadSettings, item.associatedData, item.attributes, item.context, item.controllerInteraction, item.message, item.read, item.chatLocation, title, titleBadge, subtitle, text, entities, mediaAndFlags, badge, actionIcon, actionTitle, displayLine, layoutConstants, preparePosition, constrainedSize, item.controllerInteraction.presentationContext.animationCache, item.controllerInteraction.presentationContext.animationRenderer)
@@ -559,21 +537,12 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
     }
     
     override public func tapActionAtPoint(_ point: CGPoint, gesture: TapLongTapOrDoubleTapGesture, isEstimating: Bool) -> ChatMessageBubbleContentTapAction {
-        guard let item = self.item else {
+        guard self.item != nil else {
             return ChatMessageBubbleContentTapAction(content: .none)
         }
         if self.bounds.contains(point) {
             let contentNodeFrame = self.contentNode.frame
             let result = self.contentNode.tapActionAtPoint(point.offsetBy(dx: -contentNodeFrame.minX, dy: -contentNodeFrame.minY), gesture: gesture, isEstimating: isEstimating)
-
-            if item.message.adAttribute != nil {
-                if case .none = result.content {
-                    if self.contentNode.hasActionAtPoint(point.offsetBy(dx: -contentNodeFrame.minX, dy: -contentNodeFrame.minY)) {
-                        return ChatMessageBubbleContentTapAction(content: .ignore)
-                    }
-                }
-                return result
-            }
 
             switch result.content {
                 case .none:

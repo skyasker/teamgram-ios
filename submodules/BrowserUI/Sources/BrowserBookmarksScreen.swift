@@ -136,10 +136,9 @@ public final class BrowserBookmarksScreen: ViewController {
             }, commitEmojiInteraction: { _, _, _, _ in
             }, openLargeEmojiInfo: { _, _, _ in
             }, openJoinLink: { _ in
-            }, openWebView: { _, _, _, _ in
-            }, openRequestedPeerSelection: { _, _, _, _ in
-            }, saveMediaToFiles: { _ in
-            }, openNoAdsDemo: {
+        }, openWebView: { _, _, _, _ in
+        }, openRequestedPeerSelection: { _, _, _, _ in
+        }, saveMediaToFiles: { _ in
             }, displayGiveawayParticipationStatus: { _ in
             }, openGroupBoostInfo: { _, _ in
             }, openStickerEditor: {

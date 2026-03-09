@@ -262,13 +262,6 @@ private func contentNodeMessagesAndClassesForItem(_ item: ChatMessageItem) -> ([
             }
         }
         
-        if message.adAttribute != nil {
-            result.removeAll()
-
-            result.append((message, ChatMessageWebpageBubbleContentNode.self, itemAttributes, BubbleItemAttributes(isAttachment: false, neighborType: .text, neighborSpacing: .default)))
-            needReactions = false
-        }
-        
         if isUnsupportedMedia {
             result.append((message, ChatMessageUnsupportedBubbleContentNode.self, itemAttributes, BubbleItemAttributes(isAttachment: false, neighborType: .text, neighborSpacing: .default)))
             needReactions = false
@@ -549,9 +542,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
     
     private var boostButtonNode: HighlightTrackingButtonNode?
     private var boostHighlightNode: ASImageNode?
-    
-    private var closeButtonNode: HighlightTrackingButtonNode?
-    private var closeIconNode: ASImageNode?
     
     private var forwardInfoNode: ChatMessageForwardInfoNode?
     public var forwardInfoReferenceNode: ASDisplayNode? {
@@ -1080,12 +1070,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     return .fail
                 }
 
-                if let closeButtonNode = strongSelf.closeButtonNode {
-                    if let _ = closeButtonNode.hitTest(strongSelf.view.convert(point, to: closeButtonNode.view), with: nil) {
-                        return .fail
-                    }
-                }
-                
                 if let shareButtonNode = strongSelf.shareButtonNode, shareButtonNode.frame.contains(point) {
                     return .fail
                 }
@@ -1442,10 +1426,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 ignoreForward = true
                 effectiveAuthor = makePlaceholderAuthor(authorSignature)
                 displayAuthorInfo = !mergedTop.merged && incoming
-            } else if let _ = item.content.firstMessage.adAttribute, let author = item.content.firstMessage.author {
-                ignoreForward = true
-                effectiveAuthor = author
-                displayAuthorInfo = !mergedTop.merged && incoming
             } else {
                 effectiveAuthor = firstMessage.author
                 
@@ -1562,10 +1542,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         if isPreview {
             needsShareButton = false
         }
-        let isAd = item.content.firstMessage.adAttribute != nil
-        if isAd {
-            needsShareButton = true
-        }
         for attribute in item.content.firstMessage.attributes {
             if let attribute = attribute as? RestrictedContentMessageAttribute, attribute.platformText(platform: "ios", contentSettings: item.context.currentContentSettings.with { $0 }) != nil {
                 needsShareButton = false
@@ -1578,7 +1554,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 
         var tmpWidth: CGFloat
         tmpWidth = layoutConstants.bubble.maximumWidthFill.widthFor(baseWidth)
-        if (needsShareButton || isAd) && tmpWidth + 32.0 > baseWidth {
+        if needsShareButton && tmpWidth + 32.0 > baseWidth {
             tmpWidth = baseWidth - 32.0
         }
         
@@ -1880,7 +1856,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         var currentCredibilityIcon: (EmojiStatusComponent.Content, UIColor?)?
         
         var initialDisplayHeader = true
-        if hidesHeaders || item.message.adAttribute != nil {
+        if hidesHeaders {
             initialDisplayHeader = false
         } else if let backgroundHiding, case .always = backgroundHiding {
             initialDisplayHeader = false
@@ -2163,7 +2139,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     boostBadgeWidth += boostBadgeSizeAndApply.0.size.width + 19.0
                 }
                 
-                let closeButtonWidth: CGFloat = item.message.adAttribute != nil ? 18.0 : 0.0
+                let closeButtonWidth: CGFloat = 0.0
                 
                 let sizeAndApply = authorNameLayout(TextNodeLayoutArguments(attributedString: attributedString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0, maximumNodeWidth - layoutConstants.text.bubbleInsets.left - layoutConstants.text.bubbleInsets.right - credibilityIconWidth - adminBadgeSizeAndApply.0.size.width - closeButtonWidth), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
                 nameNodeSizeApply = (sizeAndApply.0.size, {
@@ -2720,9 +2696,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         if dateHeaderAtBottom {
             layoutInsets.top += layoutConstants.timestampHeaderHeight
         }
-        if isAd {
-            layoutInsets.top += 4.0
-        }
         
         let layout = ListViewItemNodeLayout(contentSize: layoutSize, insets: layoutInsets)
         
@@ -3159,54 +3132,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 strongSelf.adminBadgeNode = nil
             }
             
-            if let _ = item.message.adAttribute {
-                let buttonNode: HighlightTrackingButtonNode
-                let iconNode: ASImageNode
-                if let currentButton = strongSelf.closeButtonNode, let currentIcon = strongSelf.closeIconNode {
-                    buttonNode = currentButton
-                    iconNode = currentIcon
-                } else {
-                    buttonNode = HighlightTrackingButtonNode()
-                    iconNode = ASImageNode()
-                    iconNode.displaysAsynchronously = false
-                    iconNode.isUserInteractionEnabled = false
-                    
-                    buttonNode.addTarget(strongSelf, action: #selector(strongSelf.closeButtonPressed), forControlEvents: .touchUpInside)
-                    buttonNode.highligthedChanged = { [weak iconNode] highlighted in
-                        guard let iconNode else {
-                            return
-                        }
-                        if highlighted {
-                            iconNode.layer.removeAnimation(forKey: "opacity")
-                            iconNode.alpha = 0.4
-                        } else {
-                            iconNode.alpha = 1.0
-                            iconNode.layer.animateAlpha(from: 0.4, to: 1.0, duration: 0.2)
-                        }
-                    }
-                    
-                    strongSelf.clippingNode.addSubnode(buttonNode)
-                    strongSelf.clippingNode.addSubnode(iconNode)
-                    
-                    strongSelf.closeButtonNode = buttonNode
-                    strongSelf.closeIconNode = iconNode
-                }
-                               
-                iconNode.image = PresentationResourcesChat.chatBubbleCloseIcon(item.presentationData.theme.theme)
-                
-                let closeButtonSize = CGSize(width: 32.0, height: 32.0)
-                let closeIconSize = CGSize(width: 12.0, height: 12.0)
-                let closeButtonFrame = CGRect(origin: CGPoint(x: contentUpperRightCorner.x - closeButtonSize.width, y: layoutConstants.bubble.contentInsets.top), size: closeButtonSize)
-                let closeButtonIconFrame = CGRect(origin: CGPoint(x: contentUpperRightCorner.x - layoutConstants.text.bubbleInsets.left - closeIconSize.width + 1.0, y: layoutConstants.bubble.contentInsets.top + nameNodeOriginY + 2.0), size: closeIconSize)
-                
-                animation.animator.updateFrame(layer: buttonNode.layer, frame: closeButtonFrame, completion: nil)
-                animation.animator.updateFrame(layer: iconNode.layer, frame: closeButtonIconFrame, completion: nil)
-            } else {
-                strongSelf.closeButtonNode?.removeFromSupernode()
-                strongSelf.closeButtonNode = nil
-                strongSelf.closeIconNode?.removeFromSupernode()
-                strongSelf.closeIconNode = nil
-            }
         } else {
             if animation.isAnimated {
                 if let nameNode = strongSelf.nameNode {
@@ -3936,10 +3861,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 
                 var buttonFrame = CGRect(origin: CGPoint(x: !incoming ? backgroundFrame.minX - buttonSize.width - 8.0 : backgroundFrame.maxX + 8.0, y: backgroundFrame.maxY - buttonSize.width - 1.0), size: buttonSize)
                 
-                if item.message.adAttribute != nil {
-                    buttonFrame.origin.y = backgroundFrame.minY + 1.0
-                }
-                
                 if let shareButtonOffset = shareButtonOffset {
                     if incoming {
                         buttonFrame.origin.x = shareButtonOffset.x
@@ -3963,10 +3884,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 let buttonSize = shareButtonNode.update(presentationData: item.presentationData, controllerInteraction: item.controllerInteraction, chatLocation: item.chatLocation, subject: item.associatedData.subject, message: item.message, account: item.context.account, disableComments: disablesComments)
                 
                 var buttonFrame = CGRect(origin: CGPoint(x: !incoming ? backgroundFrame.minX - buttonSize.width - 8.0 : backgroundFrame.maxX + 8.0, y: backgroundFrame.maxY - buttonSize.width - 1.0), size: buttonSize)
-                
-                if item.message.adAttribute != nil {
-                    buttonFrame.origin.y = backgroundFrame.minY + 1.0
-                }
                 
                 if let shareButtonOffset = shareButtonOffset {
                     if incoming {
@@ -4817,9 +4734,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                         canHaveSelection = false
                     }
                 }
-                if message.adAttribute != nil {
-                    canHaveSelection = false
-                }
             default:
                 break
         }
@@ -5043,9 +4957,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
     
     @objc private func shareButtonPressed() {
         if let item = self.item {
-            if item.message.adAttribute != nil {
-                item.controllerInteraction.openNoAdsDemo()
-            } else if case let .customChatContents(contents) = item.associatedData.subject, case .hashTagSearch = contents.kind {
+            if case let .customChatContents(contents) = item.associatedData.subject, case .hashTagSearch = contents.kind {
                 item.controllerInteraction.navigateToMessage(item.content.firstMessage.id, item.content.firstMessage.id, NavigateToMessageParams(timestamp: nil, quote: nil, forceNew: true))
             } else if case .pinnedMessages = item.associatedData.subject {
                 item.controllerInteraction.navigateToMessageStandalone(item.content.firstMessage.id)
@@ -5059,12 +4971,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             } else {
                 item.controllerInteraction.openMessageShareMenu(item.message.id)
             }
-        }
-    }
-    
-    @objc private func closeButtonPressed() {
-        if let item = self.item {
-            item.controllerInteraction.openNoAdsDemo()
         }
     }
     

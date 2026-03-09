@@ -147,7 +147,7 @@ public func chatMessageGalleryControllerData(context: AccountContext, chatLocati
                     galleryMedia = image
                 }
             }
-            
+
             if let instantPage = content.instantPage, let galleryMedia = galleryMedia {
                 switch instantPageType(of: content) {
                     case .album:
@@ -248,41 +248,33 @@ public func chatMessageGalleryControllerData(context: AccountContext, chatLocati
                     return .document(file, false)
                 }
             }
+
+            let startState: Signal<(timecode: Double?, rate: Double), NoError>
+            if let timecode = timecode {
+                startState = .single((timecode: timecode, rate: 1.0))
+            } else {
+                startState = mediaPlaybackStoredState(engine: context.engine, messageId: message.id)
+                |> map { state in
+                    return (state?.timestamp, state?.playbackRate.doubleValue ?? 1.0)
+                }
+            }
+
+            var openChatLocation = chatLocation ?? .peer(id: message.id.peerId)
+            var openChatLocationContextHolder = chatLocationContextHolder ?? Atomic<ChatLocationContextHolder?>(value: nil)
+            if chatLocation?.peerId != message.id.peerId {
+                openChatLocation = .peer(id: message.id.peerId)
+                openChatLocationContextHolder = Atomic<ChatLocationContextHolder?>(value: nil)
+            }
             
-            if let adAttribute = message.adAttribute, adAttribute.hasContentMedia {
-                let gallery = GalleryController(context: context, source: .standaloneMessage(message, mediaIndex), invertItemOrder: reverseMessageGalleryOrder, streamSingleVideo: stream, fromPlayingVideo: autoplayingVideo, landscape: landscape, timecode: nil, playbackRate: 1.0, synchronousLoad: synchronousLoad, replaceRootController: { [weak navigationController] controller, ready in
+            return .gallery(startState
+            |> deliverOnMainQueue
+            |> map { startState in
+                let gallery = GalleryController(context: context, source: source ?? (standalone ? .standaloneMessage(message, mediaIndex) : .peerMessagesAtId(messageId: message.id, chatLocation: openChatLocation, customTag: chatFilterTag, chatLocationContextHolder: openChatLocationContextHolder)), invertItemOrder: reverseMessageGalleryOrder, streamSingleVideo: stream, fromPlayingVideo: autoplayingVideo, landscape: landscape, timecode: startState.timecode, playbackRate: startState.rate, synchronousLoad: synchronousLoad, replaceRootController: { [weak navigationController] controller, ready in
                     navigationController?.replaceTopController(controller, animated: false, ready: ready)
                 }, baseNavigationController: navigationController, actionInteraction: actionInteraction)
                 gallery.temporaryDoNotWaitForReady = autoplayingVideo
-                return .gallery(.single(gallery))
-            } else {
-                let startState: Signal<(timecode: Double?, rate: Double), NoError>
-                if let timecode = timecode {
-                    startState = .single((timecode: timecode, rate: 1.0))
-                } else {
-                    startState = mediaPlaybackStoredState(engine: context.engine, messageId: message.id)
-                    |> map { state in
-                        return (state?.timestamp, state?.playbackRate.doubleValue ?? 1.0)
-                    }
-                }
-                
-                var openChatLocation = chatLocation ?? .peer(id: message.id.peerId)
-                var openChatLocationContextHolder = chatLocationContextHolder ?? Atomic<ChatLocationContextHolder?>(value: nil)
-                if chatLocation?.peerId != message.id.peerId {
-                    openChatLocation = .peer(id: message.id.peerId)
-                    openChatLocationContextHolder = Atomic<ChatLocationContextHolder?>(value: nil)
-                }
-                
-                return .gallery(startState
-                |> deliverOnMainQueue
-                |> map { startState in
-                    let gallery = GalleryController(context: context, source: source ?? (standalone ? .standaloneMessage(message, mediaIndex) : .peerMessagesAtId(messageId: message.id, chatLocation: openChatLocation, customTag: chatFilterTag, chatLocationContextHolder: openChatLocationContextHolder)), invertItemOrder: reverseMessageGalleryOrder, streamSingleVideo: stream, fromPlayingVideo: autoplayingVideo, landscape: landscape, timecode: startState.timecode, playbackRate: startState.rate, synchronousLoad: synchronousLoad, replaceRootController: { [weak navigationController] controller, ready in
-                        navigationController?.replaceTopController(controller, animated: false, ready: ready)
-                    }, baseNavigationController: navigationController, actionInteraction: actionInteraction)
-                    gallery.temporaryDoNotWaitForReady = autoplayingVideo
-                    return gallery
-                })
-            }
+                return gallery
+            })
         }
     }
     if let otherMedia = otherMedia {

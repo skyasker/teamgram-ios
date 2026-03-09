@@ -230,7 +230,7 @@ func openChatMessageImpl(_ params: OpenChatMessageParams) -> Bool {
                             return GalleryTransitionArguments(transitionNode: selectedTransitionNode, addToTransitionSurface: params.addToTransitionSurface)
                         }
                         return nil
-                    }), params.message.adAttribute != nil ? .current : .window(.root))
+                    }), .window(.root))
                 })
                 return true
             case let .other(otherMedia):

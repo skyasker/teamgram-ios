@@ -152,7 +152,6 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                         let readDatesPrivate = (userFullFlags & (1 << 30)) != 0
                                         let premiumRequired = (userFullFlags & (1 << 29)) != 0
                                         let translationsDisabled = (userFullFlags & (1 << 23)) != 0
-                                        let adsEnabled = (userFullFlags2 & (1 << 7)) != 0
                                         let canViewRevenue = (userFullFlags2 & (1 << 9)) != 0
 
                                         var flags: CachedUserFlags = previous.flags
@@ -170,11 +169,6 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                             flags.insert(.translationHidden)
                                         } else {
                                             flags.remove(.translationHidden)
-                                        }
-                                        if adsEnabled {
-                                            flags.insert(.adsEnabled)
-                                        } else {
-                                            flags.remove(.adsEnabled)
                                         }
                                         if canViewRevenue {
                                             flags.insert(.canViewRevenue)
@@ -335,9 +329,6 @@ func _internal_fetchAndUpdateCachedPeerData(accountPeerId: PeerId, peerId rawPee
                                             }
                                             if (flags2 & Int32(1 << 3)) != 0 {
                                                 channelFlags.insert(.translationHidden)
-                                            }
-                                            if (flags2 & Int32(1 << 11)) != 0 {
-                                                channelFlags.insert(.adsRestricted)
                                             }
                                             if (flags2 & Int32(1 << 12)) != 0 {
                                                 channelFlags.insert(.canViewRevenue)

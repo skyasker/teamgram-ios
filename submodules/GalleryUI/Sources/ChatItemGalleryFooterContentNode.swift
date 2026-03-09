@@ -194,13 +194,6 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
     var performAction: ((GalleryControllerInteractionTapAction) -> Void)?
     var openActionOptions: ((GalleryControllerInteractionTapAction, Message) -> Void)?
     
-    private var isAd: Bool {
-        if self.currentMessage?.adAttribute != nil {
-            return true
-        }
-        return false
-    }
-    
     var content: ChatItemGalleryFooterContent = .info {
         didSet {
             if self.content != oldValue {
@@ -216,9 +209,9 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
                         self.currentIsPaused = true
                         self.authorNameNode.isHidden = true
                         self.dateNode.isHidden = true
-                        self.hasSeekControls = seekable && !self.isAd
-                    
-                        if status == .Local && !self.isAd {
+                        self.hasSeekControls = seekable
+
+                        if status == .Local {
                             self.playbackControlButton.isHidden = false
                             self.playPauseIconNode.enqueueState(.play, animated: true)
                         } else {
@@ -259,19 +252,15 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
                         self.authorNameNode.isHidden = true
                         self.dateNode.isHidden = true
                         
-                        if !self.isAd {
-                            self.playbackControlButton.isHidden = false
-                            let icon: PlayPauseIconNodeState
-                            if let wasPlaying = self.wasPlaying {
-                                icon = wasPlaying ? .pause : .play
-                            } else {
-                                icon = paused ? .play : .pause
-                            }
-                            self.playPauseIconNode.enqueueState(icon, animated: true)
-                            self.hasSeekControls = seekable
+                        self.playbackControlButton.isHidden = false
+                        let icon: PlayPauseIconNodeState
+                        if let wasPlaying = self.wasPlaying {
+                            icon = wasPlaying ? .pause : .play
                         } else {
-                            self.hasSeekControls = false
+                            icon = paused ? .play : .pause
                         }
+                        self.playPauseIconNode.enqueueState(icon, animated: true)
+                        self.hasSeekControls = seekable
                         self.statusButtonNode.isHidden = true
                         self.statusNode.isHidden = true
                 }
@@ -794,18 +783,11 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
         }
     }
     
-    func setup(origin: GalleryItemOriginData?, caption: NSAttributedString, isAd: Bool = false) {
-        var titleText = origin?.title
-        var dateText = origin?.timestamp.flatMap { humanReadableStringForTimestamp(strings: self.strings, dateTimeFormat: self.dateTimeFormat, timestamp: $0).string }
+    func setup(origin: GalleryItemOriginData?, caption: NSAttributedString) {
+        let titleText = origin?.title
+        let dateText = origin?.timestamp.flatMap { humanReadableStringForTimestamp(strings: self.strings, dateTimeFormat: self.dateTimeFormat, timestamp: $0).string }
         
         let caption = caption.mutableCopy() as! NSMutableAttributedString
-        if isAd {
-            if let titleText, !titleText.isEmpty {
-                caption.insert(NSAttributedString(string: titleText + "\n", font: Font.semibold(17.0), textColor: .white), at: 0)
-            }
-            titleText = nil
-            dateText = nil
-        }
         
         if self.currentMessageText != caption || self.currentAuthorNameText != titleText || self.currentDateText != dateText {
             self.currentMessageText = caption
@@ -855,7 +837,7 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
         }
         var canFullscreen = false
         var canDelete: Bool
-        var canShare = !message.containsSecretMedia && !Namespaces.Message.allNonRegular.contains(message.id.namespace) && message.adAttribute == nil
+        var canShare = !message.containsSecretMedia && !Namespaces.Message.allNonRegular.contains(message.id.namespace)
                 
         var canEdit = false
         var isImage = false
@@ -942,11 +924,6 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
             canDelete = false
         }
         
-        if let _ = message.adAttribute {
-            displayInfo = false
-            canFullscreen = false
-        }
-        
         var authorNameText: String?
         if let forwardInfo = message.forwardInfo, forwardInfo.flags.contains(.isImported), let authorSignature = forwardInfo.authorSignature {
             authorNameText = authorSignature
@@ -1023,9 +1000,6 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
             }
             
             messageText = galleryCaptionStringWithAppliedEntities(context: self.context, text: text, entities: entities, message: message, cachedMessageSyntaxHighlight: cachedMessageSyntaxHighlight).mutableCopy() as! NSMutableAttributedString
-            if let _ = message.adAttribute {
-                messageText.insert(NSAttributedString(string: (authorNameText ?? "") + "\n", font: Font.semibold(17.0), textColor: .white), at: 0)
-            }
         }
         
         if !displayInfo {

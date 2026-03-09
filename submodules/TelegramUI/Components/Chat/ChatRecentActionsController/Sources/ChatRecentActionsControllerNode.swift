@@ -605,7 +605,6 @@ final class ChatRecentActionsControllerNode: ViewControllerTracingNode {
         }, openWebView: { _, _, _, _ in
         }, openRequestedPeerSelection: { _, _, _, _ in
         }, saveMediaToFiles: { _ in
-        }, openNoAdsDemo: {  
         }, displayGiveawayParticipationStatus: { _ in
         }, openGroupBoostInfo: { _, _ in
         }, openStickerEditor: {

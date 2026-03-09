@@ -125,8 +125,6 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
     
     public var defaultContentAction: () -> ChatMessageBubbleContentTapAction = { return ChatMessageBubbleContentTapAction(content: .none) }
     
-    private var tapRecognizer: UITapGestureRecognizer?
-    
     public var visibility: ListViewItemNodeVisibility = .none {
         didSet {
             if oldValue != self.visibility {
@@ -196,12 +194,7 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
         
         return { [weak self] presentationData, automaticDownloadSettings, associatedData, attributes, context, controllerInteraction, message, messageRead, chatLocation, title, titleBadge, subtitle, text, entities, mediaAndFlags, mediaBadge, actionIcon, actionTitle, displayLine, layoutConstants, preparePosition, constrainedSize, animationCache, animationRenderer in
             let isPreview = presentationData.isPreview
-            let fontSize: CGFloat
-            if message.adAttribute != nil {
-                fontSize = floor(presentationData.fontSize.baseDisplaySize * 15.0 / 17.0)
-            } else {
-                fontSize = floor(presentationData.fontSize.baseDisplaySize * 14.0 / 17.0)
-            }
+            let fontSize = floor(presentationData.fontSize.baseDisplaySize * 14.0 / 17.0)
             
             let titleFont = Font.semibold(fontSize)
             let textFont = Font.regular(fontSize)
@@ -220,8 +213,6 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
                     incoming = true
                 }
             }
-            
-            let isAd = message.adAttribute != nil
             
             let isReplyThread = false
             
@@ -317,12 +308,6 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
                     flags.remove(.preferMediaInline)
                     mediaAndFlags = (mediaAndFlagsValue.0, flags)
                 }
-                if let adAttribute = message.adAttribute, adAttribute.hasContentMedia {
-                    var flags = mediaAndFlagsValue.1
-                    flags.remove(.preferMediaInline)
-                    flags.insert(.preferMediaBeforeText)
-                    mediaAndFlags = (mediaAndFlagsValue.0, flags)
-                }
             }
             
             var contentMediaAspectFilled = false
@@ -351,7 +336,7 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
                             contentFileValue = file
                         }
                         
-                        if shouldDownloadMediaAutomatically(settings: automaticDownloadSettings, peerType: associatedData.automaticDownloadPeerType, networkType: associatedData.automaticDownloadNetworkType, authorPeerId: message.author?.id, contactsPeerIds: associatedData.contactsPeerIds, media: file, isAd: isAd) {
+                        if shouldDownloadMediaAutomatically(settings: automaticDownloadSettings, peerType: associatedData.automaticDownloadPeerType, networkType: associatedData.automaticDownloadNetworkType, authorPeerId: message.author?.id, contactsPeerIds: associatedData.contactsPeerIds, media: file) {
                             contentMediaAutomaticDownload = .full
                         } else if shouldPredownloadMedia(settings: automaticDownloadSettings, peerType: associatedData.automaticDownloadPeerType, networkType: associatedData.automaticDownloadNetworkType, media: file) {
                             contentMediaAutomaticDownload = .prefetch
@@ -403,7 +388,7 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
                 } else {
                     let contentMode: InteractiveMediaNodeContentMode = contentMediaAspectFilled ? .aspectFill : .aspectFit
                     
-                    let automaticDownload = shouldDownloadMediaAutomatically(settings: automaticDownloadSettings, peerType: associatedData.automaticDownloadPeerType, networkType: associatedData.automaticDownloadNetworkType, authorPeerId: message.author?.id, contactsPeerIds: associatedData.contactsPeerIds, media: contentMediaValue, isAd: isAd)
+                    let automaticDownload = shouldDownloadMediaAutomatically(settings: automaticDownloadSettings, peerType: associatedData.automaticDownloadPeerType, networkType: associatedData.automaticDownloadNetworkType, authorPeerId: message.author?.id, contactsPeerIds: associatedData.contactsPeerIds, media: contentMediaValue)
                     
                     let (_, initialImageWidth, refineLayout) = makeContentMedia(
                         context,
@@ -434,7 +419,7 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
             
             let contentFileContinueLayout: ChatMessageInteractiveFileNode.ContinueLayout?
             if let contentFileValue {
-                let automaticDownload = shouldDownloadMediaAutomatically(settings: automaticDownloadSettings, peerType: associatedData.automaticDownloadPeerType, networkType: associatedData.automaticDownloadNetworkType, authorPeerId: message.author?.id, contactsPeerIds: associatedData.contactsPeerIds, media: contentFileValue, isAd: isAd)
+                let automaticDownload = shouldDownloadMediaAutomatically(settings: automaticDownloadSettings, peerType: associatedData.automaticDownloadPeerType, networkType: associatedData.automaticDownloadNetworkType, authorPeerId: message.author?.id, contactsPeerIds: associatedData.contactsPeerIds, media: contentFileValue)
                 
                 let (_, refineLayout) = makeContentFile(ChatMessageInteractiveFileNode.Arguments(
                     context: context,
@@ -714,36 +699,34 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
                 } else if case let .linear(_, bottom) = position {
                     switch bottom {
                     case .None, .Neighbour(_, .footer, _):
-                        if message.adAttribute == nil {
-                            let statusLayoutAndContinueValue = makeStatusLayout(ChatMessageDateAndStatusNode.Arguments(
-                                context: context,
-                                presentationData: presentationData,
-                                edited: edited && !isPreview,
-                                impressionCount: !isPreview ? viewCount : nil,
-                                dateText: dateText,
-                                type: statusType,
-                                layoutInput: .trailingContent(
-                                    contentWidth: trailingContentWidth,
-                                    reactionSettings: ChatMessageDateAndStatusNode.TrailingReactionSettings(displayInline: shouldDisplayInlineDateReactions(message: message, isPremium: associatedData.isPremium, forceInline: associatedData.forceInlineReactions), preferAdditionalInset: false)
-                                ),
-                                constrainedSize: CGSize(width: maxStatusContentWidth, height: CGFloat.greatestFiniteMagnitude),
-                                availableReactions: associatedData.availableReactions,
-                                savedMessageTags: associatedData.savedMessageTags,
-                                reactions: dateReactionsAndPeers.reactions,
-                                reactionPeers: dateReactionsAndPeers.peers,
-                                displayAllReactionPeers: message.id.peerId.namespace == Namespaces.Peer.CloudUser,
-                                areReactionsTags: message.areReactionsTags(accountPeerId: context.account.peerId),
-                                messageEffect: message.messageEffect(availableMessageEffects: associatedData.availableMessageEffects),
-                                replyCount: 0,
-                                isPinned: message.tags.contains(.pinned) && !associatedData.isInPinnedListMode && !isReplyThread,
-                                hasAutoremove: message.isSelfExpiring,
-                                canViewReactionList: canViewMessageReactionList(message: message),
-                                animationCache: controllerInteraction.presentationContext.animationCache,
-                                animationRenderer: controllerInteraction.presentationContext.animationRenderer
-                            ))
-                            statusLayoutAndContinue = statusLayoutAndContinueValue
-                            actualWidth = max(actualWidth, statusLayoutAndContinueValue.0)
-                        }
+                        let statusLayoutAndContinueValue = makeStatusLayout(ChatMessageDateAndStatusNode.Arguments(
+                            context: context,
+                            presentationData: presentationData,
+                            edited: edited && !isPreview,
+                            impressionCount: !isPreview ? viewCount : nil,
+                            dateText: dateText,
+                            type: statusType,
+                            layoutInput: .trailingContent(
+                                contentWidth: trailingContentWidth,
+                                reactionSettings: ChatMessageDateAndStatusNode.TrailingReactionSettings(displayInline: shouldDisplayInlineDateReactions(message: message, isPremium: associatedData.isPremium, forceInline: associatedData.forceInlineReactions), preferAdditionalInset: false)
+                            ),
+                            constrainedSize: CGSize(width: maxStatusContentWidth, height: CGFloat.greatestFiniteMagnitude),
+                            availableReactions: associatedData.availableReactions,
+                            savedMessageTags: associatedData.savedMessageTags,
+                            reactions: dateReactionsAndPeers.reactions,
+                            reactionPeers: dateReactionsAndPeers.peers,
+                            displayAllReactionPeers: message.id.peerId.namespace == Namespaces.Peer.CloudUser,
+                            areReactionsTags: message.areReactionsTags(accountPeerId: context.account.peerId),
+                            messageEffect: message.messageEffect(availableMessageEffects: associatedData.availableMessageEffects),
+                            replyCount: 0,
+                            isPinned: message.tags.contains(.pinned) && !associatedData.isInPinnedListMode && !isReplyThread,
+                            hasAutoremove: message.isSelfExpiring,
+                            canViewReactionList: canViewMessageReactionList(message: message),
+                            animationCache: controllerInteraction.presentationContext.animationCache,
+                            animationRenderer: controllerInteraction.presentationContext.animationRenderer
+                        ))
+                        statusLayoutAndContinue = statusLayoutAndContinueValue
+                        actualWidth = max(actualWidth, statusLayoutAndContinueValue.0)
                     default:
                         break
                     }
@@ -1476,19 +1459,6 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
                             statusNode.removeFromSupernode()
                         }
                         
-                        if message.adAttribute != nil {
-                            if self.tapRecognizer == nil {
-                                let tapRecognizer = UITapGestureRecognizer(target: self, action: #selector(self.tapGesture(_:)))
-                                self.tapRecognizer = tapRecognizer
-                                self.view.addGestureRecognizer(tapRecognizer)
-                            }
-                        } else {
-                            if let tapRecognizer = self.tapRecognizer {
-                                self.tapRecognizer = nil
-                                self.view.removeGestureRecognizer(tapRecognizer)
-                            }
-                        }
-                        
                         if displayLine {
                             var pattern: MessageInlineBlockBackgroundView.Pattern?
                             if let backgroundEmojiId = author?.backgroundEmojiId {
@@ -1523,17 +1493,6 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
                     })
                 })
             })
-        }
-    }
-    
-    @objc private func tapGesture(_ recognizer: UITapGestureRecognizer) {
-        guard let message = self.message else {
-            return
-        }
-        if case .ended = recognizer.state {
-            if message.adAttribute != nil {
-                self.activateAction?()
-            }
         }
     }
     
@@ -1609,11 +1568,7 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
         }
         
         if let backgroundView = self.backgroundView, backgroundView.frame.contains(point) {
-            if let message = self.message, message.adAttribute != nil {
-                return ChatMessageBubbleContentTapAction(content: .none)
-            } else {
-                return self.defaultContentAction()
-            }
+            return self.defaultContentAction()
         } else {
             return ChatMessageBubbleContentTapAction(content: .none)
         }

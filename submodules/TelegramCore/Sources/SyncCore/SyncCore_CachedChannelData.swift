@@ -20,7 +20,6 @@ public struct CachedChannelFlags: OptionSet {
     public static let canDeleteHistory = CachedChannelFlags(rawValue: 1 << 6)
     public static let antiSpamEnabled = CachedChannelFlags(rawValue: 1 << 7)
     public static let translationHidden = CachedChannelFlags(rawValue: 1 << 8)
-    public static let adsRestricted = CachedChannelFlags(rawValue: 1 << 9)
     public static let canViewRevenue = CachedChannelFlags(rawValue: 1 << 10)
     public static let paidMediaAllowed = CachedChannelFlags(rawValue: 1 << 11)
     public static let canViewStarsRevenue = CachedChannelFlags(rawValue: 1 << 12)
