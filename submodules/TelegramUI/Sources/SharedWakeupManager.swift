@@ -3,6 +3,7 @@ import UIKit
 import SwiftSignalKit
 import Postbox
 import TelegramCore
+import TelegramCallsUI
 import AccountContext
 
 private struct AccountTasks {
@@ -11,6 +12,7 @@ private struct AccountTasks {
     let backgroundLocation: Bool
     let backgroundDownloads: Bool
     let backgroundAudio: Bool
+    let activeCalls: Bool
     let watchTasks: Bool
     let userInterfaceInUse: Bool
     
@@ -28,6 +30,9 @@ private struct AccountTasks {
             return false
         }
         if self.backgroundAudio {
+            return false
+        }
+        if self.activeCalls {
             return false
         }
         if self.watchTasks {
@@ -66,7 +71,7 @@ public final class SharedWakeupManager {
     
     private var accountsAndTasks: [(Account, Bool, AccountTasks)] = []
     
-    public init(beginBackgroundTask: @escaping (String, @escaping () -> Void) -> UIBackgroundTaskIdentifier?, endBackgroundTask: @escaping (UIBackgroundTaskIdentifier) -> Void, backgroundTimeRemaining: @escaping () -> Double, acquireIdleExtension: @escaping () -> Disposable?, activeAccounts: Signal<(primary: Account?, accounts: [(AccountRecordId, Account)]), NoError>, liveLocationPolling: Signal<AccountRecordId?, NoError>, watchTasks: Signal<AccountRecordId?, NoError>, inForeground: Signal<Bool, NoError>, hasActiveAudioSession: Signal<Bool, NoError>, notificationManager: SharedNotificationManager?, mediaManager: MediaManager, accountUserInterfaceInUse: @escaping (AccountRecordId) -> Signal<Bool, NoError>) {
+    public init(beginBackgroundTask: @escaping (String, @escaping () -> Void) -> UIBackgroundTaskIdentifier?, endBackgroundTask: @escaping (UIBackgroundTaskIdentifier) -> Void, backgroundTimeRemaining: @escaping () -> Double, acquireIdleExtension: @escaping () -> Disposable?, activeAccounts: Signal<(primary: Account?, accounts: [(AccountRecordId, Account)]), NoError>, liveLocationPolling: Signal<AccountRecordId?, NoError>, watchTasks: Signal<AccountRecordId?, NoError>, inForeground: Signal<Bool, NoError>, hasActiveAudioSession: Signal<Bool, NoError>, notificationManager: SharedNotificationManager?, mediaManager: MediaManager, callManager: PresentationCallManager?, accountUserInterfaceInUse: @escaping (AccountRecordId) -> Signal<Bool, NoError>) {
         assert(Queue.mainQueue().isCurrent())
         
         self.beginBackgroundTask = beginBackgroundTask
@@ -130,7 +135,43 @@ public final class SharedWakeupManager {
                 }
                 |> distinctUntilChanged
 
-                let hasActiveAudio = isPlayingBackgroundAudio
+                let hasActiveCalls = (callManager?.currentCallSignal ?? .single(nil))
+                |> map { call in
+                    return call?.context.account.id == account.id
+                }
+                |> distinctUntilChanged
+
+                let hasActiveGroupCalls = (callManager?.currentGroupCallSignal ?? .single(nil))
+                |> map { call -> Bool in
+                    guard let call else {
+                        return false
+                    }
+                    switch call {
+                    case let .conferenceSource(conferenceSource):
+                        return conferenceSource.context.account.id == account.id
+                    case let .group(groupCall):
+                        return groupCall.accountContext.account.id == account.id
+                    }
+                }
+                |> distinctUntilChanged
+
+                let keepUpdatesForCalls = combineLatest(queue: .mainQueue(), hasActiveCalls, hasActiveGroupCalls)
+                |> map { hasActiveCalls, hasActiveGroupCalls -> Bool in
+                    return hasActiveCalls || hasActiveGroupCalls
+                }
+                |> distinctUntilChanged
+
+                let isPlayingBackgroundActiveCall = combineLatest(queue: .mainQueue(), hasActiveCalls, hasActiveGroupCalls, hasActiveAudioSession)
+                |> map { hasActiveCalls, hasActiveGroupCalls, hasActiveAudioSession -> Bool in
+                    return (hasActiveCalls || hasActiveGroupCalls) && hasActiveAudioSession
+                }
+                |> distinctUntilChanged
+
+                let hasActiveAudio = combineLatest(queue: .mainQueue(), isPlayingBackgroundAudio, isPlayingBackgroundActiveCall)
+                |> map { isPlayingBackgroundAudio, isPlayingBackgroundActiveCall in
+                    return isPlayingBackgroundAudio || isPlayingBackgroundActiveCall
+                }
+                |> distinctUntilChanged
                 
                 let hasActiveLiveLocationPolling = liveLocationPolling
                 |> map { id in
@@ -146,9 +187,9 @@ public final class SharedWakeupManager {
                 
                 let userInterfaceInUse = accountUserInterfaceInUse(account.id)
                 
-                return combineLatest(queue: .mainQueue(), account.importantTasksRunning, notificationManager?.isPollingState(accountId: account.id) ?? .single(false), hasActiveAudio, hasActiveLiveLocationPolling, hasWatchTasks, userInterfaceInUse)
-                |> map { importantTasksRunning, isPollingState, hasActiveAudio, hasActiveLiveLocationPolling, hasWatchTasks, userInterfaceInUse -> (Account, Bool, AccountTasks) in
-                    return (account, primary?.id == account.id, AccountTasks(stateSynchronization: isPollingState, importantTasks: importantTasksRunning, backgroundLocation: hasActiveLiveLocationPolling, backgroundDownloads: false, backgroundAudio: hasActiveAudio, watchTasks: hasWatchTasks, userInterfaceInUse: userInterfaceInUse))
+                return combineLatest(queue: .mainQueue(), account.importantTasksRunning, notificationManager?.isPollingState(accountId: account.id) ?? .single(false), hasActiveAudio, keepUpdatesForCalls, hasActiveLiveLocationPolling, hasWatchTasks, userInterfaceInUse)
+                |> map { importantTasksRunning, isPollingState, hasActiveAudio, keepUpdatesForCalls, hasActiveLiveLocationPolling, hasWatchTasks, userInterfaceInUse -> (Account, Bool, AccountTasks) in
+                    return (account, primary?.id == account.id, AccountTasks(stateSynchronization: isPollingState, importantTasks: importantTasksRunning, backgroundLocation: hasActiveLiveLocationPolling, backgroundDownloads: false, backgroundAudio: hasActiveAudio, activeCalls: keepUpdatesForCalls, watchTasks: hasWatchTasks, userInterfaceInUse: userInterfaceInUse))
                 }
             }
             return combineLatest(signals)

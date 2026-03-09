@@ -425,19 +425,6 @@ public final class AccountStateManager {
         
         func addUpdateGroups(_ groups: [UpdateGroup]) {
             self.queue.async {
-                for group in groups {
-                    for update in group.updates {
-                        switch update {
-                        case let .updatePhoneCall(phoneCall):
-                            self.callSessionManager?.updateSession(phoneCall, completion: { _ in })
-                        case let .updatePhoneCallSignalingData(phoneCallId, data):
-                            self.callSessionManager?.addCallSignalingData(id: phoneCallId, data: data.makeData())
-                        default:
-                            break
-                        }
-                    }
-                }
-                
                 if let last = self.operations.last {
                     switch last.content {
                     case .pollDifference, .processUpdateGroups, .custom, .pollCompletion, .processEvents, .replayAsynchronouslyBuiltFinalState:
@@ -1080,6 +1067,16 @@ public final class AccountStateManager {
                             }
                             if !events.updatedRevenueBalances.isEmpty {
                                 strongSelf.notifyUpdatedRevenueBalances(events.updatedRevenueBalances)
+                            }
+                            if !events.updatedCalls.isEmpty {
+                                for call in events.updatedCalls {
+                                    strongSelf.callSessionManager?.updateSession(call, completion: { _ in })
+                                }
+                            }
+                            if !events.addedCallSignalingData.isEmpty {
+                                for (id, data) in events.addedCallSignalingData {
+                                    strongSelf.callSessionManager?.addCallSignalingData(id: id, data: data)
+                                }
                             }
                             if !events.updatedIncomingThreadReadStates.isEmpty || !events.updatedOutgoingThreadReadStates.isEmpty {
                                 strongSelf.threadReadStateUpdatesPipe.putNext((events.updatedIncomingThreadReadStates, events.updatedOutgoingThreadReadStates))
