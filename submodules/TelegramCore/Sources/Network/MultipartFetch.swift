@@ -8,45 +8,11 @@ import RangeSet
 private typealias SignalKitTimer = SwiftSignalKit.Timer
 
 private final class MultipartDownloadState {
-    let aesKey: Data
-    var aesIv: Data
-    let decryptedSize: Int64?
-    
-    var currentSize: Int64 = 0
-    
-    init(encryptionKey: SecretFileEncryptionKey?, decryptedSize: Int64?) {
-        if let encryptionKey = encryptionKey {
-            self.aesKey = encryptionKey.aesKey
-            self.aesIv = encryptionKey.aesIv
-        } else {
-            self.aesKey = Data()
-            self.aesIv = Data()
-        }
-        self.decryptedSize = decryptedSize
+    init() {
     }
     
     func transform(offset: Int64, data: Data) -> Data {
-        if self.aesKey.count != 0 {
-            var decryptedData = data
-            assert(decryptedSize != nil)
-            assert(decryptedData.count % 16 == 0)
-            let decryptedDataCount = decryptedData.count
-            assert(offset == self.currentSize)
-            decryptedData.withUnsafeMutableBytes { rawBytes -> Void in
-                let bytes = rawBytes.baseAddress!.assumingMemoryBound(to: UInt8.self)
-                self.aesIv.withUnsafeMutableBytes { rawIv -> Void in
-                    let iv = rawIv.baseAddress!.assumingMemoryBound(to: UInt8.self)
-                    MTAesDecryptBytesInplaceAndModifyIv(bytes, decryptedDataCount, self.aesKey, iv)
-                }
-            }
-            if self.currentSize + Int64(decryptedData.count) > self.decryptedSize! {
-                decryptedData.count = Int(self.decryptedSize! - self.currentSize)
-            }
-            self.currentSize += Int64(decryptedData.count)
-            return decryptedData
-        } else {
-            return data
-        }
+        return data
     }
 }
 
@@ -535,7 +501,7 @@ private final class MultipartFetchManager {
     private var fetchSpeedRecords: [FetchSpeedRecord] = []
     private var totalFetchedByteCount: Int = 0
     
-    init(resource: TelegramMediaResource, parameters: MediaResourceFetchParameters?, size: Int64?, intervals: Signal<[(Range<Int64>, MediaBoxFetchPriority)], NoError>, encryptionKey: SecretFileEncryptionKey?, decryptedSize: Int64?, location: MultipartFetchMasterLocation, accountPeerId: PeerId, postbox: Postbox, network: Network, networkStatsContext: NetworkStatsContext?, revalidationContext: MediaReferenceRevalidationContext?, partReady: @escaping (Int64, Data) -> Void, reportCompleteSize: @escaping (Int64) -> Void, finishWithError: @escaping (MediaResourceDataFetchError) -> Void, useMainConnection: Bool) {
+    init(resource: TelegramMediaResource, parameters: MediaResourceFetchParameters?, size: Int64?, intervals: Signal<[(Range<Int64>, MediaBoxFetchPriority)], NoError>, location: MultipartFetchMasterLocation, accountPeerId: PeerId, postbox: Postbox, network: Network, networkStatsContext: NetworkStatsContext?, revalidationContext: MediaReferenceRevalidationContext?, partReady: @escaping (Int64, Data) -> Void, reportCompleteSize: @escaping (Int64) -> Void, finishWithError: @escaping (MediaResourceDataFetchError) -> Void, useMainConnection: Bool) {
         self.resource = resource
         self.parameters = parameters
         self.consumerId = Int64.random(in: Int64.min ... Int64.max)
@@ -585,7 +551,7 @@ private final class MultipartFetchManager {
             self.resourceReference = .empty
         }
         
-        self.state = MultipartDownloadState(encryptionKey: encryptionKey, decryptedSize: decryptedSize)
+        self.state = MultipartDownloadState()
         self.accountPeerId = accountPeerId
         self.postbox = postbox
         self.network = network
@@ -782,11 +748,7 @@ private final class MultipartFetchManager {
             if intervalsToFetch.isEmpty && self.fetchingParts.isEmpty && !self.completeSizeReported {
                 self.completeSizeReported = true
                 assert(self.fetchedParts.isEmpty)
-                if let decryptedSize = self.state.decryptedSize {
-                    self.reportCompleteSize(decryptedSize)
-                } else {
-                    self.reportCompleteSize(completeSize)
-                }
+                self.reportCompleteSize(completeSize)
             }
         }
         
@@ -955,7 +917,7 @@ private final class MultipartFetchManager {
     }
 }
 
-public func standaloneMultipartFetch(accountPeerId: PeerId, postbox: Postbox, network: Network, resource: TelegramMediaResource, datacenterId: Int, size: Int64?, intervals: Signal<[(Range<Int64>, MediaBoxFetchPriority)], NoError>, parameters: MediaResourceFetchParameters?, encryptionKey: SecretFileEncryptionKey? = nil, decryptedSize: Int32? = nil, continueInBackground: Bool = false, useMainConnection: Bool = false) -> Signal<MediaResourceDataFetchResult, MediaResourceDataFetchError> {
+public func standaloneMultipartFetch(accountPeerId: PeerId, postbox: Postbox, network: Network, resource: TelegramMediaResource, datacenterId: Int, size: Int64?, intervals: Signal<[(Range<Int64>, MediaBoxFetchPriority)], NoError>, parameters: MediaResourceFetchParameters?, continueInBackground: Bool = false, useMainConnection: Bool = false) -> Signal<MediaResourceDataFetchResult, MediaResourceDataFetchError> {
     return multipartFetch(
         accountPeerId: accountPeerId,
         postbox: postbox,
@@ -998,8 +960,6 @@ private func multipartFetchV1(
     size: Int64?,
     intervals: Signal<[(Range<Int64>, MediaBoxFetchPriority)], NoError>,
     parameters: MediaResourceFetchParameters?,
-    encryptionKey: SecretFileEncryptionKey? = nil,
-    decryptedSize: Int64? = nil,
     continueInBackground: Bool = false,
     useMainConnection: Bool = false
 ) -> Signal<MediaResourceDataFetchResult, MediaResourceDataFetchError> {
@@ -1056,11 +1016,7 @@ private func multipartFetchV1(
             })
         }
         
-        if encryptionKey != nil {
-            subscriber.putNext(.reset)
-        }
-        
-        let manager = MultipartFetchManager(resource: resource, parameters: parameters, size: size, intervals: intervals, encryptionKey: encryptionKey, decryptedSize: decryptedSize, location: location, accountPeerId: accountPeerId, postbox: postbox, network: network, networkStatsContext: networkStatsContext, revalidationContext: mediaReferenceRevalidationContext, partReady: { dataOffset, data in
+        let manager = MultipartFetchManager(resource: resource, parameters: parameters, size: size, intervals: intervals, location: location, accountPeerId: accountPeerId, postbox: postbox, network: network, networkStatsContext: networkStatsContext, revalidationContext: mediaReferenceRevalidationContext, partReady: { dataOffset, data in
             subscriber.putNext(.dataPart(resourceOffset: dataOffset, data: data, range: 0 ..< Int64(data.count), complete: false))
         }, reportCompleteSize: { size in
             subscriber.putNext(.resourceSizeUpdated(size))
@@ -1091,8 +1047,6 @@ func multipartFetch(
     size: Int64?,
     intervals: Signal<[(Range<Int64>, MediaBoxFetchPriority)], NoError>,
     parameters: MediaResourceFetchParameters?,
-    encryptionKey: SecretFileEncryptionKey? = nil,
-    decryptedSize: Int64? = nil,
     continueInBackground: Bool = false,
     useMainConnection: Bool = false
 ) -> Signal<MediaResourceDataFetchResult, MediaResourceDataFetchError> {
@@ -1107,8 +1061,6 @@ func multipartFetch(
             size: size,
             intervals: intervals,
             parameters: parameters,
-            encryptionKey: encryptionKey,
-            decryptedSize: decryptedSize,
             continueInBackground: continueInBackground,
             useMainConnection: useMainConnection
         )
@@ -1124,8 +1076,6 @@ func multipartFetch(
         size: size,
         intervals: intervals,
         parameters: parameters,
-        encryptionKey: encryptionKey,
-        decryptedSize: decryptedSize,
         continueInBackground: continueInBackground,
         useMainConnection: useMainConnection
     )

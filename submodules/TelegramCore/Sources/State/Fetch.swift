@@ -89,18 +89,6 @@ func fetchResource(
     if let _ = resource as? EmptyMediaResource {
         return .single(.reset)
         |> then(.never())
-    } else if let secretFileResource = resource as? SecretFileMediaResource {
-        return .single(.dataPart(resourceOffset: 0, data: Data(), range: 0 ..< 0, complete: false))
-        |> then(fetchSecretFileResource(
-            accountPeerId: accountPeerId,
-            postbox: postbox,
-            network: network,
-            mediaReferenceRevalidationContext: mediaReferenceRevalidationContext,
-            networkStatsContext: networkStatsContext,
-            resource: secretFileResource,
-            intervals: intervals,
-            parameters: parameters
-        ))
     } else if let cloudResource = resource as? TelegramMultipartFetchableResource {
         return .single(.dataPart(resourceOffset: 0, data: Data(), range: 0 ..< 0, complete: false))
         |> then(fetchCloudMediaLocation(

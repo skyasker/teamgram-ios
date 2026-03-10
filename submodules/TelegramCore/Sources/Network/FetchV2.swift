@@ -305,8 +305,6 @@ private final class FetchImpl {
         private let datacenterId: Int
         private let size: Int64?
         private let parameters: MediaResourceFetchParameters?
-        private let encryptionKey: SecretFileEncryptionKey?
-        private let decryptedSize: Int64?
         private let continueInBackground: Bool
         private let useMainConnection: Bool
         private let onNext: (MediaResourceDataFetchResult) -> Void
@@ -338,8 +336,6 @@ private final class FetchImpl {
             size: Int64?,
             intervals: Signal<[(Range<Int64>, MediaBoxFetchPriority)], NoError>,
             parameters: MediaResourceFetchParameters?,
-            encryptionKey: SecretFileEncryptionKey?,
-            decryptedSize: Int64?,
             continueInBackground: Bool,
             useMainConnection: Bool,
             onNext: @escaping (MediaResourceDataFetchResult) -> Void,
@@ -355,8 +351,6 @@ private final class FetchImpl {
             self.datacenterId = datacenterId
             self.size = size
             self.parameters = parameters
-            self.encryptionKey = encryptionKey
-            self.decryptedSize = decryptedSize
             self.continueInBackground = continueInBackground
             self.useMainConnection = useMainConnection
             
@@ -407,12 +401,6 @@ private final class FetchImpl {
             if self.state == nil {
                 Logger.shared.log("FetchV2", "\(self.loggingIdentifier): initializing to .datacenter(\(self.datacenterId))")
                 
-                var decryptionState: DecryptionState?
-                if let encryptionKey = self.encryptionKey, let decryptedSize = self.decryptedSize {
-                    decryptionState = DecryptionState(aesKey: encryptionKey.aesKey, aesIv: encryptionKey.aesIv, decryptedSize: decryptedSize)
-                    self.onNext(.reset)
-                }
-                
                 self.state = .fetching(FetchingState(
                     fetchLocation: .datacenter(self.datacenterId),
                     partSize: self.defaultPartSize,
@@ -421,7 +409,7 @@ private final class FetchImpl {
                     partAlignment: 4 * 1024,
                     partDivision: 1 * 1024 * 1024,
                     maxPendingParts: 6,
-                    decryptionState: decryptionState
+                    decryptionState: nil
                 ))
             }
             guard let state = self.state else {
@@ -1073,8 +1061,6 @@ private final class FetchImpl {
         size: Int64?,
         intervals: Signal<[(Range<Int64>, MediaBoxFetchPriority)], NoError>,
         parameters: MediaResourceFetchParameters?,
-        encryptionKey: SecretFileEncryptionKey?,
-        decryptedSize: Int64?,
         continueInBackground: Bool,
         useMainConnection: Bool,
         onNext: @escaping (MediaResourceDataFetchResult) -> Void,
@@ -1094,8 +1080,6 @@ private final class FetchImpl {
                 size: size,
                 intervals: intervals,
                 parameters: parameters,
-                encryptionKey: encryptionKey,
-                decryptedSize: decryptedSize,
                 continueInBackground: continueInBackground,
                 useMainConnection: useMainConnection,
                 onNext: onNext,
@@ -1115,8 +1099,6 @@ func multipartFetchV2(
     size: Int64?,
     intervals: Signal<[(Range<Int64>, MediaBoxFetchPriority)], NoError>,
     parameters: MediaResourceFetchParameters?,
-    encryptionKey: SecretFileEncryptionKey?,
-    decryptedSize: Int64?,
     continueInBackground: Bool,
     useMainConnection: Bool
 ) -> Signal<MediaResourceDataFetchResult, MediaResourceDataFetchError> {
@@ -1131,8 +1113,6 @@ func multipartFetchV2(
             size: size,
             intervals: intervals,
             parameters: parameters,
-            encryptionKey: encryptionKey,
-            decryptedSize: decryptedSize,
             continueInBackground: continueInBackground,
             useMainConnection: useMainConnection,
             onNext: subscriber.putNext,

@@ -66,7 +66,7 @@ func _internal_saveCompleteCallDebugLog(account: Account, callId: CallId, logPat
         return .complete()
     }
     
-    return multipartUpload(network: account.network, postbox: account.postbox, source: .tempFile(tempFile), encrypt: false, tag: nil, hintFileSize: size, hintFileIsLarge: false, forceNoBigParts: true, useLargerParts: false)
+    return multipartUpload(network: account.network, postbox: account.postbox, source: .tempFile(tempFile), tag: nil, hintFileSize: size, hintFileIsLarge: false, forceNoBigParts: true, useLargerParts: false)
     |> mapToSignal { value -> Signal<Never, MultipartUploadError> in
         switch value {
         case .progress:
@@ -77,8 +77,6 @@ func _internal_saveCompleteCallDebugLog(account: Account, callId: CallId, logPat
                 return .generic
             }
             |> ignoreValues
-        case .inputSecretFile:
-            return .fail(.generic)
         }
     }
     |> `catch` { _ -> Signal<Never, NoError> in

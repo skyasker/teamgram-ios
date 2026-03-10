@@ -76,9 +76,9 @@ extension GroupCallReference {
 enum CallSessionInternalState {
     case ringing(id: Int64, accessHash: Int64, gAHash: Data, b: Data, versions: [String], conferenceCall: GroupCallReference?)
     case accepting(id: Int64, accessHash: Int64, gAHash: Data, b: Data, conferenceCall: GroupCallReference?, disposable: Disposable)
-    case awaitingConfirmation(id: Int64, accessHash: Int64, gAHash: Data, b: Data, config: SecretChatEncryptionConfig)
+    case awaitingConfirmation(id: Int64, accessHash: Int64, gAHash: Data, b: Data, config: CallSessionEncryptionConfig)
     case requesting(a: Data, conferenceCall: GroupCallReference?, disposable: Disposable)
-    case requested(id: Int64, accessHash: Int64, a: Data, gA: Data, config: SecretChatEncryptionConfig, remoteConfirmationTimestamp: Int32?, conferenceCall: GroupCallReference?)
+    case requested(id: Int64, accessHash: Int64, a: Data, gA: Data, config: CallSessionEncryptionConfig, remoteConfirmationTimestamp: Int32?, conferenceCall: GroupCallReference?)
     case confirming(id: Int64, accessHash: Int64, key: Data, keyId: Int64, keyVisualHash: Data, conferenceCall: GroupCallReference?, disposable: Disposable)
     case active(id: Int64, accessHash: Int64, beginTimestamp: Int32, key: Data, keyId: Int64, keyVisualHash: Data, connections: CallSessionConnectionSet, maxLayer: Int32, version: String, customParameters: String?, allowsP2P: Bool, conferenceCall: GroupCallReference?, willSwitchToConference: Bool)
     case switchedToConference(key: Data, keyVisualHash: Data, conferenceCall: GroupCallReference)
@@ -1145,7 +1145,7 @@ private final class CallSessionManagerContext {
         }
     }
     
-    private func makeSessionEncryptionKey(config: SecretChatEncryptionConfig, gAHash: Data, b: Data, gA: Data) -> (key: Data, keyId: Int64, keyVisualHash: Data)? {
+    private func makeSessionEncryptionKey(config: CallSessionEncryptionConfig, gAHash: Data, b: Data, gA: Data) -> (key: Data, keyId: Int64, keyVisualHash: Data)? {
         var key = MTExp(self.network.encryptionProvider, gA, b, config.p.makeData())!
         
         if key.count > 256 {
@@ -1353,8 +1353,8 @@ public final class CallSessionManager {
 }
 
 private enum AcceptedCall {
-    case waiting(config: SecretChatEncryptionConfig)
-    case call(config: SecretChatEncryptionConfig, gA: Data, timestamp: Int32, connections: CallSessionConnectionSet, maxLayer: Int32, version: String, customParameters: String?, allowsP2P: Bool, conferenceCall: GroupCallReference?)
+    case waiting(config: CallSessionEncryptionConfig)
+    case call(config: CallSessionEncryptionConfig, gA: Data, timestamp: Int32, connections: CallSessionConnectionSet, maxLayer: Int32, version: String, customParameters: String?, allowsP2P: Bool, conferenceCall: GroupCallReference?)
 }
 
 private enum AcceptCallResult {
@@ -1363,7 +1363,7 @@ private enum AcceptCallResult {
 }
 
 private func acceptCallSession(accountPeerId: PeerId, postbox: Postbox, network: Network, stableId: CallSessionStableId, accessHash: Int64, b: Data, maxLayer: Int32, versions: [String]) -> Signal<AcceptCallResult, NoError> {
-    return validatedEncryptionConfig(postbox: postbox, network: network)
+    return validatedCallSessionEncryptionConfig(network: network)
     |> mapToSignal { config -> Signal<AcceptCallResult, NoError> in
         var gValue: Int32 = config.g.byteSwapped
         let g = Data(bytes: &gValue, count: 4)
@@ -1426,12 +1426,12 @@ private func acceptCallSession(accountPeerId: PeerId, postbox: Postbox, network:
 }
 
 private enum RequestCallSessionResult {
-    case success(id: CallSessionStableId, accessHash: Int64, config: SecretChatEncryptionConfig, gA: Data, remoteConfirmationTimestamp: Int32?)
+    case success(id: CallSessionStableId, accessHash: Int64, config: CallSessionEncryptionConfig, gA: Data, remoteConfirmationTimestamp: Int32?)
     case failed(CallSessionError)
 }
 
 private func requestCallSession(postbox: Postbox, network: Network, peerId: PeerId, a: Data, maxLayer: Int32, versions: [String], isVideo: Bool, conferenceCall: GroupCallReference?) -> Signal<RequestCallSessionResult, NoError> {
-    return validatedEncryptionConfig(postbox: postbox, network: network)
+    return validatedCallSessionEncryptionConfig(network: network)
     |> mapToSignal { config -> Signal<RequestCallSessionResult, NoError> in
         return postbox.transaction { transaction -> Signal<RequestCallSessionResult, NoError> in
             if let peer = transaction.getPeer(peerId), let inputUser = apiInputUser(peer) {

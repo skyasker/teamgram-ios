@@ -3,7 +3,6 @@ import Postbox
 import TelegramApi
 import SwiftSignalKit
 import MtProtoKit
-import CryptoUtils
 import ManagedFile
 
 private typealias SignalKitTimer = SwiftSignalKit.Timer
@@ -17,61 +16,20 @@ private struct UploadPart {
     let bigPart: Bool
 }
 
-private func md5(_ data: Data) -> Data {
-    return data.withUnsafeBytes { rawBytes -> Data in
-        let bytes = rawBytes.baseAddress!
-        return CryptoMD5(bytes, Int32(data.count))
-    }
-}
-
 private final class MultipartUploadState {
-    let aesKey: Data
-    var aesIv: Data
     var effectiveSize: Int64 = 0
     
-    init(encryptionKey: SecretFileEncryptionKey?) {
-        if let encryptionKey = encryptionKey {
-            self.aesKey = encryptionKey.aesKey
-            self.aesIv = encryptionKey.aesIv
-        } else {
-            self.aesKey = Data()
-            self.aesIv = Data()
-        }
+    init() {
     }
     
     func transformHeader(data: Data) -> Data {
-        assert(self.aesKey.isEmpty)
         self.effectiveSize += Int64(data.count)
         return data
     }
     
     func transform(data: Data) -> Data {
-        if self.aesKey.count != 0 {
-            var encryptedData = data
-            var paddingSize = 0
-            while (encryptedData.count + paddingSize) % 16 != 0 {
-                paddingSize += 1
-            }
-            if paddingSize != 0 {
-                encryptedData.count = encryptedData.count + paddingSize
-            }
-            let encryptedDataCount = encryptedData.count
-            encryptedData.withUnsafeMutableBytes { rawBytes -> Void in
-                let bytes = rawBytes.baseAddress!.assumingMemoryBound(to: UInt8.self)
-                if paddingSize != 0 {
-                    arc4random_buf(bytes.advanced(by: encryptedDataCount - paddingSize), paddingSize)
-                }
-                self.aesIv.withUnsafeMutableBytes { rawIv -> Void in
-                    let iv = rawIv.baseAddress!.assumingMemoryBound(to: UInt8.self)
-                    MTAesEncryptBytesInplaceAndModifyIv(bytes, encryptedDataCount, self.aesKey, iv)
-                }
-            }
-            self.effectiveSize += Int64(encryptedData.count)
-            return encryptedData
-        } else {
-            self.effectiveSize += Int64(data.count)
-            return data
-        }
+        self.effectiveSize += Int64(data.count)
+        return data
     }
     
     func finalize() -> Int64 {
@@ -143,7 +101,7 @@ private final class MultipartUploadManager {
     
     let state: MultipartUploadState
     
-    init(headerSize: Int32, data: Signal<MultipartUploadData, NoError>, encryptionKey: SecretFileEncryptionKey?, hintFileSize: Int64?, hintFileIsLarge: Bool, forceNoBigParts: Bool, useLargerParts: Bool, increaseParallelParts: Bool, uploadPart: @escaping (UploadPart) -> Signal<Void, UploadPartError>, progress: @escaping (Float) -> Void, completed: @escaping (MultipartIntermediateResult?) -> Void) {
+    init(headerSize: Int32, data: Signal<MultipartUploadData, NoError>, hintFileSize: Int64?, hintFileIsLarge: Bool, forceNoBigParts: Bool, useLargerParts: Bool, increaseParallelParts: Bool, uploadPart: @escaping (UploadPart) -> Signal<Void, UploadPartError>, progress: @escaping (Float) -> Void, completed: @escaping (MultipartIntermediateResult?) -> Void) {
         self.dataSignal = data
         
         var fileId: Int64 = 0
@@ -159,7 +117,7 @@ private final class MultipartUploadManager {
         self.forceNoBigParts = forceNoBigParts
         self.useLargerParts = useLargerParts
         
-        self.state = MultipartUploadState(encryptionKey: encryptionKey)
+        self.state = MultipartUploadState()
         
         self.committedOffset = 0
         self.uploadPart = uploadPart
@@ -301,7 +259,7 @@ private final class MultipartUploadManager {
                 case .uploading:
                     break
             }
-        } else if let resourceData = self.resourceData, self.state.aesKey.isEmpty || resourceData.complete {
+        } else if let resourceData = self.resourceData {
             while uploadingParts.count < self.parallelParts {
                 switch self.headerPartState {
                     case .notStarted:
@@ -388,7 +346,6 @@ private final class MultipartUploadManager {
 enum MultipartUploadResult {
     case progress(Float)
     case inputFile(Api.InputFile)
-    case inputSecretFile(Api.InputEncryptedFile, Int64, SecretFileEncryptionKey)
 }
 
 public enum MultipartUploadSource {
@@ -402,7 +359,7 @@ enum MultipartUploadError {
     case generic
 }
 
-func multipartUpload(network: Network, postbox: Postbox, source: MultipartUploadSource, encrypt: Bool, tag: MediaResourceFetchTag?, hintFileSize: Int64?, hintFileIsLarge: Bool, forceNoBigParts: Bool, useLargerParts: Bool = false, increaseParallelParts: Bool = false, useMultiplexedRequests: Bool = true, useCompression: Bool = false) -> Signal<MultipartUploadResult, MultipartUploadError> {
+func multipartUpload(network: Network, postbox: Postbox, source: MultipartUploadSource, tag: MediaResourceFetchTag?, hintFileSize: Int64?, hintFileIsLarge: Bool, forceNoBigParts: Bool, useLargerParts: Bool = false, increaseParallelParts: Bool = false, useMultiplexedRequests: Bool = true, useCompression: Bool = false) -> Signal<MultipartUploadResult, MultipartUploadError> {
     enum UploadInterface {
         case download(Download)
         case multiplexed(manager: MultiplexedRequestManager, datacenterId: Int, consumerId: Int64)
@@ -421,23 +378,6 @@ func multipartUpload(network: Network, postbox: Postbox, source: MultipartUpload
     return uploadInterface
     |> mapToSignalPromotingError { uploadInterface -> Signal<MultipartUploadResult, MultipartUploadError> in
         return Signal { subscriber in
-            var encryptionKey: SecretFileEncryptionKey?
-            if encrypt {
-                var aesKey = Data()
-                aesKey.count = 32
-                var aesIv = Data()
-                aesIv.count = 32
-                aesKey.withUnsafeMutableBytes { rawBytes -> Void in
-                    let bytes = rawBytes.baseAddress!
-                    arc4random_buf(bytes, 32)
-                }
-                aesIv.withUnsafeMutableBytes { rawBytes -> Void in
-                    let bytes = rawBytes.baseAddress!
-                    arc4random_buf(bytes, 32)
-                }
-                encryptionKey = SecretFileEncryptionKey(aesKey: aesKey, aesIv: aesIv)
-            }
-            
             let dataSignal: Signal<MultipartUploadData, NoError>
             let headerSize: Int32
             let fetchedResource: Signal<Void, FetchResourceError>
@@ -479,7 +419,7 @@ func multipartUpload(network: Network, postbox: Postbox, source: MultipartUpload
                 }
             }
             
-            let manager = MultipartUploadManager(headerSize: headerSize, data: dataSignal, encryptionKey: encryptionKey, hintFileSize: hintFileSize, hintFileIsLarge: hintFileIsLarge, forceNoBigParts: forceNoBigParts, useLargerParts: useLargerParts, increaseParallelParts: increaseParallelParts, uploadPart: { part in
+            let manager = MultipartUploadManager(headerSize: headerSize, data: dataSignal, hintFileSize: hintFileSize, hintFileIsLarge: hintFileIsLarge, forceNoBigParts: forceNoBigParts, useLargerParts: useLargerParts, increaseParallelParts: increaseParallelParts, uploadPart: { part in
                 switch uploadInterface {
                 case let .download(download):
                     return download.uploadPart(fileId: part.fileId, index: part.index, data: part.data, asBigPart: part.bigPart, bigTotalParts: part.bigTotalParts, useCompression: useCompression, onFloodWaitError: onFloodWaitError)
@@ -490,35 +430,12 @@ func multipartUpload(network: Network, postbox: Postbox, source: MultipartUpload
                 subscriber.putNext(.progress(progress))
             }, completed: { result in
                 if let result = result {
-                    if let encryptionKey = encryptionKey {
-                        let keyDigest = md5(encryptionKey.aesKey + encryptionKey.aesIv)
-                        var fingerprint: Int32 = 0
-                        keyDigest.withUnsafeBytes { rawBytes -> Void in
-                            let bytes = rawBytes.baseAddress!.assumingMemoryBound(to: UInt8.self)
-                            
-                            withUnsafeMutableBytes(of: &fingerprint, { ptr -> Void in
-                                let uintPtr = ptr.baseAddress!.assumingMemoryBound(to: UInt8.self)
-                                uintPtr[0] = bytes[0] ^ bytes[4]
-                                uintPtr[1] = bytes[1] ^ bytes[5]
-                                uintPtr[2] = bytes[2] ^ bytes[6]
-                                uintPtr[3] = bytes[3] ^ bytes[7]
-                            })
-                        }
-                        if let _ = result.bigTotalParts {
-                            let inputFile = Api.InputEncryptedFile.inputEncryptedFileBigUploaded(id: result.id, parts: result.partCount, keyFingerprint: fingerprint)
-                            subscriber.putNext(.inputSecretFile(inputFile, result.size, encryptionKey))
-                        } else {
-                            let inputFile = Api.InputEncryptedFile.inputEncryptedFileUploaded(id: result.id, parts: result.partCount, md5Checksum: result.md5Digest, keyFingerprint: fingerprint)
-                            subscriber.putNext(.inputSecretFile(inputFile, result.size, encryptionKey))
-                        }
+                    if let _ = result.bigTotalParts {
+                        let inputFile = Api.InputFile.inputFileBig(id: result.id, parts: result.partCount, name: "file.jpg")
+                        subscriber.putNext(.inputFile(inputFile))
                     } else {
-                        if let _ = result.bigTotalParts {
-                            let inputFile = Api.InputFile.inputFileBig(id: result.id, parts: result.partCount, name: "file.jpg")
-                            subscriber.putNext(.inputFile(inputFile))
-                        } else {
-                            let inputFile = Api.InputFile.inputFile(id: result.id, parts: result.partCount, name: "file.jpg", md5Checksum: result.md5Digest)
-                            subscriber.putNext(.inputFile(inputFile))
-                        }
+                        let inputFile = Api.InputFile.inputFile(id: result.id, parts: result.partCount, name: "file.jpg", md5Checksum: result.md5Digest)
+                        subscriber.putNext(.inputFile(inputFile))
                     }
                     subscriber.putCompletion()
                 } else {

@@ -109,7 +109,7 @@ private enum UploadedWallpaperDataContent {
 }
 
 private func uploadedWallpaper(postbox: Postbox, network: Network, resource: MediaResource) -> Signal<UploadedWallpaperData, NoError> {
-    return multipartUpload(network: network, postbox: postbox, source: .resource(.standalone(resource: resource)), encrypt: false, tag: TelegramMediaResourceFetchTag(statsCategory: .image, userContentType: .image), hintFileSize: nil, hintFileIsLarge: false, forceNoBigParts: false)
+    return multipartUpload(network: network, postbox: postbox, source: .resource(.standalone(resource: resource)), tag: TelegramMediaResourceFetchTag(statsCategory: .image, userContentType: .image), hintFileSize: nil, hintFileIsLarge: false, forceNoBigParts: false)
     |> map { result -> UploadedWallpaperData in
         return UploadedWallpaperData(resource: resource, content: .result(result))
     }
@@ -134,17 +134,15 @@ func _internal_uploadWallpaper(postbox: Postbox, network: Network, resource: Med
                     case let .progress(progress):
                         return .single((.progress(progress), result.resource))
                     case let .inputFile(file):
-                    var flags: Int32 = 0
-                    if forChat {
-                        flags |= 1 << 0
-                    }
-                    return network.request(Api.functions.account.uploadWallPaper(flags: flags, file: file, mimeType: mimeType, settings: apiWallpaperSettings(settings)))
-                    |> mapError { _ in return UploadWallpaperError.generic }
-                    |> map { wallpaper -> (UploadWallpaperStatus, MediaResource?) in
-                        return (.complete(TelegramWallpaper(apiWallpaper: wallpaper)), result.resource)
-                    }
-                    default:
-                        return .fail(.generic)
+                        var flags: Int32 = 0
+                        if forChat {
+                            flags |= 1 << 0
+                        }
+                        return network.request(Api.functions.account.uploadWallPaper(flags: flags, file: file, mimeType: mimeType, settings: apiWallpaperSettings(settings)))
+                        |> mapError { _ in return UploadWallpaperError.generic }
+                        |> map { wallpaper -> (UploadWallpaperStatus, MediaResource?) in
+                            return (.complete(TelegramWallpaper(apiWallpaper: wallpaper)), result.resource)
+                        }
                 }
         }
     }

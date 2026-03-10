@@ -1262,8 +1262,6 @@ private final class NotificationServiceHandler {
                                                                 contentType: contentType,
                                                                 isRandomAccessAllowed: true
                                                             ),
-                                                            encryptionKey: nil,
-                                                            decryptedSize: nil,
                                                             continueInBackground: false,
                                                             useMainConnection: true
                                                         ).start(next: { result in
@@ -1348,8 +1346,6 @@ private final class NotificationServiceHandler {
                                                                 contentType: .other,
                                                                 isRandomAccessAllowed: true
                                                             ),
-                                                            encryptionKey: nil,
-                                                            decryptedSize: nil,
                                                             continueInBackground: false,
                                                             useMainConnection: true
                                                         ).start(next: { result in

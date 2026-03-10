@@ -491,7 +491,7 @@ if "".isEmpty {
                 } else {
                     imageReference = .standalone(media: transformedImage)
                 }
-                return multipartUpload(network: network, postbox: postbox, source: .resource(imageReference.resourceReference(largestRepresentation.resource)), encrypt: false, tag: TelegramMediaResourceFetchTag(statsCategory: .image, userContentType: .image), hintFileSize: nil, hintFileIsLarge: false, forceNoBigParts: false)
+                return multipartUpload(network: network, postbox: postbox, source: .resource(imageReference.resourceReference(largestRepresentation.resource)), tag: TelegramMediaResourceFetchTag(statsCategory: .image, userContentType: .image), hintFileSize: nil, hintFileIsLarge: false, forceNoBigParts: false)
                 |> mapError { _ -> PendingMessageUploadError in return .generic }
                 |> mapToSignal { next -> Signal<PendingMessageUploadedContentResult, PendingMessageUploadError> in
                     switch next {
@@ -565,8 +565,6 @@ if "".isEmpty {
                                     return .fail(.generic)
                                 }
                             }
-                        case .inputSecretFile(_, _, _):
-                            return .fail(.generic)
                     }
                 }
             }
@@ -673,7 +671,7 @@ private enum UploadedMediaFileAndThumbnail {
 }
 
 private func uploadedThumbnail(network: Network, postbox: Postbox, resourceReference: MediaResourceReference, forceNoBigParts: Bool = false) -> Signal<Api.InputFile?, PendingMessageUploadError> {
-    return multipartUpload(network: network, postbox: postbox, source: .resource(resourceReference), encrypt: false, tag: TelegramMediaResourceFetchTag(statsCategory: .image, userContentType: .image), hintFileSize: nil, hintFileIsLarge: false, forceNoBigParts: forceNoBigParts)
+    return multipartUpload(network: network, postbox: postbox, source: .resource(resourceReference), tag: TelegramMediaResourceFetchTag(statsCategory: .image, userContentType: .image), hintFileSize: nil, hintFileIsLarge: false, forceNoBigParts: forceNoBigParts)
     |> mapError { _ -> PendingMessageUploadError in return .generic }
     |> mapToSignal { result -> Signal<Api.InputFile?, PendingMessageUploadError> in
         switch result {
@@ -681,8 +679,6 @@ private func uploadedThumbnail(network: Network, postbox: Postbox, resourceRefer
                 return .complete()
             case let .inputFile(inputFile):
                 return .single(inputFile)
-            default:
-                return .single(nil)
         }
     }
 }
@@ -696,7 +692,7 @@ private func uploadedVideoCover(network: Network, postbox: Postbox, resourceRefe
         guard let inputPeer else {
             return .single(.inputPhotoEmpty)
         }
-        return multipartUpload(network: network, postbox: postbox, source: .resource(resourceReference), encrypt: false, tag: TelegramMediaResourceFetchTag(statsCategory: .image, userContentType: .image), hintFileSize: nil, hintFileIsLarge: false, forceNoBigParts: true)
+        return multipartUpload(network: network, postbox: postbox, source: .resource(resourceReference), tag: TelegramMediaResourceFetchTag(statsCategory: .image, userContentType: .image), hintFileSize: nil, hintFileIsLarge: false, forceNoBigParts: true)
         |> mapError { _ -> PendingMessageUploadError in return .generic }
         |> mapToSignal { result -> Signal<Api.InputPhoto?, PendingMessageUploadError> in
             switch result {
@@ -717,8 +713,6 @@ private func uploadedVideoCover(network: Network, postbox: Postbox, resourceRefe
                         return .inputPhotoEmpty
                     }
                 }
-            default:
-                return .single(nil)
             }
         }
     }
@@ -838,7 +832,7 @@ private func uploadedMediaFileContent(network: Network, postbox: Postbox, auxili
         }
         let upload: Signal<MultipartUploadResult?, PendingMessageUploadError> = .single(nil)
         |> then(
-            messageMediaPreuploadManager.upload(network: network, postbox: postbox, source: .resource(fileReference.resourceReference(file.resource)), encrypt: false, tag: TelegramMediaResourceFetchTag(statsCategory: statsCategoryForFileWithAttributes(file.attributes), userContentType: nil), hintFileSize: hintSize, hintFileIsLarge: hintFileIsLarge, forceNoBigParts: forceNoBigParts)
+            messageMediaPreuploadManager.upload(network: network, postbox: postbox, source: .resource(fileReference.resourceReference(file.resource)), tag: TelegramMediaResourceFetchTag(statsCategory: statsCategoryForFileWithAttributes(file.attributes), userContentType: nil), hintFileSize: hintSize, hintFileIsLarge: hintFileIsLarge, forceNoBigParts: forceNoBigParts)
             |> mapError { _ -> PendingMessageUploadError in return .generic }
             |> map(Optional.init)
         )
@@ -1095,8 +1089,6 @@ private func uploadedMediaFileContent(network: Network, postbox: Postbox, auxili
                     } else {
                         return .complete()
                     }
-                case .inputSecretFile(_, _, _):
-                    return .fail(.generic)
             }
         }
         |> take(until: { result in

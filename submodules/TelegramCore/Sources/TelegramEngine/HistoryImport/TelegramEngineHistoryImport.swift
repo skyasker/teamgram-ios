@@ -60,7 +60,7 @@ public extension TelegramEngine {
         public func initSession(peerId: PeerId, file: TempBoxFile, mediaCount: Int32) -> Signal<Session, InitImportError> {
             let postbox = self.postbox
             let network = self.network
-            return multipartUpload(network: network, postbox: postbox, source: .tempFile(file), encrypt: false, tag: nil, hintFileSize: nil, hintFileIsLarge: false, forceNoBigParts: true, useLargerParts: true, increaseParallelParts: true, useMultiplexedRequests: false, useCompression: true)
+            return multipartUpload(network: network, postbox: postbox, source: .tempFile(file), tag: nil, hintFileSize: nil, hintFileIsLarge: false, forceNoBigParts: true, useLargerParts: true, increaseParallelParts: true, useMultiplexedRequests: false, useCompression: true)
             |> mapError { _ -> InitImportError in
                 return .generic
             }
@@ -98,8 +98,6 @@ public extension TelegramEngine {
                     }
                 case .progress:
                     return .complete()
-                case .inputSecretFile:
-                    return .fail(.generic)
                 }
             }
         }
@@ -128,7 +126,7 @@ public extension TelegramEngine {
 
             let postbox = self.postbox
             let network = self.network
-            return multipartUpload(network: network, postbox: postbox, source: .tempFile(file), encrypt: false, tag: nil, hintFileSize: nil, hintFileIsLarge: false, forceNoBigParts: forceNoBigParts, useLargerParts: true, useMultiplexedRequests: true)
+            return multipartUpload(network: network, postbox: postbox, source: .tempFile(file), tag: nil, hintFileSize: nil, hintFileIsLarge: false, forceNoBigParts: forceNoBigParts, useLargerParts: true, useMultiplexedRequests: true)
             |> mapError { _ -> UploadMediaError in
                 return .generic
             }
@@ -157,8 +155,6 @@ public extension TelegramEngine {
                     }
                 case let .progress(value):
                     return .single(value)
-                case .inputSecretFile:
-                    return .fail(.generic)
                 }
                 return network.request(Api.functions.messages.uploadImportedMedia(peer: session.inputPeer, importId: session.id, fileName: fileName, media: inputMedia))
                 |> mapError { error -> UploadMediaError in

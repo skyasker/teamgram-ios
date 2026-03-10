@@ -5,7 +5,7 @@ import SwiftSignalKit
 
 
 private func copyOrMoveResourceData(from fromResource: MediaResource, to toResource: MediaResource, mediaBox: MediaBox) {
-    if fromResource is CloudFileMediaResource || fromResource is CloudDocumentMediaResource || fromResource is SecretFileMediaResource {
+    if fromResource is CloudFileMediaResource || fromResource is CloudDocumentMediaResource {
         mediaBox.copyResourceData(from: fromResource.id, to: toResource.id)
     } else if let fromResource = fromResource as? LocalFileMediaResource, fromResource.isSecretRelated {
         mediaBox.copyResourceData(from: fromResource.id, to: toResource.id)

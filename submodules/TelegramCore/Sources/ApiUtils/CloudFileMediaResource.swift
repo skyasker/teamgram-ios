@@ -76,9 +76,3 @@ extension CloudDocumentMediaResource: TelegramCloudMediaResource, TelegramMultip
         return Api.InputFileLocation.inputDocumentFileLocation(id: self.fileId, accessHash: self.accessHash, fileReference: Buffer(data: fileReference ?? Data()), thumbSize: "")
     }
 }
-
-extension SecretFileMediaResource: TelegramCloudMediaResource, TelegramMultipartFetchableResource {
-    func apiInputLocation(fileReference: Data?) -> Api.InputFileLocation? {
-        return .inputEncryptedFileLocation(id: self.fileId, accessHash: self.accessHash)
-    }
-}
