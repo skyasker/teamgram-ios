@@ -63,9 +63,6 @@ private final class EmptyMiniAppListScreenInitialData: MiniAppListScreenInitialD
 private final class EmptyChatbotSetupScreenInitialData: ChatbotSetupScreenInitialData {
 }
 
-private final class EmptyQuickReplySetupScreenInitialData: QuickReplySetupScreenInitialData {
-}
-
 private final class EmptyRecentSessionsController: ViewController, RecentSessionsController {
     init() {
         super.init(navigationBarPresentationData: nil)
@@ -1821,20 +1818,6 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     public func makeChatbotSetupScreenInitialData(context: AccountContext) -> Signal<ChatbotSetupScreenInitialData, NoError> {
         let _ = context
         return .single(EmptyChatbotSetupScreenInitialData())
-    }
-
-
-
-
-
-    public func makeQuickReplySetupScreen(context: AccountContext, initialData: QuickReplySetupScreenInitialData) -> ViewController {
-        let _ = initialData
-        return unsupportedFeatureController(context: context)
-    }
-
-    public func makeQuickReplySetupScreenInitialData(context: AccountContext) -> Signal<QuickReplySetupScreenInitialData, NoError> {
-        let _ = context
-        return .single(EmptyQuickReplySetupScreenInitialData())
     }
 
 

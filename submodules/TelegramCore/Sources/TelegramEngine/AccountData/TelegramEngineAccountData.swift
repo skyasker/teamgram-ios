@@ -151,10 +151,6 @@ public extension TelegramEngine {
             let _ = _internal_reorderMessageShortcuts(account: self.account, ids: ids, localCompletion: completion).startStandalone()
         }
         
-        public func sendMessageShortcut(peerId: EnginePeer.Id, id: Int32) {
-            let _ = _internal_sendMessageShortcut(account: self.account, peerId: peerId, id: id).startStandalone()
-        }
-        
         public func cachedTimeZoneList() -> Signal<TimeZoneList?, NoError> {
             return _internal_cachedTimeZoneList(account: self.account)
         }

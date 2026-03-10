@@ -200,9 +200,6 @@ private final class AttachButtonComponent: CombinedComponent {
             case .standalone:
                 name = ""
                 imageName = ""
-            case .quickReply:
-                name = strings.Attachment_Reply
-                imageName = "Chat/Attach Menu/Reply"
             }
 
             let tintColor = component.isSelected ? component.theme.rootController.tabBar.selectedIconColor : component.theme.rootController.tabBar.iconColor
@@ -930,8 +927,6 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate {
         }, togglePeerNotifications: {
         }, sendContextResult: { _, _, _, _ in
             return false
-        }, sendShortcut: { _ in
-        }, openEditShortcuts: {
         }, botSwitchChatWithPayload: { _, _ in
         }, beginMediaRecording: { _ in
         }, finishMediaRecording: { _ in
@@ -1353,8 +1348,6 @@ final class AttachmentPanel: ASDisplayNode, ASScrollViewDelegate {
                 accessibilityTitle = self.presentationData.strings.Attachment_Poll
             case .standalone:
                 accessibilityTitle = ""
-            case .quickReply:
-                accessibilityTitle = self.presentationData.strings.Attachment_Reply
             }
             buttonView.isAccessibilityElement = true
             buttonView.accessibilityLabel = accessibilityTitle

@@ -138,13 +138,6 @@ func _internal_reorderMessageShortcuts(account: Account, ids: [Int32], localComp
     return .complete()
 }
 
-func _internal_sendMessageShortcut(account: Account, peerId: PeerId, id: Int32) -> Signal<Never, NoError> {
-    let _ = account
-    let _ = peerId
-    let _ = id
-    return .complete()
-}
-
 func _internal_applySentQuickReplyMessage(transaction: Transaction, shortcut: String, quickReplyId: Int32) {
     let _ = transaction
     let _ = shortcut

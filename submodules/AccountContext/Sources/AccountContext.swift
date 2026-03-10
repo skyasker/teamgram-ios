@@ -633,10 +633,6 @@ public protocol TelegramRootControllerInterface: NavigationController {
     func openAvatars()
 }
 
-public protocol QuickReplySetupScreenInitialData: AnyObject {
-}
-
-
 public protocol ChatbotSetupScreenInitialData: AnyObject {
 }
 
@@ -771,8 +767,6 @@ public protocol SharedAccountContext: AnyObject {
     func makeFilterSettingsController(context: AccountContext, modal: Bool, scrollToTags: Bool, dismissed: (() -> Void)?) -> ViewController
     func makeChatbotSetupScreen(context: AccountContext, initialData: ChatbotSetupScreenInitialData) -> ViewController
     func makeChatbotSetupScreenInitialData(context: AccountContext) -> Signal<ChatbotSetupScreenInitialData, NoError>
-    func makeQuickReplySetupScreen(context: AccountContext, initialData: QuickReplySetupScreenInitialData) -> ViewController
-    func makeQuickReplySetupScreenInitialData(context: AccountContext) -> Signal<QuickReplySetupScreenInitialData, NoError>
     func makeBotSettingsScreen(context: AccountContext, peerId: EnginePeer.Id?) -> ViewController
     
     func navigateToChatController(_ params: NavigateToChatControllerParams)

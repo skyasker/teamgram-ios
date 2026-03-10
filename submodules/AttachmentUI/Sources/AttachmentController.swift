@@ -21,7 +21,6 @@ public enum AttachmentButtonType: Equatable {
     case gallery
     case file
     case location
-    case quickReply
     case contact
     case poll
     case standalone
@@ -34,8 +33,6 @@ public enum AttachmentButtonType: Equatable {
             return "file"
         case .location:
             return "location"
-        case .quickReply:
-            return "quickReply"
         case .contact:
             return "contact"
         case .poll:
@@ -61,12 +58,6 @@ public enum AttachmentButtonType: Equatable {
             }
         case .location:
             if case .location = rhs {
-                return true
-            } else {
-                return false
-            }
-        case .quickReply:
-            if case .quickReply = rhs {
                 return true
             } else {
                 return false

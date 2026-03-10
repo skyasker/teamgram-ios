@@ -80,16 +80,7 @@ extension ChatControllerImpl {
             isScheduledMessages = true
         }
         
-        var buttonsList = availableButtons
-        if let peer = self.presentationInterfaceState.renderedPeer?.peer, !isScheduledMessages, !peer.isDeleted {
-            if peer is TelegramUser {
-                if let index = buttonsList.firstIndex(where: { $0 == .location }) {
-                    buttonsList.insert(.quickReply, at: index + 1)
-                } else {
-                    buttonsList.append(.quickReply)
-                }
-            }
-        }
+        let buttonsList = availableButtons
         
         let initialButton: AttachmentButtonType? = .gallery
         let buttons: Signal<([AttachmentButtonType], [AttachmentButtonType], AttachmentButtonType?), NoError> = .single((buttonsList, buttonsList, initialButton))
@@ -419,22 +410,6 @@ extension ChatControllerImpl {
                             }
                         }
                     }))
-                case .quickReply:
-                    let _ = (strongSelf.context.sharedContext.makeQuickReplySetupScreenInitialData(context: strongSelf.context)
-                    |> take(1)
-                    |> deliverOnMainQueue).start(next: { [weak strongSelf] initialData in
-                        guard let strongSelf else {
-                            return
-                        }
-                        
-                        let controller = strongSelf.context.sharedContext.makeQuickReplySetupScreen(context: strongSelf.context, initialData: initialData)
-                        if let controller = controller as? AttachmentContainable {
-                            completion(controller, nil)
-                        } else {
-                            completion(nil, nil)
-                        }
-                        strongSelf.controllerNavigationDisposable.set(nil)
-                    })
                 default:
                     break
                 }

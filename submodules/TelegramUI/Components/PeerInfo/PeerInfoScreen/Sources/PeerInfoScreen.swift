@@ -347,8 +347,6 @@ final class PeerInfoSelectionPanelNode: ASDisplayNode {
         }, togglePeerNotifications: {
         }, sendContextResult: { _, _, _, _ in
             return false
-        }, sendShortcut: { _ in
-        }, openEditShortcuts: {
         }, botSwitchChatWithPayload: { _, _ in
         }, beginMediaRecording: { _ in
         }, finishMediaRecording: { _ in
