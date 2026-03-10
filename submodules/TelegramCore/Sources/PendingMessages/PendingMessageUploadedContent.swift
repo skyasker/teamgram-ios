@@ -215,40 +215,6 @@ func mediaContentToUpload(accountPeerId: PeerId, network: Network, postbox: Post
             input = .inputMediaGeoPoint(geoPoint: Api.InputGeoPoint.inputGeoPoint(flags: geoFlags, lat: map.latitude, long: map.longitude, accuracyRadius: map.accuracyRadius.flatMap({ Int32($0) })))
         }
         return .single(.content(PendingMessageUploadedContentAndReuploadInfo(content: .media(input, text), reuploadInfo: nil, cacheReferenceKey: nil)))
-    } else if let poll = media as? TelegramMediaPoll {
-        var pollFlags: Int32 = 0
-        switch poll.kind {
-        case let .poll(multipleAnswers):
-            if multipleAnswers {
-                pollFlags |= 1 << 2
-            }
-        case .quiz:
-            pollFlags |= 1 << 3
-        }
-        switch poll.publicity {
-        case .anonymous:
-            break
-        case .public:
-            pollFlags |= 1 << 1
-        }
-        var pollMediaFlags: Int32 = 0
-        var correctAnswers: [Buffer]?
-        if let correctAnswersValue = poll.correctAnswers {
-            pollMediaFlags |= 1 << 0
-            correctAnswers = correctAnswersValue.map { Buffer(data: $0) }
-        }
-        if poll.deadlineTimeout != nil {
-            pollFlags |= 1 << 4
-        }
-        var mappedSolution: String?
-        var mappedSolutionEntities: [Api.MessageEntity]?
-        if let solution = poll.results.solution {
-            mappedSolution = solution.text
-            mappedSolutionEntities = apiTextAttributeEntities(TextEntitiesMessageAttribute(entities: solution.entities), associatedPeers: SimpleDictionary())
-            pollMediaFlags |= 1 << 1
-        }
-        let inputPoll = Api.InputMedia.inputMediaPoll(flags: pollMediaFlags, poll: Api.Poll.poll(id: 0, flags: pollFlags, question: .textWithEntities(text: poll.text, entities: apiEntitiesFromMessageTextEntities(poll.textEntities, associatedPeers: SimpleDictionary())), answers: poll.options.map({ $0.apiOption }), closePeriod: poll.deadlineTimeout, closeDate: nil), correctAnswers: correctAnswers, solution: mappedSolution, solutionEntities: mappedSolutionEntities)
-        return .single(.content(PendingMessageUploadedContentAndReuploadInfo(content: .media(inputPoll, text), reuploadInfo: nil, cacheReferenceKey: nil)))
     } else if let media = media as? TelegramMediaDice {
         let inputDice = Api.InputMedia.inputMediaDice(emoticon: media.emoji)
         return .single(.content(PendingMessageUploadedContentAndReuploadInfo(content: .media(inputDice, text), reuploadInfo: nil, cacheReferenceKey: nil)))

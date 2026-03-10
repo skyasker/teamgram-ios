@@ -135,10 +135,6 @@ public extension TelegramEngine {
             return _internal_installInteractiveReadReactionsAction(postbox: self.account.postbox, stateManager: self.account.stateManager, peerId: peerId, getVisibleRange: getVisibleRange, didReadReactionsInMessages: didReadReactionsInMessages)
         }
 
-        public func pollResults(messageId: MessageId, poll: TelegramMediaPoll) -> PollResultsContext {
-            return PollResultsContext(account: self.account, messageId: messageId, poll: poll)
-        }
-
         public func earliestUnseenPersonalMentionMessage(peerId: PeerId, threadId: Int64?) -> Signal<EarliestUnseenPersonalMentionMessageResult, NoError> {
             let account = self.account
             return _internal_earliestUnseenPersonalMentionMessage(account: self.account, peerId: peerId, threadId: threadId)

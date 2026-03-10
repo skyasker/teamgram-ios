@@ -223,12 +223,6 @@ func makeBridgeMedia(message: Message, strings: PresentationStrings, chatPeer: P
                 bridgeAttachment.title = ""
                 bridgeMedia.append(bridgeAttachment)
             }
-        } else if let poll = m as? TelegramMediaPoll {
-            let bridgeAttachment = TGBridgeUnsupportedMediaAttachment()
-            bridgeAttachment.compactTitle = strings.Watch_Message_Poll
-            bridgeAttachment.title = strings.Watch_Message_Poll
-            bridgeAttachment.subtitle = poll.text
-            bridgeMedia.append(bridgeAttachment)
         } else if let contact = m as? TelegramMediaContact {
             let bridgeContact = TGBridgeContactMediaAttachment()
             if let peerId = contact.peerId {

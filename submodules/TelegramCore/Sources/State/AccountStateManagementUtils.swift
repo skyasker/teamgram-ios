@@ -1466,8 +1466,8 @@ private func finalStateWithUpdatesAndServerTime(accountPeerId: PeerId, postbox: 
                         langCode = langCodeValue
                 }
                 updatedState.updateLangPack(langCode: langCode, difference: difference)
-            case let .updateMessagePoll(_, pollId, poll, results):
-                updatedState.updateMessagePoll(MediaId(namespace: Namespaces.Media.CloudPoll, id: pollId), poll: poll, results: results)
+            case .updateMessagePoll(_, _, _, _):
+                break
             case let .updateFolderPeers(folderPeers, _, _):
                 for folderPeer in folderPeers {
                     switch folderPeer {
@@ -2523,7 +2523,7 @@ private func optimizedOperations(_ operations: [AccountStateMutationOperation]) 
     var currentAddQuickReplyMessages: OptimizeAddMessagesState?
     for operation in operations {
         switch operation {
-        case .DeleteMessages, .DeleteMessagesWithGlobalIds, .EditMessage, .UpdateMessagePoll, .UpdateMessageReactions, .UpdateMedia, .MergeApiChats, .MergeApiUsers, .MergePeerPresences, .UpdatePeer, .ReadInbox, .ReadOutbox, .ReadGroupFeedInbox, .ResetReadState, .ResetIncomingReadState, .UpdatePeerChatUnreadMark, .ResetMessageTagSummary, .UpdateNotificationSettings, .UpdateGlobalNotificationSettings, .AddPeerInputActivity, .UpdateCachedPeerData, .UpdatePinnedItemIds, .UpdatePinnedSavedItemIds, .ReadMessageContents, .UpdateMessageImpressionCount, .UpdateMessageForwardsCount, .UpdateInstalledStickerPacks, .UpdateRecentGifs, .UpdateChatInputState, .UpdateCall, .AddCallSignalingData, .UpdateLangPack, .UpdateMinAvailableMessage, .UpdateIsContact, .UpdatePeerChatInclusion, .UpdatePeersNearby, .UpdateTheme, .UpdateReadThread, .UpdateMessagesPinned, .UpdateAutoremoveTimeout, .UpdateAttachMenuBots, .UpdateAudioTranscription, .UpdateConfig, .UpdateNewAuthorization, .UpdateWallpaper, .UpdateRevenueBalances, .ReportMessageDelivery:
+        case .DeleteMessages, .DeleteMessagesWithGlobalIds, .EditMessage, .UpdateMessageReactions, .UpdateMedia, .MergeApiChats, .MergeApiUsers, .MergePeerPresences, .UpdatePeer, .ReadInbox, .ReadOutbox, .ReadGroupFeedInbox, .ResetReadState, .ResetIncomingReadState, .UpdatePeerChatUnreadMark, .ResetMessageTagSummary, .UpdateNotificationSettings, .UpdateGlobalNotificationSettings, .AddPeerInputActivity, .UpdateCachedPeerData, .UpdatePinnedItemIds, .UpdatePinnedSavedItemIds, .ReadMessageContents, .UpdateMessageImpressionCount, .UpdateMessageForwardsCount, .UpdateInstalledStickerPacks, .UpdateRecentGifs, .UpdateChatInputState, .UpdateCall, .AddCallSignalingData, .UpdateLangPack, .UpdateMinAvailableMessage, .UpdateIsContact, .UpdatePeerChatInclusion, .UpdatePeersNearby, .UpdateTheme, .UpdateReadThread, .UpdateMessagesPinned, .UpdateAutoremoveTimeout, .UpdateAttachMenuBots, .UpdateAudioTranscription, .UpdateConfig, .UpdateNewAuthorization, .UpdateWallpaper, .UpdateRevenueBalances, .ReportMessageDelivery:
                 if let currentAddMessages = currentAddMessages, !currentAddMessages.messages.isEmpty {
                     result.append(.AddMessages(currentAddMessages.messages, currentAddMessages.location))
                 }
@@ -3078,44 +3078,6 @@ func replayFinalState(
                 })
                 if let generatedEvent = generatedEvent {
                     addedReactionEvents.append(generatedEvent)
-                }
-            case let .UpdateMessagePoll(pollId, apiPoll, results):
-                if let poll = transaction.getMedia(pollId) as? TelegramMediaPoll {
-                    var updatedPoll = poll
-                    let resultsMin: Bool
-                    switch results {
-                    case let .pollResults(flags, _, _, _, _, _):
-                        resultsMin = (flags & (1 << 0)) != 0
-                    }
-                    if let apiPoll = apiPoll {
-                        switch apiPoll {
-                        case let .poll(id, flags, question, answers, closePeriod, _):
-                            let publicity: TelegramMediaPollPublicity
-                            if (flags & (1 << 1)) != 0 {
-                                publicity = .public
-                            } else {
-                                publicity = .anonymous
-                            }
-                            let kind: TelegramMediaPollKind
-                            if (flags & (1 << 3)) != 0 {
-                                kind = .quiz
-                            } else {
-                                kind = .poll(multipleAnswers: (flags & (1 << 2)) != 0)
-                            }
-                            
-                            let questionText: String
-                            let questionEntities: [MessageTextEntity]
-                            switch question {
-                            case let .textWithEntities(text, entities):
-                                questionText = text
-                                questionEntities = messageTextEntitiesFromApiEntities(entities)
-                            }
-                            
-                            updatedPoll = TelegramMediaPoll(pollId: MediaId(namespace: Namespaces.Media.CloudPoll, id: id), publicity: publicity, kind: kind, text: questionText, textEntities: questionEntities, options: answers.map(TelegramMediaPollOption.init(apiOption:)), correctAnswers: nil, results: poll.results, isClosed: (flags & (1 << 0)) != 0, deadlineTimeout: closePeriod)
-                        }
-                    }
-                    updatedPoll = updatedPoll.withUpdatedResults(TelegramMediaPollResults(apiResults: results), min: resultsMin)
-                    updateMessageMedia(transaction: transaction, id: pollId, media: updatedPoll)
                 }
             case let .UpdateMedia(id, media):
                 if let media = media as? TelegramMediaWebpage {

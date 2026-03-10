@@ -28,21 +28,7 @@ extension ChatControllerImpl {
 
     func forwardMessages(messages: [Message], options: ChatInterfaceForwardOptionsState? = nil, resetCurrent: Bool) {
         let _ = self.presentVoiceMessageDiscardAlert(action: {
-            var filter: ChatListNodePeersFilter = [.onlyWriteable, .excludeDisabled, .doNotSearchMessages]
-            var hasPublicPolls = false
-            var hasPublicQuiz = false
-            for message in messages {
-                for media in message.media {
-                    if let poll = media as? TelegramMediaPoll, case .public = poll.publicity {
-                        hasPublicPolls = true
-                        if case .quiz = poll.kind {
-                            hasPublicQuiz = true
-                        }
-                        filter.insert(.excludeChannels)
-                        break
-                    }
-                }
-            }
+            let filter: ChatListNodePeersFilter = [.onlyWriteable, .excludeDisabled, .doNotSearchMessages]
             var attemptSelectionImpl: ((EnginePeer, ChatListDisabledPeerReason) -> Void)?
             let controller = self.context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: self.context, updatedPresentationData: self.updatedPresentationData, filter: filter, hasFilters: true, attemptSelection: { peer, _, reason in
                 attemptSelectionImpl?(peer, reason)
@@ -53,8 +39,6 @@ extension ChatControllerImpl {
                     return
                 }
                 let presentationData = context.sharedContext.currentPresentationData.with { $0 }
-                let _ = hasPublicPolls
-                let _ = hasPublicQuiz
                 let _ = peer
                 switch reason {
                 case .generic:

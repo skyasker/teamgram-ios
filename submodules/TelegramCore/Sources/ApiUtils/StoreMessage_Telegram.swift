@@ -414,32 +414,8 @@ func textMediaAndExpirationTimerFromApiMedia(_ media: Api.MessageMedia?, _ peerI
             return (TelegramMediaGame(apiGame: game), nil, nil, nil, nil, nil)
         case .messageMediaInvoice:
             return (nil, nil, nil, nil, nil, nil)
-        case let .messageMediaPoll(poll, results):
-            switch poll {
-            case let .poll(id, flags, question, answers, closePeriod, _):
-                let publicity: TelegramMediaPollPublicity
-                if (flags & (1 << 1)) != 0 {
-                    publicity = .public
-                } else {
-                    publicity = .anonymous
-                }
-                let kind: TelegramMediaPollKind
-                if (flags & (1 << 3)) != 0 {
-                    kind = .quiz
-                } else {
-                    kind = .poll(multipleAnswers: (flags & (1 << 2)) != 0)
-                }
-                
-                let questionText: String
-                let questionEntities: [MessageTextEntity]
-                switch question {
-                case let .textWithEntities(text, entities):
-                    questionText = text
-                    questionEntities = messageTextEntitiesFromApiEntities(entities)
-                }
-                
-                return (TelegramMediaPoll(pollId: MediaId(namespace: Namespaces.Media.CloudPoll, id: id), publicity: publicity, kind: kind, text: questionText, textEntities: questionEntities, options: answers.map(TelegramMediaPollOption.init(apiOption:)), correctAnswers: nil, results: TelegramMediaPollResults(apiResults: results), isClosed: (flags & (1 << 0)) != 0, deadlineTimeout: closePeriod), nil, nil, nil, nil, nil)
-            }
+        case .messageMediaPoll:
+            return (TelegramMediaUnsupported(), nil, nil, nil, nil, nil)
         case let .messageMediaDice(value, emoticon):
             return (TelegramMediaDice(emoji: emoticon, value: value), nil, nil, nil, nil, nil)
         case .messageMediaStory:

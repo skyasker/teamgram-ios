@@ -11,7 +11,6 @@ public enum EngineMedia: Equatable {
     case dice(TelegramMediaDice)
     case expiredContent(TelegramMediaExpiredContent)
     case game(TelegramMediaGame)
-    case poll(TelegramMediaPoll)
     case unsupported(TelegramMediaUnsupported)
     case webFile(TelegramMediaWebFile)
     case webpage(TelegramMediaWebpage)
@@ -36,8 +35,6 @@ public extension EngineMedia {
             return expiredContent.id
         case let .game(game):
             return game.id
-        case let .poll(poll):
-            return poll.id
         case let .unsupported(unsupported):
             return unsupported.id
         case let .webFile(webFile):
@@ -67,8 +64,6 @@ public extension EngineMedia {
             self = .expiredContent(expiredContent)
         case let game as TelegramMediaGame:
             self = .game(game)
-        case let poll as TelegramMediaPoll:
-            self = .poll(poll)
         case let unsupported as TelegramMediaUnsupported:
             self = .unsupported(unsupported)
         case let webFile as TelegramMediaWebFile:
@@ -98,8 +93,6 @@ public extension EngineMedia {
             return expiredContent
         case let .game(game):
             return game
-        case let .poll(poll):
-            return poll
         case let .unsupported(unsupported):
             return unsupported
         case let .webFile(webFile):

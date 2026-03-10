@@ -109,26 +109,6 @@ private func _internal_translateMessagesByPeerId(account: Account, peerId: Engin
             return .never()
         }
         
-        let polls = messages.compactMap { msg in
-            if let poll = msg.media.first as? TelegramMediaPoll {
-                return (poll, msg.id)
-            } else {
-                return nil
-            }
-        }
-        let pollSignals = polls.map { (poll, id) in
-            var texts: [(String, [MessageTextEntity])] = []
-            texts.append((poll.text, poll.textEntities))
-            for option in poll.options {
-                texts.append((option.text, option.entities))
-            }
-            if let solution = poll.results.solution {
-                texts.append((solution.text, solution.entities))
-            }
-            return _internal_translate_texts(network: account.network, texts: texts, toLang: toLang)
-        }
-        
-        
         var flags: Int32 = 0
         flags |= (1 << 0)
         
@@ -194,8 +174,8 @@ private func _internal_translateMessagesByPeerId(account: Account, peerId: Engin
             }
         }
         
-        return combineLatest(msgs, combineLatest(pollSignals))
-        |> mapToSignal { (result, pollResults) -> Signal<Void, TranslationError> in
+        return msgs
+        |> mapToSignal { result -> Signal<Void, TranslationError> in
             return account.postbox.transaction { transaction in
                 if case let .translateResult(results) = result {
                     var index = 0
@@ -213,39 +193,6 @@ private func _internal_translateMessagesByPeerId(account: Account, peerId: Engin
                             })
                         }
                         index += 1
-                    }
-                }
-                if !pollResults.isEmpty {
-                    for (i, poll) in polls.enumerated() {
-                        let result = pollResults[i]
-                        if !result.isEmpty {
-                            transaction.updateMessage(poll.1, update: { currentMessage in
-                                let storeForwardInfo = currentMessage.forwardInfo.flatMap(StoreMessageForwardInfo.init)
-                                var attributes = currentMessage.attributes.filter { !($0 is TranslationMessageAttribute) }
-                                var attrOptions: [TranslationMessageAttribute.Additional] = []
-                                for (i, _) in poll.0.options.enumerated() {
-                                    var translated = result.count > i + 1 ? result[i + 1] : (poll.0.options[i].text, poll.0.options[i].entities)
-                                    if translated.0.isEmpty {
-                                        translated = (poll.0.options[i].text, poll.0.options[i].entities)
-                                    }
-                                    attrOptions.append(.init(text: translated.0, entities: translated.1))
-                                }
-                                
-                                let solution: TranslationMessageAttribute.Additional?
-                                if result.count > 1 + poll.0.options.count, !result[result.count - 1].0.isEmpty {
-                                    solution = .init(text: result[result.count - 1].0, entities: result[result.count - 1].1)
-                                } else {
-                                    solution = nil
-                                }
-                                
-                                let title = result[0].0.isEmpty ? (poll.0.text, poll.0.textEntities) : result[0]
-                                
-                                let updatedAttribute: TranslationMessageAttribute = TranslationMessageAttribute(text: title.0, entities: title.1, additional: attrOptions, pollSolution: solution, toLang: toLang)
-                                attributes.append(updatedAttribute)
-                                
-                                return .update(StoreMessage(id: currentMessage.id, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: StoreMessageFlags(currentMessage.flags), tags: currentMessage.tags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: currentMessage.text, attributes: attributes, media: currentMessage.media))
-                            })
-                        }
                     }
                 }
             }

@@ -345,8 +345,6 @@ public func mediaContentKind(_ media: EngineMedia, message: EngineMessage? = nil
         } else {
             return nil
         }
-    case let .poll(poll):
-        return .poll(poll.text)
     case let .dice(dice):
         return .dice(dice.emoji)
     case let .webpage(webpage):

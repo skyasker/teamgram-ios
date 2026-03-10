@@ -70,8 +70,6 @@ func textStringForForwardedMessage(_ message: Message, strings: PresentationStri
             return (strings.Message_Location, [], true)
         case _ as TelegramMediaAction:
             return ("", [], true)
-        case _ as TelegramMediaPoll:
-            return (strings.ForwardedPolls(1), [], true)
         case let dice as TelegramMediaDice:
             return (dice.emoji, [], true)
         default:

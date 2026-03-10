@@ -219,14 +219,6 @@ public func transcribedText(message: Message) -> TranscribedText? {
     return nil
 }
 
-public func isPollEffectivelyClosed(message: Message, poll: TelegramMediaPoll) -> Bool {
-    if poll.isClosed {
-        return true
-    } else {
-        return false
-    }
-}
-
 public extension ChatReplyThreadMessage {
     var effectiveTopId: MessageId {
         return self.channelMessageId ?? MessageId(peerId: self.peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: self.threadId))

@@ -120,9 +120,6 @@ private func canEditMessage(accountPeerId: PeerId, limitsConfiguration: EngineCo
             } else if let _ = media as? TelegramMediaMap {
                 hasUneditableAttributes = true
                 break
-            } else if let _ = media as? TelegramMediaPoll {
-                hasUneditableAttributes = true
-                break
             } else if let _ = media as? TelegramMediaDice {
                 hasUneditableAttributes = true
                 break
@@ -748,21 +745,6 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
         }
 
-        var isPoll = false
-        if messageText.isEmpty {
-            for media in message.media {
-                if let poll = media as? TelegramMediaPoll {
-                    isPoll = true
-                    var text = poll.text
-                    for option in poll.options {
-                        text.append("\n— \(option.text)")
-                    }
-                    messageText = poll.text
-                    break
-                }
-            }
-        }
-
         let message = messages[0]
         var isExpired = false
         var isImage = false
@@ -778,80 +760,78 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         let isCopyProtected = chatPresentationInterfaceState.copyProtectionEnabled || message.isCopyProtected()
         if !messageText.isEmpty || (resourceAvailable && isImage) || diceEmoji != nil {
             if !isExpired {
-                if !isPoll {
-                    if !isCopyProtected {
-                        actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuCopy, icon: { theme in
-                            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)
-                        }, action: { _, f in
-                            if let diceEmoji = diceEmoji {
-                                UIPasteboard.general.string = diceEmoji
-                            } else {
-                                let copyTextWithEntities = {
-                                    var messageEntities: [MessageTextEntity]?
-                                    var restrictedText: String?
-                                    for attribute in message.attributes {
-                                        if let attribute = attribute as? TextEntitiesMessageAttribute {
-                                            messageEntities = attribute.entities
-                                        }
-                                        if let attribute = attribute as? RestrictedContentMessageAttribute {
-                                            restrictedText = attribute.platformText(platform: "ios", contentSettings: context.currentContentSettings.with { $0 }) ?? ""
-                                        }
+                if !isCopyProtected {
+                    actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuCopy, icon: { theme in
+                        return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)
+                    }, action: { _, f in
+                        if let diceEmoji = diceEmoji {
+                            UIPasteboard.general.string = diceEmoji
+                        } else {
+                            let copyTextWithEntities = {
+                                var messageEntities: [MessageTextEntity]?
+                                var restrictedText: String?
+                                for attribute in message.attributes {
+                                    if let attribute = attribute as? TextEntitiesMessageAttribute {
+                                        messageEntities = attribute.entities
                                     }
-
-                                    if let restrictedText = restrictedText {
-                                        storeMessageTextInPasteboard(restrictedText, entities: nil)
-                                    } else {
-                                        if let translationState = chatPresentationInterfaceState.translationState, translationState.isEnabled,
-                                           let translation = message.attributes.first(where: { ($0 as? TranslationMessageAttribute)?.toLang == translationState.toLang }) as? TranslationMessageAttribute, !translation.text.isEmpty {
-                                            storeMessageTextInPasteboard(translation.text, entities: translation.entities)
-                                        } else {
-                                            storeMessageTextInPasteboard(messageText, entities: messageEntities)
-                                        }
+                                    if let attribute = attribute as? RestrictedContentMessageAttribute {
+                                        restrictedText = attribute.platformText(platform: "ios", contentSettings: context.currentContentSettings.with { $0 }) ?? ""
                                     }
-
-                                    Queue.mainQueue().after(0.2, {
-                                        let content: UndoOverlayContent = .copy(text: chatPresentationInterfaceState.strings.Conversation_MessageCopied)
-                                        controllerInteraction.displayUndo(content)
-                                    })
                                 }
-                                if resourceAvailable {
-                                    for media in message.media {
-                                        if let image = media as? TelegramMediaImage, let largest = largestImageRepresentation(image.representations) {
-                                            let _ = (context.account.postbox.mediaBox.resourceData(largest.resource, option: .incremental(waitUntilFetchStatus: false))
-                                            |> take(1)
-                                            |> deliverOnMainQueue).startStandalone(next: { data in
-                                                if data.complete, let imageData = try? Data(contentsOf: URL(fileURLWithPath: data.path)) {
-                                                    if let image = UIImage(data: imageData) {
-                                                        if !messageText.isEmpty {
-                                                            copyTextWithEntities()
-                                                        } else {
-                                                            UIPasteboard.general.image = image
 
-                                                            Queue.mainQueue().after(0.2, {
-                                                                let content: UndoOverlayContent = .copy(text: chatPresentationInterfaceState.strings.Conversation_ImageCopied)
-                                                                controllerInteraction.displayUndo(content)
-                                                            })
-                                                        }
-                                                    } else {
+                                if let restrictedText = restrictedText {
+                                    storeMessageTextInPasteboard(restrictedText, entities: nil)
+                                } else {
+                                    if let translationState = chatPresentationInterfaceState.translationState, translationState.isEnabled,
+                                       let translation = message.attributes.first(where: { ($0 as? TranslationMessageAttribute)?.toLang == translationState.toLang }) as? TranslationMessageAttribute, !translation.text.isEmpty {
+                                        storeMessageTextInPasteboard(translation.text, entities: translation.entities)
+                                    } else {
+                                        storeMessageTextInPasteboard(messageText, entities: messageEntities)
+                                    }
+                                }
+
+                                Queue.mainQueue().after(0.2, {
+                                    let content: UndoOverlayContent = .copy(text: chatPresentationInterfaceState.strings.Conversation_MessageCopied)
+                                    controllerInteraction.displayUndo(content)
+                                })
+                            }
+                            if resourceAvailable {
+                                for media in message.media {
+                                    if let image = media as? TelegramMediaImage, let largest = largestImageRepresentation(image.representations) {
+                                        let _ = (context.account.postbox.mediaBox.resourceData(largest.resource, option: .incremental(waitUntilFetchStatus: false))
+                                        |> take(1)
+                                        |> deliverOnMainQueue).startStandalone(next: { data in
+                                            if data.complete, let imageData = try? Data(contentsOf: URL(fileURLWithPath: data.path)) {
+                                                if let image = UIImage(data: imageData) {
+                                                    if !messageText.isEmpty {
                                                         copyTextWithEntities()
+                                                    } else {
+                                                        UIPasteboard.general.image = image
+
+                                                        Queue.mainQueue().after(0.2, {
+                                                            let content: UndoOverlayContent = .copy(text: chatPresentationInterfaceState.strings.Conversation_ImageCopied)
+                                                            controllerInteraction.displayUndo(content)
+                                                        })
                                                     }
                                                 } else {
                                                     copyTextWithEntities()
                                                 }
-                                            })
-                                            break
-                                        } else {
-                                            copyTextWithEntities()
-                                            break
-                                        }
+                                            } else {
+                                                copyTextWithEntities()
+                                            }
+                                        })
+                                        break
+                                    } else {
+                                        copyTextWithEntities()
+                                        break
                                     }
-                                } else {
-                                    copyTextWithEntities()
                                 }
+                            } else {
+                                copyTextWithEntities()
                             }
-                            f(.default)
-                        })))
-                    }
+                        }
+                        f(.default)
+                    })))
                 }
 
                 var showTranslateIfTopical = false

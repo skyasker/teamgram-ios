@@ -181,28 +181,6 @@ private func collectExternalShareItems(strings: PresentationStrings, dateTimeFor
                         }
                 }
             })
-        } else if let mediaReference = item.mediaReference, let poll = mediaReference.media as? TelegramMediaPoll {
-            var text = "📊 \(poll.text)"
-            text.append("\n\(strings.MessagePoll_LabelAnonymous)")
-            for option in poll.options {
-                text.append("\n— \(option.text)")
-            }
-            let totalVoters = poll.results.totalVoters ?? 0
-            switch poll.kind {
-            case .poll:
-                if totalVoters == 0 {
-                    text.append("\n\(strings.MessagePoll_NoVotes)")
-                } else {
-                    text.append("\n\(strings.MessagePoll_VotedCount(totalVoters))")
-                }
-            case .quiz:
-                if totalVoters == 0 {
-                    text.append("\n\(strings.MessagePoll_QuizNoUsers)")
-                } else {
-                    text.append("\n\(strings.MessagePoll_QuizCount(totalVoters))")
-                }
-            }
-            signals.append(.single(.done(.text(text))))
         } else if let mediaReference = item.mediaReference, let contact = mediaReference.media as? TelegramMediaContact {
             let contactData: DeviceContactExtendedData
             if let vCard = contact.vCardData, let vCardData = vCard.data(using: .utf8), let parsed = DeviceContactExtendedData(vcard: vCardData) {
@@ -967,9 +945,6 @@ public final class ShareController: ViewController {
                                                 selectedMedia = image
                                             }
                                         }
-                                    case _ as TelegramMediaPoll:
-                                        selectedMedia = media
-                                        break loop
                                     default:
                                         break
                                 }

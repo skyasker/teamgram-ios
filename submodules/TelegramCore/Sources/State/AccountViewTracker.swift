@@ -25,18 +25,8 @@ private func pendingWebpages(entries: [MessageHistoryEntry]) -> (Set<MessageId>,
 }
 
 private func pollMessages(entries: [MessageHistoryEntry]) -> (Set<MessageId>, [MessageId: Message]) {
-    var messageIds = Set<MessageId>()
-    var messages: [MessageId: Message] = [:]
-    for entry in entries {
-        for media in entry.message.media {
-            if let poll = media as? TelegramMediaPoll, poll.pollId.namespace == Namespaces.Media.CloudPoll, entry.message.id.namespace == Namespaces.Message.Cloud, !poll.isClosed {
-                messageIds.insert(entry.message.id)
-                messages[entry.message.id] = entry.message
-                break
-            }
-        }
-    }
-    return (messageIds, messages)
+    let _ = entries
+    return (Set(), [:])
 }
 
 private func fetchWebpage(account: Account, messageId: MessageId, threadId: Int64?) -> Signal<Void, NoError> {
@@ -136,24 +126,9 @@ private func fetchWebpage(account: Account, messageId: MessageId, threadId: Int6
 }
 
 private func fetchPoll(account: Account, messageId: MessageId) -> Signal<Void, NoError> {
-    return account.postbox.loadedPeerWithId(messageId.peerId)
-    |> take(1)
-    |> mapToSignal { peer -> Signal<Void, NoError> in
-        guard let inputPeer = apiInputPeer(peer) else {
-            return .complete()
-        }
-        return account.network.request(Api.functions.messages.getPollResults(peer: inputPeer, msgId: messageId.id))
-        |> map(Optional.init)
-        |> `catch` { _ -> Signal<Api.Updates?, NoError> in
-            return .single(nil)
-        }
-        |> mapToSignal { updates -> Signal<Void, NoError> in
-            if let updates = updates {
-                account.stateManager.addUpdates(updates)
-            }
-            return .complete()
-        }
-    }
+    let _ = account
+    let _ = messageId
+    return .complete()
 }
 
 private func wrappedHistoryViewAdditionalData(chatLocation: ChatLocationInput, additionalData: [AdditionalMessageHistoryViewData]) -> [AdditionalMessageHistoryViewData] {
@@ -400,23 +375,13 @@ public final class AccountViewTracker {
     }
     
     private func updatePolls(viewId: Int32, messageIds: Set<MessageId>, messages: [MessageId: Message]) {
-        let queue = self.queue
+        let _ = messageIds
+        let _ = messages
         self.queue.async {
-            var addedMessageIds: [MessageId] = []
             var removedMessageIds: [MessageId] = []
             
             let viewMessageIds: Set<MessageId> = self.viewPollMessageIds[viewId] ?? Set()
-            
-            let viewAddedMessageIds = messageIds.subtracting(viewMessageIds)
             let viewRemovedMessageIds = viewMessageIds.subtracting(messageIds)
-            for messageId in viewAddedMessageIds {
-                if let count = self.pollMessageIds[messageId] {
-                    self.pollMessageIds[messageId] = count + 1
-                } else {
-                    self.pollMessageIds[messageId] = 1
-                    addedMessageIds.append(messageId)
-                }
-            }
             for messageId in viewRemovedMessageIds {
                 if let count = self.pollMessageIds[messageId] {
                     if count == 1 {
@@ -430,77 +395,11 @@ public final class AccountViewTracker {
                 }
             }
             
-            if messageIds.isEmpty {
-                self.viewPollMessageIds.removeValue(forKey: viewId)
-            } else {
-                self.viewPollMessageIds[viewId] = messageIds
-            }
+            self.viewPollMessageIds.removeValue(forKey: viewId)
             
             for messageId in removedMessageIds {
                 if let disposable = self.pollDisposables.removeValue(forKey: messageId) {
                     disposable.dispose()
-                }
-            }
-            
-            if let account = self.account {
-                for messageId in addedMessageIds {
-                    if self.pollDisposables[messageId] == nil {
-                        var deadlineTimer: Signal<Bool, NoError> = .single(false)
-                        
-                        if let message = messages[messageId] {
-                            for media in message.media {
-                                if let poll = media as? TelegramMediaPoll {
-                                    if let _ = poll.deadlineTimeout, message.id.namespace == Namespaces.Message.Cloud {
-                                        let startDate: Int32
-                                        if let forwardInfo = message.forwardInfo {
-                                            startDate = forwardInfo.date
-                                        } else {
-                                            startDate = message.timestamp
-                                        }
-                                        let timestamp = Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
-                                        let remainingTime = timestamp - startDate - 1
-                                        
-                                        if remainingTime > 0 {
-                                            deadlineTimer = .single(false)
-                                            |> then(
-                                                .single(true)
-                                                |> suspendAwareDelay(Double(remainingTime), queue: queue)
-                                            )
-                                        } else {
-                                            deadlineTimer = .single(true)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        
-                        let pollSignal: Signal<Never, NoError> = deadlineTimer
-                        |> distinctUntilChanged
-                        |> mapToSignal { reachedDeadline -> Signal<Never, NoError> in
-                            if reachedDeadline {
-                                var signal = fetchPoll(account: account, messageId: messageId)
-                                |> ignoreValues
-                                signal = (signal |> then(
-                                    .complete()
-                                    |> delay(0.5, queue: Queue.concurrentDefaultQueue())
-                                ))
-                                |> restart
-                                return signal
-                            } else {
-                                var signal = fetchPoll(account: account, messageId: messageId)
-                                |> ignoreValues
-                                signal = (signal |> then(
-                                    .complete()
-                                    |> delay(30.0, queue: Queue.concurrentDefaultQueue())
-                                ))
-                                |> restart
-                                return signal
-                            }
-                        }
-                        self.pollDisposables[messageId] = pollSignal.start()
-                    } else {
-                        assertionFailure()
-                    }
                 }
             }
         }
