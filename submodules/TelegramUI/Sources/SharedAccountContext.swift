@@ -192,6 +192,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     private var callController: CallController?
     private var currentCall: PresentationCurrentCall?
     private var awaitingCallConnectionDisposable: Disposable?
+    private var callPeerDisposable: Disposable?
     public let hasOngoingCall = ValuePromise<Bool>(false)
     private var immediateHasOngoingCallValue = Atomic<Bool>(value: false)
     public var immediateHasOngoingCall: Bool {
@@ -898,6 +899,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         self.callDisposable?.dispose()
         self.callStateDisposable?.dispose()
         self.awaitingCallConnectionDisposable?.dispose()
+        self.callPeerDisposable?.dispose()
         self.hasOngoingCallDisposable?.dispose()
     }
 
@@ -962,6 +964,9 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         }
 
         if let currentCall = self.currentCall, case .call = currentCall {
+            self.callPeerDisposable?.dispose()
+            self.callPeerDisposable = nil
+
             self.awaitingCallConnectionDisposable?.dispose()
             self.awaitingCallConnectionDisposable = nil
 
@@ -1018,6 +1023,38 @@ public final class SharedAccountContextImpl: SharedAccountContext {
                     self.mainWindow?.present(callController, on: .calls)
                 }
             } else {
+                if !call.isIntegratedWithCallKit {
+                    self.callPeerDisposable = (call.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: call.peerId))
+                    |> deliverOnMainQueue).startStrict(next: { [weak self, weak call] peer in
+                        guard let self, let call, let peer else {
+                            return
+                        }
+                        if self.currentCall != .call(call) {
+                            return
+                        }
+
+                        let presentationData = self.currentPresentationData.with({ $0 })
+                        self.notificationController?.setBlocking(ChatCallNotificationItem(
+                            context: call.context,
+                            strings: presentationData.strings,
+                            nameDisplayOrder: presentationData.nameDisplayOrder,
+                            peer: peer,
+                            isVideo: call.isVideo,
+                            action: { [weak call] answerAction in
+                                guard let call else {
+                                    return
+                                }
+                                self.notificationController?.setBlocking(nil)
+                                if answerAction {
+                                    call.answer()
+                                } else {
+                                    call.rejectBusy()
+                                }
+                            }
+                        ))
+                    })
+                }
+
                 self.awaitingCallConnectionDisposable = (call.state
                 |> filter { state in
                     switch state.state {
@@ -1035,6 +1072,9 @@ public final class SharedAccountContextImpl: SharedAccountContext {
                         return
                     }
                     self.notificationController?.setBlocking(nil)
+
+                    self.callPeerDisposable?.dispose()
+                    self.callPeerDisposable = nil
 
                     thisCallIsOnScreenPromise.set(true)
                     if useFlatModalCallsPresentation(context: callController.call.context) {
