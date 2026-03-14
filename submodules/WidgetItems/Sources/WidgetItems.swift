@@ -231,16 +231,18 @@ public struct WidgetDataPeer: Codable, Equatable {
     public var id: Int64
     public var name: String
     public var lastName: String?
+    public var nameColor: Int32?
     public var letters: [String]
     public var avatarPath: String?
     public var badge: Badge?
     public var message: Message?
     public var isForum: Bool
     
-    public init(id: Int64, name: String, lastName: String?, letters: [String], avatarPath: String?, badge: Badge?, message: Message?, isForum: Bool) {
+    public init(id: Int64, name: String, lastName: String?, nameColor: Int32? = nil, letters: [String], avatarPath: String?, badge: Badge?, message: Message?, isForum: Bool) {
         self.id = id
         self.name = name
         self.lastName = lastName
+        self.nameColor = nameColor
         self.letters = letters
         self.avatarPath = avatarPath
         self.badge = badge

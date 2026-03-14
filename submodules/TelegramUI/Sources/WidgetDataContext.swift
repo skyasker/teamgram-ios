@@ -228,7 +228,7 @@ final class WidgetDataContext {
                             name = peer.debugDisplayTitle
                         }
                         
-                        result.append(WidgetDataPeer(id: peerId.toInt64(), name: name, lastName: lastName, letters: [], avatarPath: nil, badge: nil, message: WidgetDataPeer.Message(accountPeerId: account.peerId, message: message), isForum: false))
+                        result.append(WidgetDataPeer(id: peerId.toInt64(), name: name, lastName: lastName, nameColor: EnginePeer(peer).nameColor?.rawValue, letters: [], avatarPath: nil, badge: nil, message: WidgetDataPeer.Message(accountPeerId: account.peerId, message: message), isForum: false))
                     }
                     result.sort(by: { lhs, rhs in
                         return lhs.id < rhs.id

@@ -60,7 +60,7 @@ private let deviceColorSpace: CGColorSpace = {
     }
 }()
 
-private func avatarViewLettersImage(size: CGSize, peerId: Int64, accountPeerId: Int64, letters: [String]) -> UIImage? {
+private func avatarViewLettersImage(size: CGSize, peerId: Int64, nameColor: Int32?, letters: [String]) -> UIImage? {
     UIGraphicsBeginImageContextWithOptions(size, false, 0.0)
     let context = UIGraphicsGetCurrentContext()
     
@@ -68,9 +68,14 @@ private func avatarViewLettersImage(size: CGSize, peerId: Int64, accountPeerId: 
     context?.addEllipse(in: CGRect(x: 0.0, y: 0.0, width: size.width, height: size.height))
     context?.clip()
     
-    let colorIndex = abs(Int(accountPeerId + peerId))
+    let colorIndex: Int
+    if let nameColor {
+        colorIndex = Int(nameColor)
+    } else {
+        colorIndex = abs(Int(clamping: peerId))
+    }
     
-    let colorsArray = gradientColors[colorIndex % gradientColors.count]
+    let colorsArray = gradientColors[abs(colorIndex) % gradientColors.count]
     var locations: [CGFloat] = [1.0, 0.0]
     let gradient = CGGradient(colorsSpace: deviceColorSpace, colors: colorsArray, locations: &locations)!
     
@@ -79,7 +84,9 @@ private func avatarViewLettersImage(size: CGSize, peerId: Int64, accountPeerId: 
     context?.setBlendMode(.normal)
     
     let string = letters.count == 0 ? "" : (letters[0] + (letters.count == 1 ? "" : letters[1]))
-    let attributedString = NSAttributedString(string: string, attributes: [NSAttributedString.Key.font: UIFont.systemFont(ofSize: 20.0), NSAttributedString.Key.foregroundColor: UIColor.white])
+    let avatarDiameter = min(size.width, size.height)
+    let avatarFontSize = floor(avatarDiameter * 26.0 / 60.0)
+    let attributedString = NSAttributedString(string: string, attributes: [NSAttributedString.Key.font: avatarPlaceholderFont(size: avatarFontSize), NSAttributedString.Key.foregroundColor: UIColor.white])
     
     let line = CTLineCreateWithAttributedString(attributedString)
     let lineBounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
@@ -100,6 +107,19 @@ private func avatarViewLettersImage(size: CGSize, peerId: Int64, accountPeerId: 
     let image = UIGraphicsGetImageFromCurrentImageContext()
     UIGraphicsEndImageContext()
     return image
+}
+
+private func avatarPlaceholderFont(size: CGFloat) -> UIFont {
+    if #available(iOSApplicationExtension 13.0, iOS 13.0, *) {
+        let descriptor = UIFont.systemFont(ofSize: size, weight: .bold).fontDescriptor
+        if let roundedDescriptor = descriptor.withDesign(.rounded) {
+            return UIFont(descriptor: roundedDescriptor, size: size)
+        } else {
+            return UIFont.systemFont(ofSize: size, weight: .bold)
+        }
+    } else {
+        return UIFont(name: ".SFCompactRounded-Semibold", size: size) ?? UIFont.systemFont(ofSize: size, weight: .bold)
+    }
 }
 
 private func generateTintedImage(image: UIImage?, color: UIColor, backgroundColor: UIColor? = nil) -> UIImage? {
@@ -175,18 +195,18 @@ func avatarImage(accountPeerId: Int64?, peer: WidgetDataPeer?, size: CGSize, sty
     } else if let path = peer?.avatarPath, let image = UIImage(contentsOfFile: path), let roundImage = avatarRoundImage(size: size, source: image, style: style) {
         return roundImage
     } else {
-        return avatarViewLettersImage(size: size, peerId: peer?.id ?? 1, accountPeerId: accountPeerId ?? 1, letters: peer?.letters ?? [" "])!
+        return avatarViewLettersImage(size: size, peerId: peer?.id ?? 1, nameColor: peer?.nameColor, letters: peer?.letters ?? [" "])!
     }
 }
 
 private final class AvatarView: UIImageView {
-    init(accountPeerId: Int64, peer: WidgetDataPeer, size: CGSize, style: AvatarClipStyle) {
+    init(peer: WidgetDataPeer, size: CGSize, style: AvatarClipStyle) {
         super.init(frame: CGRect())
         
         if let path = peer.avatarPath, let image = UIImage(contentsOfFile: path), let roundImage = avatarRoundImage(size: size, source: image, style: style) {
             self.image = roundImage
         } else {
-            self.image = avatarViewLettersImage(size: size, peerId: peer.id, accountPeerId: accountPeerId, letters: peer.letters)
+            self.image = avatarViewLettersImage(size: size, peerId: peer.id, nameColor: peer.nameColor, letters: peer.letters)
         }
     }
     
@@ -202,10 +222,10 @@ final class PeerView: UIView {
     
     private let tapped: () -> Void
     
-    init(primaryColor: UIColor, accountPeerId: Int64, peer: WidgetDataPeer, tapped: @escaping () -> Void) {
+    init(primaryColor: UIColor, accountPeerId _: Int64, peer: WidgetDataPeer, tapped: @escaping () -> Void) {
         self.peer = peer
         self.tapped = tapped
-        self.avatarView = AvatarView(accountPeerId: accountPeerId, peer: peer, size: avatarSize, style: peer.isForum ? .roundedRect : .round)
+        self.avatarView = AvatarView(peer: peer, size: avatarSize, style: peer.isForum ? .roundedRect : .round)
         
         self.titleLabel = UILabel()
         var title = peer.name

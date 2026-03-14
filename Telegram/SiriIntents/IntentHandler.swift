@@ -1062,7 +1062,7 @@ private let gradientColors: [NSArray] = [
     [UIColor(rgb: 0xd669ed).cgColor, UIColor(rgb: 0xe0a2f3).cgColor],
 ]
 
-private func avatarViewLettersImage(size: CGSize, peerId: Int64, accountPeerId: Int64, letters: [String]) -> UIImage? {
+private func avatarViewLettersImage(size: CGSize, peerId: Int64, nameColor: Int32?, letters: [String]) -> UIImage? {
     UIGraphicsBeginImageContextWithOptions(size, false, 2.0)
     let context = UIGraphicsGetCurrentContext()
     
@@ -1070,9 +1070,14 @@ private func avatarViewLettersImage(size: CGSize, peerId: Int64, accountPeerId: 
     context?.addEllipse(in: CGRect(x: 0.0, y: 0.0, width: size.width, height: size.height))
     context?.clip()
     
-    let colorIndex = abs(Int(accountPeerId + peerId))
+    let colorIndex: Int
+    if let nameColor {
+        colorIndex = Int(nameColor)
+    } else {
+        colorIndex = abs(Int(clamping: peerId))
+    }
     
-    let colorsArray = gradientColors[colorIndex % gradientColors.count]
+    let colorsArray = gradientColors[abs(colorIndex) % gradientColors.count]
     var locations: [CGFloat] = [1.0, 0.0]
     let gradient = CGGradient(colorsSpace: deviceColorSpace, colors: colorsArray, locations: &locations)!
     
@@ -1104,11 +1109,11 @@ private func avatarViewLettersImage(size: CGSize, peerId: Int64, accountPeerId: 
     return image
 }
 
-private func avatarImage(path: String?, peerId: Int64, accountPeerId: Int64, letters: [String], size: CGSize, style: AvatarClipStyle) -> UIImage {
+private func avatarImage(path: String?, peerId: Int64, accountPeerId _: Int64, nameColor: Int32? = nil, letters: [String], size: CGSize, style: AvatarClipStyle) -> UIImage {
     if let path = path, let image = UIImage(contentsOfFile: path), let roundImage = avatarRoundImage(size: size, source: image, style: style) {
         return roundImage
     } else {
-        return avatarViewLettersImage(size: size, peerId: peerId, accountPeerId: accountPeerId, letters: letters)!
+        return avatarViewLettersImage(size: size, peerId: peerId, nameColor: nameColor, letters: letters)!
     }
 }
 
@@ -1220,7 +1225,7 @@ private func mapPeersToFriends(accountId: AccountRecordId, accountPeerId: PeerId
                     } catch {
                     }
                 } else {
-                    let image = avatarImage(path: path, peerId: peer.id.toInt64(), accountPeerId: accountPeerId.toInt64(), letters: peer.displayLetters, size: CGSize(width: 50.0, height: 50.0), style: isForum ? .roundedRect : .round)
+                    let image = avatarImage(path: path, peerId: peer.id.toInt64(), accountPeerId: accountPeerId.toInt64(), nameColor: peer.nameColor?.rawValue, letters: peer.displayLetters, size: CGSize(width: 50.0, height: 50.0), style: isForum ? .roundedRect : .round)
                     if let data = image.pngData() {
                         let _ = try? data.write(to: URL(fileURLWithPath: cachedPath), options: .atomic)
                     }
@@ -1232,7 +1237,7 @@ private func mapPeersToFriends(accountId: AccountRecordId, accountPeerId: PeerId
                 }
             }
             if profileImage == nil {
-                let cachedPath = mediaBox.cachedRepresentationPathForId("lettersAvatar-\(peer.displayLetters.joined(separator: ","))", representationId: "intents.png", keepDuration: .shortLived)
+                let cachedPath = mediaBox.cachedRepresentationPathForId("lettersAvatar-\(peer.id.toInt64())-\(peer.nameColor?.rawValue ?? -1)-\(peer.displayLetters.joined(separator: ","))", representationId: "intents.png", keepDuration: .shortLived)
                 if let _ = fileSize(cachedPath) {
                     do {
                         let data = try Data(contentsOf: URL(fileURLWithPath: cachedPath), options: .alwaysMapped)
@@ -1240,7 +1245,7 @@ private func mapPeersToFriends(accountId: AccountRecordId, accountPeerId: PeerId
                     } catch {
                     }
                 } else {
-                    let image = avatarImage(path: nil, peerId: peer.id.toInt64(), accountPeerId: accountPeerId.toInt64(), letters: peer.displayLetters, size: CGSize(width: 50.0, height: 50.0), style: isForum ? .roundedRect : .round)
+                    let image = avatarImage(path: nil, peerId: peer.id.toInt64(), accountPeerId: accountPeerId.toInt64(), nameColor: peer.nameColor?.rawValue, letters: peer.displayLetters, size: CGSize(width: 50.0, height: 50.0), style: isForum ? .roundedRect : .round)
                     if let data = image.pngData() {
                         let _ = try? data.write(to: URL(fileURLWithPath: cachedPath), options: .atomic)
                     }

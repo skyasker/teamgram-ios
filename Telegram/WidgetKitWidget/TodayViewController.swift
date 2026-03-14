@@ -182,7 +182,7 @@ private func getCommonTimeline(friends: [Friend]?, in context: TimelineProviderC
                     isForum = true
                 }
                 
-                let widgetPeer = WidgetDataPeer(id: peer.id.toInt64(), name: name, lastName: lastName, letters: peer.displayLetters, avatarPath: smallestImageRepresentation(peer.profileImageRepresentations).flatMap { representation in
+                let widgetPeer = WidgetDataPeer(id: peer.id.toInt64(), name: name, lastName: lastName, nameColor: EnginePeer(peer).nameColor?.rawValue, letters: peer.displayLetters, avatarPath: smallestImageRepresentation(peer.profileImageRepresentations).flatMap { representation in
                     return postbox.mediaBox.resourcePath(representation.resource)
                 }, badge: badge, message: mappedMessage, isForum: isForum)
                 
