@@ -6,6 +6,7 @@ import Display
 import UIKitRuntimeUtils
 import AnimatedStickerNode
 import TelegramAnimatedStickerNode
+import TelegramPresentationData
 
 private extension CGRect {
     var center: CGPoint {
@@ -14,11 +15,6 @@ private extension CGRect {
 }
 
 private let separatorHeight: CGFloat = 1.0 / UIScreen.main.scale
-private let floatingIslandHorizontalInset: CGFloat = 72.0
-private let floatingIslandInternalHorizontalInset: CGFloat = 0.0
-private let floatingIslandHeight: CGFloat = 56.0
-private let floatingIslandBottomInsetWithSafeArea: CGFloat = -13.0
-private let floatingIslandBottomInsetWithoutSafeArea: CGFloat = 4.0
 private func tabBarItemImage(_ image: UIImage?, title: String, backgroundColor: UIColor, tintColor: UIColor, horizontal: Bool, imageMode: Bool, centered: Bool = false) -> (UIImage, CGFloat) {
     let font = horizontal ? Font.regular(13.0) : Font.medium(10.0)
     let titleSize = (title as NSString).boundingRect(with: CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude), options: [.usesLineFragmentOrigin], attributes: [NSAttributedString.Key.font: font], context: nil).size
@@ -348,7 +344,7 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
     private let contextAction: (Int, ContextExtractedContentContainingNode, ContextGesture) -> Void
     private let swipeAction: (Int, TabBarItemSwipeDirection) -> Void
     
-    private var theme: TabBarControllerTheme
+    private var theme: PresentationTheme
     private var validLayout: (CGSize, CGFloat, CGFloat, UIEdgeInsets, CGFloat)?
     private var horizontal: Bool = false
     private var centered: Bool = false
@@ -356,26 +352,19 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
     private var badgeImage: UIImage
 
     let backgroundNode: NavigationBackgroundNode
-    let separatorNode: ASDisplayNode
     private var tabBarNodeContainers: [TabBarNodeContainer] = []
     
     private var tapRecognizer: TapLongTapOrDoubleTapGestureRecognizer?
-    private var floatingHitTestFrame: CGRect?
     
-    init(theme: TabBarControllerTheme, itemSelected: @escaping (Int, Bool, [ASDisplayNode]) -> Void, contextAction: @escaping (Int, ContextExtractedContentContainingNode, ContextGesture) -> Void, swipeAction: @escaping (Int, TabBarItemSwipeDirection) -> Void) {
+    init(theme: PresentationTheme, itemSelected: @escaping (Int, Bool, [ASDisplayNode]) -> Void, contextAction: @escaping (Int, ContextExtractedContentContainingNode, ContextGesture) -> Void, swipeAction: @escaping (Int, TabBarItemSwipeDirection) -> Void) {
         self.itemSelected = itemSelected
         self.contextAction = contextAction
         self.swipeAction = swipeAction
         self.theme = theme
 
-        self.backgroundNode = NavigationBackgroundNode(color: theme.tabBarBackgroundColor)
+        self.backgroundNode = NavigationBackgroundNode(color: theme.rootController.tabBar.backgroundColor)
         
-        self.separatorNode = ASDisplayNode()
-        self.separatorNode.backgroundColor = theme.tabBarSeparatorColor
-        self.separatorNode.isOpaque = true
-        self.separatorNode.isLayerBacked = true
-        
-        self.badgeImage = generateStretchableFilledCircleImage(diameter: 18.0, color: theme.tabBarBadgeBackgroundColor, strokeColor: theme.tabBarBadgeStrokeColor, strokeWidth: 1.0, backgroundColor: nil)!
+        self.badgeImage = generateStretchableFilledCircleImage(diameter: 18.0, color: theme.rootController.tabBar.badgeBackgroundColor, strokeColor: theme.rootController.tabBar.badgeStrokeColor, strokeWidth: 1.0, backgroundColor: nil)!
         
         super.init()
         
@@ -388,7 +377,6 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
         self.isExclusiveTouch = true
 
         self.addSubnode(self.backgroundNode)
-        self.addSubnode(self.separatorNode)
     }
     
     override func didLoad() {
@@ -423,25 +411,16 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
         }
     }
     
-    private func isFloatingIslandLayout(horizontal: Bool) -> Bool {
-        return !horizontal && self.theme.tabBarStyle == .floatingIsland
-    }
-    
-    private func floatingIslandBottomInset(bottomInset: CGFloat) -> CGFloat {
-        return bottomInset > 0.0 ? floatingIslandBottomInsetWithSafeArea : floatingIslandBottomInsetWithoutSafeArea
-    }
-    
-    func updateTheme(_ theme: TabBarControllerTheme) {
+    func updateTheme(_ theme: PresentationTheme) {
         if self.theme !== theme {
             self.theme = theme
             
-            self.separatorNode.backgroundColor = theme.tabBarSeparatorColor
-            self.backgroundNode.updateColor(color: theme.tabBarBackgroundColor, transition: .immediate)
+            self.backgroundNode.updateColor(color: theme.rootController.tabBar.backgroundColor, transition: .immediate)
             
-            self.badgeImage = generateStretchableFilledCircleImage(diameter: 18.0, color: theme.tabBarBadgeBackgroundColor, strokeColor: theme.tabBarBadgeStrokeColor, strokeWidth: 1.0, backgroundColor: nil)!
+            self.badgeImage = generateStretchableFilledCircleImage(diameter: 18.0, color: theme.rootController.tabBar.badgeBackgroundColor, strokeColor: theme.rootController.tabBar.badgeStrokeColor, strokeWidth: 1.0, backgroundColor: nil)!
             for container in self.tabBarNodeContainers {
                 if let attributedText = container.badgeTextNode.attributedText, !attributedText.string.isEmpty {
-                    container.badgeTextNode.attributedText = NSAttributedString(string: attributedText.string, font: badgeFont, textColor: self.theme.tabBarBadgeTextColor)
+                    container.badgeTextNode.attributedText = NSAttributedString(string: attributedText.string, font: badgeFont, textColor: theme.rootController.tabBar.badgeTextColor)
                 }
             }
             
@@ -455,11 +434,6 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 self.updateLayout(size: validLayout.0, leftInset: validLayout.1, rightInset: validLayout.2, additionalSideInsets: validLayout.3, bottomInset: validLayout.4, transition: .immediate)
             }
         }
-    }
-    
-    func sourceNodesForController(at index: Int) -> [ASDisplayNode]? {
-        let container = self.tabBarNodeContainers[index]
-        return [container.imageNode.imageNode, container.imageNode.textImageNode, container.badgeContainerNode]
     }
     
     func frameForControllerTab(at index: Int) -> CGRect? {
@@ -477,7 +451,7 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
             node.imageNode.removeFromSupernode()
         }
         
-        self.centered = self.theme.tabBarTextColor == .clear
+        self.centered = self.theme.rootController.tabBar.textColor == .clear
         
         var tabBarNodeContainers: [TabBarNodeContainer] = []
         for i in 0 ..< self.tabBarItems.count {
@@ -498,13 +472,13 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 self?.swipeAction(i, direction)
             })
             if item.item.ringSelection {
-                node.ringColor = self.theme.tabBarSelectedIconColor
+                node.ringColor = self.theme.rootController.tabBar.selectedIconColor
             } else {
                 node.ringColor = nil
             }
             
             if let selectedIndex = self.selectedIndex, selectedIndex == i {
-                let (textImage, contentWidth) = tabBarItemImage(item.item.selectedImage, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.tabBarSelectedTextColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
+                let (textImage, contentWidth) = tabBarItemImage(item.item.selectedImage, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.rootController.tabBar.selectedTextColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
                 let (image, imageContentWidth): (UIImage, CGFloat)
                 
                 if let _ = item.item.animationName {
@@ -516,17 +490,17 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
                     if !node.isSelected {
                         node.animationNode.setup(source: AnimatedStickerNodeLocalFileSource(name: item.item.animationName ?? ""), width: animationSize, height: animationSize, playbackMode: .once, mode: .direct(cachePathPrefix: nil))
                     }
-                    node.animationNode.setOverlayColor(self.theme.tabBarSelectedIconColor, replace: true, animated: false)
+                    node.animationNode.setOverlayColor(self.theme.rootController.tabBar.selectedIconColor, replace: true, animated: false)
                     node.animationNode.updateLayout(size: CGSize(width: 51.0, height: 51.0))
                 } else {
-                    (image, imageContentWidth) = tabBarItemImage(item.item.selectedImage, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.tabBarSelectedIconColor, horizontal: self.horizontal, imageMode: true, centered: self.centered)
+                    (image, imageContentWidth) = tabBarItemImage(item.item.selectedImage, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.rootController.tabBar.selectedIconColor, horizontal: self.horizontal, imageMode: true, centered: self.centered)
                     
                     node.animationNode.isHidden = true
                     node.animationNode.visibility = false
                 }
               
-                let (contextTextImage, _) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.tabBarExtractedTextColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
-                let (contextImage, _) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.tabBarExtractedIconColor, horizontal: self.horizontal, imageMode: true, centered: self.centered)
+                let (contextTextImage, _) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.contextMenu.extractedContentTintColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
+                let (contextImage, _) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.contextMenu.extractedContentTintColor, horizontal: self.horizontal, imageMode: true, centered: self.centered)
                 node.textImageNode.image = textImage
                 node.imageNode.image = image
                 node.contextTextImageNode.image = contextTextImage
@@ -536,10 +510,10 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 node.contentWidth = max(contentWidth, imageContentWidth)
                 node.isSelected = true
             } else {
-                let (textImage, contentWidth) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.tabBarTextColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
-                let (image, imageContentWidth) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.tabBarIconColor, horizontal: self.horizontal, imageMode: true, centered: self.centered)
-                let (contextTextImage, _) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.tabBarExtractedTextColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
-                let (contextImage, _) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.tabBarExtractedIconColor, horizontal: self.horizontal, imageMode: true, centered: self.centered)
+                let (textImage, contentWidth) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.rootController.tabBar.textColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
+                let (image, imageContentWidth) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.rootController.tabBar.iconColor, horizontal: self.horizontal, imageMode: true, centered: self.centered)
+                let (contextTextImage, _) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.contextMenu.extractedContentTintColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
+                let (contextImage, _) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.contextMenu.extractedContentTintColor, horizontal: self.horizontal, imageMode: true, centered: self.centered)
                 
                 node.animationNode.isHidden = true
                 node.animationNode.visibility = false
@@ -569,10 +543,10 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
             let node = self.tabBarNodeContainers[index].imageNode
             let item = self.tabBarItems[index]
             
-            self.centered = self.theme.tabBarTextColor == .clear
+            self.centered = self.theme.rootController.tabBar.textColor == .clear
             
             if item.item.ringSelection {
-                node.ringColor = self.theme.tabBarSelectedIconColor
+                node.ringColor = self.theme.rootController.tabBar.selectedIconColor
             } else {
                 node.ringColor = nil
             }
@@ -580,7 +554,7 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
             let previousImageSize = node.imageNode.image?.size ?? CGSize()
             let previousTextImageSize = node.textImageNode.image?.size ?? CGSize()
             if let selectedIndex = self.selectedIndex, selectedIndex == index {
-                let (textImage, contentWidth) = tabBarItemImage(item.item.selectedImage, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.tabBarSelectedTextColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
+                let (textImage, contentWidth) = tabBarItemImage(item.item.selectedImage, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.rootController.tabBar.selectedTextColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
                 let (image, imageContentWidth): (UIImage, CGFloat)
                 if let _ = item.item.animationName {
                     (image, imageContentWidth) = (UIImage(), 0.0)
@@ -591,21 +565,21 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
                     if !node.isSelected {
                         node.animationNode.setup(source: AnimatedStickerNodeLocalFileSource(name: item.item.animationName ?? ""), width: animationSize, height: animationSize, playbackMode: .once, mode: .direct(cachePathPrefix: nil))
                     }
-                    node.animationNode.setOverlayColor(self.theme.tabBarSelectedIconColor, replace: true, animated: false)
+                    node.animationNode.setOverlayColor(self.theme.rootController.tabBar.selectedIconColor, replace: true, animated: false)
                     node.animationNode.updateLayout(size: CGSize(width: 51.0, height: 51.0))
                 } else {
                     if item.item.ringSelection {
                         (image, imageContentWidth) = (item.item.selectedImage ?? UIImage(), item.item.selectedImage?.size.width ?? 0.0)
                     } else {
-                        (image, imageContentWidth) = tabBarItemImage(item.item.selectedImage, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.tabBarSelectedIconColor, horizontal: self.horizontal, imageMode: true, centered: self.centered)
+                        (image, imageContentWidth) = tabBarItemImage(item.item.selectedImage, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.rootController.tabBar.selectedIconColor, horizontal: self.horizontal, imageMode: true, centered: self.centered)
                     }
                     
                     node.animationNode.isHidden = true
                     node.animationNode.visibility = false
                 }
                 
-                let (contextTextImage, _) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.tabBarExtractedTextColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
-                let (contextImage, _) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.tabBarExtractedIconColor, horizontal: self.horizontal, imageMode: true, centered: self.centered)
+                let (contextTextImage, _) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.contextMenu.extractedContentTintColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
+                let (contextImage, _) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.contextMenu.extractedContentTintColor, horizontal: self.horizontal, imageMode: true, centered: self.centered)
                 node.textImageNode.image = textImage
                 node.accessibilityLabel = item.item.title
                 node.accessibilityTraits = [.button, .selected]
@@ -624,16 +598,16 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
                     })
                 }
             } else {
-                let (textImage, contentWidth) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.tabBarTextColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
+                let (textImage, contentWidth) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.rootController.tabBar.textColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
                 
                 let (image, imageContentWidth): (UIImage, CGFloat)
                 if item.item.ringSelection {
                     (image, imageContentWidth) = (item.item.image ?? UIImage(), item.item.image?.size.width ?? 0.0)
                 } else {
-                    (image, imageContentWidth) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.tabBarIconColor, horizontal: self.horizontal, imageMode: true, centered: self.centered)
+                    (image, imageContentWidth) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.rootController.tabBar.iconColor, horizontal: self.horizontal, imageMode: true, centered: self.centered)
                 }
-                let (contextTextImage, _) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.tabBarExtractedTextColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
-                let (contextImage, _) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.tabBarExtractedIconColor, horizontal: self.horizontal, imageMode: true, centered: self.centered)
+                let (contextTextImage, _) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.contextMenu.extractedContentTintColor, horizontal: self.horizontal, imageMode: false, centered: self.centered)
+                let (contextImage, _) = tabBarItemImage(item.item.image, title: item.item.title ?? "", backgroundColor: .clear, tintColor: self.theme.contextMenu.extractedContentTintColor, horizontal: self.horizontal, imageMode: true, centered: self.centered)
                 
                 node.animationNode.stop()
                 node.animationNode.isHidden = true
@@ -682,6 +656,9 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
     
     func updateLayout(size: CGSize, leftInset: CGFloat, rightInset: CGFloat, additionalSideInsets: UIEdgeInsets, bottomInset: CGFloat, transition: ContainedViewLayoutTransition) {
         self.validLayout = (size, leftInset, rightInset, additionalSideInsets, bottomInset)
+
+        transition.updateFrame(node: self.backgroundNode, frame: CGRect(origin: CGPoint(), size: size))
+        self.backgroundNode.update(size: size, transition: transition)
         
         let horizontal = !leftInset.isZero
         if self.horizontal != horizontal {
@@ -691,90 +668,34 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
             }
         }
         
-        var tabBarNodeContainers = self.tabBarNodeContainers
-        var width = size.width
-        
-        var callsTabBarNodeContainer: TabBarNodeContainer?
-        if tabBarNodeContainers.count == 4 {
-            callsTabBarNodeContainer = tabBarNodeContainers[1]
-        }
-        
-        if additionalSideInsets.right > 0.0 {
-            width -= additionalSideInsets.right
+        if self.tabBarNodeContainers.count != 0 {
+            var tabBarNodeContainers = self.tabBarNodeContainers
+            var width = size.width
             
-            if let callsTabBarNodeContainer = callsTabBarNodeContainer {
-                tabBarNodeContainers.remove(at: 1)
-                transition.updateAlpha(node: callsTabBarNodeContainer.imageNode, alpha: 0.0)
-                callsTabBarNodeContainer.imageNode.isUserInteractionEnabled = false
+            var callsTabBarNodeContainer: TabBarNodeContainer?
+            if tabBarNodeContainers.count == 4 {
+                callsTabBarNodeContainer = tabBarNodeContainers[1]
             }
-        } else if let callsTabBarNodeContainer = callsTabBarNodeContainer {
-            transition.updateAlpha(node: callsTabBarNodeContainer.imageNode, alpha: 1.0)
-            callsTabBarNodeContainer.imageNode.isUserInteractionEnabled = true
-        }
-        
-        let isFloatingIsland = self.isFloatingIslandLayout(horizontal: horizontal)
-        var floatingIslandFrame: CGRect?
-        
-        if isFloatingIsland {
-            let floatingBottomInset = self.floatingIslandBottomInset(bottomInset: bottomInset)
-            let tabBarHeight = floatingIslandHeight + bottomInset + floatingBottomInset
-            let islandWidth = max(120.0, width - floatingIslandHorizontalInset * 2.0)
-            let islandFrame = CGRect(
-                x: floor((width - islandWidth) * 0.5),
-                y: floor(tabBarHeight - bottomInset - floatingBottomInset - floatingIslandHeight),
-                width: islandWidth,
-                height: floatingIslandHeight
-            )
-            floatingIslandFrame = islandFrame
             
-            let blurColor = self.theme.tabBarBackgroundColor.withAlphaComponent(0.8)
-            self.backgroundNode.updateColor(color: blurColor, enableBlur: true, forceKeepBlur: true, transition: .immediate)
-            
-            transition.updateFrame(node: self.backgroundNode, frame: islandFrame)
-            self.backgroundNode.update(size: islandFrame.size, cornerRadius: islandFrame.height * 0.5, transition: transition)
-            transition.updateAlpha(node: self.separatorNode, alpha: 0.0)
-            
-            self.backgroundNode.layer.shadowColor = UIColor(white: 0.0, alpha: 1.0).cgColor
-            self.backgroundNode.layer.shadowOpacity = 0.2
-            self.backgroundNode.layer.shadowRadius = 20.0
-            self.backgroundNode.layer.shadowOffset = CGSize(width: 0.0, height: 0.0)
-            self.backgroundNode.layer.shadowPath = UIBezierPath(roundedRect: CGRect(origin: .zero, size: islandFrame.size), cornerRadius: islandFrame.height * 0.5).cgPath
-            
-            self.floatingHitTestFrame = islandFrame.insetBy(dx: -10.0, dy: -6.0)
-        } else {
-            self.backgroundNode.updateColor(color: self.theme.tabBarBackgroundColor, transition: .immediate)
-            
-            transition.updateFrame(node: self.backgroundNode, frame: CGRect(origin: CGPoint(), size: size))
-            self.backgroundNode.update(size: size, transition: transition)
-            
-            transition.updateFrame(node: self.separatorNode, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: size.width, height: separatorHeight)))
-            transition.updateAlpha(node: self.separatorNode, alpha: 1.0)
-            
-            self.backgroundNode.layer.shadowOpacity = 0.0
-            self.backgroundNode.layer.shadowRadius = 0.0
-            self.backgroundNode.layer.shadowOffset = CGSize()
-            self.backgroundNode.layer.shadowPath = nil
-            
-            self.floatingHitTestFrame = nil
-        }
-        
-        if tabBarNodeContainers.count != 0 {
-            let layoutOriginX: CGFloat
-            let layoutWidth: CGFloat
-            let itemOriginY: CGFloat
-            if let floatingIslandFrame {
-                layoutOriginX = floatingIslandFrame.minX + floatingIslandInternalHorizontalInset
-                layoutWidth = max(1.0, floatingIslandFrame.width - floatingIslandInternalHorizontalInset * 2.0)
-                itemOriginY = floatingIslandFrame.minY + 4.0
+            if additionalSideInsets.right > 0.0 {
+                width -= additionalSideInsets.right
+                
+                if let callsTabBarNodeContainer = callsTabBarNodeContainer {
+                    tabBarNodeContainers.remove(at: 1)
+                    transition.updateAlpha(node: callsTabBarNodeContainer.imageNode, alpha: 0.0)
+                    callsTabBarNodeContainer.imageNode.isUserInteractionEnabled = false
+                }
             } else {
-                layoutOriginX = 0.0
-                layoutWidth = width
-                itemOriginY = 3.0
+                if let callsTabBarNodeContainer = callsTabBarNodeContainer {
+                    transition.updateAlpha(node: callsTabBarNodeContainer.imageNode, alpha: 1.0)
+                    callsTabBarNodeContainer.imageNode.isUserInteractionEnabled = true
+                }
             }
             
-            let distanceBetweenNodes = layoutWidth / CGFloat(tabBarNodeContainers.count)
+            let distanceBetweenNodes = width / CGFloat(tabBarNodeContainers.count)
+            
             let internalWidth = distanceBetweenNodes * CGFloat(tabBarNodeContainers.count - 1)
-            let leftNodeOriginX = layoutOriginX + (layoutWidth - internalWidth) / 2.0
+            let leftNodeOriginX = (width - internalWidth) / 2.0
             
             for i in 0 ..< tabBarNodeContainers.count {
                 let container = tabBarNodeContainers[i]
@@ -782,8 +703,8 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 let nodeSize = node.textImageNode.image?.size ?? CGSize()
                 
                 let originX = floor(leftNodeOriginX + CGFloat(i) * distanceBetweenNodes - nodeSize.width / 2.0)
-                let horizontalHitTestInset = max(0.0, distanceBetweenNodes / 2.0 - nodeSize.width / 2.0)
-                let nodeFrame = CGRect(origin: CGPoint(x: originX, y: itemOriginY), size: nodeSize)
+                let horizontalHitTestInset = distanceBetweenNodes / 2.0 - nodeSize.width / 2.0
+                let nodeFrame = CGRect(origin: CGPoint(x: originX, y: 3.0), size: nodeSize)
                 transition.updateFrame(node: node, frame: nodeFrame)
                 node.extractedContainerNode.frame = CGRect(origin: CGPoint(), size: nodeFrame.size)
                 node.extractedContainerNode.contentNode.frame = node.extractedContainerNode.bounds
@@ -824,7 +745,7 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 if container.badgeValue != container.appliedBadgeValue {
                     container.appliedBadgeValue = container.badgeValue
                     if let badgeValue = container.badgeValue, !badgeValue.isEmpty {
-                        container.badgeTextNode.attributedText = NSAttributedString(string: badgeValue, font: badgeFont, textColor: self.theme.tabBarBadgeTextColor)
+                        container.badgeTextNode.attributedText = NSAttributedString(string: badgeValue, font: badgeFont, textColor: self.theme.rootController.tabBar.badgeTextColor)
                         container.badgeContainerNode.isHidden = false
                     } else {
                         container.badgeContainerNode.isHidden = true
@@ -858,14 +779,10 @@ class TabBarNode: ASDisplayNode, ASGestureRecognizerDelegate {
     
     private func tapped(at location: CGPoint, longTap: Bool) {
         if let bottomInset = self.validLayout?.4 {
-            if let floatingHitTestFrame = self.floatingHitTestFrame, !floatingHitTestFrame.contains(location) {
-                return
-            }
             if location.y > self.bounds.size.height - bottomInset {
                 return
             }
             var closestNode: (Int, CGFloat)?
-            
             for i in 0 ..< self.tabBarNodeContainers.count {
                 let node = self.tabBarNodeContainers[i].imageNode
                 if !node.isUserInteractionEnabled {

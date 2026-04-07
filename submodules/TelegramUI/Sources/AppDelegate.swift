@@ -1355,16 +1355,16 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                     }
                     self.mainWindow.forEachViewController({ controller in
                         if let controller = controller as? TabBarAccountSwitchController {
-                            if let rootController = self.mainWindow.viewController as? TelegramRootController {
-                                if let tabsController = rootController.viewControllers.first as? TabBarController {
-                                    for i in 0 ..< tabsController.controllers.count {
-                                        if let _ = tabsController.controllers[i] as? (SettingsController & ViewController) {
-                                            if tabsController.sourceNodesForController(at: i) != nil {
-                                                controller.dismiss()
+                                if let rootController = self.mainWindow.viewController as? TelegramRootController {
+                                    if let tabsController = rootController.viewControllers.first as? TabBarController {
+                                        for i in 0 ..< tabsController.controllers.count {
+                                            if let settingsController = tabsController.controllers[i] as? (SettingsController & ViewController) {
+                                                if tabsController.frameForControllerTab(controller: settingsController) != nil {
+                                                    controller.dismiss()
+                                                }
+                                                return false
                                             }
-                                            return false
                                         }
-                                    }
                                 }
                             }
                         }

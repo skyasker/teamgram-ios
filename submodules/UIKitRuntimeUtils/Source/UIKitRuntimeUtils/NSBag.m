@@ -26,38 +26,51 @@
 {
     if (item == nil)
         return -1;
-    
-    NSInteger key = _nextKey;
-    [_items addObject:item];
-    [_itemKeys addObject:@(key)];
-    _nextKey++;
-    
-    return key;
+
+    @synchronized (self)
+    {
+        NSInteger key = _nextKey;
+        [_items addObject:item];
+        [_itemKeys addObject:@(key)];
+        _nextKey++;
+        return key;
+    }
 }
 
 - (void)enumerateItems:(void (^)(id))block
 {
-    if (block)
+    if (block == nil)
     {
-        for (id item in _items)
-        {
-            block(item);
-        }
+        return;
+    }
+
+    NSArray *itemsSnapshot = nil;
+    @synchronized (self)
+    {
+        itemsSnapshot = [_items copy];
+    }
+
+    for (id item in itemsSnapshot)
+    {
+        block(item);
     }
 }
 
 - (void)removeItem:(NSInteger)key
 {
-    NSUInteger index = 0;
-    for (NSNumber *itemKey in _itemKeys)
+    @synchronized (self)
     {
-        if ([itemKey integerValue] == key)
+        NSUInteger index = 0;
+        for (NSNumber *itemKey in _itemKeys)
         {
-            [_items removeObjectAtIndex:index];
-            [_itemKeys removeObjectAtIndex:index];
-            break;
+            if ([itemKey integerValue] == key)
+            {
+                [_items removeObjectAtIndex:index];
+                [_itemKeys removeObjectAtIndex:index];
+                break;
+            }
+            index++;
         }
-        index++;
     }
 }
 
