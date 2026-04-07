@@ -4,8 +4,8 @@ import TelegramCore
 import Emoji
 
 private let whitelistedHosts: Set<String> = Set([
-    "teamgram.net",
-    "teamgram.me"
+    "lecochat.com",
+    "leco.chat"
 ])
 
 private let dataDetector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType([.link]).rawValue)

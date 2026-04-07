@@ -94,7 +94,7 @@ import UrlHandling
 private func cachedFaqInstantPage(context: AccountContext) -> Signal<ResolvedUrl, NoError> {
     var faqUrl = context.sharedContext.currentPresentationData.with { $0 }.strings.Settings_FAQ_URL
     if faqUrl == "Settings.FAQ_URL" || faqUrl.isEmpty {
-        faqUrl = "https://teamgram.net/faq#general-questions"
+        faqUrl = "https://lecochat.com/faq#general-questions"
     }
     return resolveInstantViewUrl(account: context.account, url: faqUrl)
     |> mapToSignal { result -> Signal<ResolvedUrl, NoError> in
@@ -1254,7 +1254,7 @@ private func infoItems(data: PeerInfoScreenData?, context: AccountContext, prese
                     PeerInfoScreenLabeledValueItem(
                         id: ItemUsername,
                         label: presentationData.strings.Channel_LinkItem,
-                        text: "https://teamgram.me/\(mainUsername)",
+                        text: "https://leco.chat/\(mainUsername)",
                         additionalText: additionalUsernames,
                         textColor: .accent,
                         icon: .qrCode,
@@ -4681,7 +4681,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         if value.hasPrefix("https://") {
             url = value
         } else {
-            url = "https://teamgram.me/\(value)"
+            url = "https://leco.chat/\(value)"
         }
         let shareController = ShareController(context: self.context, subject: .url(url), updatedPresentationData: self.controller?.updatedPresentationData)
         shareController.completed = { [weak self] peerIds in
@@ -5707,14 +5707,14 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                 content = .linkCopied(title: nil, text: self.presentationData.strings.Conversation_LinkCopied)
             } else if let addressName = peer.addressName {
                 if peer is TelegramChannel {
-                    text = "https://teamgram.me/\(addressName)"
+                    text = "https://leco.chat/\(addressName)"
                     content = .linkCopied(title: nil, text: self.presentationData.strings.Conversation_LinkCopied)
                 } else {
                     text = "@" + addressName
                     content = .copy(text: self.presentationData.strings.Conversation_UsernameCopied)
                 }
             } else {
-                text = "https://teamgram.me/@id\(peer.id.id._internalGetInt64Value())"
+                text = "https://leco.chat/@id\(peer.id.id._internalGetInt64Value())"
                 content = .linkCopied(title: nil, text: self.presentationData.strings.Conversation_LinkCopied)
             }
 

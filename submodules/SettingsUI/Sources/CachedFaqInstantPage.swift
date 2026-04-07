@@ -27,7 +27,7 @@ func extractAnchor(string: String) -> (String, String?) {
 func cachedFaqInstantPage(context: AccountContext) -> Signal<ResolvedUrl, NoError> {
     var faqUrl = context.sharedContext.currentPresentationData.with { $0 }.strings.Settings_FAQ_URL
     if faqUrl == "Settings.FAQ_URL" || faqUrl.isEmpty {
-        faqUrl = "https://teamgram.net/faq#general-questions"
+        faqUrl = "https://lecochat.com/faq#general-questions"
     }
     let resolvedUrl = resolveInstantViewUrl(account: context.account, url: faqUrl)
     |> mapToSignal { result -> Signal<ResolvedUrl, NoError> in

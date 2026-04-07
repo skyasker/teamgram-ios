@@ -2216,7 +2216,7 @@ public class CameraScreenImpl: ViewController, CameraScreen {
                     }
                     let filteredCodes = codes.filter {
                         let message = $0.message.replacingOccurrences(of: "https://", with: "")
-                        if message.hasPrefix("teamgram.me/c/") || message.hasPrefix("teamgram.me/+") || message.hasPrefix("teamgram.me/contact/") || message.hasPrefix("teamgram.me/") {
+                        if message.hasPrefix("leco.chat/c/") || message.hasPrefix("leco.chat/+") || message.hasPrefix("leco.chat/contact/") || message.hasPrefix("leco.chat/") {
                             return true
                         } else {
                             return false

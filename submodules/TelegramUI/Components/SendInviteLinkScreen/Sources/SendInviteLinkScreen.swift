@@ -952,7 +952,7 @@ public class SendInviteLinkScreen: ViewControllerComponentContainer {
         
         var link = link
         if link == nil, let addressName = peer.addressName {
-            link = "https://teamgram.me/\(addressName)"
+            link = "https://leco.chat/\(addressName)"
         }
         
         #if DEBUG

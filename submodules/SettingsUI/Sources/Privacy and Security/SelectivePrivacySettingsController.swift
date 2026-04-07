@@ -550,7 +550,7 @@ private func selectivePrivacySettingsControllerEntries(presentationData: Present
     let disableForText: String
     let enableForText: String
     
-    let phoneLink = "https://teamgram.me/+\(phoneNumber)"
+    let phoneLink = "https://leco.chat/+\(phoneNumber)"
     var settingInfoLink = phoneLink
     
     switch kind {

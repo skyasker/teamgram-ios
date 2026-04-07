@@ -278,7 +278,7 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             }
                         }
                         if let invite = invite {
-                            convertedUrl = "https://teamgram.me/joinchat/\(invite)"
+                            convertedUrl = "https://leco.chat/joinchat/\(invite)"
                         }
                     }
                 } else if parsedUrl.host == "addstickers" {
@@ -294,7 +294,7 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             }
                         }
                         if let set = set {
-                            convertedUrl = "https://teamgram.me/addstickers/\(set)"
+                            convertedUrl = "https://leco.chat/addstickers/\(set)"
                         }
                     }
                 } else if parsedUrl.host == "addemoji" {
@@ -310,7 +310,7 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             }
                         }
                         if let set = set {
-                            convertedUrl = "https://teamgram.me/addemoji/\(set)"
+                            convertedUrl = "https://leco.chat/addemoji/\(set)"
                         }
                     }
                 } else if parsedUrl.host == "setlanguage" {
@@ -326,7 +326,7 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             }
                         }
                         if let lang = lang {
-                            convertedUrl = "https://teamgram.me/setlanguage/\(lang)"
+                            convertedUrl = "https://leco.chat/setlanguage/\(lang)"
                         }
                     }
                 } else if parsedUrl.host == "msg" {
@@ -365,7 +365,7 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             }
                         }
                         if let shareUrl = shareUrl {
-                            var resultUrl = "https://teamgram.me/share/url?url=\(urlEncodedStringFromString(shareUrl))"
+                            var resultUrl = "https://leco.chat/share/url?url=\(urlEncodedStringFromString(shareUrl))"
                             if let shareText = shareText {
                                 resultUrl += "&text=\(urlEncodedStringFromString(shareText))"
                             }
@@ -401,7 +401,7 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                         }
                         
                         if let server = server, !server.isEmpty, let port = port, let _ = Int32(port) {
-                            var result = "https://teamgram.me/proxy?proxy=\(server)&port=\(port)"
+                            var result = "https://leco.chat/proxy?proxy=\(server)&port=\(port)"
                             if let user = user {
                                 result += "&user=\((user as NSString).addingPercentEncoding(withAllowedCharacters: CharacterSet.urlQueryValueAllowed) ?? "")"
                                 if let pass = pass {
@@ -535,7 +535,7 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             return
                         }
                         if let code = code {
-                            convertedUrl = "https://teamgram.me/login/\(code)"
+                            convertedUrl = "https://leco.chat/login/\(code)"
                         }
                     }
                 } else if parsedUrl.host == "contact" {
@@ -551,7 +551,7 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             }
                         }
                         if let token = token {
-                            convertedUrl = "https://teamgram.me/contact/\(token)"
+                            convertedUrl = "https://leco.chat/contact/\(token)"
                         }
                     }
                 } else if parsedUrl.host == "confirmphone" {
@@ -570,7 +570,7 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             }
                         }
                         if let phone = phone, let hash = hash {
-                            convertedUrl = "https://teamgram.me/confirmphone?phone=\(phone)&hash=\(hash)"
+                            convertedUrl = "https://leco.chat/confirmphone?phone=\(phone)&hash=\(hash)"
                         }
                     }
                 } else if parsedUrl.host == "bg" {
@@ -603,7 +603,7 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             queryString = "?\(query.joined(separator: "&"))"
                         }
                         if let parameter = parameter {
-                            convertedUrl = "https://teamgram.me/bg/\(parameter)\(queryString)"
+                            convertedUrl = "https://leco.chat/bg/\(parameter)\(queryString)"
                         }
                     }
                 } else if parsedUrl.host == "addtheme" {
@@ -619,7 +619,7 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             }
                         }
                         if let parameter = parameter {
-                            convertedUrl = "https://teamgram.me/addtheme/\(parameter)"
+                            convertedUrl = "https://leco.chat/addtheme/\(parameter)"
                         }
                     }
                 } else if parsedUrl.host == "privatepost" {
@@ -643,12 +643,12 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                         if let channelId = channelId {
                             if let postId = postId {
                                 if let threadId = threadId {
-                                    convertedUrl = "https://teamgram.me/c/\(channelId)/\(threadId)/\(postId)"
+                                    convertedUrl = "https://leco.chat/c/\(channelId)/\(threadId)/\(postId)"
                                 } else {
-                                    convertedUrl = "https://teamgram.me/c/\(channelId)/\(postId)"
+                                    convertedUrl = "https://leco.chat/c/\(channelId)/\(postId)"
                                 }
                             } else if let threadId = threadId {
-                                convertedUrl = "https://teamgram.me/c/\(channelId)/\(threadId)"
+                                convertedUrl = "https://leco.chat/c/\(channelId)/\(threadId)"
                             }
                         }
                     }
@@ -665,7 +665,7 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             }
                         }
                         if let slug {
-                            convertedUrl = "https://teamgram.me/giftcode/\(slug)"
+                            convertedUrl = "https://leco.chat/giftcode/\(slug)"
                         }
                     }
                 } else if parsedUrl.host == "message" {
@@ -681,7 +681,7 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             }
                         }
                         if let parameter {
-                            convertedUrl = "https://teamgram.me/m/\(parameter)"
+                            convertedUrl = "https://leco.chat/m/\(parameter)"
                         }
                     }
                 }
@@ -759,13 +759,13 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                         }
                         
                         if let phone = phone {
-                            var result = "https://teamgram.me/+\(phone)"
+                            var result = "https://leco.chat/+\(phone)"
                             if let text = text {
                                 result += "?text=\(text)"
                             }
                             convertedUrl = result
                         } else if let domain = domain {
-                            var result = "https://teamgram.me/\(domain)"
+                            var result = "https://leco.chat/\(domain)"
                             if let appName {
                                 result += "/\(appName)"
                             }
@@ -906,7 +906,7 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             }
                         }
                         if let slug = slug {
-                            convertedUrl = "https://teamgram.me/addlist/\(slug)"
+                            convertedUrl = "https://leco.chat/addlist/\(slug)"
                         }
                     }
                 } else if parsedUrl.host == "boost" {
@@ -925,9 +925,9 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
                             }
                         }
                         if let domain {
-                            convertedUrl = "https://teamgram.me/\(domain)?boost"
+                            convertedUrl = "https://leco.chat/\(domain)?boost"
                         } else if let channel {
-                            convertedUrl = "https://teamgram.me/c/\(channel)?boost"
+                            convertedUrl = "https://leco.chat/c/\(channel)?boost"
                         }
                     }
                 }

@@ -9,11 +9,11 @@ import TelegramUIPreferences
 import TelegramNotices
 import AccountContext
 
-private let baseTelegramMePaths = ["teamgram.me"]
+private let baseTelegramMePaths = ["leco.chat"]
 private let baseTelegraPhPaths = [
-    "teamgram.me/iv?",
-    "teamgram.net/blog/",
-    "teamgram.net/tour/"
+    "leco.chat/iv?",
+    "lecochat.com/blog/",
+    "lecochat.com/tour/"
 ]
 
 public enum ParsedInternalPeerUrlParameter {
@@ -151,7 +151,7 @@ public func parseInternalUrl(sharedContext: SharedAccountContext, context: Accou
                             }
                         }
                         if let _ = url {
-                            return .internalInstantView(url: "https://teamgram.me/\(query)")
+                            return .internalInstantView(url: "https://leco.chat/\(query)")
                         }
                     } else if peerName == "contact" {
                         var code: String?

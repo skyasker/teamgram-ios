@@ -1045,18 +1045,18 @@ private final class StickerPackContainer: ASDisplayNode {
                     links += "\n"
                 }
                 if info.id.namespace == Namespaces.ItemCollection.CloudEmojiPacks {
-                    links += "https://teamgram.me/addemoji/\(info.shortName)"
+                    links += "https://leco.chat/addemoji/\(info.shortName)"
                 } else {
-                    links += "https://teamgram.me/addstickers/\(info.shortName)"
+                    links += "https://leco.chat/addstickers/\(info.shortName)"
                 }
             }
             text = links
             shareSubject = .text(text)
         } else if let (info, _, _) = self.currentStickerPack {
             if info.id.namespace == Namespaces.ItemCollection.CloudEmojiPacks {
-                text = "https://teamgram.me/addemoji/\(info.shortName)"
+                text = "https://leco.chat/addemoji/\(info.shortName)"
             } else {
-                text = "https://teamgram.me/addstickers/\(info.shortName)"
+                text = "https://leco.chat/addstickers/\(info.shortName)"
             }
             shareSubject = .url(text)
         } else {

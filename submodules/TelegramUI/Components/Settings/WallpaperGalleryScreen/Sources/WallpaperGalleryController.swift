@@ -1108,7 +1108,7 @@ public class WallpaperGalleryController: ViewController {
                             optionsString = "?\(options.joined(separator: "&"))"
                         }
                         
-                        let shareController = ShareController(context: context, subject: .url("https://teamgram.me/bg/\(file.slug)\(optionsString)"))
+                        let shareController = ShareController(context: context, subject: .url("https://leco.chat/bg/\(file.slug)\(optionsString)"))
                         shareController.actionCompleted = { [weak self] in
                             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
                             self?.present(UndoOverlayController(presentationData: presentationData, content: .linkCopied(title: nil, text: presentationData.strings.Conversation_LinkCopied), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .window(.root))
@@ -1147,9 +1147,9 @@ public class WallpaperGalleryController: ViewController {
                     optionsString = "?\(options.joined(separator: "&"))"
                 }
                 
-                controller = ShareController(context: context, subject: .url("https://teamgram.me/bg/\(file.slug)\(optionsString)"))
+                controller = ShareController(context: context, subject: .url("https://leco.chat/bg/\(file.slug)\(optionsString)"))
             case let .color(color):
-                controller = ShareController(context: context, subject: .url("https://teamgram.me/bg/\(UIColor(rgb: color).hexString)"))
+                controller = ShareController(context: context, subject: .url("https://leco.chat/bg/\(UIColor(rgb: color).hexString)"))
             case let .gradient(gradient):
                 var colorsString = ""
 
@@ -1164,7 +1164,7 @@ public class WallpaperGalleryController: ViewController {
                     colorsString.append(UIColor(rgb: color).hexString)
                 }
 
-                controller = ShareController(context: context, subject: .url("https://teamgram.me/bg/\(colorsString)"))
+                controller = ShareController(context: context, subject: .url("https://leco.chat/bg/\(colorsString)"))
             default:
                 break
         }

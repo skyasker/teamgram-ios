@@ -1657,11 +1657,11 @@ private class QrContentNode: ASDisplayNode, ContentNode {
         
         var codeLink: String
         if let addressName = peer.addressName, !addressName.isEmpty {
-            codeLink = "https://teamgram.me/\(peer.addressName ?? "")"
+            codeLink = "https://leco.chat/\(peer.addressName ?? "")"
         } else if let peer = peer as? TelegramUser {
-            codeLink = "https://teamgram.me/+\(peer.phone ?? "")"
+            codeLink = "https://leco.chat/+\(peer.phone ?? "")"
         } else if let _ = peer as? TelegramChannel {
-            codeLink = "https://teamgram.me/c/\(peer.id.id._internalGetInt64Value())"
+            codeLink = "https://leco.chat/c/\(peer.id.id._internalGetInt64Value())"
         } else {
             codeLink = ""
         }
@@ -1697,7 +1697,7 @@ private class QrContentNode: ASDisplayNode, ContentNode {
             
             self.codeImageNode.alpha = 0.0
             
-            self.codeMarkersNode.setSignal(qrCode(string: "https://teamgram.me/contact/000000:abcdef", color: .black, backgroundColor: nil, icon: .cutout, ecl: "Q", onlyMarkers: true) |> map { $0.1 }, attemptSynchronously: true)
+            self.codeMarkersNode.setSignal(qrCode(string: "https://leco.chat/contact/000000:abcdef", color: .black, backgroundColor: nil, icon: .cutout, ecl: "Q", onlyMarkers: true) |> map { $0.1 }, attemptSynchronously: true)
         }
     }
     
@@ -2390,7 +2390,7 @@ private class MessageContentNode: ASDisplayNode, ContentNode {
         
         let link: String
         if let message = self.messages.first, let chatPeer = message.peers[message.id.peerId] as? TelegramChannel, message.id.namespace == Namespaces.Message.Cloud, let addressName = chatPeer.addressName, !addressName.isEmpty {
-            link = "teamgram.me/\(addressName)/\(message.id.id)"
+            link = "leco.chat/\(addressName)/\(message.id.id)"
         } else {
             link = ""
         }

@@ -379,7 +379,7 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
                 } else if let type = webpage.type {
                     switch type {
                         case "photo":
-                            if webpage.displayUrl.hasPrefix("teamgram.me/") {
+                            if webpage.displayUrl.hasPrefix("leco.chat/") {
                                 actionTitle = item.presentationData.strings.Conversation_ViewMessage
                             }
                         case "telegram_user":
