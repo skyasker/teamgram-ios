@@ -660,7 +660,7 @@ private func privacyAndSecurityControllerEntries(
     return entries
 }
 
-class PrivacyAndSecurityControllerImpl: ItemListController, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+class PrivacyAndSecurityControllerImpl: ItemListController {
     var authorizationCompletion: ((Any) -> Void)?
     
     @available(iOS 13.0, *)
@@ -677,6 +677,10 @@ class PrivacyAndSecurityControllerImpl: ItemListController, ASAuthorizationContr
     public func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
         return self.view.window!
     }
+}
+
+@available(iOS 13.0, *)
+extension PrivacyAndSecurityControllerImpl: ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
 }
 
 public func privacyAndSecurityController(
